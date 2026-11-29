@@ -102,6 +102,8 @@ try:
         manifest=json.loads(package.read('INDEX.json'))
         assert manifest['schemaVersion']=='1.0.0' and manifest['deleteCount']==79 and manifest['featureCount']==1, manifest
     checks.append('normal generate/download succeeds; existing package Schema and feature/delete counts are preserved')
+    assert b.evaluate('[...document.querySelectorAll("h3")].some(e=>e.textContent==="导出标准包")')
+    b.click('取消')
     b.call('Emulation.setDeviceMetricsOverride', {'width':430,'height':932,'deviceScaleFactor':1,'mobile':False})
     time.sleep(.3)
     # Existing viewport-switch policy stops drawing; reopen through the normal menu.
