@@ -19,6 +19,8 @@ const crossings=[road('a',[[-20,0],[20,0]]),road('b',[[0,-20],[0,20]],1)];
 const noConnection=buildRoadGraph(crossings,1.5);assert.equal(noConnection.connectors.length,0);assert.equal(roadDisplayPlan(noConnection,[source('a'),source('b')]).joints.length,0);
 const endpointToLine=buildRoadGraph([crossings[0],road('b',[[0,20],[0,0]],1)],1.5);assert.equal(endpointToLine.connectors.length,0,'cross-level endpoint-to-line must not gain an automatic connection');
 const connected=buildRoadGraph([road('a',[[-20,0],[0,0]]),road('b',[[0,0],[20,0]],1)],1.5);assert(connected.connectors.length>0);assert(roadDisplayPlan(connected,[source('a'),source('b')]).joints.length>0);
+const offsetConnected=buildRoadGraph([road('a',[[-20,0],[0,0]]),road('b',[[.5,0],[20,0]],1)],1.5);assert(offsetConnected.connectors.length>0);
+const offsetHidden=roadDisplayPlan(offsetConnected,[source('a')]);assert.equal(offsetHidden.groups[0].segments.length,offsetConnected.segIndex.filter(segment=>segment.edgeRef.roadId==='a').length,'a hidden connector endpoint must not leave a derived short segment');
 const explicit=buildRoadGraph([crossings[0],{...crossings[1],connectL:[{mode:'middle',tgt:'a'}]}],1.5);assert(explicit.connectors.length>0);assert(roadDisplayPlan(explicit,[source('a'),source('b')]).joints.length>0);
 assert.equal(roadDisplayPlan(graph,[source('a')]).groups[0].sources.length,1,'hidden roads never enter display groups');
 const dashed={...style,dash:[4,3]};assert.deepEqual(roadDisplayPlan(graph,[source('a',{style:dashed}),source('b',{style:dashed})]).groups[0].style.dash,[4,3]);

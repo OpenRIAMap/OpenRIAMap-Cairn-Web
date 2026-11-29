@@ -33,6 +33,7 @@ export function roadDisplayPlan(graph:RoadGraphCache,sources:RoadDisplaySource[]
   }
   for(const connector of graph.connectors){
     const first=[...(atNode.get(connector.n1)??[])],second=[...(atNode.get(connector.n2)??[])];
+    if(!first.length||!second.length)continue;
     for(const a of first)for(const b of second){if(a===b)continue;const ga=groupForUid.get(a),gb=groupForUid.get(b);if(!ga||!gb)continue;
       joints.push({first:ga.id,second:gb.id,a:connector.a,b:connector.b});
     }
