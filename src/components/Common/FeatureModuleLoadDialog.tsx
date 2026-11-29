@@ -24,27 +24,29 @@ export default function FeatureModuleLoadDialog({onCancel}:{onCancel?:(moduleKey
   return (
     <div className="fixed inset-0 z-[12000] flex items-center justify-center bg-gray-950/45 px-4 py-6 backdrop-blur-[1px]">
       <div className="absolute inset-0" onClick={cancel} />
-      <AppCard role="dialog" aria-modal="true" aria-labelledby="feature-module-dialog-title" className="relative max-h-full w-full max-w-md overflow-y-auto rounded-3xl border border-white/70 bg-white p-6 shadow-[0_24px_64px_rgba(15,23,42,0.22)]">
-        <div className="flex items-start gap-4">
+      <AppCard role="dialog" aria-modal="true" aria-labelledby="feature-module-dialog-title" className="cm-modal-frame relative w-full max-w-md rounded-3xl border border-white/70 bg-white shadow-[0_24px_64px_rgba(15,23,42,0.22)]">
+        <div className="cm-modal-header flex items-start gap-4 px-6 pt-6 pb-4">
           <div className="mt-0.5 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
             {dialog.loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <PackageOpen className="h-5 w-5" />}
           </div>
           <div className="min-w-0 flex-1">
             <h2 id="feature-module-dialog-title" className="text-lg font-semibold text-slate-900">{dialog.title}</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">{dialog.description}</p>
           </div>
         </div>
 
+        <div className="cm-modal-body px-6">
+        <p className="text-sm leading-6 text-slate-600">{dialog.description}</p>
         {dialog.error ? (
           <div className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             <div className="flex items-start gap-2">
               <XCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-              <span>{dialog.error}</span>
+              <span className="min-w-0 whitespace-pre-wrap">{dialog.error}</span>
             </div>
           </div>
         ) : null}
+        </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3">
+        <div className="cm-modal-actions flex items-center justify-end gap-3 p-6">
           <AppButton
             className="h-11 min-w-[92px] border border-slate-200 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
             onClick={cancel}

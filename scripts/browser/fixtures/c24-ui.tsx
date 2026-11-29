@@ -5,6 +5,8 @@ import {createEmptyRelayPackageDraft} from '../../../src/components/Mapping/core
 import {ReviewConfirmationOverlay} from '../../../src/components/Review/ReviewConfirmationOverlay';
 import {ReviewOperationOverlay} from '../../../src/components/Review/ReviewOperationOverlay';
 import {ReviewReasonOverlay} from '../../../src/components/Review/ReviewReasonOverlay';
+import FeatureModuleLoadDialog from '../../../src/components/Common/FeatureModuleLoadDialog';
+import {useFeatureModuleStore} from '../../../src/store/featureModuleStore';
 import '../../../src/styles/index.css';
 let exported:Blob|undefined,uploaded:Blob|undefined,downloads=0;
 const originalCreate=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{downloads++;return originalCreate(blob);};
@@ -18,6 +20,7 @@ function Fixture(){
  <ReviewConfirmationOverlay confirmation={mode==='confirmation'?{title:'长确认消息',message,detail:message}:null} onCancel={()=>setMode('closed')} onConfirm={()=>setMode('confirmed')}/>
  <ReviewOperationOverlay operation={mode==='operation'?{title:'长操作错误',message,detail:message,phase:'error'}:null} onClose={()=>setMode('closed')}/>
  <ReviewReasonOverlay request={mode==='reason'?{title:'长原因消息',message,submitLabel:'提交本地原因'}:null} onSubmit={()=>setMode('confirmed')} onCancel={()=>setMode('closed')}/>
+ <button onClick={()=>{setMode('module');useFeatureModuleStore.setState({dialog:{isOpen:true,moduleKey:'measuring',title:'模块加载错误',description:'本地长错误验收',loading:false,error:message}});}}>模块长错误</button><FeatureModuleLoadDialog/>
  </>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture/>);

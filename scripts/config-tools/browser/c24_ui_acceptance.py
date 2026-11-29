@@ -17,6 +17,7 @@ try:
  b.click('点击下载标准包');b.wait('document.querySelector(".cm-modal-frame")!==null');assert b.evaluate('document.querySelector("input").value')=='LOCAL_C24';b.click('上传到审核序列');b.wait('document.body.innerText.includes("已提交至审核序列")');assert b.evaluate('uiMetrics().sameBlob');checks.append('download keeps export frame and same prepared Blob for subsequent mock upload');b.screenshot('download-then-upload.png');b.click('取消')
  for name in ['confirmation','operation','reason']:
   b.click(name);b.wait('document.querySelector(".cm-modal-frame")!==null');r=bounds();assert r['bodyScroll']>r['bodyHeight'] and r['bottom']<=420 and r['horizontal']<=1,(name,r);b.screenshot(name+'-long-content.png');b.click('关闭' if name=='operation' else '取消');checks.append(name+' retains scroll and reachable actions on a short viewport')
+ b.click('模块长错误');b.wait('document.body.innerText.includes("模块加载错误")');r=bounds();assert r['bodyScroll']>r['bodyHeight'] and r['footer']<=420 and r['horizontal']<=1,r;checks.append({'case':'module loading error keeps actions outside scroll body','bounds':r});b.screenshot('module-long-error.png');b.click('取消')
  b.call('Emulation.setDeviceMetricsOverride',{'width':1440,'height':1000,'deviceScaleFactor':1,'mobile':False})
  result={'passed':True,'checks':checks,'runtimeErrors':b.errors,'liveCloudWrites':0};(OUT/'c24-ui-results.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False))
 finally:b.ws.close()
