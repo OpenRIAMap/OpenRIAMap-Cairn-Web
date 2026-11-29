@@ -26,6 +26,10 @@ let cachedApplication: ApplicationSettings | undefined, cachedConfig: ConfigPack
 export function captureNavigationContext(): NavigationContext {
   const app=getApplicationDefinition(),config=getRuntimeConfiguration();
   if(app===cachedApplication&&config===cachedConfig&&cached)return cached;
+  cached=createNavigationContext(app,config);cachedApplication=app;cachedConfig=config;return cached;
+}
+/** Explicit context also supports isolated configuration previews. */
+export function createNavigationContext(app:ApplicationSettings,config?:ConfigPackageV3):NavigationContext{
   const native=Boolean(app.navigation),settings=structuredClone(app.navigation??defaultNavigationSettings(app.preferences.navigation));
   const shared=structuredClone(app.preferences.railwayRoles?.selectors??defaultRailwaySelectors());
   // Old contracts keep their historical constant-backed navigation behaviour.
@@ -34,8 +38,7 @@ export function captureNavigationContext(): NavigationContext {
   const sharedSignature=JSON.stringify({shared,structure,sources:app.sources,worlds:app.worlds.map(w=>({id:w.id,remoteWorldId:w.remoteWorldId,numericCode:w.numericCode,prefix:w.prefix}))});
   const {name:_railName,...rail}=settings.rail,{name:_teleportName,...teleport}=settings.teleport,{name:_roadName,...road}=settings.road;
   const algorithmTables=tables.filter(t=>t.id===settings.teleport.hubTableId||t.id===settings.road.travelModesTableId).map(t=>({id:t.id,valueType:t.valueType,functionKind:t.functionKind,rows:t.rows.map(r=>({value:r.value,functionValue:r.functionValue&&typeof r.functionValue==='object'&&'returnPoints' in r.functionValue?{...r.functionValue,returnPoints:r.functionValue.returnPoints.map(({label:_label,...point})=>point)}:r.functionValue}))}));
-  cached={configuration:config,native,settings,shared,tables,language:app.preferences.language,sharedSignature,graphSignature:JSON.stringify({rail,teleport,road,common:settings.common,sharedSignature,tables:algorithmTables}),signature:JSON.stringify({settings,sharedSignature,tables,language:app.preferences.language})};
-  cachedApplication=app;cachedConfig=config;return cached;
+  return {configuration:config,native,settings,shared,tables,language:app.preferences.language,sharedSignature,graphSignature:JSON.stringify({rail,teleport,road,common:settings.common,sharedSignature,tables:algorithmTables}),signature:JSON.stringify({settings,sharedSignature,tables,language:app.preferences.language})};
 }
 export function sharedRailMatches(role: RailwayRole, record: Record<string,unknown>, context=captureNavigationContext()): boolean { return matchesRaw(context.shared[role],record); }
 export function navigationRailMatches(role: RailwayRole, record: Record<string,unknown>, context:NavigationContext): boolean { return sharedRailMatches(role,record,context)&&matchesRaw(context.settings.rail.selectors[role],record); }

@@ -845,9 +845,9 @@ export default function FeatureInteractionCard(props: Props) {
 
       {importProgressOpen && (
         <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/20" onMouseDown={(e) => e.stopPropagation()}>
-          <AppCard className="w-[320px] p-4 shadow-2xl">
+          <AppCard className="cm-modal-frame w-[320px] p-4 shadow-2xl">
             <div className="text-sm font-semibold text-gray-800">正在导入要素</div>
-            <div className="mt-2 text-xs text-gray-500">{importProgressText}</div>
+            <div className="cm-modal-body mt-2 text-xs text-gray-500">{importProgressText}</div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-100">
               <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-500" />
             </div>

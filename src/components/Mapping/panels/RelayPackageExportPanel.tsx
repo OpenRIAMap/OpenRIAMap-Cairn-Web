@@ -61,20 +61,19 @@ export default function RelayPackageExportPanel(props: {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }, 1000);
-    onClose();
   };
 
   return (
     <BlockingFullscreenModal open={open}>
-      <AppCard className="w-[520px] max-w-[92vw] overflow-hidden border">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
+      <AppCard className="cm-modal-frame w-[640px] max-w-[92vw] border" role="dialog" aria-modal="true" aria-label="导出标准包">
+        <div className="cm-modal-header flex items-center justify-between px-4 py-3 border-b">
           <h3 className="font-bold text-gray-800">导出标准包</h3>
           <AppButton onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" type="button">
             <X className="w-4 h-4" />
           </AppButton>
         </div>
 
-        <div className="p-4 space-y-4">
+        <div className="cm-modal-body p-4 space-y-4">
           <div>
             <label className="block text-sm font-bold mb-1">用户</label>
             <input value={operator} onChange={(e) => { setOperator(e.target.value);rememberSessionUser(e.target.value); setPreparedPackage(null); setError(null); }} className="w-full border rounded px-3 py-2 text-sm" />
@@ -106,7 +105,8 @@ export default function RelayPackageExportPanel(props: {
           {preparedPackage ? <div className="rounded border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{readyMessage}</div> : null}
           {uploadResult ? <div className="rounded border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800">已提交至审核序列：{uploadResult.submissionId}（版本 {uploadResult.revisionId}）</div> : null}
 
-          <div className="flex gap-2">
+        </div>
+          <div className="cm-modal-actions flex gap-2 border-t p-4">
             <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button" disabled={busy}>取消</AppButton>
             {preparedPackage ? (
               <>
@@ -175,7 +175,6 @@ export default function RelayPackageExportPanel(props: {
               </AppButton>
             )}
           </div>
-        </div>
       </AppCard>
     </BlockingFullscreenModal>
   );

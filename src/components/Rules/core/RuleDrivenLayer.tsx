@@ -1,3 +1,6 @@
+import {RoadContinuousRenderer,type RoadRenderInput} from '../rendering/roadContinuousRenderer';
+import {loadRoadNetwork,roadNetworkFromRecords} from '@/core/project/roadNetwork';
+import {createNavigationContext} from '@/core/project/navigationRuntime';
 import {polygonLabelContainment} from '../rendering/label/polygonLabelBounds';
 import {formatMapLabelText} from '../rendering/label/labelTextFormat';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
@@ -1700,6 +1703,7 @@ export default function RuleDrivenLayer(props: Props) {
   const stateVisualGroupRef = useRef<L.LayerGroup>(L.layerGroup());
   const stateHoverBoundRef = useRef<WeakSet<L.Layer>>(new WeakSet());
   const stateHoverEnabledRef = useRef<Map<string, boolean>>(new Map());
+  const [roadDisplayError,setRoadDisplayError]=useState<string|null>(null);
   const [hoveredUid, setHoveredUid] = useState<string | null>(null);
   useEffect(() => {
     if (!mapReady || !map || !configRuntime) return;
@@ -2956,6 +2960,13 @@ export default function RuleDrivenLayer(props: Props) {
     if (!root) return;
     const store = storeRef.current;
     if (!store) return;
+    let continuity:RoadContinuousRenderer|undefined;
+    if(configRuntime&&configRuntime.contractRevision>=24&&configRuntime.application?.preferences.roadContinuousRendering&&configRuntime.application.navigation){
+      const navigationContext=createNavigationContext(configRuntime.application,configRuntime);
+      const snapshot=runtimeDataset||disableTransientSources;
+      const network=snapshot?Promise.resolve().then(()=>roadNetworkFromRecords(`preview:${worldId}`,allRecordsRef.current.map(record=>record.featureInfo),navigationContext,JSON.stringify(allRecordsRef.current.map(record=>record.featureInfo)))):loadRoadNetwork(worldId,{navigationContext});
+      continuity=new RoadContinuousRenderer(map,projection,network,setRoadDisplayError);
+    }else setRoadDisplayError(null);
 
     const refresh = (
       reason: "initial" | "move" | "moveend" | "zoomend" | "state" = "state",
@@ -2963,6 +2974,7 @@ export default function RuleDrivenLayer(props: Props) {
       // A queued React/Leaflet refresh may outlive the map during workspace
       // navigation or HMR. Never project against a removed map pane.
       if (!(map as L.Map & { _mapPane?: HTMLElement })._mapPane || !map.getContainer().isConnected) return;
+      const roadInputs:RoadRenderInput[]=[];
       const waitingFirstPaint =
         pendingRuleFirstPaintWorldRef.current === worldId &&
         isActiveRuleLoading(worldId) &&
@@ -3504,6 +3516,9 @@ export default function RuleDrivenLayer(props: Props) {
         }
 
         const nativeBundle = cacheRef.current.get(r.uid);
+        if(continuity&&r.type==='Polyline'&&nativeBundle?.main instanceof L.Polyline){
+          roadInputs.push({uid:r.uid,id:String(r.featureInfo?.ID??''),main:nativeBundle.main,hitProxy:nativeBundle.hitProxy,normalPicking:!assistPickActive&&!deletePickActive&&!featureInteractionSuppressed});
+        }
         if (nativeBundle && displayPlan.geometry.midpoint) {
           const pointDisplay:FeatureDisplayPlan={...displayPlan,geometry:{...displayPlan.geometry,render:'point',midpoint:false}};
           const pane=configRuntime&&configRuntime.contractRevision>=19?c19GeometryPane(map,configRuntime,rule.symbol?.pane,false,displayPlan.geometry.zIndex??0,true):hiddenSymbol.pane;
@@ -4328,6 +4343,7 @@ export default function RuleDrivenLayer(props: Props) {
         clearBundleLabel(bundle, root);
       }
 
+      continuity?.update(roadInputs);
       if (waitingFirstPaint && !renderCompletionScheduledRef.current) {
         renderCompletionScheduledRef.current = true;
         const paintFlowId=pendingRuleFirstPaintFlowRef.current;
@@ -4443,6 +4459,7 @@ export default function RuleDrivenLayer(props: Props) {
       map.off("moveend", refreshOnMoveEnd);
       map.off("zoomstart", refreshOnZoomStart);
       map.off("zoomend", refreshOnZoomEnd);
+      continuity?.dispose();
     };
   }, [
     mapReady,
@@ -4464,13 +4481,16 @@ export default function RuleDrivenLayer(props: Props) {
     searchFocusedUid,
     configRuntime,
     symbolAssetsRevision,
+    runtimeDataset,
+    disableTransientSources,
   ]);
 
   const showFloorUI = mobileFloorVisible;
 
   return (
     <>
-      {showFloorUI && floorPanelMode !== 'hidden' && (
+      {roadDisplayError?<div role="alert" className="absolute bottom-4 left-4 z-[1200] max-w-sm rounded border bg-white p-3 text-sm text-rose-700">{roadDisplayError}</div>:null}
+      {showFloorUI && floorPanelMode !== 'hidden'  && (
         floorPanelMode === 'embedded'
           ? <div className="absolute right-3 top-3 z-[1000] hidden sm:block"><FloorSelectorContents activeBuildingName={activeBuildingName} floorOptions={floorOptions} activeFloorIndex={activeFloorIndex} onSelect={setActiveFloorIndexAndRemember} /></div>
           : <div className="hidden sm:block"><SmallDraggablePanel id="desktop-floor-view-selector" title="拖动楼层视角面板" boundaryElement={map?.getContainer()??null} defaultPosition={{ x: Math.max(16, window.innerWidth - 152), y: 160 }} zIndex={2147483647} dragHandleSelector="[data-small-drag-handle]"><FloorSelectorContents activeBuildingName={activeBuildingName} floorOptions={floorOptions} activeFloorIndex={activeFloorIndex} onSelect={setActiveFloorIndexAndRemember} /></SmallDraggablePanel></div>

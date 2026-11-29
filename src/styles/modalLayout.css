@@ -1,0 +1,18 @@
+/* Dialog content can grow; titles and actions remain outside its scroll area. */
+.cm-modal-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+@supports (height: 100dvh) {
+  .cm-modal-frame { max-height: calc(100dvh - 2rem); }
+}
+.cm-modal-header, .cm-modal-actions { flex: 0 0 auto; min-width: 0; }
+.cm-modal-body { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.cm-modal-actions { flex-wrap: wrap; }
+.cm-modal-actions > button { min-width: min(8rem, 100%); max-width: 100%; white-space: normal; }
+.cm-modal-frame :is(input, select, textarea) { min-width: 0; max-width: 100%; }

@@ -163,14 +163,14 @@ export default function FeaturePictureBindingPanel(props: {
 
   return (
     <BlockingFullscreenModal open={open}>
-      <AppCard className="w-[720px] max-w-[94vw] overflow-hidden border">
-        <div className="flex items-center justify-between px-4 py-3 border-b">
+      <AppCard className="cm-modal-frame w-[720px] max-w-[94vw] border">
+        <div className="cm-modal-header flex items-center justify-between px-4 py-3 border-b">
           <h3 className="font-bold text-gray-800">{title}</h3>
           <AppButton onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" type="button">
             <X className="w-4 h-4" />
           </AppButton>
         </div>
-        <div className="p-4 text-sm text-gray-700 space-y-4">
+        <div className="cm-modal-body p-4 text-sm text-gray-700 space-y-4">
           <div className="flex rounded-lg border bg-gray-50 p-1 gap-1">
             <AppButton type="button" disabled={!policy.allowUpload} onClick={() => { setSourceMode(policy.allowUpload?'upload':'external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'upload' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Upload className="w-4 h-4 inline mr-1" />本地上传</AppButton>
             <AppButton type="button" disabled={!policy.allowExternalLink} onClick={() => { setSourceMode('external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'external' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Link2 className="w-4 h-4 inline mr-1" />输入外部链接</AppButton>
@@ -235,11 +235,11 @@ export default function FeaturePictureBindingPanel(props: {
             </div>
           </div>
 
-          <div className="flex gap-2">
+        </div>
+          <div className="cm-modal-actions flex gap-2 border-t p-4">
             <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button">取消</AppButton>
             <AppButton className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg" onClick={() => {const current=getApplicationSettings().preferences.pictureControls;const invalid=draft.some(item=>!item.deleted&&!pictures.some(prior=>prior.uid===item.uid)&&(item.source==='external'?current?.allowExternalLink===false:current?.allowUpload===false));if(invalid){setExternalError('图片新增方式已关闭，请移除刚添加的图片后再确认。');return;}onConfirm(renumber(draft));}} type="button">确认</AppButton>
           </div>
-        </div>
 
     </AppCard>
     {previewPic ? (

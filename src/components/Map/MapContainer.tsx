@@ -2140,10 +2140,10 @@ case 'players':
 
       {reviewAccessBlockedMessage ? (
         <div className="fixed inset-0 z-[14000] flex items-center justify-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-labelledby="review-access-gate-title">
-          <AppCard className="w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="border-b border-slate-200 px-5 py-4"><h2 id="review-access-gate-title" className="text-lg font-bold text-slate-900">需要登录后才能进入审核</h2></div>
-            <p className="whitespace-pre-wrap px-5 py-5 text-sm leading-6 text-slate-700">{reviewAccessBlockedMessage}</p>
-            <div className="flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-4">
+          <AppCard className="cm-modal-frame w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <div className="cm-modal-header border-b border-slate-200 px-5 py-4"><h2 id="review-access-gate-title" className="text-lg font-bold text-slate-900">需要登录后才能进入审核</h2></div>
+            <p className="cm-modal-body whitespace-pre-wrap px-5 py-5 text-sm leading-6 text-slate-700">{reviewAccessBlockedMessage}</p>
+            <div className="cm-modal-actions flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-4">
               <AppButton
                 className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white hover:bg-blue-700"
                 onClick={() => {

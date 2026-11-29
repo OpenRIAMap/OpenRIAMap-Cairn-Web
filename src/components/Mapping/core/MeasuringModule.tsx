@@ -5754,14 +5754,14 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 )}
 
 <BlockingFullscreenModal open={externalClearConfirmation !== null} onBackdropClick={() => resolveExternalClearConfirmation(false)}>
-  <AppCard className="w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="清理测绘工作区确认">
-    <div className="border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">切换前确认</div>
-    <div className="px-5 py-4 text-sm leading-6 text-slate-700">
+  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="清理测绘工作区确认">
+    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">切换前确认</div>
+    <div className="cm-modal-body px-5 py-4 text-sm leading-6 text-slate-700">
       {externalClearConfirmation?.mode === 'review-dirty'
         ? `${externalClearConfirmation.label}会清除当前审核工作区的图层、删除标记、图片绑定与未保存编辑。可先保存为新的审核版本，或放弃本次编辑后继续。`
         : `${externalClearConfirmation?.label ?? '此操作'}会关闭当前${isReviewWorkspace ? '审核' : '测绘'}工作区并清除其临时图层、删除标记和图片绑定。当前没有未保存编辑。是否继续？`}
     </div>
-    <div className="flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
+    <div className="cm-modal-actions flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
       <AppButton type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" onClick={() => resolveExternalClearConfirmation(false)}>{externalClearConfirmation?.mode === 'review-dirty' ? '继续编辑' : '取消'}</AppButton>
       {externalClearConfirmation?.mode === 'review-dirty' ? <AppButton type="button" disabled={reviewSaveInProgress} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-blue-300" onClick={() => { void (async () => { if (await handleReviewSaveAction()) resolveExternalClearConfirmation(true); })(); }}>{reviewSaveInProgress ? '保存中…' : '保存新版本并继续'}</AppButton> : null}
       <AppButton type="button" className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700" onClick={() => resolveExternalClearConfirmation(true)}>{externalClearConfirmation?.mode === 'review-dirty' ? '放弃编辑并继续' : '确认切换'}</AppButton>
@@ -5770,10 +5770,10 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 </BlockingFullscreenModal>
 
 <BlockingFullscreenModal open={reviewNotice !== null} onBackdropClick={() => setReviewNotice(null)}>
-  <AppCard className="w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="审核工作区提示">
-    <div className="border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">审核工作区</div>
-    <div className="whitespace-pre-wrap px-5 py-4 text-sm leading-6 text-slate-700">{reviewNotice}</div>
-    <div className="flex justify-end border-t border-slate-200 px-5 py-3">
+  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="审核工作区提示">
+    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">审核工作区</div>
+    <div className="cm-modal-body whitespace-pre-wrap px-5 py-4 text-sm leading-6 text-slate-700">{reviewNotice}</div>
+    <div className="cm-modal-actions flex justify-end border-t border-slate-200 px-5 py-3">
       <AppButton type="button" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700" onClick={() => setReviewNotice(null)}>知道了</AppButton>
     </div>
   </AppCard>

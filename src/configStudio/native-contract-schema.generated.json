@@ -6170,6 +6170,16 @@
     "t108": {
       "type": "object",
       "properties": {
+        "roadContinuousRendering": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
         "auditCalculationDefaults": {
           "anyOf": [
             {
@@ -13903,7 +13913,7 @@
               "const": 4
             },
             {
-              "const": 23
+              "const": 24
             },
             {
               "const": 5
@@ -13958,6 +13968,9 @@
             },
             {
               "const": 22
+            },
+            {
+              "const": 23
             }
           ]
         },
