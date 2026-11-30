@@ -55,13 +55,26 @@ function glyphTests(){
   }
   const mixed='道路AV Park',widths=scriptGlyphWidths(mixed,font,11.5),latin=scriptGlyphWidths('AV Park',font,11.5);
   if(JSON.stringify(widths.slice(2))!==JSON.stringify(latin))throw Error('Latin run kerning changed');
-  const tight=buildCjkGlyphPathPlanResult(make(120,{anchor:{...anchor,textPathPaddingPx:16,cjkGlyphSpacingPx:8}}));
-  if(!tight.plan?.compactUsed)throw Error('readable whitespace compact should remain available');
+  // A fixed 120px line can fit without compaction with the narrower fallback
+  // fonts on Linux. Remove a known amount of spare space from the actual
+  // measured natural span, so this exercises compaction on every platform.
+  const readableCompact=[];
+  for(const extra of [{},{font:'700 6px sans-serif',fontSizePx:6}]){
+    const opts=make(1000,{...extra,anchor:{...anchor,textPathPaddingPx:16,cjkGlyphSpacingPx:8}});
+    const roomy=buildCjkGlyphPathPlanResult(opts);
+    if(!roomy.plan||roomy.plan.compactUsed)throw Error('natural spacing fixture should fit');
+    const length=roomy.plan.estimatedTextWidthPx+32-4;
+    const tight=buildCjkGlyphPathPlanResult({...opts,pathLatLngs:[L.latLng(0,0),L.latLng(0,length)]});
+    if(!tight.plan?.compactUsed||Math.abs(tight.plan.estimatedTextWidthPx-(roomy.plan.estimatedTextWidthPx-4))>1e-5)throw Error('readable whitespace compact should remain available');
+    const boxes=scriptGlyphInkExtents(text,opts.font,opts.fontSizePx);
+    for(let i=1;i<tight.plan.glyphs.length;i++)if(tight.plan.glyphs[i].chainagePx-tight.plan.glyphs[i-1].chainagePx+1e-5<boxes[i-1].right+boxes[i].left+opts.strokeWidthPx)throw Error('readable compact overlaps ink/outline');
+    readableCompact.push({font:opts.font,length,advanceScale:tight.advanceScale});
+  }
   const legacy={...make(1000),cacheKeyHint:'legacy-reused',anchor:{...anchor,lineTextOrientationPolicy:'legacyTangent'}};
   const small=buildCjkGlyphPathApproxMetricsResult({...legacy,font:'400 10px serif',fontSizePx:10});
   const large=buildCjkGlyphPathApproxMetricsResult({...legacy,font:'800 20px serif',fontSizePx:20,strokeWidthPx:4});
   if(!small.metrics||!large.metrics||large.metrics.estimatedTextWidthPx<=small.metrics.estimatedTextWidthPx)throw Error('legacy metrics cache ignored typography');
-  return {passed:true,cases,oldPadding:oldPadding.failureReason,revisedAdvance:revised.plan.glyphs.map(g=>g.chainagePx),readableCompact:tight.advanceScale};
+  return {passed:true,cases,oldPadding:oldPadding.failureReason,revisedAdvance:revised.plan.glyphs.map(g=>g.chainagePx),readableCompact};
 }
 function Ready({onReady}:{onReady:(map:L.Map)=>void}){const map=useMap();useEffect(()=>onReady(map),[map,onReady]);return null;}
 function Fixture(){
