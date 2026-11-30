@@ -18,11 +18,12 @@ type LoadingStartOptions = {
 };
 
 type LoadingStageDefinition = Pick<LoadingStage, 'name' | 'label'>;
+export type ConfigurationLoadingStatus = 'idle'|'reading'|'downloading'|'verifying'|'ready'|'error';
 
 interface LoadingState {
-  configurationStatus:'idle'|'reading'|'verifying'|'ready'|'error';
+  configurationStatus:ConfigurationLoadingStatus;
   configurationError:string;
-  configurationProgress:(status:'reading'|'verifying'|'ready'|'error',error?:string)=>void;
+  configurationProgress:(status:Exclude<ConfigurationLoadingStatus,'idle'>,error?:string)=>void;
   // 是否正在加载
   isLoading: boolean;
   // 加载阶段列表

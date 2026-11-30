@@ -25,7 +25,8 @@ const explicit=buildRoadGraph([crossings[0],{...crossings[1],connectL:[{mode:'mi
 assert.equal(roadDisplayPlan(graph,[source('a')]).groups[0].sources.length,1,'hidden roads never enter display groups');
 const dashed={...style,dash:[4,3]};assert.deepEqual(roadDisplayPlan(graph,[source('a',{style:dashed}),source('b',{style:dashed})]).groups[0].style.dash,[4,3]);
 
-const pointer=JSON.parse(fs.readFileSync('public/configuration/current.json','utf8')),base=JSON.parse(fs.readFileSync('public'+pointer.configUrl,'utf8')) as ConfigPackageV3;
+// Migration assertions use the immutable c23 source, independent of later publication.
+const base=JSON.parse(fs.readFileSync('public/configuration/releases/a5e596f1d02169f0aeb4e8f74be4b9eb39de4f38924f1063434284b8457939c1/config.json','utf8')) as ConfigPackageV3;
 assert.equal(base.contractRevision,23);const original=JSON.stringify(base),next=migratePackageToContract(base,24).config;
 assert.equal(JSON.stringify(base),original);assert.equal(next.application!.preferences.roadContinuousRendering,false);assert.deepEqual(next.nodes,base.nodes);assert.deepEqual(next.workflows,base.workflows);assert.equal(next.revision,base.revision);
 next.application!.preferences.roadContinuousRendering=true;assert.deepEqual(validateNativeStructure(next),[]);

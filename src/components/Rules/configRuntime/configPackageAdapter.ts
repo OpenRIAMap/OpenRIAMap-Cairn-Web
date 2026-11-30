@@ -279,6 +279,22 @@ export function configHostFloorViewEligible(config:ConfigPackageV3,host:FeatureR
   const role=resolveNodeFieldSettings(config,pathFor(host)).value.structure;
   return config.contractRevision>=18?role?.enabled===true&&role.role==='main'&&zoom>=(role.floorViewMinZoom??6):zoom>=(config.engine?.contextView?.minZoom??6);
 }
+/** Selection survives ordinary zoom gates, while explicit floor/data validity still applies. */
+export function isConfigRuntimeSelectionEligible(config:ConfigPackageV3,record:FeatureRecord,ctx:RenderContext,store:FeatureStore):boolean{
+  const profile=runtimeBinding(config,record,ctx,store).profile;
+  if(!profile?.enabled||profile.renderState==='unconfigured')return false;
+  if(config.contractRevision>=21&&['BUD','FLR'].includes(pathFor(record).class)&&featureValue(record,'Situation')===false)return false;
+  if(config.contractRevision>=18){
+    const index=buildStructureIndex(config,store),role=index.roles.get(record);
+    if(role?.role==='member'){
+      const host=index.hostsByMember.get(record),ambiguous=index.diagnostics.some(issue=>issue.record===record.uid&&issue.code.includes('ambiguous'));
+      if(!host)return role.allowIndependentDisplay===true&&!ambiguous;
+      if(ctx.inFloorView)return ctx.activeBuildingUid===host.uid&&(role.visibility==='allMembers'||!ctx.activeFloorSelector||structureSelector(index,record)===ctx.activeFloorSelector);
+    }
+  }
+  return true;
+}
+
 export function isConfigRuntimeRecordVisible(
   config: ConfigPackageV3,
   record: FeatureRecord,

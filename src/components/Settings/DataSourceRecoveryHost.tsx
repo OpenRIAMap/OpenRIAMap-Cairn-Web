@@ -3,8 +3,10 @@ import { getRuleDataSourceSelectionController, getRuleDataSourceSelectionPolicy 
 import { useRuleDataStore } from '@/store/ruleDataStore';
 import {readRecoverableRuleWorldCache} from '@/components/Rules/data/worldRuleCache';
 import {getRuleDataSourceSnapshot} from '@/components/Rules/data/formalDataSourceRuntime';
+import {useLoadingStore} from '@/store/loadingStore';
 
-export default function DataSourceRecoveryHost() {
+export default function DataSourceRecoveryHost({configurationRequired=false}:{configurationRequired?:boolean}) {
+  const configurationReady=useLoadingStore(state=>state.configurationStatus==='ready');
   const source = useRuleDataStore((state) => state.dataSource);
   const failure = useRuleDataStore((state) => state.dataSourceFailure);
   const isApplying = useRuleDataStore((state) => state.dataSourceApplying);
@@ -16,7 +18,7 @@ export default function DataSourceRecoveryHost() {
 
   return (
     <DataSourceRecoveryDialog
-      open={!!failure}
+      open={!!failure&&(!configurationRequired||configurationReady)}
       sources={controller.getSources()}
       policy={getRuleDataSourceSelectionPolicy(source.worldId)}
       appliedSourceId={source.sourceId}

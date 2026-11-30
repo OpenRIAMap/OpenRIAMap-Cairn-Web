@@ -24,7 +24,7 @@ globalThis.fetch = async (input, options) => {
   assert(url.startsWith('/configuration/'), 'defaults must never call SCF, login, publication or the historical seed URL');
   assert(options?.signal, 'explicit reset requests have a timeout');
   if (url === '/configuration/current.json') {
-    assert.equal(options.cache, 'no-cache');
+    assert.equal(options.cache, 'no-store', 'formal identity must not silently reuse an offline browser copy');
     return new Response(JSON.stringify(pointer), { status });
   }
   assert.equal(url, pointer.configUrl);assert.equal(options.cache, 'force-cache');

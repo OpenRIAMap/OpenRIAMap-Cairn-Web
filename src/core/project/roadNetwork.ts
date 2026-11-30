@@ -450,6 +450,8 @@ export type RoadGraphCache = {
   // 用于 map matching
   segIndex: Array<{ a: Coordinate; b: Coordinate; n1: NodeId; n2: NodeId; edgeRef: Edge; level: number }>;
   connectors: Array<{n1:string;n2:string;a:Coordinate;b:Coordinate}>;
+  /** Original split geometry for display; never used for navigation weights or clustering. */
+  displaySegments?: Array<{a:Coordinate;b:Coordinate;n1:string;n2:string;roadId:string;level:number;sourceSegment:number;t1:number;t2:number}>;
   builtAt: number;
 };
 
@@ -954,6 +956,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   const edgesFrom = new Map<NodeId, Edge[]>();
   const segIndex: RoadGraphCache['segIndex'] = [];
   const connectors: RoadGraphCache['connectors'] = [];
+  const displaySegments: NonNullable<RoadGraphCache['displaySegments']> = [];
 
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
@@ -961,6 +964,14 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
       .map((p) => ({ p, t: paramTOnSeg(s, p) }))
       .filter((it) => Number.isFinite(it.t))
       .sort((a, b) => a.t - b.t);
+
+    // Display retains every distinct original/split point, including sub-eps bends.
+    // The navigation de-duplication below remains unchanged.
+    const originalPoints = pts.filter((value, index) => !index || dist2D(value.p, pts[index - 1].p) > 1e-9);
+    for (let k = 1; k < originalPoints.length; k++) {
+      const a = originalPoints[k - 1], b = originalPoints[k];
+      displaySegments.push({a: a.p, b: b.p, n1: coordKey2D(a.p, eps, s.level), n2: coordKey2D(b.p, eps, s.level), roadId: s.roadId, level: s.level, sourceSegment: i, t1: a.t, t2: b.t});
+    }
 
     // 去重：按 eps
     const uniq: Coordinate[] = [];
@@ -1050,6 +1061,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     edgesFrom,
     segIndex,
     connectors,
+    displaySegments,
     builtAt: Date.now(),
   };
 }
