@@ -45,7 +45,7 @@ function App() {
       <LoadingOverlay initial={!entryModule}/>
       <FeatureModuleLoadDialog onCancel={moduleKey=>{if(moduleKey===entryModule)closeWorkspace();}} />
       <FeatureModuleLoadingOverlay />
-      <DataSourceRecoveryHost />
+      <DataSourceRecoveryHost configurationRequired={!entryModule}/>
     </div>
   )
 }

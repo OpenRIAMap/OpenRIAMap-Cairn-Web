@@ -1,3 +1,5 @@
+import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
+import {isConfigRuntimeSelectionEligible} from '../configRuntime/configPackageAdapter';
 import {RoadContinuousRenderer,type RoadRenderInput} from '../rendering/roadContinuousRenderer';
 import {loadRoadNetwork,roadNetworkFromRecords} from '@/core/project/roadNetwork';
 import {createNavigationContext} from '@/core/project/navigationRuntime';
@@ -1701,6 +1703,10 @@ export default function RuleDrivenLayer(props: Props) {
   const rootRef = useRef<L.LayerGroup | null>(null);
   const highlightGroupRef = useRef<L.LayerGroup | null>(null);
   const stateVisualGroupRef = useRef<L.LayerGroup>(L.layerGroup());
+  const stateLayersRef=useRef(new FeatureStateLayers(stateVisualGroupRef.current));
+  const roadRendererRef=useRef<RoadContinuousRenderer>();
+  const refreshRulesRef=useRef<(reason?:'initial'|'move'|'moveend'|'zoomend'|'state',geometryOnly?:boolean)=>void>();
+  const selectedVisualRef=useRef<{uid:string;record:FeatureRecord;config:ConfigPackageV3;state:import('@/configStudio/types').InteractionState;visual:import('@/configStudio/types').InteractionVisual}>();
   const stateHoverBoundRef = useRef<WeakSet<L.Layer>>(new WeakSet());
   const stateHoverEnabledRef = useRef<Map<string, boolean>>(new Map());
   const [roadDisplayError,setRoadDisplayError]=useState<string|null>(null);
@@ -1720,6 +1726,8 @@ export default function RuleDrivenLayer(props: Props) {
   const [selectedFeature, setSelectedFeature] = useState<FeatureRecord | null>(
     null,
   );
+  const interactionStateRef=useRef({selectedFeature,hoveredUid,searchFocusedUid});
+  interactionStateRef.current={selectedFeature,hoveredUid,searchFocusedUid};
   const [featureCardOpen, setFeatureCardOpen] = useState(false);
   const [assistPickActive, setAssistPickActive] = useState(false);
   const [deletePickActive, setDeletePickActive] = useState(false);
@@ -1750,6 +1758,7 @@ export default function RuleDrivenLayer(props: Props) {
   const pendingRuleFirstPaintFlowRef = useRef<string | null>(null);
   const preparedViewWorldRef = useRef<string|null>(null);
   const renderCompletionScheduledRef = useRef(false);
+  const renderEpochRef=useRef(0);
   const labelViewportSnapshotRef = useRef<LabelViewportSnapshot | null>(null);
   const labelLayoutWindowRef = useRef<LabelLayoutWindowState | null>(null);
   const lineLabelAuditSnapshotRef = useRef<LineLabelAuditSnapshot | null>(null);
@@ -2364,6 +2373,8 @@ export default function RuleDrivenLayer(props: Props) {
 
     if (!visible) {
       if (map.hasLayer(rootRef.current)) map.removeLayer(rootRef.current);
+      stateLayersRef.current.clear();selectedVisualRef.current=undefined;
+      setSelectedFeature(null);setSearchFocusedUid(null);setHoveredUid(null);setFeatureCardOpen(false);
       return;
     }
     if (!map.hasLayer(rootRef.current)) rootRef.current.addTo(map);
@@ -2931,6 +2942,20 @@ export default function RuleDrivenLayer(props: Props) {
     };
   }, [mapReady, map, projection, activeBuildingUid, activeContextBindingId, dataVersion, configRuntime]);
 
+  useEffect(()=>{
+    if(!mapReady||!visible)return;
+    let continuity:RoadContinuousRenderer|undefined;
+    if(configRuntime&&configRuntime.contractRevision>=24&&configRuntime.application?.preferences.roadContinuousRendering&&configRuntime.application.navigation){
+      const navigationContext=createNavigationContext(configRuntime.application,configRuntime);
+      const snapshot=runtimeDataset||disableTransientSources;
+      const network=snapshot?Promise.resolve().then(()=>roadNetworkFromRecords(`preview:${worldId}`,allRecordsRef.current.map(record=>record.featureInfo),navigationContext,JSON.stringify(allRecordsRef.current.map(record=>record.featureInfo)))):loadRoadNetwork(worldId,{navigationContext});
+      continuity=new RoadContinuousRenderer(map,projection,network,setRoadDisplayError);
+    }else setRoadDisplayError(null);
+    roadRendererRef.current=continuity;
+    return()=>{if(roadRendererRef.current===continuity)roadRendererRef.current=undefined;continuity?.dispose();};
+
+  },[mapReady,visible,map,projection,worldId,dataVersion,configRuntime,runtimeDataset,disableTransientSources]);
+
   // (5) 渲染：根据规则 + zoom + bounds + floor context 进行增量 add/remove
   useEffect(() => {
     if (!mapReady) return;
@@ -2960,20 +2985,18 @@ export default function RuleDrivenLayer(props: Props) {
     if (!root) return;
     const store = storeRef.current;
     if (!store) return;
-    let continuity:RoadContinuousRenderer|undefined;
-    if(configRuntime&&configRuntime.contractRevision>=24&&configRuntime.application?.preferences.roadContinuousRendering&&configRuntime.application.navigation){
-      const navigationContext=createNavigationContext(configRuntime.application,configRuntime);
-      const snapshot=runtimeDataset||disableTransientSources;
-      const network=snapshot?Promise.resolve().then(()=>roadNetworkFromRecords(`preview:${worldId}`,allRecordsRef.current.map(record=>record.featureInfo),navigationContext,JSON.stringify(allRecordsRef.current.map(record=>record.featureInfo)))):loadRoadNetwork(worldId,{navigationContext});
-      continuity=new RoadContinuousRenderer(map,projection,network,setRoadDisplayError);
-    }else setRoadDisplayError(null);
+    const continuity=roadRendererRef.current;
+    const renderEpoch=++renderEpochRef.current;
+    renderCompletionScheduledRef.current=false;
 
     const refresh = (
       reason: "initial" | "move" | "moveend" | "zoomend" | "state" = "state",
+      geometryOnly=false,
     ) => {
       // A queued React/Leaflet refresh may outlive the map during workspace
       // navigation or HMR. Never project against a removed map pane.
       if (!(map as L.Map & { _mapPane?: HTMLElement })._mapPane || !map.getContainer().isConnected) return;
+      const {selectedFeature,hoveredUid,searchFocusedUid}=interactionStateRef.current;
       const roadInputs:RoadRenderInput[]=[];
       const waitingFirstPaint =
         pendingRuleFirstPaintWorldRef.current === worldId &&
@@ -2996,12 +3019,11 @@ export default function RuleDrivenLayer(props: Props) {
         hoveredUid ?? '',
       ].join("|");
 
-      if (labelZoomAnimatingRef.current && reason !== "initial") {
+      if (labelZoomAnimatingRef.current && reason !== "initial" && !geometryOnly) {
         pendingZoomRefreshReasonRef.current = reason;
         return;
       }
-      stateVisualGroupRef.current.clearLayers();
-      const stateOverlays: Array<{ layer: L.Layer; z: number }> = [];
+      const stateOverlays:FeatureStateLayerRequest[]=[];
       if (configRuntime && !root.hasLayer(stateVisualGroupRef.current)) root.addLayer(stateVisualGroupRef.current);
 
       // RB_SLU_24: do not skip moveend refreshes. Line labels depend on the
@@ -3163,6 +3185,18 @@ export default function RuleDrivenLayer(props: Props) {
       const avoidRectsPx: AvoidRectPx[] = [];
 
       const shouldShow = new Set<string>();
+      const commitGeometry=()=>{
+        for(const [uid,bundle]of cacheRef.current){
+          if(shouldShow.has(uid))continue;
+          removeMidpoint(root,bundle);
+          if(root.hasLayer(bundle.main))root.removeLayer(bundle.main);
+          if(bundle.hitProxy&&root.hasLayer(bundle.hitProxy))root.removeLayer(bundle.hitProxy);
+          clearBundleLabel(bundle,root);
+        }
+        continuity?.update(roadInputs);
+        return continuity?.whenReady()??Promise.resolve();
+      };
+
 
       for (const sourceRecord of records) {
         let r = sourceRecord;
@@ -3540,10 +3574,9 @@ export default function RuleDrivenLayer(props: Props) {
           };
           [nativeBundle.main, nativeBundle.hitProxy, nativeBundle.midpoint?.main, nativeBundle.midpoint?.hitProxy, nativeBundle.label].filter(Boolean).forEach(layer => bindHover(layer!));
           const state = isDeletionMarked ? 'deletionMarked' : isEditing ? 'editing' : isSearchFocus ? 'searchResult' : isSelectedFeature ? 'selected' : isHovered ? 'hover' : undefined;
-          if (state) {
+          if (state && r.uid!==selectedFeature?.uid) {
             const visual = resolveConfigInteractionVisual(configRuntime, r, context, state, store);
-            const overlay = createHighlightLayerForFeature({ r, projection, nativeVisual: visual });
-            if (overlay) stateOverlays.push({ layer: overlay, z: visual.zIndexOffset ?? 0 });
+            stateOverlays.push({key:r.uid,signature:JSON.stringify([state,r.multipartGeometry??r.coords3??r.p3,visual]),z:visual.zIndexOffset??0,create:()=>createHighlightLayerForFeature({r,projection,nativeVisual:visual})});
           }
         }
         const nativeSymbolPlan = typeof rule.symbol?.point === 'function' ? rule.symbol.point(r, context, store) : rule.symbol?.point;
@@ -3570,6 +3603,10 @@ export default function RuleDrivenLayer(props: Props) {
         }
         if (nativeBundle?.nativeSymbol?.visibility === 'withLabel' && (!labelPlan?.enabled || !resolveLabelTextForAudit(r, labelPlan, context, store))) {
           setNativeSymbolVisible(root,nativeBundle,false);
+        }
+        if(geometryOnly){
+          if(labelPlan?.minLevel!==undefined&&zoomLevel<labelPlan.minLevel&&nativeBundle)clearBundleLabel(nativeBundle,root);
+          continue;
         }
         if (auditRow) {
           const labelText = resolveLabelTextForAudit(
@@ -3793,7 +3830,32 @@ export default function RuleDrivenLayer(props: Props) {
         }
       }
 
-      stateOverlays.sort((a,b) => a.z - b.z).forEach(({ layer }) => stateVisualGroupRef.current.addLayer(layer));
+      // Resolve selected geometry outside ordinary zoom, density and midpoint gates.
+      if(configRuntime&&selectedFeature){
+        const target=recordsRef.current.find(record=>record.uid===selectedFeature.uid);
+        if(target&&isConfigRuntimeSelectionEligible(configRuntime,target,context,store)){
+          const rule=resolveConfigRuntimeRule(configRuntime,target,context,null,store);
+          const id=String(target.featureInfo.ID??'');
+          const candidates:import('@/configStudio/types').InteractionState[]=[];
+          if(transientInteractionRef.current.deletion.has(id))candidates.push('deletionMarked');
+          if(transientInteractionRef.current.editing.has(id))candidates.push('editing');
+          if(searchFocusedUid===target.uid)candidates.push('searchResult');
+          candidates.push('selected');
+          for(const state of candidates){
+            const previous=selectedVisualRef.current;
+            const currentVisual=resolveConfigInteractionVisual(configRuntime,target,context,state,store);
+            // An explicit disable wins even when ordinary geometry is hidden.
+            const visual=!rule&&currentVisual.enabled&&previous?.uid===target.uid&&previous.record===target&&previous.config===configRuntime&&previous.state===state?previous.visual:currentVisual;
+            if(!visual.enabled)continue;
+            selectedVisualRef.current={uid:target.uid,record:target,config:configRuntime,state,visual};
+            stateOverlays.push({key:target.uid,signature:JSON.stringify([state,target.multipartGeometry??target.coords3??target.p3,visual]),z:visual.zIndexOffset??0,create:()=>createHighlightLayerForFeature({r:target,projection,nativeVisual:visual})});
+            break;
+          }
+        }else if(!target||target.featureInfo.Situation===false){setSelectedFeature(null);setSearchFocusedUid(null);setFeatureCardOpen(false);selectedVisualRef.current=undefined;}
+      }else selectedVisualRef.current=undefined;
+      stateLayersRef.current.update(stateOverlays);
+      if(geometryOnly){void commitGeometry();return;}
+
 
       // 统一计算 declutter label 的摆放（避免重叠）
       const requestedParts = new Set(declutterLabelRequests.filter((req) => req.partIndex !== undefined).map((req) => req.id));
@@ -4333,23 +4395,13 @@ export default function RuleDrivenLayer(props: Props) {
         emitRuleDisplayDiagnostics(diagnostics);
       }
 
-      // 移除不应显示的
-      for (const [uid, bundle] of cacheRef.current.entries()) {
-        if (shouldShow.has(uid)) continue;
-        removeMidpoint(root,bundle);
-        if (root.hasLayer(bundle.main)) root.removeLayer(bundle.main);
-        if (bundle.hitProxy && root.hasLayer(bundle.hitProxy))
-          root.removeLayer(bundle.hitProxy);
-        clearBundleLabel(bundle, root);
-      }
-
-      continuity?.update(roadInputs);
+      const roadReady=commitGeometry();
       if (waitingFirstPaint && !renderCompletionScheduledRef.current) {
         renderCompletionScheduledRef.current = true;
         const paintFlowId=pendingRuleFirstPaintFlowRef.current;
-        requestAnimationFrame(() => {
+        void roadReady.then(()=>requestAnimationFrame(() => {
           requestAnimationFrame(() => {
-            if(useLoadingStore.getState().activeFlowId!==paintFlowId||pendingRuleFirstPaintFlowRef.current!==paintFlowId)return;
+            if(renderEpochRef.current!==renderEpoch||useLoadingStore.getState().activeFlowId!==paintFlowId||pendingRuleFirstPaintFlowRef.current!==paintFlowId)return;
             updateRuleLoadingStage(
               worldId,
               "world-layer-render",
@@ -4368,7 +4420,7 @@ export default function RuleDrivenLayer(props: Props) {
             renderCompletionScheduledRef.current = false;
             finishRuleLoading(worldId, doneFlowId);
           });
-        });
+        }));
       }
 
       lineLabelAuditSnapshotRef.current = finalizeLineAuditSnapshot({
@@ -4399,6 +4451,7 @@ export default function RuleDrivenLayer(props: Props) {
       );
     };
 
+    refreshRulesRef.current=refresh;
     refresh("initial");
     let moveFrame = 0;
     const refreshOnMove = () => { if (!livePlacementRef.current || moveFrame) return; moveFrame = requestAnimationFrame(() => { moveFrame = 0; refresh('move'); }); };
@@ -4415,6 +4468,7 @@ export default function RuleDrivenLayer(props: Props) {
       }
     };
     const refreshOnZoomEnd = () => {
+      refresh("zoomend",true);
       pendingZoomRefreshReasonRef.current =
         pendingZoomRefreshReasonRef.current ?? "zoomend";
       if (
@@ -4459,7 +4513,8 @@ export default function RuleDrivenLayer(props: Props) {
       map.off("moveend", refreshOnMoveEnd);
       map.off("zoomstart", refreshOnZoomStart);
       map.off("zoomend", refreshOnZoomEnd);
-      continuity?.dispose();
+      if(refreshRulesRef.current===refresh)refreshRulesRef.current=undefined;
+      if(renderEpochRef.current===renderEpoch){renderEpochRef.current++;renderCompletionScheduledRef.current=false;}
     };
   }, [
     mapReady,
@@ -4476,14 +4531,14 @@ export default function RuleDrivenLayer(props: Props) {
     assistPickActive,
     deletePickActive,
     featureInteractionSuppressed,
-    selectedFeature?.uid,
-    hoveredUid,
-    searchFocusedUid,
     configRuntime,
     symbolAssetsRevision,
     runtimeDataset,
     disableTransientSources,
   ]);
+
+  useEffect(()=>{refreshRulesRef.current?.('state');},[selectedFeature?.uid,hoveredUid,searchFocusedUid]);
+  useEffect(()=>()=>{stateLayersRef.current.clear();selectedVisualRef.current=undefined;},[worldId,configRuntime,map,projection]);
 
   const showFloorUI = mobileFloorVisible;
 

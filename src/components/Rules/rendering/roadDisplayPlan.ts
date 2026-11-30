@@ -19,29 +19,52 @@ export function roadDisplayPlan(graph:RoadGraphCache,sources:RoadDisplaySource[]
     for(const node of [segment.n1,segment.n2]){const set=atNode.get(node)??new Set<string>();set.add(source.uid);atNode.set(node,set);}
   }
   for(const ids of atNode.values()){const first=new Map<string,string>();for(const id of ids){const key=keys.get(id)!;if(first.has(key))join(first.get(key)!,id);else first.set(key,id);}}
-  const byUid=new Map(sources.map(s=>[s.uid,s])),groups=new Map<string,RoadDisplayGroup>();
-  for(const segment of graph.segIndex){const source=byId.get(segment.edgeRef.roadId);if(!source)continue;
+  const groups=new Map<string,RoadDisplayGroup>();
+  const geometry=graph.displaySegments??graph.segIndex.map(s=>({...s,roadId:s.edgeRef.roadId}));
+  // A graph node can contain several genuine bends. Display vertex identity also
+  // includes its exact position, so node clustering cannot collapse those bends.
+  const vertex=(node:string,p:Coordinate)=>`${node}@${p.x},${p.z}`;
+  const contacts=new Map<string,Map<string,{point:Coordinate;vertex:string}>>();
+  for(const segment of geometry){const source=byId.get(segment.roadId);if(!source)continue;
     const key=`${segment.level}:${find(source.uid)}`;
     const group=groups.get(key)??{id:key,level:segment.level,pane:source.pane,style:source.style,sources:[],segments:[]};
     if(!group.sources.includes(source))group.sources.push(source);
-    group.segments.push({a:segment.a,b:segment.b,n1:segment.n1,n2:segment.n2,uid:source.uid});groups.set(key,group);
+    group.segments.push({a:segment.a,b:segment.b,n1:vertex(segment.n1,segment.a),n2:vertex(segment.n2,segment.b),uid:source.uid});groups.set(key,group);
+    for(const [node,point]of [[segment.n1,segment.a],[segment.n2,segment.b]] as const){
+      const center=graph.nodes.get(node);if(!center)continue;
+      const entries=contacts.get(node)??new Map<string,{point:Coordinate;vertex:string}>(),old=entries.get(source.uid);
+      const distance=(p:Coordinate)=>Math.hypot(p.x-center.x,p.z-center.z);
+      if(!old||distance(point)<distance(old.point))entries.set(source.uid,{point,vertex:vertex(node,point)});
+      contacts.set(node,entries);
+    }
   }
   const groupForUid=new Map<string,RoadDisplayGroup>();for(const g of groups.values())for(const source of g.sources)groupForUid.set(source.uid,g);
   const joints:RoadDisplayJoint[]=[];
-  for(const [node,ids]of atNode){const groupsAt=[...new Set([...ids].map(id=>groupForUid.get(id)).filter((g):g is RoadDisplayGroup=>Boolean(g)))],point=graph.nodes.get(node);if(!point)continue;
-    for(let a=0;a<groupsAt.length;a++)for(let b=a+1;b<groupsAt.length;b++)joints.push({first:groupsAt[a].id,second:groupsAt[b].id,a:point,b:point});
+  // Only nodes incident to real navigation edges may connect separate records.
+  // Short original segments still draw when navigation has de-duplicated them.
+  for(const [node,ids]of atNode){
+    const incident=[...ids].map(uid=>({uid,group:groupForUid.get(uid),contact:contacts.get(node)?.get(uid)})).filter(item=>item.group&&item.contact);
+    if(incident.length<2)continue;
+    const anchor=incident[0].contact!;
+    for(const item of incident){const contact=item.contact!;if(contact.vertex!==anchor.vertex)item.group!.segments.push({a:anchor.point,b:contact.point,n1:anchor.vertex,n2:contact.vertex,uid:item.uid});}
+    for(let a=0;a<incident.length;a++)for(let b=a+1;b<incident.length;b++){
+      const first=incident[a],second=incident[b];if(first.group===second.group)continue;
+      joints.push({first:first.group!.id,second:second.group!.id,a:first.contact!.point,b:second.contact!.point});
+    }
   }
   for(const connector of graph.connectors){
     const first=[...(atNode.get(connector.n1)??[])],second=[...(atNode.get(connector.n2)??[])];
     if(!first.length||!second.length)continue;
-    for(const a of first)for(const b of second){if(a===b)continue;const ga=groupForUid.get(a),gb=groupForUid.get(b);if(!ga||!gb)continue;
-      joints.push({first:ga.id,second:gb.id,a:connector.a,b:connector.b});
+    const participants:Array<{group:RoadDisplayGroup;uid:string;a:Coordinate;b:Coordinate;n1:string;n2:string}>=[];
+    for(const a of first)for(const b of second){if(a===b)continue;
+      const ga=groupForUid.get(a),gb=groupForUid.get(b),ca=contacts.get(connector.n1)?.get(a),cb=contacts.get(connector.n2)?.get(b);
+      if(!ga||!gb||!ca||!cb)continue;
+      joints.push({first:ga.id,second:gb.id,a:ca.point,b:cb.point});
+      const winner=ga.level>=gb.level?ga:gb;
+      participants.push({group:winner,uid:winner===ga?a:b,a:ca.point,b:cb.point,n1:ca.vertex,n2:cb.vertex});
     }
-    const participants=[...new Set([...first,...second])].map(id=>groupForUid.get(id)).filter((g):g is RoadDisplayGroup=>Boolean(g)).sort((a,b)=>b.level-a.level);
-    const winner=participants[0];if(winner&&Math.hypot(connector.a.x-connector.b.x,connector.a.z-connector.b.z)>1e-8){
-      const source=winner.sources.find(source=>byUid.has(source.uid))!;
-      winner.segments.push({a:connector.a,b:connector.b,n1:connector.n1,n2:connector.n2,uid:source.uid});
-    }
+    participants.sort((a,b)=>b.group.level-a.group.level);
+    const winner=participants[0];if(winner&&Math.hypot(winner.a.x-winner.b.x,winner.a.z-winner.b.z)>1e-9)winner.group.segments.push(winner);
   }
   return {groups:[...groups.values()],joints};
 }
