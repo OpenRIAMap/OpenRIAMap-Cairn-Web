@@ -26,7 +26,7 @@ export function mountAssistGrid(map:L.Map,projection:DynmapProjection,grid:Assis
     const lineGap=Math.min(area/(Math.hypot(b.x-a.x,b.y-a.y)||1),area/(Math.hypot(c.x-a.x,c.y-a.y)||1));
     const dense=!Number.isFinite(lineGap)||lineGap<2||right-left+bottom-top>6000;
     if(dense!==lastDense){lastDense=dense;onDensity(dense);}if(dense)return;
-    ctx.strokeStyle=grid.color;ctx.lineWidth=1;ctx.beginPath();
+    ctx.strokeStyle=grid.color;ctx.lineWidth=grid.widthPx??1;ctx.beginPath();
     const line=(x1:number,z1:number,x2:number,z2:number)=>{const a=toScreen(x1,z1),b=toScreen(x2,z2);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);};
     for(let i=left;i<=right;i++)line(grid.x+i*grid.spacing,minZ-grid.spacing,grid.x+i*grid.spacing,maxZ+grid.spacing);
     for(let i=top;i<=bottom;i++)line(minX-grid.spacing,grid.z+i*grid.spacing,maxX+grid.spacing,grid.z+i*grid.spacing);

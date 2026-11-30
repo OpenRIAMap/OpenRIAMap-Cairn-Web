@@ -196,6 +196,9 @@ try:
  with zipfile.ZipFile(archive) as bundle:
   bundled=[json.loads(bundle.read(name).decode('utf-8-sig')) for name in bundle.namelist() if name.endswith('.json')]
   exported_record=next(r for r in bundled if isinstance(r,dict) and r.get('ID')==saved['ID']);assert exported_record['CoordG']==saved['CoordG']
+ # Download intentionally keeps the export dialog and prepared package open.
+ assert b.evaluate('[...document.querySelectorAll("h3")].some(e=>e.textContent==="导出标准包")')
+ click('取消')
  click('整体JSON');click('下载(完整)');exported=json.loads(download('.json').read_text(encoding='utf-8-sig'));assert exported[0]['CoordG']==saved['CoordG']
  fresh(BASE);click('测绘');click('开始测绘(完整)');minimize_layers();click('导入数据');val('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
  assert records()[0]['CoordG']==saved['CoordG']

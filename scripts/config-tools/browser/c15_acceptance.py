@@ -105,7 +105,9 @@ try:
         assert not b.evaluate("Boolean(document.querySelector('[aria-label=\"整包草稿操作\"]'))")
         record(f'c13 remains intact when outside the c{LATEST} migration window')
         reset()
-    supported_source=b.evaluate("""(async()=>{const m=await import('/src/configStudio/contractMigration.ts');return m.migratePackageToContract("""+json.dumps(source)+f",{MINIMUM}"+""").config})()""")
+    # Build the historical fixture one supported hop at a time. This preparation
+    # must not widen the production five-version automatic migration window.
+    supported_source=b.evaluate("""(async()=>{const m=await import('/src/configStudio/contractMigration.ts');let c="""+json.dumps(source)+""";while(c.contractRevision<"""+str(MINIMUM)+""" )c=m.migratePackageToContract(c,c.contractRevision+1).config;return c})()""")
     # Export the oldest supported configuration with the actual codecs.
     payload=b.evaluate("""(async()=>{const c="""+json.dumps(supported_source)+""";const a=await import('/src/configStudio/categoryArtifact.ts'),w=await import('/src/configStudio/workflowArtifact.ts');const n=c.nodes.find(n=>n.path.class==='PLF');return {node:JSON.stringify(await a.createCategoryArtifact(c,n.nodeId,'node')),tree:JSON.stringify(await a.createCategoryArtifact(c,n.nodeId,'classTree')),workflow:JSON.stringify(w.buildWorkflowArtifact(c,c.workflows.find(w=>w.mode==='composed')))}})()""")
     for name,body in payload.items():(files/(name+'.json')).write_text(body,encoding='utf-8')

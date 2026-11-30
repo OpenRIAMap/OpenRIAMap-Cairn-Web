@@ -56,8 +56,8 @@ export function DataSourceRecoveryDialog({
 
   return (
     <BlockingFullscreenModal open={open} onBackdropClick={isApplying ? undefined : onClose}>
-      <AppCard className="w-[min(100vw-2rem,28rem)] overflow-hidden">
-        <div className="flex items-center justify-between border-b bg-gray-50 px-4 py-3">
+      <AppCard className="cm-modal-frame w-[min(100vw-2rem,28rem)]">
+        <div className="cm-modal-header flex items-center justify-between border-b bg-gray-50 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <AlertCircle className="h-4 w-4 shrink-0 text-orange-600" />
             <h2 className="truncate font-bold text-gray-800">{title}</h2>
@@ -72,7 +72,7 @@ export function DataSourceRecoveryDialog({
             <X className="h-5 w-5 text-gray-500" />
           </AppButton>
         </div>
-        <div className="space-y-3 p-4 text-sm">
+        <div className="cm-modal-body space-y-3 p-4 text-sm">
           <div className="rounded-lg bg-gray-50 p-3 text-gray-700 space-y-1">
             <div className="text-xs text-gray-500">Stage: {failure.stage}</div>
             {failure.worldId ? <div className="text-xs text-gray-500">World: {failure.worldId}</div> : null}
@@ -92,7 +92,8 @@ export function DataSourceRecoveryDialog({
           {!selectionAllowed ? (
             <div className="text-[11px] leading-relaxed text-gray-500">The application policy keeps this source selection fixed.</div>
           ) : null}
-          <div className="flex justify-end gap-2 pt-1">
+        </div>
+          <div className="cm-modal-actions flex justify-end gap-2 border-t p-4">
             <AppButton
               onClick={onClose}
               disabled={isApplying}
@@ -108,7 +109,6 @@ export function DataSourceRecoveryDialog({
               {applyLabel}
             </AppButton>
           </div>
-        </div>
       </AppCard>
     </BlockingFullscreenModal>
   );

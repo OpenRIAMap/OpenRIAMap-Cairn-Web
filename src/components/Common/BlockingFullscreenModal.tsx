@@ -23,7 +23,7 @@ export default function BlockingFullscreenModal(props: {
   return createPortal(
     <div data-blocking-modal className={`fixed inset-0 ${zIndexClassName} flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]`}>
       <div className="absolute inset-0" onClick={onBackdropClick} />
-      <div className="relative max-h-full max-w-full">{children}</div>
+      <div className="relative flex min-h-0 max-h-[calc(100dvh-2rem)] max-w-full flex-col overflow-auto overscroll-contain">{children}</div>
     </div>,
     document.body,
   );

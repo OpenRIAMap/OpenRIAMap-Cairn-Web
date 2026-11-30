@@ -260,6 +260,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
   const [mode, setMode] = useState<AssistLineMode>('pickFeature');
   const [gridX,setGridX]=useState('0'),[gridZ,setGridZ]=useState('0'),[gridSpacing,setGridSpacing]=useState('10');
   const [gridColor,setGridColor]=useState<AssistGridSettings['color']>('#ffffff');
+  const [gridWidth,setGridWidth]=useState('1');
   const [gridDense,setGridDense]=useState(false);
   const contextRef=useRef(contextKey);
 
@@ -914,8 +915,8 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                 {mode==='fullGrid'&&<div className="mt-2 space-y-2">
                   <div className="grid grid-cols-2 gap-2"><label className="text-xs">中心x<input aria-label="网格中心x" type="number" step="0.5" value={gridX} onChange={e=>setGridX(e.target.value)} className="w-full rounded border p-1"/></label><label className="text-xs">中心z<input aria-label="网格中心z" type="number" step="0.5" value={gridZ} onChange={e=>setGridZ(e.target.value)} className="w-full rounded border p-1"/></label></div>
                   <label className="block text-xs">间距<input aria-label="网格间距" type="number" min="0.5" step="0.5" value={gridSpacing} onChange={e=>setGridSpacing(e.target.value)} className="mt-1 w-full rounded border p-1"/></label>
-                  <label className="block text-xs">显示效果<select aria-label="网格显示效果" value={gridColor} onChange={e=>setGridColor(e.target.value as AssistGridSettings['color'])} className="ml-2 rounded border p-1"><option value="#ffffff">白线</option><option value="#000000">黑线</option></select> · 1px</label>
-                  <AppButton type="button" className="rounded border px-3 py-1" onClick={()=>{try{const grid=normalizeAssistGrid(gridX,gridZ,gridSpacing,gridColor);setGridX(String(grid.x));setGridZ(String(grid.z));setGridSpacing(String(grid.spacing));setTarget({kind:'fullGrid',grid,label:`全图网格（${grid.x}, ${grid.z}；间距${grid.spacing}）`});cancelPicking();setStatusText('全图网格已应用。');}catch(error){setStatusText(error instanceof Error?error.message:String(error));}}}>应用</AppButton>
+                  <label className="block text-xs">显示效果<select aria-label="网格显示效果" value={gridColor} onChange={e=>setGridColor(e.target.value as AssistGridSettings['color'])} className="ml-2 rounded border p-1"><option value="#ffffff">白线</option><option value="#000000">黑线</option></select></label><label className="block text-xs">线宽（px）<input aria-label="网格线宽" type="number" min="0" step="any" value={gridWidth} onChange={event=>setGridWidth(event.target.value)} className="mt-1 w-full rounded border p-1"/></label>
+                  <AppButton type="button" className="rounded border px-3 py-1" onClick={()=>{try{const grid=normalizeAssistGrid(gridX,gridZ,gridSpacing,gridColor,gridWidth);setGridX(String(grid.x));setGridZ(String(grid.z));setGridSpacing(String(grid.spacing));setGridWidth(String(grid.widthPx??1));setTarget({kind:'fullGrid',grid,label:`全图网格（${grid.x}, ${grid.z}；间距${grid.spacing}）`});cancelPicking();setStatusText('全图网格已应用。');}catch(error){setStatusText(error instanceof Error?error.message:String(error));}}}>应用</AppButton>
                   {gridDense?<p role="status" className="text-xs">当前缩放网格过密，请放大查看</p>:null}
                 </div>}
                 {mode === 'pickFeature' && (

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Map as LeafletMap } from 'leaflet';
 import { ConfigRuntimePreview } from '../../../src/configStudio/ConfigRuntimePreview';
 import { migratePackageToContract } from '../../../src/configStudio/contractMigration';
+import { migrationMinimumRevision } from '../../../src/configStudio/contract';
 import { validateConfigPackage } from '../../../src/configStudio/runtime';
 import { defaultSymbolBehavior } from '../../../src/configStudio/c19Render';
 import { basePointFromLegacy } from '../../../src/configStudio/pointSymbol';
@@ -11,7 +12,12 @@ import type { ConfigPackageV3, RenderColorBinding } from '../../../src/configStu
 
 const digest='20fda5b8d97d17c95473ae1aa3ef4e07685ccf00448260eab9c07cbc20d388cc';
 const source = await fetch('/configuration/releases/'+digest+'/config.json').then(response=>response.json()) as ConfigPackageV3;
-const config = migratePackageToContract(source).config;
+// Prepare the immutable historical fixture without changing the production window.
+let prepared = source;
+while (prepared.contractRevision < migrationMinimumRevision()) {
+  prepared = migratePackageToContract(prepared, prepared.contractRevision + 1).config;
+}
+const config = migratePackageToContract(prepared).config;
 const area = config.nodes.find(item=>item.path.class==='PTA'&&item.path.kind==='AIR'&&item.geometryProfiles.Polygon?.zoomPriority.rules.length)!;
 const point = config.nodes.find(item=>item.path.class==='TRP'&&!item.path.kind&&item.geometryProfiles.Point?.zoomPriority.rules.length)!;
 const areaRule = area.geometryProfiles.Polygon!.zoomPriority.rules.find(item=>item.when!.zoom.min<=6&&item.when!.zoom.max>=6)!;

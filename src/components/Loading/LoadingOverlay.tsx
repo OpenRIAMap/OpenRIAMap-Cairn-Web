@@ -18,11 +18,14 @@ export function LoadingOverlay({initial=true}:{initial?:boolean}){
   const progress=Math.max(floor.current.progress,completedProgress);floor.current.progress=progress;
   const label=configuring?(failed?(english?'Configuration could not be loaded':'配置加载失败'):state.configurationStatus==='verifying'?(english?'Verifying configuration':'正在核验配置'):(english?'Reading configuration':'正在读取配置')):(stage?.label??(english?'Preparing world data':'正在准备世界数据'));
   return <div data-global-loading className="fixed inset-0 z-[29000] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md" aria-busy={!failed}>
-    <section className="w-[min(92vw,420px)] rounded-2xl border p-6 shadow-xl" style={{background:'var(--cm-panel-bg,#fff)',color:'var(--cm-panel-ink,#222)',borderColor:'var(--cm-panel-line,#ccc)'}} role={failed?'alert':'status'}>
-      <h2 className="text-lg font-bold">{english?'Loading map':'地图加载中'}</h2>
+    <section className="cm-modal-frame w-[min(92vw,420px)] rounded-2xl border p-6 shadow-xl" style={{background:'var(--cm-panel-bg,#fff)',color:'var(--cm-panel-ink,#222)',borderColor:'var(--cm-panel-line,#ccc)'}} role={failed?'alert':'status'}>
+      <h2 className="cm-modal-header text-lg font-bold">{english?'Loading map':'地图加载中'}</h2>
+      <div className="cm-modal-body">
       <div className="mt-4 h-2 overflow-hidden rounded bg-black/10" role="progressbar" aria-label={english?'Loading progress':'加载进度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}><div className="h-full rounded bg-blue-500 transition-[width] duration-200 motion-reduce:transition-none" style={{width:Math.min(progress,failed?99:100)+'%'}}/></div>
       <p className="mt-4 flex items-center gap-2 break-words text-sm">{!failed?<Loader2 className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"/>:null}<span>{label}</span></p>
-      {state.configurationError?<><p className="mt-3 text-sm">{english?'Reload to try again.':'请重新加载后重试。'}</p><details className="mt-2 break-all text-xs"><summary>{english?'Diagnostic details':'诊断详情'}</summary>{state.configurationError}</details><button className="mt-3 rounded border px-3 py-1" onClick={()=>location.reload()}>{english?'Reload':'重新加载'}</button></>:null}
+      {state.configurationError?<><p className="mt-3 text-sm">{english?'Reload to try again.':'请重新加载后重试。'}</p><details className="mt-2 break-all text-xs"><summary>{english?'Diagnostic details':'诊断详情'}</summary>{state.configurationError}</details></>:null}
+      </div>
+      {state.configurationError?<div className="cm-modal-actions"><button className="mt-3 rounded border px-3 py-1" onClick={()=>location.reload()}>{english?'Reload':'重新加载'}</button></div>:null}
     </section>
   </div>;
 }

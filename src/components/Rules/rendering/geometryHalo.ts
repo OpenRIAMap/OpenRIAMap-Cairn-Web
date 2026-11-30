@@ -1,6 +1,6 @@
 import L from 'leaflet';
 export type ResolvedHalo={widthPx:number;color:string;cutout?:boolean;showInner?:boolean};
-type Binding={key:string;remove:()=>void;start:()=>void};
+type Binding={key:string;remove:()=>void;start:()=>void;setHidden:(hidden:boolean)=>void};
 const bindings=new WeakMap<L.Path,Binding>();
 const ns='http://www.w3.org/2000/svg';
 let sequence=0;
@@ -15,6 +15,7 @@ export function bindGeometryHalo(path:L.Path,halo?:ResolvedHalo):void{
   if(prior?.key===key)return;
   if(prior){prior.remove();path.off('add',prior.start);path.off('remove',prior.remove);bindings.delete(path);}
   if(!key||!halo)return;
+  let hidden=false;
   let node:SVGPathElement|undefined,defs:SVGDefsElement|undefined,fill:SVGPathElement|undefined,observer:MutationObserver|undefined,splitFill=false;
   const remove=()=>{
     observer?.disconnect();observer=undefined;node?.remove();node=undefined;defs?.remove();defs=undefined;fill?.remove();fill=undefined;
@@ -67,14 +68,16 @@ export function bindGeometryHalo(path:L.Path,halo?:ResolvedHalo):void{
       if(dashed&&dilation&&!mask){const box=original.getBBox(),margin=width+halo.widthPx*2+4;for(const [name,value]of Object.entries({x:box.x-margin,y:box.y-margin,width:Math.max(1,box.width+2*margin),height:Math.max(1,box.height+2*margin)}))attr(dilation,name,String(value));}
       if(fill){copyGeometry(original,fill);attr(fill,'stroke','none');attr(fill,'fill',path.options.fill===false?'none':original.getAttribute('fill')??'none');attr(fill,'fill-opacity',String(path.options.fillOpacity??.2));attr(original,'fill-opacity','0');}
     };
-    sync();parent.insertBefore(node,original);
+    sync();node.style.opacity=hidden?'0':'';parent.insertBefore(node,original);
     // Leaflet reassigns identical d/style attributes while panning. Do not
     // rescan and synchronize every mask for those no-op notifications.
     observer=new MutationObserver(records=>{if(records.some(record=>record.attributeName&&original.getAttribute(record.attributeName)!==record.oldValue))sync();});
     observer.observe(original,{attributes:true,attributeOldValue:true,attributeFilter:[...geometryAttributes,'stroke-width','stroke','fill','fill-opacity']});
   };
-  bindings.set(path,{key,start,remove});path.on('add',start);path.on('remove',remove);if(path.getElement())start();
+  bindings.set(path,{key,start,remove,setHidden(value){hidden=value;if(node)node.style.opacity=value?'0':'';}});path.on('add',start);path.on('remove',remove);if(path.getElement())start();
 }
+
+export function setGeometryHaloHidden(path:L.Path,hidden:boolean):void{bindings.get(path)?.setHidden(hidden);}
 
 /** Image pixels remain an ordinary img, with an independent SVG rectangle. */
 export function nativeImageIcon(plan:{iconSize?:[number,number];iconAnchor?:[number,number];imageHalo?:ResolvedHalo},url:string):L.Icon|L.DivIcon{
