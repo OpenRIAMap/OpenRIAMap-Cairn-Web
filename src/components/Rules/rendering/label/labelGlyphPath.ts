@@ -1,5 +1,5 @@
 import {parallelLabelPaths,unionLabelRects} from './parallelLabelLines';
-import { scriptGlyphWidths, scriptSpacing, usesScriptAwareGlyphs } from './lineScriptMetrics';
+import { scriptGlyphWidths, scriptGlyphInkExtents, scriptSpacing, usesScriptAwareGlyphs } from './lineScriptMetrics';
 import * as L from "leaflet";
 import type {
   CjkGlyphRotationPolicy,
@@ -51,6 +51,7 @@ export type CjkGlyphPathBuildOptions = {
   anchor?: Partial<DisplayAnchorConfig> | null;
   fontSizePx?: number;
   font?: string;
+  strokeWidthPx?: number;
   cacheKeyHint?: string;
   metricsOnly?: boolean;
 };
@@ -327,7 +328,6 @@ function approxTextBoxCollisionRect(
 }
 
 function cacheKey(options: CjkGlyphPathBuildOptions, mode: "approx" | "plan"): string {
-  if (options.cacheKeyHint) return `${mode}|${options.cacheKeyHint}`;
   const zoom = Math.round((options.map.getZoom?.() ?? 0) * 2) / 2;
   const pathKey = (options.pathLatLngs ?? [])
     .slice(0, 10)
@@ -340,7 +340,7 @@ function cacheKey(options: CjkGlyphPathBuildOptions, mode: "approx" | "plan"): s
     options.text,
     pathKey,
     JSON.stringify(a),
-    options.font ?? "",
+    options.cacheKeyHint ?? "", options.font ?? "", options.strokeWidthPx ?? 0,
     a.cjkGlyphPathMode ?? "auto",
     a.cjkGlyphRotationPolicy ?? "uprightWhenSteep",
     a.cjkGlyphUprightAngleThresholdDeg ?? DEFAULT_UPRIGHT_THRESHOLD_DEG,
@@ -402,27 +402,35 @@ function buildGlyphPathBase(options: CjkGlyphPathBuildOptions, key: string): Cjk
   }
 
   const fontSizePx = Math.max(scriptAware ? 6 : 8, finiteNumber(options.fontSizePx, DEFAULT_FONT_SIZE_PX));
+  const font = options.font ?? '700 ' + fontSizePx + 'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+  const ink = scriptGlyphInkExtents(chars.join(''),font,fontSizePx);
+  const strokeWidth = Math.max(0,finiteNumber(options.strokeWidthPx,0));
   if (scriptAware) {
     const spacingPx = scriptSpacing(totalBend(points), finiteNumber(anchor.textPathLetterSpacingPx,.5), finiteNumber(anchor.textPathCurvedLetterSpacingPx,1.8), finiteNumber(anchor.textPathCurvedSpacingMinBendDeg,30));
-    const widths = scriptGlyphWidths(options.text, options.font ?? '700 ' + fontSizePx + 'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif', fontSizePx);
+    const widths = scriptGlyphWidths(options.text, font, fontSizePx);
     const cjkSpacing=Math.max(0,finiteNumber(anchor.cjkGlyphSpacingPx,2)),cjkAdvance=fontSizePx*1.05+cjkSpacing;
     const cjkGaps=chars.slice(0,-1).map((char,i)=>isCjkChar(char)&&isCjkChar(chars[i+1]));
-    const gaps=cjkGaps.map(cjk=>cjk?cjkSpacing+fontSizePx*.05:spacingPx);
+    const minimumGaps=cjkGaps.map((cjk,i)=>cjk?Math.max(0,ink[i].right+ink[i+1].left+strokeWidth-(widths[i]+widths[i+1])/2):spacingPx);
+    const gaps=cjkGaps.map((cjk,i)=>cjk?Math.max(minimumGaps[i],cjkSpacing+fontSizePx*.05):spacingPx);
     const padding = Math.max(0,finiteNumber(anchor.textPathPaddingPx,28));
     const fixedMin = anchor.lineTextPathLengthMode === 'actualText' ? 0 : finiteNumber(anchor.textPathMinLengthPx,110);
     if(len<fixedMin)return failure('fallbackCjkGlyphPathTooShort','pathTooShort',key);
     let textWidth=widths.reduce((sum,width)=>sum+width,0)+gaps.reduce((sum,gap)=>sum+gap,0), compactUsed=false, advanceScale=1;
     if(textWidth+padding*2>len){
-      const count=cjkGaps.filter(Boolean).length,needed=textWidth+padding*2-len,minScale=Math.max(.35,Math.min(1,finiteNumber(anchor.cjkGlyphMinAdvanceScale,.62)));
-      if((anchor.cjkGlyphCompactMode??'auto')!=='auto'||!count||needed>count*cjkAdvance*(1-minScale))return failure('fallbackCjkGlyphPathTooShort','pathTooShort',key);
-      const shrink=needed/count;for(let i=0;i<gaps.length;i++)if(cjkGaps[i])gaps[i]-=shrink;
-      textWidth-=needed;compactUsed=true;advanceScale=(cjkAdvance-shrink)/cjkAdvance;
+      const needed=textWidth+padding*2-len,minScale=Math.max(.35,Math.min(1,finiteNumber(anchor.cjkGlyphMinAdvanceScale,.62)));
+      const capacities=gaps.map((gap,i)=>cjkGaps[i]?Math.max(0,Math.min(gap-minimumGaps[i],cjkAdvance*(1-minScale))):0);
+      const capacity=capacities.reduce((sum,value)=>sum+value,0);
+      if((anchor.cjkGlyphCompactMode??'auto')!=='auto'||needed>capacity+1e-6||!capacity)return failure('fallbackCjkGlyphPathTooShortAfterCompact','pathTooShortAfterCompact',key);
+      let maximumShrink=0;
+      for(let i=0;i<gaps.length;i++){const shrink=needed*capacities[i]/capacity;gaps[i]-=shrink;maximumShrink=Math.max(maximumShrink,shrink);}
+      textWidth-=needed;compactUsed=true;advanceScale=(cjkAdvance-maximumShrink)/cjkAdvance;
     }
     const centers:number[]=[];let cursor=(len-textWidth)/2;for(let i=0;i<chars.length;i++){centers.push(cursor+widths[i]/2);cursor+=widths[i]+(gaps[i]??0);}
     return {anchor,chars,points,lengthPx:len,fontSizePx,spacingPx,normalAdvancePx:fontSizePx,advancePx:fontSizePx,estimatedTextWidthPx:textWidth,compactUsed,advanceScale,scriptAware:true,positions:centers,widths};
   }
   const spacingPx = Math.max(0, finiteNumber(anchor.cjkGlyphSpacingPx, DEFAULT_GLYPH_SPACING_PX));
-  const normalAdvancePx = fontSizePx * 1.05 + spacingPx;
+  const minimumReadableAdvance = Math.max(fontSizePx,...ink.slice(0,-1).map((part,i)=>part.right+ink[i+1].left+strokeWidth));
+  const normalAdvancePx = Math.max(fontSizePx * 1.05 + spacingPx,minimumReadableAdvance);
   const normalSpan = Math.max(fontSizePx, (chars.length - 1) * normalAdvancePx + fontSizePx);
   let advancePx = normalAdvancePx;
   let compactUsed = false;
@@ -436,7 +444,7 @@ function buildGlyphPathBase(options: CjkGlyphPathBuildOptions, key: string): Cjk
     const availableSpan = Math.max(0, len - fontSizePx);
     const compactAdvance = chars.length > 1 ? availableSpan / Math.max(1, chars.length - 1) : fontSizePx;
     const minScale = Math.max(0.35, Math.min(1, finiteNumber(anchor.cjkGlyphMinAdvanceScale, DEFAULT_MIN_ADVANCE_SCALE)));
-    const minAdvance = normalAdvancePx * minScale;
+    const minAdvance = Math.max(normalAdvancePx * minScale,minimumReadableAdvance);
     if (compactAdvance < minAdvance) {
       return failure("fallbackCjkGlyphPathTooShortAfterCompact", "pathTooShortAfterCompact", key);
     }

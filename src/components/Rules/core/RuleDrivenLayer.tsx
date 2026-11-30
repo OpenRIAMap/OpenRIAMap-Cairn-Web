@@ -89,6 +89,7 @@ import type {
 import { mergeDisplayCollisionIntoLabelRequest } from "@/components/Rules/rendering/label/labelCollision";
 import { makeTextPathLabelMarkerResult } from "@/components/Rules/rendering/label/labelTextPathLayer";
 import { makeCjkGlyphPathLabelMarkerResult } from "@/components/Rules/rendering/label/labelGlyphPathLayer";
+import { lineTextStyleFromStyleKey } from "@/components/Rules/rendering/label/labelLineTextStyle";
 import { isLineTextMarker } from "@/components/Rules/rendering/label/labelLineTextGeometry";
 import { isMostlyCjkText } from "@/components/Rules/rendering/label/labelTextPath";
 import {
@@ -1049,7 +1050,6 @@ const FLOOR_PICK_VIEW_PAD = 0.25; // 预筛选：视野 bounds 的 padding，减
 
 // RB_SLU_24：moveend 必须重新刷新 line labels，避免旧视窗 line label 状态污染。
 const LABEL_FADE_MS = 140;
-const LABEL_ZOOM_SETTLE_DELAY_MS = 160;
 
 // RB_SLU_21: cap expensive SVG/textPath work during first dense label reveal.
 const MAX_ADVANCED_LINE_TEXT_LABELS = 120;
@@ -1705,7 +1705,7 @@ export default function RuleDrivenLayer(props: Props) {
   const stateVisualGroupRef = useRef<L.LayerGroup>(L.layerGroup());
   const stateLayersRef=useRef(new FeatureStateLayers(stateVisualGroupRef.current));
   const roadRendererRef=useRef<RoadContinuousRenderer>();
-  const refreshRulesRef=useRef<(reason?:'initial'|'move'|'moveend'|'zoomend'|'state',geometryOnly?:boolean)=>void>();
+  const refreshRulesRef=useRef<(reason?:'initial'|'move'|'moveend'|'zoomend'|'state')=>void>();
   const selectedVisualRef=useRef<{uid:string;record:FeatureRecord;config:ConfigPackageV3;state:import('@/configStudio/types').InteractionState;visual:import('@/configStudio/types').InteractionVisual}>();
   const stateHoverBoundRef = useRef<WeakSet<L.Layer>>(new WeakSet());
   const stateHoverEnabledRef = useRef<Map<string, boolean>>(new Map());
@@ -1763,16 +1763,22 @@ export default function RuleDrivenLayer(props: Props) {
   const labelLayoutWindowRef = useRef<LabelLayoutWindowState | null>(null);
   const lineLabelAuditSnapshotRef = useRef<LineLabelAuditSnapshot | null>(null);
   const polygonLabelAuditSnapshotRef = useRef<PolygonLabelAuditSnapshot | null>(null);
-  const labelZoomSettleTimerRef = useRef<number | null>(null);
   const labelZoomAnimatingRef = useRef(false);
-  const pendingZoomRefreshReasonRef = useRef<
-    "move" | "moveend" | "zoomend" | "state" | null
-  >(null);
 
   // floor UI
-  const [floorOptions, setFloorOptions] = useState<FloorOption[]>([]);
+  const [floorOptions, setFloorOptionsState] = useState<FloorOption[]>([]);
   const floorOptionsRef = useRef<FloorOption[]>([]);
-  const [activeFloorIndex, setActiveFloorIndex] = useState<number>(0);
+  const setFloorOptions = (next: FloorOption[]) => {
+    if (JSON.stringify(next) === JSON.stringify(floorOptionsRef.current)) return;
+    floorOptionsRef.current = next;
+    setFloorOptionsState(next);
+  };
+  const [activeFloorIndex, setActiveFloorIndexState] = useState<number>(0);
+  const activeFloorIndexRef = useRef(0);
+  const setActiveFloorIndex = (next: number) => {
+    activeFloorIndexRef.current = next;
+    setActiveFloorIndexState(next);
+  };
   const [activeBuildingUid, setActiveBuildingUid] = useState<string | null>(
     null,
   );
@@ -1781,8 +1787,15 @@ export default function RuleDrivenLayer(props: Props) {
   // configured host category rather than to BUD/STB/SBP.
   const [activeContextBindingId, setActiveContextBindingId] = useState<string | null>(null);
   const activeContextBindingIdRef = useRef<string | null>(null);
-  const [activeBuildingFloorRefSet, setActiveBuildingFloorRefSet] =
+  const [activeBuildingFloorRefSet, setActiveBuildingFloorRefSetState] =
     useState<Set<string> | null>(null);
+  const activeBuildingFloorRefSetRef = useRef<Set<string> | null>(null);
+  const setActiveBuildingFloorRefSet = (next: Set<string> | null) => {
+    const previous = activeBuildingFloorRefSetRef.current;
+    if (previous === next || previous && next && previous.size === next.size && [...next].every(uid => previous.has(uid))) return;
+    activeBuildingFloorRefSetRef.current = next;
+    setActiveBuildingFloorRefSetState(next);
+  };
   const [activeBuildingName, setActiveBuildingName] = useState<string>("");
   const lastFloorSelectionRef = useRef<{
     buildingUid: string;
@@ -2713,7 +2726,6 @@ export default function RuleDrivenLayer(props: Props) {
           return;
         }
         const { context } = picked;
-        if (context.host.uid === activeBuildingUidRef.current && context.binding.id === activeContextBindingIdRef.current) return;
         const remembered = lastFloorSelectionRef.current;
         const rememberedIndex = remembered?.buildingUid === context.host.uid
           ? context.options.findIndex((option) => option.value === remembered.floorValue)
@@ -2991,11 +3003,18 @@ export default function RuleDrivenLayer(props: Props) {
 
     const refresh = (
       reason: "initial" | "move" | "moveend" | "zoomend" | "state" = "state",
-      geometryOnly=false,
     ) => {
       // A queued React/Leaflet refresh may outlive the map during workspace
       // navigation or HMR. Never project against a removed map pane.
       if (!(map as L.Map & { _mapPane?: HTMLElement })._mapPane || !map.getContainer().isConnected) return;
+      if (renderEpochRef.current !== renderEpoch) return;
+      // Leaflet's context listener writes these refs before React commits its
+      // floor panel. Geometry, labels and picking share this single snapshot.
+      const activeBuildingUid = activeBuildingUidRef.current;
+      const activeContextBindingId = activeContextBindingIdRef.current;
+      const activeBuildingFloorRefSet = activeBuildingFloorRefSetRef.current;
+      const floorOptions = floorOptionsRef.current;
+      const activeFloorIndex = activeFloorIndexRef.current;
       const {selectedFeature,hoveredUid,searchFocusedUid}=interactionStateRef.current;
       const roadInputs:RoadRenderInput[]=[];
       const waitingFirstPaint =
@@ -3019,10 +3038,7 @@ export default function RuleDrivenLayer(props: Props) {
         hoveredUid ?? '',
       ].join("|");
 
-      if (labelZoomAnimatingRef.current && reason !== "initial" && !geometryOnly) {
-        pendingZoomRefreshReasonRef.current = reason;
-        return;
-      }
+      if (labelZoomAnimatingRef.current && reason !== "initial") return;
       const stateOverlays:FeatureStateLayerRequest[]=[];
       if (configRuntime && !root.hasLayer(stateVisualGroupRef.current)) root.addLayer(stateVisualGroupRef.current);
 
@@ -3604,10 +3620,6 @@ export default function RuleDrivenLayer(props: Props) {
         if (nativeBundle?.nativeSymbol?.visibility === 'withLabel' && (!labelPlan?.enabled || !resolveLabelTextForAudit(r, labelPlan, context, store))) {
           setNativeSymbolVisible(root,nativeBundle,false);
         }
-        if(geometryOnly){
-          if(labelPlan?.minLevel!==undefined&&zoomLevel<labelPlan.minLevel&&nativeBundle)clearBundleLabel(nativeBundle,root);
-          continue;
-        }
         if (auditRow) {
           const labelText = resolveLabelTextForAudit(
             r,
@@ -3698,8 +3710,10 @@ export default function RuleDrivenLayer(props: Props) {
             map,
           );
           const authoredFont=configRuntime&&configRuntime.contractRevision>=19?textLabelMeasurementFont(labelPlan.styleKey,labelFontFamily):undefined;
+          const glyphStyle=lineTextStyleFromStyleKey(labelPlan.styleKey);
+          const glyphFont=authoredFont??`${glyphStyle.fontWeight} ${glyphStyle.fontSize}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
           const requests = rawRequests.map((rawReq) => applyAdvancedLineTextBudget(
-            mergeDisplayCollisionIntoLabelRequest(authoredFont?{...rawReq,font:authoredFont}:rawReq, displayPlan),
+            mergeDisplayCollisionIntoLabelRequest({...rawReq,...(authoredFont?{font:authoredFont}:{}),glyphFont,glyphStrokeWidthPx:glyphStyle.strokeWidth}, displayPlan),
             displayPlan,
             advancedLineTextBudget,
           ));
@@ -3854,7 +3868,6 @@ export default function RuleDrivenLayer(props: Props) {
         }else if(!target||target.featureInfo.Situation===false){setSelectedFeature(null);setSearchFocusedUid(null);setFeatureCardOpen(false);selectedVisualRef.current=undefined;}
       }else selectedVisualRef.current=undefined;
       stateLayersRef.current.update(stateOverlays);
-      if(geometryOnly){void commitGeometry();return;}
 
 
       // 统一计算 declutter label 的摆放（避免重叠）
@@ -4201,6 +4214,7 @@ export default function RuleDrivenLayer(props: Props) {
                 pathLatLngs: textPathCandidate.pathLatLngs,
                 anchor: displayAnchor,
                 styleKey,
+                font: req.glyphFont,
                 rotateDeg:
                   typeof (p as any).rotateDeg === "number"
                     ? Number((p as any).rotateDeg)
@@ -4456,58 +4470,21 @@ export default function RuleDrivenLayer(props: Props) {
     let moveFrame = 0;
     const refreshOnMove = () => { if (!livePlacementRef.current || moveFrame) return; moveFrame = requestAnimationFrame(() => { moveFrame = 0; refresh('move'); }); };
     const refreshOnMoveEnd = () => refresh("moveend");
-    const refreshOnZoomStart = () => {
-      labelZoomAnimatingRef.current = true;
-      pendingZoomRefreshReasonRef.current = "zoomend";
-      if (
-        labelZoomSettleTimerRef.current !== null &&
-        typeof window !== "undefined"
-      ) {
-        window.clearTimeout(labelZoomSettleTimerRef.current);
-        labelZoomSettleTimerRef.current = null;
-      }
-    };
+    const refreshOnZoomStart = () => { labelZoomAnimatingRef.current = true; };
     const refreshOnZoomEnd = () => {
-      refresh("zoomend",true);
-      pendingZoomRefreshReasonRef.current =
-        pendingZoomRefreshReasonRef.current ?? "zoomend";
-      if (
-        labelZoomSettleTimerRef.current !== null &&
-        typeof window !== "undefined"
-      ) {
-        window.clearTimeout(labelZoomSettleTimerRef.current);
-        labelZoomSettleTimerRef.current = null;
-      }
-      const settle = () => {
-        labelZoomSettleTimerRef.current = null;
-        const pending = pendingZoomRefreshReasonRef.current ?? "zoomend";
-        pendingZoomRefreshReasonRef.current = null;
-        labelZoomAnimatingRef.current = false;
-        refresh(pending === "moveend" ? "zoomend" : pending);
-      };
-      if (typeof window === "undefined") {
-        settle();
-        return;
-      }
-      labelZoomSettleTimerRef.current = window.setTimeout(
-        settle,
-        LABEL_ZOOM_SETTLE_DELAY_MS,
-      );
+      // Layout is synchronous: publish symbols, labels and hit regions in the
+      // same task. A geometry-only prepass used to expose rejected symbols for
+      // an entire frame. The road renderer still retains its prior SVG until
+      // this complete batch is ready, without a fixed settle timer.
+      labelZoomAnimatingRef.current = false;
+      refresh("zoomend");
     };
     map.on("move", refreshOnMove);
     map.on("moveend", refreshOnMoveEnd);
     map.on("zoomstart", refreshOnZoomStart);
     map.on("zoomend", refreshOnZoomEnd);
     return () => {
-      if (
-        labelZoomSettleTimerRef.current !== null &&
-        typeof window !== "undefined"
-      ) {
-        window.clearTimeout(labelZoomSettleTimerRef.current);
-        labelZoomSettleTimerRef.current = null;
-      }
       labelZoomAnimatingRef.current = false;
-      pendingZoomRefreshReasonRef.current = null;
       cancelAnimationFrame(moveFrame);
       map.off("move", refreshOnMove);
       map.off("moveend", refreshOnMoveEnd);

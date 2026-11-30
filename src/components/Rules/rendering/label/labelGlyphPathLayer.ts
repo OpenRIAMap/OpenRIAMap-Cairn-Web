@@ -30,6 +30,7 @@ type MarkerOptions = {
   rotateDeg?: number;
   onClick?: () => void;
   cacheKeyHint?: string;
+  font?: string;
   offsetX?: number;
   offsetY?: number;
 };
@@ -38,12 +39,15 @@ export function makeCjkGlyphPathLabelMarkerResult(
   options: MarkerOptions,
 ): CjkGlyphPathLabelMarkerResult {
   const style = lineTextStyleFromStyleKey(options.styleKey);
+  const font = options.font ?? `${style.fontWeight} ${style.fontSize}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif`;
   const built = buildCjkGlyphPathPlanResult({
     map: options.map,
     text: options.text,
     pathLatLngs: options.pathLatLngs,
     anchor: options.anchor ?? null,
     fontSizePx: style.fontSize,
+    font,
+    strokeWidthPx: style.strokeWidth,
     cacheKeyHint: options.cacheKeyHint,
   });
   const plan = built.plan;
@@ -63,22 +67,23 @@ export function makeCjkGlyphPathLabelMarkerResult(
   );
   const safeStroke = escapeHtml(style.stroke);
   const safeFill = escapeHtml(style.fill);
+  const safeFont = escapeHtml(font);
   const glyphBody = plan.glyphs
     .map((g) => {
       const x = Math.round(g.x * 100) / 100;
       const y = Math.round(g.y * 100) / 100;
       const r = Math.round(g.rotateDeg * 100) / 100;
-      return `<text class="${style.className}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${r} ${x} ${y})">${escapeHtml(g.char)}</text>`;
+      return `<text class="${style.className}" style="font:${safeFont}" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" transform="rotate(${r} ${x} ${y})">${escapeHtml(g.char)}</text>`;
     })
     .join("");
 
   const html = `
     <svg class="ria-line-textpath-svg ria-line-glyphpath-svg" width="${plan.width}" height="${plan.height}" viewBox="${plan.viewBox}" aria-hidden="true" style="overflow:visible;pointer-events:auto">
       <style>
-        .ria-line-textpath{white-space:pre;font:${style.fontWeight} ${style.fontSize}px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;fill:${safeFill};stroke:${safeStroke};stroke-width:${style.strokeWidth}px;paint-order:stroke;stroke-linejoin:round;dominant-baseline:central;pointer-events:auto;cursor:pointer;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;}
+        .ria-line-textpath{white-space:pre;fill:${safeFill};stroke:${safeStroke};stroke-width:${style.strokeWidth}px;paint-order:stroke;stroke-linejoin:round;dominant-baseline:central;pointer-events:auto;cursor:pointer;-webkit-font-smoothing:antialiased;text-rendering:geometricPrecision;}
       </style>
       <rect x="0" y="0" width="${plan.width}" height="${plan.height}" fill="transparent" pointer-events="all" />
-      <g>${glyphBody}</g>
+      <g style="font:${safeFont}">${glyphBody}</g>
     </svg>`;
 
   const icon = L.divIcon({

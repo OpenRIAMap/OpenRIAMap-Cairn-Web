@@ -317,6 +317,8 @@ export type LabelRequest = {
    * - 不给则用默认字体估计
    */
   font?: string;
+  glyphFont?: string;
+  glyphStrokeWidthPx?: number;
   writingMode?: "horizontal" | "vertical";
 };
 
@@ -1314,7 +1316,9 @@ export function layoutLabelsOnMap(
         text,
         pathLatLngs: pathCandidate.pathLatLngs,
         anchor,
-        fontSizePx: getFontSizePx(req.font ?? '14px system-ui'),
+        fontSizePx: getFontSizePx(req.glyphFont ?? req.font ?? '14px system-ui'),
+        font: req.glyphFont ?? req.font,
+        strokeWidthPx: req.glyphStrokeWidthPx,
         metricsOnly: true,
       });
       if (glyphResult.metrics) {
