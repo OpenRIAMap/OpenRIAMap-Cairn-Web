@@ -72,7 +72,12 @@ class Browser:
         # Tab bodies and modal inert locks finish asynchronously. Wait for the
         # actual user target instead of clicking a stale/covered background tab.
         self.wait("Boolean(" + target + ")", 30)
-        rect = self.evaluate("(() => { const el = " + target + "; if(!el) throw Error('Element missing'); el.scrollIntoView({block:'center'}); const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}; })()")
+        self.evaluate("(" + target + ").scrollIntoView({block:'center',behavior:'instant'})")
+        # Template previews and lazy editor sections can change the layout after
+        # scrolling. Dispatch one native click only once its target is stable
+        # and actually under the pointer; never bypass a covered control.
+        self.wait("(async()=>{const e=" + target + ";if(!e)return false;const a=e.getBoundingClientRect();await new Promise(r=>setTimeout(r,100));const f=" + target + ";if(f!==e)return false;const b=e.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return Math.abs(a.x-b.x)<.5&&Math.abs(a.y-b.y)<.5&&Math.abs(a.width-b.width)<.5&&Math.abs(a.height-b.height)<.5&&Boolean(hit&&e.contains(hit));})()", 30)
+        rect = self.evaluate("(() => { const el = " + target + "; if(!el) throw Error('Element missing'); const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}; })()")
         self.call('Input.dispatchMouseEvent', {'type': 'mousePressed', 'button': 'left', 'clickCount': 1, **rect})
         self.call('Input.dispatchMouseEvent', {'type': 'mouseReleased', 'button': 'left', 'clickCount': 1, **rect})
         time.sleep(.2)

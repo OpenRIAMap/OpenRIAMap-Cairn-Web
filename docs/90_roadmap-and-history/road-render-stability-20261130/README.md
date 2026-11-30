@@ -62,7 +62,8 @@ unsupported contracts, optional cache-write failure and page-reload retry.
 
 The c24 pixel suite continues to cover connected alpha, cross-Level coverage,
 covered-road clicks, style updates and removal of hidden upper roads. Browser
-artifacts are produced by the existing workflow artifact collection; fixtures do
+artifacts are written under `CAIRNMAP_ACCEPTANCE_OUT` (local output or runner
+temporary storage); fixtures do
 not upload configurations, publish feature data or call real publication APIs.
 
 Manual verification additionally imports the previous full package into the real
