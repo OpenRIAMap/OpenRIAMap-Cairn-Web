@@ -13,7 +13,7 @@ function identity(config: ConfigPackageV3) {
   if (!value) { value = symbolDigest(new TextEncoder().encode(JSON.stringify(config)).buffer); configurations.set(config, value); }
   return value;
 }
-export function useMapSymbolResources(config: ConfigPackageV3 | undefined, world: string, version: number, records: () => FeatureRecord[], preview: boolean, source: string) {
+export function useMapSymbolResources(config: ConfigPackageV3 | undefined, world: string, version: number, records: () => FeatureRecord[], preview: boolean, source: string, complete: boolean) {
   const owner = useId();
   useEffect(() => {
     if (!config) return;
@@ -29,10 +29,10 @@ export function useMapSymbolResources(config: ConfigPackageV3 | undefined, world
     const required = collected;
     void identity(config).then(configuration => {
       if (cancelled) return;
-      dispose = registerSymbolScope(`${world}:${source}:${owner}`, { ...required, world, preview, configuration, library: config.resources?.iconLibraries.find(library => library.library === 'pinhead') });
+      dispose = registerSymbolScope(`${world}:${source}:${owner}`, { ...required, world, preview, configuration, complete, library: config.resources?.iconLibraries.find(library => library.library === 'pinhead') });
     }).catch(() => { /* A rendering preview without secure storage keeps its normal fallback. */ });
     return () => { cancelled = true; dispose?.(); };
     // Read the current record ref after the preceding layer preparation effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, world, version, preview, source, owner]);
+  }, [config, world, version, preview, source, owner, complete]);
 }

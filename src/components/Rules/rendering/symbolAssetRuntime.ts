@@ -7,7 +7,7 @@ export const SYMBOL_ASSET_BUDGET = { cached: 1024, pending: 128, concurrent: 8, 
 type Library = { library: 'pinhead'; version: string; manifestSha256: string };
 type Descriptor = { key: string; kind: 'icon' | 'image'; url: string; version: string };
 type Entry = SymbolAsset & { descriptor: Descriptor; usedAt: number; attempts: number; retryAt: number; flight?: boolean; revalidateAfterFlight?: boolean; configuration?: string; verifiedOnline?: boolean; ownedUrl?: string; sha256?: string; token: number };
-type Scope = { world: string; preview: boolean; configuration: string; descriptors: Map<string, Descriptor>; problems: string[] };
+type Scope = { world: string; preview: boolean; configuration: string; complete: boolean; descriptors: Map<string, Descriptor>; problems: string[] };
 const assets = new Map<string, Entry>(), listeners = new Set<() => void>(), statusListeners = new Set<() => void>(), scopes = new Map<string, Scope>();
 const foreground = new Map<string, Descriptor>(), background = new Map<string, Descriptor>();
 let epoch = 0, scheduled = false, visualPending = false, running = 0, backgroundRunning = 0, token = 0, retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -212,14 +212,14 @@ export function externalImageAsset(url: string): SymbolAsset {
   if (typeof Image === 'undefined') return { phase: 'failure', reason: '图片仅在浏览器加载' };
   return read(imageDescriptor(url));
 }
-export function registerSymbolScope(id: string, value: { world: string; preview: boolean; configuration: string; resources: Array<{kind:'icon';id:string}|{kind:'image';url:string}>; problems: string[]; library?: Library }) {
+export function registerSymbolScope(id: string, value: { world: string; preview: boolean; configuration: string; complete?: boolean; resources: Array<{kind:'icon';id:string}|{kind:'image';url:string}>; problems: string[]; library?: Library }) {
   const descriptors = new Map<string, Descriptor>(), problems = [...value.problems];
   for (const resource of value.resources) {
     if (resource.kind === 'icon' && !supportedIconId(resource.id)) { problems.push('无效图标：' + resource.id); continue; }
     if (resource.kind === 'image' && !acceptableImageUrl(resource.url)) { problems.push('无效图片地址'); continue; }
     const descriptor = resource.kind === 'icon' ? iconDescriptor(resource.id, value.library) : imageDescriptor(resource.url); descriptors.set(descriptor.key, descriptor);
   }
-  const scope: Scope = { ...value, problems, descriptors }; scopes.set(id, scope); paused = false; publish();
+  const scope: Scope = { ...value, complete: value.complete ?? true, problems, descriptors }; scopes.set(id, scope); paused = false; publish();
   void rememberSymbolReferences({ scope: (value.preview ? 'preview:' : 'formal:') + id, configuration: value.configuration, keys: [...descriptors.keys()], updatedAt: Date.now(), preview: value.preview })
     .catch(error => { diskError = String(error); publish(); }).finally(() => {
       if (scopes.get(id) !== scope) return;
@@ -260,7 +260,7 @@ if (channel) channel.onmessage = event => {
   if (event.data === 'cleared') { invalidateSymbolStorageGeneration(); pauseAfterClear(); publish(); }
   else if (event.data === 'updated') scheduleInventory();
 };
-export type SymbolCacheStatus = { required: number; cached: number; pending: number; failed: number; uncacheable: number; bytes: number; error: string; ready: boolean; details: string[]; paused: boolean };
+export type SymbolCacheStatus = { required: number; cached: number; pending: number; failed: number; uncacheable: number; bytes: number; error: string; ready: boolean; awaitingWorld: boolean; details: string[]; paused: boolean };
 export function symbolCacheStatus(world = ''): SymbolCacheStatus {
   const cached = snapshots.get(world); if (cached) return cached;
   const all = [...scopes.values()], formal = all.filter(scope => !scope.preview);
@@ -275,7 +275,8 @@ export function symbolCacheStatus(world = ''): SymbolCacheStatus {
     else if (entry?.phase === 'failure') { failed++; details.push(descriptor.url + '：' + entry.reason); }
     else pending++;
   }
-  const result = { required: descriptors.size + problems.length, cached: count, pending, failed, uncacheable, bytes: diskBytes, error: diskError, ready: descriptors.size + problems.length > 0 && count === descriptors.size && !problems.length && !diskError, details, paused };
+  const awaitingWorld = selected.some(scope => !scope.complete);
+  const result = { required: descriptors.size + problems.length, cached: count, pending, failed, uncacheable, bytes: diskBytes, error: diskError, awaitingWorld, ready: !awaitingWorld && descriptors.size + problems.length > 0 && count === descriptors.size && !problems.length && !diskError, details, paused };
   snapshots.set(world, result); return result;
 }
 if (typeof window !== 'undefined' && window === globalThis) {

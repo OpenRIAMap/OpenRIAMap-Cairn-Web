@@ -15,7 +15,7 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
     catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   };
-  const label = state.error ? '本地存储不可用' : state.ready ? '已就绪' : state.paused ? '已清除，待重新补齐' : state.pending ? '正在补齐' : state.required ? '部分资源未就绪' : '尚无地图资源引用';
+  const label = state.error ? '本地存储不可用' : state.awaitingWorld ? '等待世界数据后确认完整资源' : state.ready ? '已就绪' : state.paused ? '已清除，待重新补齐' : state.pending ? '正在补齐' : state.required ? '部分资源未就绪' : '尚无地图资源引用';
   return <section className="space-y-3" aria-labelledby="map-symbol-cache-heading">
     <h3 id="map-symbol-cache-heading" className="flex items-center gap-2 text-sm font-medium text-gray-700"><Image className="h-4 w-4"/>地图符号资源</h3>
     <div className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm">

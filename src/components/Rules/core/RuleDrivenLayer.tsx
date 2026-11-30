@@ -2377,7 +2377,7 @@ export default function RuleDrivenLayer(props: Props) {
 
   useMapSymbolResources(configRuntime, worldId, dataVersion, () => allRecordsRef.current,
     Boolean(runtimeDataset) || location.search.includes('workspace=config-'),
-    `${worldDataset?.sourceId ?? 'local'}:${worldDataset?.transportId ?? 'local'}`);
+    `${worldDataset?.sourceId ?? 'local'}:${worldDataset?.transportId ?? 'local'}`, Boolean(runtimeDataset || worldDataset));
 
   // (3) 总开关：挂载/卸载 root layerGroup
   useEffect(() => {

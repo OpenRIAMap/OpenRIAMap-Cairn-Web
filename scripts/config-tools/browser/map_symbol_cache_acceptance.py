@@ -52,6 +52,9 @@ try:
     assert all(x['url'].startswith(('blob:','data:image/svg+xml')) for x in visible(b)),visible(b)
     b.wait('Boolean(symbolTest.pinheadPath("anchor").persisted)&&[...document.images].some(e=>e.src.startsWith("data:image/svg+xml")&&e.naturalWidth>0)',30)
     first=status(b);assert first['required']>=35 and first['cached']==first['required'],first
+    awaiting=b.evaluate('(()=>{const release=symbolTest.registerSymbolScope("unloaded-world-test",{world:"unloaded-world",preview:true,configuration:"pending",complete:false,resources:[{kind:"icon",id:"anchor"}],problems:[]});const value=symbolTest.symbolCacheStatus("unloaded-world");release();return value})()')
+    assert awaiting['awaitingWorld'] and not awaiting['ready'],awaiting
+    checks.append('cached static icons do not claim complete readiness before world-dependent image URLs can be resolved')
     old_hash=image_hash(b,base+'/mutable.png');assert old_hash
     checks.append({'case':'online resources persisted with real marker Blob URLs','status':first,'markers':visible(b)})
     b.screenshot('symbol-cache-online.png');b.click('打开信息卡图片');time.sleep(.3)
