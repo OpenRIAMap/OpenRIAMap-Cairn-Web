@@ -42,7 +42,7 @@ try:
  b.screenshot('c17-gallery-search.png')
  b.click('选择图片 N2.png');b.click('取消');assert image()['url']=='/image-library/N1.png';checks.append('search is case-insensitive and token-based; cancel preserves original')
  pick('N2.png');assert image()['url']=='/image-library/N2.png' and image()['sourceForm']=='library';assert image()['presentation']==initial_presentation
- b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] .leaflet-marker-icon')].some(e=>e.getAttribute('src')?.endsWith('/image-library/N2.png'))",20)
+ b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] img')].some(e=>(e.dataset.mapSymbolSource||e.getAttribute('src'))?.endsWith('/image-library/N2.png')&&e.naturalWidth>0)",20)
  checks.append('confirmed choice retains presentation and renders actual image in validator')
  b.screenshot('c17-selected-preview.png')
  put('document.querySelector("select[aria-label=来源形式]")','url');put('document.querySelector("input[aria-label^=图片]")','/image-library/N3.png')
@@ -57,8 +57,8 @@ try:
  put(rows()+'[0].querySelector("select[aria-label=来源形式]")','library');pick('N1.png',entry=0)
  put(rows()+'[1].querySelector("input[aria-label^=图片]")','/image-library/N2.png')
  assert [row['sourceForm'] for row in image()['entries']]==['library','url'];checks.append('mapping rows independently mix image-library and URL sources')
- b.click('显示第 1 行');b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] .leaflet-marker-icon')].some(e=>e.getAttribute('src')?.endsWith('/image-library/N1.png'))",20)
- b.click('显示第 2 行');b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] .leaflet-marker-icon')].some(e=>e.getAttribute('src')?.endsWith('/image-library/N2.png'))",20);checks.append('real mapping preview injects each saved scalar and displays corresponding image')
+ b.click('显示第 1 行');b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] img')].some(e=>(e.dataset.mapSymbolSource||e.getAttribute('src'))?.endsWith('/image-library/N1.png')&&e.naturalWidth>0)",20)
+ b.click('显示第 2 行');b.wait("[...document.querySelectorAll('section[aria-label=\"图片实际预览\"] img')].some(e=>(e.dataset.mapSymbolSource||e.getAttribute('src'))?.endsWith('/image-library/N2.png')&&e.naturalWidth>0)",20);checks.append('real mapping preview injects each saved scalar and displays corresponding image')
  # Inspect row control labels to click the actual reorder action.
  controls=b.evaluate(rows()+'[0].querySelectorAll("button").length')
  move=rows()+'[0].querySelector("button[aria-label*=下移]")'

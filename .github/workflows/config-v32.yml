@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Full code regressions (once)
-        run: npm run verify:ci && npm run test:c21-artifacts
+        run: npm run verify:ci && npm run test:c21-artifacts && npm run test:map-symbol-cache
       - run: npm run build
       - name: Verify downstream integration contracts
         run: |
@@ -97,6 +97,7 @@ jobs:
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_grid_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_stability_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_complete_batch_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/map_symbol_cache_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c15_render_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow_classification_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/classification_capture_acceptance.py

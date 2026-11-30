@@ -24,6 +24,7 @@ import {bindGeometryHalo,nativeImageIcon} from '../rendering/geometryHalo';
 import { iconBoundsAtAnchor, unionScreenRects, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { subscribeSymbolAssets, symbolAssetEpoch } from '../rendering/symbolAssets';
+import { useMapSymbolResources } from '../rendering/useMapSymbolResources';
 
 import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -2373,6 +2374,10 @@ export default function RuleDrivenLayer(props: Props) {
     setDataVersion((v) => v + 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapReady, worldId, rawDataVersion, JSON.stringify(activeButtonIds), bypassButtonFilter]);
+
+  useMapSymbolResources(configRuntime, worldId, dataVersion, () => allRecordsRef.current,
+    Boolean(runtimeDataset) || location.search.includes('workspace=config-'),
+    `${worldDataset?.sourceId ?? 'local'}:${worldDataset?.transportId ?? 'local'}`, Boolean(runtimeDataset || worldDataset));
 
   // (3) 总开关：挂载/卸载 root layerGroup
   useEffect(() => {

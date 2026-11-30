@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { trackSymbolImage } from './symbolObjectUrls';
 export type ResolvedHalo={widthPx:number;color:string;cutout?:boolean;showInner?:boolean};
 type Binding={key:string;remove:()=>void;start:()=>void;setHidden:(hidden:boolean)=>void};
 const bindings=new WeakMap<L.Path,Binding>();
@@ -82,10 +83,14 @@ export function setGeometryHaloHidden(path:L.Path,hidden:boolean):void{bindings.
 /** Image pixels remain an ordinary img, with an independent SVG rectangle. */
 export function nativeImageIcon(plan:{iconSize?:[number,number];iconAnchor?:[number,number];imageHalo?:ResolvedHalo},url:string):L.Icon|L.DivIcon{
   const size=plan.iconSize??[24,24],anchor=plan.iconAnchor??[12,12],halo=plan.imageHalo;
-  if(!halo||halo.widthPx<=0)return L.icon({iconUrl:url,iconSize:size,iconAnchor:anchor});
+  if(!halo||halo.widthPx<=0){
+    const icon=L.icon({iconUrl:url,iconSize:size,iconAnchor:anchor}),create=icon.createIcon;
+    icon.createIcon=function(oldIcon){const image=create.call(this,oldIcon);trackSymbolImage(image as HTMLImageElement,url);return image;};
+    return icon;
+  }
   const frame=document.createElement('div'),image=document.createElement('img');
   Object.assign(frame.style,{width:size[0]+'px',height:size[1]+'px',position:'relative',overflow:'visible'});
-  image.src=url;image.alt='';Object.assign(image.style,{width:'100%',height:'100%',maxWidth:'none',pointerEvents:'none',display:'block'});frame.append(image);
+  image.src=url;image.alt='';trackSymbolImage(image,url);Object.assign(image.style,{width:'100%',height:'100%',maxWidth:'none',pointerEvents:'none',display:'block'});frame.append(image);
   if(!halo.cutout){image.style.outline=halo.widthPx+'px solid '+halo.color;}
   else{
     const svg=document.createElementNS(ns,'svg'),defs=document.createElementNS(ns,'defs'),mask=document.createElementNS(ns,'mask'),white=document.createElementNS(ns,'rect'),cut=document.createElementNS(ns,'rect'),ring=document.createElementNS(ns,'rect');
