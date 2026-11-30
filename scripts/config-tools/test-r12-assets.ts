@@ -5,7 +5,7 @@ import { uniqueImageTarget } from '../../src/components/Rules/configRuntime/imag
 import { FeatureStore } from '../../src/components/Rules/data/featureStore';
 import type { FeatureRecord } from '../../src/components/Rules/rendering/renderRules';
 assert.equal(externalImageAsset('javascript:alert(1)').phase,'failure');assert.equal(pinheadPath('__proto__').phase,'failure');
-Object.assign(globalThis,{window:{}});
+Object.assign(globalThis,{window:{},location:new URL('https://cairn.test/')});
 let network=0, peak=0, notifications=0;
 const unsubscribe=subscribeSymbolAssets(()=>notifications++);
 class FakeImage {
@@ -14,7 +14,10 @@ class FakeImage {
   removeAttribute(){if(!this.ended){this.ended=true;network--;}}
   decode(){return Promise.resolve();}
 }
-Object.assign(globalThis,{Image:FakeImage,fetch:async(url:string)=>new Response(url.includes('mountain')?'<svg><script>bad</script></svg>':fs.readFileSync('public/icons/pinhead/v25/bus.svg','utf8'))});
+Object.assign(globalThis,{Image:FakeImage,fetch:async(url:string)=>{
+  if(url.includes('image.invalid')){if(url.includes('fail'))throw Error('network failure');return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/png'}});}
+  return new Response(url.includes('mountain')?'<svg><script>bad</script></svg>':fs.readFileSync('public/icons/pinhead/v25/bus.svg','utf8'));
+}});
 assert.equal(pinheadPath('bus').phase,'pending');assert.equal(pinheadPath('mountain').phase,'pending');
 const urls=Array.from({length:SYMBOL_ASSET_BUDGET.pending+20},(_,i)=>`https://image.invalid/${i}.png`),states=urls.map(externalImageAsset);
 assert(states.some(s=>s.phase==='failure'),'queued+active work is strictly bounded');

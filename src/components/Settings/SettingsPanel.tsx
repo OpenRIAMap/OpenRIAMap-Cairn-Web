@@ -1,4 +1,5 @@
 import {UserPrefillSettings} from './UserPrefillSettings';
+import {MapSymbolCacheSettings} from './MapSymbolCacheSettings';
 import {ConfigDialog} from '@/configStudio/ConfigDialog';
 import { retiredSourceNotice } from '@/components/Rules/data/formalDataSourceRuntime';
 import {getFormalConfiguration,subscribeFormalConfiguration} from '@/configRuntime/formalConfiguration';
@@ -397,6 +398,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             onSessionChange={setVersionSession}
           />
         ) : null}
+        <MapSymbolCacheSettings world={dataSource.worldId}/>
         {/* 世界数据版本 */}
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
