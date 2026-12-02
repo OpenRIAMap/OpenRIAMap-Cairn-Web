@@ -45,4 +45,10 @@ jobs:
             if curl --noproxy '*' -fsS "$CAIRNMAP_APP_URL/" > /dev/null 2>&1 && curl --noproxy '*' -fsS http://127.0.0.1:9502/json/version > /dev/null 2>&1; then break; fi
             sleep 0.5
           done
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c15_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c17_studio_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c18-browser-acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c18-audit-acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow-feedback-acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_render_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_studio_followup_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/pr91_title_acceptance.py
