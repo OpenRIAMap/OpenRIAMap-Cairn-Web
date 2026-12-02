@@ -20,12 +20,12 @@ import { X, RefreshCw, Trash2, Database, Smartphone, Image, UserRound, Info, Shi
 
 import { useLoadingStore } from '@/store/loadingStore';
 import { useRuleDataStore } from '@/store/ruleDataStore';
-import { type RuleWorldVersion } from '@/components/Rules/data/worldRuleDatasetLoader';
+import { datasetMatchesSource, type RuleWorldVersion } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { compareFormalSourceVersions, readWorldPublicationStatuses, type SourceComparison, type WorldPublicationStatus } from '@/components/Rules/data/formalSourceStatus';
 import {
   calculateRuleCacheSize,
   removeRuleWorldCachesForSource,
-  readRuleWorldCache,
+  readRecoverableRuleWorldCache,
   readRuleWorldMeta,
 } from '@/components/Rules/data/worldRuleCache';
 import AppButton from '@/components/ui/AppButton';
@@ -58,6 +58,8 @@ type RuleWorldRow = {
   remoteVersion: string;
   remoteReleaseId: string | null;
   remoteOk: boolean;
+  shownVersion?:string;
+  cacheWarning?:string;
   localVersion: string | null;
   localReleaseId: string | null;
   cachedAt: number | null;
@@ -181,11 +183,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     const source=getRuleDataSourceSnapshot(worldId);
     // A management callback may predate the completed dataset refresh. Read the
     // live store so a later remote response cannot restore the old local number.
-    const candidate=useRuleDataStore.getState().datasets[worldId],latestMeta=readRuleWorldMeta(worldId,source);
-    const meta=latestMeta?.sourceId===source.sourceId&&latestMeta.transportId===source.transportId?latestMeta:null;
-    const loadedDataset=candidate?.sourceId===source.sourceId&&candidate.transportId===source.transportId?candidate:undefined;
-    const cachedDataset = meta?readRuleWorldCache(meta):null;
-    const localDataset = loadedDataset ?? cachedDataset;
+    const candidate=useRuleDataStore.getState().datasets[worldId],stored=readRecoverableRuleWorldCache(worldId,source);
+    const meta=stored?.meta??null;
+    const loadedDataset=datasetMatchesSource(candidate,worldId,source)?candidate:undefined;
+    const cachedDataset = stored?.dataset??null;
+    const localDataset = cachedDataset;
     const loadedFeatureCount = Array.isArray(loadedDataset?.features) ? loadedDataset.features.length : null;
     return {
       worldId,
@@ -197,8 +199,10 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
       bindingRevision:remote.bindingRevision,
       localBindingRevision:localDataset?.bindingRevision,
       localVersion: localDataset?.formalVersion === undefined || localDataset.formalVersion === null ? null : String(localDataset.formalVersion),
-      localReleaseId: localDataset?.releaseId ?? meta?.releaseId ?? null,
-      cachedAt: meta?.cachedAt ?? null,
+      localReleaseId: localDataset?.releaseId ?? null,
+      cachedAt: localDataset?meta?.cachedAt??null:null,
+      shownVersion:loadedDataset?String(loadedDataset.formalVersion??loadedDataset.mergeVersion):undefined,
+      cacheWarning:loadedDataset?.cachePersistence?.status==='memory-only'?loadedDataset.cachePersistence.message:undefined,
       featureCount: loadedFeatureCount ?? cachedDataset?.features.length ?? null,
       isLoaded: !!loadedDataset,
       localRecovery:!!loadedDataset?.localRecovery,
@@ -254,6 +258,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
 
   const getRuleRowStatus = (row: RuleWorldRow): { text: string; className: string; icon: 'ok' | 'warn' | 'none' } => {
     if(isOfflineMode())return {text:'离线快照',className:'text-blue-600',icon:'ok'};
+    if(row.cacheWarning)return {text:'在线可用 · 未保存',className:'text-orange-600',icon:'warn'};
     if(row.publicationState==='unpublished')return {text:'尚未发布',className:'text-gray-600',icon:'none'};
     if(row.publicationState==='disabled')return {text:'未启用',className:'text-gray-600',icon:'none'};
     if (!row.remoteOk) return { text: '远端读取失败', className: 'text-orange-600', icon: 'warn' };
@@ -364,13 +369,13 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-gray-500">本地版本</span>
+                          <span className="text-gray-500">持久版本</span>
                           <span className="truncate text-gray-700" title={`正式版本：${row.localVersion ?? '未分配'}\n技术 ID：${row.localReleaseId ?? '—'}`}>
                             {compactFormalVersion(row.localVersion)}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
-                          <span className="text-gray-500">缓存时间</span>
+                          <span className="text-gray-500">实际缓存时间</span>
                           <span className="text-gray-700">{formatDate(row.cachedAt)}</span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
@@ -378,6 +383,8 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                           <span className="text-gray-700">{row.featureCount ?? '—'}{row.isLoaded ? '（已加载）' : ''}</span>
                         </div>
                       </div>
+                      {row.shownVersion?<p className="text-xs text-gray-600">当前显示版本：{row.shownVersion}</p>:null}
+                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}；当前在线数据可用，本版本尚未保存。完整离线就绪请以“运行模式与离线缓存”的核验结果为准。</p>:null}
                       {row.localRecovery?<p className="text-xs text-amber-700">已使用同来源本地完整版本，尚未确认远端最新状态。</p>:null}
                       {row.errorMessage?<p className="text-xs text-orange-700 break-words [overflow-wrap:anywhere]">{row.errorMessage}</p>:null}
                       {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>数据发布身份</summary><p>远端技术数据 ID：{row.remoteReleaseId||'—'}</p><p>本地技术数据 ID：{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>发布批次：{row.publicationVersion} · 绑定修订：{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={!isOfflineMode()&&versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}

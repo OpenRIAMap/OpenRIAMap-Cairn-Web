@@ -318,3 +318,6 @@
   color: var(--cm-panel-ink);
   background-color: var(--cm-panel-selected);
 }
+
+/* Full accessible name; only the visual title clamps. */
+.cm-review-package-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; white-space: normal; line-height: 1.4; min-height: 2.8em; }

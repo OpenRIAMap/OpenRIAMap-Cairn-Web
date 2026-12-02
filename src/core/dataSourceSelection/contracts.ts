@@ -43,6 +43,7 @@ export type DataSourceSelectionFailureStage =
   | 'chunk-catalog'
   | 'chunk'
   | 'media-index'
+  | 'cache-write'
   | 'network'
   | 'unknown';
 

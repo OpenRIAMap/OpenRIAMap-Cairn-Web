@@ -17,7 +17,7 @@ import {
   getRuleDataSourceSnapshot,
   type RuleDataSourceSnapshot,
 } from '@/components/Rules/data/formalDataSourceRuntime';
-import { readRecoverableRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
+import { classifyWorldStorageError, readRecoverableRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
 import { loadMapSettings } from '@/lib/cookies';
 import type { RuleWorldDataset } from '@/components/Rules/data/sourceTypes';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
@@ -70,7 +70,8 @@ function isCurrentSource(source: RuleDataSourceSnapshot): boolean {
 }
 
 function toDataSourceFailure(error: unknown, source: RuleDataSourceSnapshot, worldId: string): DataSourceSelectionFailure {
-  const stage = error instanceof FormalReleaseReaderError ? error.stage : 'network';
+  const storageCode=classifyWorldStorageError(error);
+  const stage = error instanceof FormalReleaseReaderError ? error.stage : storageCode!=='write-failed'?'cache-write':'unknown';
   const message = error instanceof Error ? error.message : String(error);
   return createDataSourceSelectionFailure({
     sourceId: source.sourceId,

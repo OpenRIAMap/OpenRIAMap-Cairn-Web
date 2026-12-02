@@ -23,6 +23,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run test:pr91-supplement
       - name: Full code regressions (once)
         run: npm run verify:ci && npm run test:c21-artifacts && npm run test:map-symbol-cache && npm run test:c25
       - run: npm run build && npm run test:offline-shell
@@ -117,6 +118,7 @@ jobs:
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow-feedback-acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_render_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_studio_followup_acceptance.py
+          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/pr91_title_acceptance.py
 
   firefox-symbol-recovery:
     runs-on: ubuntu-24.04

@@ -1,3 +1,6 @@
+import {useState} from 'react';
+import {datasetMatchesSource,retryWorldCacheSave} from '@/components/Rules/data/worldRuleDatasetLoader';
+import {isOfflineMode} from '../../offline/mode';
 import DataSourceRecoveryDialog from './DataSourceRecoveryDialog';
 import { getRuleDataSourceSelectionController, getRuleDataSourceSelectionPolicy } from '@/components/Rules/data/formalDataSourceRuntime';
 import { useRuleDataStore } from '@/store/ruleDataStore';
@@ -6,6 +9,10 @@ import {getRuleDataSourceSnapshot} from '@/components/Rules/data/formalDataSourc
 import {useLoadingStore} from '@/store/loadingStore';
 
 export default function DataSourceRecoveryHost({configurationRequired=false}:{configurationRequired?:boolean}) {
+  const datasets=useRuleDataStore(state=>state.datasets);
+  const [dismissed,setDismissed]=useState<unknown>(),[saving,setSaving]=useState(false);
+  const unsaved=Object.values(datasets).find(row=>row.cachePersistence?.status==='memory-only'&&row.cachePersistence!==dismissed&&(()=>{try{return datasetMatchesSource(row,row.worldId,getRuleDataSourceSnapshot(row.worldId));}catch{return false;}})());
+  const backup=unsaved?readRecoverableRuleWorldCache(unsaved.worldId,getRuleDataSourceSnapshot(unsaved.worldId)):null;
   const configurationReady=useLoadingStore(state=>state.configurationStatus==='ready');
   const source = useRuleDataStore((state) => state.dataSource);
   const failure = useRuleDataStore((state) => state.dataSourceFailure);
@@ -17,6 +24,13 @@ export default function DataSourceRecoveryHost({configurationRequired=false}:{co
   const controller = getRuleDataSourceSelectionController(source.worldId);
 
   return (
+    <>
+    {unsaved&&!isOfflineMode()&&configurationReady?<aside role="status" className="fixed bottom-4 right-4 z-[28000] max-w-sm rounded-xl border bg-white p-3 text-sm text-gray-900 shadow-lg" aria-label="世界缓存未保存">
+      <p>{unsaved.worldId}：在线数据已核验并可正常显示。{unsaved.cachePersistence?.status==='memory-only'?unsaved.cachePersistence.message:''}，本版本尚未保存本地缓存。{backup?`已保留的世界缓存版本：${backup.dataset.formalVersion??backup.dataset.mergeVersion}。`:'本设备暂无可用的同来源世界缓存。'}</p>
+      <div className="mt-2 flex gap-3"><button disabled={saving} className="underline disabled:opacity-50" onClick={async()=>{
+        setSaving(true);try{const result=await retryWorldCacheSave(unsaved);useRuleDataStore.setState(state=>state.datasets[unsaved.worldId]===unsaved?{datasets:{...state.datasets,[unsaved.worldId]:{...unsaved,cachePersistence:result}}}:{});}catch{/* A source switch discards this stale notice. */}finally{setSaving(false);}
+      }}>{saving?'正在保存…':'重试保存缓存'}</button><button onClick={()=>setDismissed(unsaved.cachePersistence)}>关闭提示</button></div>
+    </aside>:null}
     <DataSourceRecoveryDialog
       open={!!failure&&(!configurationRequired||configurationReady)}
       sources={controller.getSources()}
@@ -33,5 +47,6 @@ export default function DataSourceRecoveryHost({configurationRequired=false}:{co
         void applyDataSource(sourceId, 'failure').catch(() => undefined);
       }}
     />
+    </>
   );
 }

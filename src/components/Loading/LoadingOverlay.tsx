@@ -18,7 +18,7 @@ export function LoadingOverlay({initial=true}:{initial?:boolean}){
   const english=getApplicationSettings().preferences.language==='en',configuring=initial&&state.configurationStatus!=='ready'&&!state.initialized;
   const failed=state.configurationStatus==='error'||state.stages.some(s=>s.status==='error');
   const stage=state.stages.find(s=>s.status==='loading')??state.stages.find(s=>s.status==='error')??state.stages.find(s=>s.status==='pending')??state.stages[state.stages.length-1];
-  const done=state.stages.filter(s=>s.status==='success').length,base=state.initialized||!initial?0:20;
+  const done=state.stages.filter(s=>s.status==='success'||s.status==='warning').length,base=state.initialized||!initial?0:20;
   const completedProgress=configuring?(state.configurationStatus==='verifying'?15:state.configurationStatus==='downloading'?8:2):base+(state.stages.length?done/state.stages.length:0)*(100-base);
   const progress=Math.max(floor.current.progress,completedProgress);floor.current.progress=progress;
   const label=configuring?(failed?(english?'Configuration could not be loaded':'配置加载失败'):state.configurationStatus==='verifying'?(english?'Verifying configuration':'正在核验配置'):state.configurationStatus==='downloading'?(english?'Downloading current configuration':'正在下载最新配置'):(isOfflineMode()?'正在核验本地配置':english?'Checking cloud configuration':'正在检查云端配置')):(stage?.label??(english?'Preparing world data':'正在准备世界数据'));

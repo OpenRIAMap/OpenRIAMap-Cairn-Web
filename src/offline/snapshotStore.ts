@@ -28,7 +28,8 @@ export async function createOfflineSnapshot(input:{buildId:string;scope?:'full'|
     ||input.symbols.some(row=>!row.key||!/^[a-f0-9]{64}$/.test(row.sha256)))throw Error('离线快照范围不完整。');
   if(await hash(input.configuration.bytes)!==input.configuration.identity.configSha256)throw Error('离线配置内容校验失败。');
   const worlds:SnapshotWorld[]=[];
-  for(const dataset of input.worlds){
+  for(const inputDataset of input.worlds){
+    const {cachePersistence:_runtimeStatus,...dataset}=inputDataset;
     if(!dataset.releaseId||!dataset.sourceId||!dataset.transportId||!Array.isArray(dataset.features))throw Error('离线世界来源或内容不完整：'+dataset.worldId);
     const source=input.sources[dataset.worldId];
     if(!source||source.sourceId!==dataset.sourceId||source.transportId!==dataset.transportId||source.readerSchemaVersion!==dataset.readerSchemaVersion)throw Error('离线世界来源身份不一致：'+dataset.worldId);

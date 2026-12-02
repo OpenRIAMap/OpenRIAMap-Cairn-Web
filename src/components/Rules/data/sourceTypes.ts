@@ -23,6 +23,8 @@ export type TradeImageSourceDef = {
 };
 
 export type RuleWorldDataset = {
+  /** Runtime outcome; stripped from persistent world payloads. */
+  cachePersistence?: import('./worldRuleCache').WorldCacheWriteResult;
   cacheProof?: import('./worldCacheIntegrity').WorldCacheProof;
   worldId: string;
   remoteWorldId?:string;

@@ -1,3 +1,4 @@
+import {createViewRefreshBatch} from '../rendering/viewRefreshBatch';
 import {buildRecordsFromJson} from '../data/buildRecordsFromJson';
 import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
 import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
@@ -4400,32 +4401,36 @@ export default function RuleDrivenLayer(props: Props) {
       );
     };
 
-    refreshRulesRef.current=refresh;
+    const endRefresh=createViewRefreshBatch(reason=>refresh(reason));
+    const immediateRefresh=(reason:Parameters<typeof refresh>[0])=>{endRefresh.cancel();refresh(reason);};
+    const viewKey=()=>{const center=map.getCenter(),size=map.getSize();return [center.lat,center.lng,map.getZoom(),size.x,size.y].join('|');};
+    refreshRulesRef.current=immediateRefresh;
     refresh("initial");
     let moveFrame = 0;
-    const refreshOnMove = () => { if (!livePlacementRef.current || moveFrame) return; moveFrame = requestAnimationFrame(() => { moveFrame = 0; refresh('move'); }); };
-    const refreshOnMoveEnd = () => refresh("moveend");
-    const refreshOnZoomStart = () => { labelZoomAnimatingRef.current = true; };
+    const refreshOnMove = () => { if (!livePlacementRef.current || moveFrame) return; moveFrame = requestAnimationFrame(() => { moveFrame = 0; immediateRefresh('move'); }); };
+    const refreshOnMoveEnd = () => endRefresh.request(viewKey(),"moveend");
+    const refreshOnZoomStart = () => { endRefresh.cancel();cancelAnimationFrame(moveFrame);moveFrame=0;labelZoomAnimatingRef.current = true; };
     const refreshOnZoomEnd = () => {
       // Layout is synchronous: publish symbols, labels and hit regions in the
       // same task. A geometry-only prepass used to expose rejected symbols for
       // an entire frame. The road renderer still retains its prior SVG until
       // this complete batch is ready, without a fixed settle timer.
       labelZoomAnimatingRef.current = false;
-      refresh("zoomend");
+      endRefresh.request(viewKey(),"zoomend");
     };
     map.on("move", refreshOnMove);
     map.on("moveend", refreshOnMoveEnd);
     map.on("zoomstart", refreshOnZoomStart);
     map.on("zoomend", refreshOnZoomEnd);
     return () => {
+      endRefresh.cancel();
       labelZoomAnimatingRef.current = false;
       cancelAnimationFrame(moveFrame);
       map.off("move", refreshOnMove);
       map.off("moveend", refreshOnMoveEnd);
       map.off("zoomstart", refreshOnZoomStart);
       map.off("zoomend", refreshOnZoomEnd);
-      if(refreshRulesRef.current===refresh)refreshRulesRef.current=undefined;
+      if(refreshRulesRef.current===immediateRefresh)refreshRulesRef.current=undefined;
       if(renderEpochRef.current===renderEpoch){renderEpochRef.current++;renderCompletionScheduledRef.current=false;}
     };
   }, [

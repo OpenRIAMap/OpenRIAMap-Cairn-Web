@@ -1,3 +1,4 @@
+import {verifyWorldCacheProof} from './worldCacheIntegrity';
 import type { RuleWorldDataset } from './sourceTypes';
 
 const RULE_CACHE_PREFIX = 'ria-rule-cache-v3:';
@@ -122,30 +123,118 @@ export function readRuleWorldMeta(scopeOrWorld: RuleCacheScope | string, source?
   }
 }
 
-export function writeRuleWorldCache(scope: RuleCacheScope, dataset: RuleWorldDataset): void {
-  const normalizedScope: RuleCacheScope = {
-    sourceId: normalized(scope.sourceId),
-    transportId: normalized(scope.transportId),
-    releaseId: normalized(scope.releaseId),
-    worldId: normalized(scope.worldId),
-    readerSchemaVersion: normalized(scope.readerSchemaVersion),
-    ...(scope.effectiveReaderProtocol?{effectiveReaderProtocol:scope.effectiveReaderProtocol,contentSha256:scope.contentSha256}:{}),
+export type WorldStorageErrorCode = 'quota' | 'unavailable' | 'write-failed';
+export type WorldCacheWriteResult =
+  | {status:'persisted';cachedAt:number;reused:boolean}
+  | {status:'memory-only';code:WorldStorageErrorCode;message:string};
+
+export function classifyWorldStorageError(error:unknown):WorldStorageErrorCode {
+  const name=error instanceof Error ? error.name : String((error as {name?:string})?.name??'');
+  const code=Number((error as {code?:number})?.code);
+  if(name==='QuotaExceededError'||name==='NS_ERROR_DOM_QUOTA_REACHED'||code===22||code===1014)return 'quota';
+  if(name==='SecurityError'||name==='InvalidStateError'||name==='NotSupportedError'||name==='ReferenceError')return 'unavailable';
+  return 'write-failed';
+}
+
+function cacheEntries():Array<{scope:RuleCacheMeta;dataset:RuleWorldDataset}> {
+  const entries:Array<{scope:RuleCacheMeta;dataset:RuleWorldDataset}>=[];
+  for(let index=0;index<localStorage.length;index++){
+    const key=localStorage.key(index);if(!key?.startsWith(RULE_META_PREFIX))continue;
+    const scope=parseMeta(localStorage.getItem(key));
+    if(!scope||key!==metaKey(scope))continue;
+    const dataset=readRuleWorldCache(scope);if(dataset)entries.push({scope,dataset});
+  }
+  return entries;
+}
+const family=(s:RuleCacheScope)=>JSON.stringify([s.sourceId,s.transportId,s.worldId,s.readerSchemaVersion,s.effectiveReaderProtocol??'']);
+
+/** Only renewable caches with a complete replacement are candidates. Unknown
+ * keys, drafts, packages, preferences and each family's last copy are untouched. */
+export function pruneRuleWorldCaches(keep=2,protectedScope?:RuleCacheScope,verified?:ReadonlySet<string>):void {
+  const groups=new Map<string,ReturnType<typeof cacheEntries>>(),entries=cacheEntries();
+  for(const entry of entries){const key=family(entry.scope);groups.set(key,[...(groups.get(key)??[]),entry]);}
+  for(const rows of groups.values()){
+    const complete=rows.filter(row=>!verified||verified.has(cacheKey(row.scope)));
+    if(!complete.length)continue;
+    complete.sort((a,b)=>b.scope.cachedAt-a.scope.cachedAt);
+    const retained=new Set(complete.slice(0,Math.max(1,keep)).map(row=>cacheKey(row.scope)));
+    if(protectedScope)retained.add(cacheKey(protectedScope));
+    for(const row of rows)if(!retained.has(cacheKey(row.scope))){localStorage.removeItem(metaKey(row.scope));localStorage.removeItem(cacheKey(row.scope));}
+  }
+  // Retired formats are removed only after a readable v3 replacement for that
+  // same world (and source/transport when recorded) exists. Never purge by a
+  // broad substring or remove an unrecognized/unique legacy payload.
+  const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter((key):key is string=>!!key);
+  for(const key of keys){
+    if(!key.startsWith(PREVIOUS_RULE_CACHE_PREFIX)&&!/^ria-cache-world-[A-Za-z0-9_-]+$/.test(key))continue;
+    let old:RuleWorldDataset;try{old=JSON.parse(localStorage.getItem(key)??'null');}catch{continue;}
+    if(!old||!Array.isArray(old.features)||!old.worldId)continue;
+    if(!entries.some(row=>(!verified||verified.has(cacheKey(row.scope)))&&row.scope.worldId===old.worldId&&(!old.sourceId||old.sourceId===row.scope.sourceId)&&(!old.transportId||old.transportId===row.scope.transportId)))continue;
+    localStorage.removeItem(key);
+    if(key.startsWith(PREVIOUS_RULE_CACHE_PREFIX))localStorage.removeItem(PREVIOUS_RULE_META_PREFIX+key.slice(PREVIOUS_RULE_CACHE_PREFIX.length));
+  }
+}
+
+/** Sync transaction body. Production callers serialize it with a Web Lock.
+ * Payload and metadata must both read back before retention advances. */
+export function writeRuleWorldCache(scope:RuleCacheScope,dataset:RuleWorldDataset,verified?:Set<string>):WorldCacheWriteResult {
+  const normalizedScope={...scope,sourceId:normalized(scope.sourceId),transportId:normalized(scope.transportId),releaseId:normalized(scope.releaseId),worldId:normalized(scope.worldId),readerSchemaVersion:normalized(scope.readerSchemaVersion)};
+  const payloadKey=cacheKey(normalizedScope),metadataKey=metaKey(normalizedScope);
+  const {cachePersistence: _runtimeStatus,...persistentDataset}=dataset;
+  const normalizedDataset:RuleWorldDataset={...persistentDataset,worldId:normalizedScope.worldId,mergeVersion:normalizedScope.releaseId,releaseId:normalizedScope.releaseId,sourceId:normalizedScope.sourceId,transportId:normalizedScope.transportId,readerSchemaVersion:normalizedScope.readerSchemaVersion};
+  let beforePayload:string|null=null,beforeMeta:string|null=null,ownedPayload:string|undefined,ownedMeta:string|undefined;
+  try {
+    beforePayload=localStorage.getItem(payloadKey);beforeMeta=localStorage.getItem(metadataKey);
+    const raw=JSON.stringify(normalizedDataset),meta=readRuleWorldMeta(normalizedScope);
+    if(beforePayload===raw&&meta&&readRuleWorldCache(normalizedScope)){
+      try{pruneRuleWorldCaches(2,normalizedScope,verified);}catch{/* Maintenance never invalidates a complete cache hit. */}
+      return {status:'persisted',cachedAt:meta.cachedAt,reused:true};
+    }
+    // Reduce long-lived duplicates before the first attempt. The currently
+    // usable copy remains until the new pair is committed.
+    try{pruneRuleWorldCaches(2,normalizedScope,verified);}catch{/* Write reports the actual storage outcome below. */}
+    for(let attempt=0;attempt<2;attempt++){
+      let cachedAt=Date.now();
+      for(const row of cacheEntries())cachedAt=Math.max(cachedAt,row.scope.cachedAt+1);
+      const metadata=JSON.stringify({...normalizedScope,cachedAt,schemaVersion:SCHEMA_VERSION} satisfies RuleCacheMeta);
+      try {
+        localStorage.setItem(payloadKey,raw);ownedPayload=raw;
+        localStorage.setItem(metadataKey,metadata);ownedMeta=metadata;
+        if(localStorage.getItem(payloadKey)!==raw||localStorage.getItem(metadataKey)!==metadata)throw Error('世界缓存提交未能核对');
+        verified?.add(payloadKey);
+        try{pruneRuleWorldCaches(2,normalizedScope,verified);}catch{/* Committed data remains usable. */}
+        return {status:'persisted',cachedAt,reused:false};
+      } catch(error){
+        // Roll back only values written by this transaction; don't erase a
+        // concurrently replaced pair. setItem itself is atomic on failure.
+        if(ownedPayload!==undefined&&localStorage.getItem(payloadKey)===ownedPayload){if(beforePayload===null)localStorage.removeItem(payloadKey);else localStorage.setItem(payloadKey,beforePayload);}
+        if(ownedMeta!==undefined&&localStorage.getItem(metadataKey)===ownedMeta){if(beforeMeta===null)localStorage.removeItem(metadataKey);else localStorage.setItem(metadataKey,beforeMeta);}
+        ownedPayload=ownedMeta=undefined;
+        if(attempt===0&&classifyWorldStorageError(error)==='quota'){pruneRuleWorldCaches(1,normalizedScope,verified);continue;}
+        throw error;
+      }
+    }
+    throw Error('世界缓存写入未完成');
+  } catch(error){
+    const code=classifyWorldStorageError(error);
+    return {status:'memory-only',code,message:code==='quota'?'本地存储空间不足':code==='unavailable'?'浏览器不允许使用本地存储':'本地缓存写入失败'};
+  }
+}
+
+/** All production world-cache writes share one lock across tabs. The body has
+ * no awaits; unsupported browsers still perform one indivisible JS task. */
+export async function persistRuleWorldCache(scope:RuleCacheScope,dataset:RuleWorldDataset,signal?:AbortSignal):Promise<WorldCacheWriteResult>{
+  const write=async()=>{
+    signal?.throwIfAborted();
+    const verified=new Set<string>();
+    for(const row of cacheEntries())if(await verifyWorldCacheProof(row.dataset))verified.add(cacheKey(row.scope));
+    signal?.throwIfAborted();
+    return writeRuleWorldCache(scope,dataset,verified);
   };
-  const normalizedDataset: RuleWorldDataset = {
-    ...dataset,
-    worldId: normalizedScope.worldId,
-    mergeVersion: normalizedScope.releaseId,
-    releaseId: normalizedScope.releaseId,
-    sourceId: normalizedScope.sourceId,
-    transportId: normalizedScope.transportId,
-    readerSchemaVersion: normalizedScope.readerSchemaVersion,
-  };
-  localStorage.setItem(cacheKey(normalizedScope), JSON.stringify(normalizedDataset));
-  localStorage.setItem(metaKey(normalizedScope), JSON.stringify({
-    ...normalizedScope,
-    cachedAt: Date.now(),
-    schemaVersion: SCHEMA_VERSION,
-  } satisfies RuleCacheMeta));
+  try{
+    if(typeof navigator!=='undefined'&&navigator.locks)return await navigator.locks.request('cairn-world-cache-v3',signal?{signal}:{},write);
+    return await write();
+  }catch(error){signal?.throwIfAborted();return {status:'memory-only',code:classifyWorldStorageError(error),message:'浏览器未能提交本地缓存'};}
 }
 
 export function isRuleWorldCacheValid(scope: RuleCacheScope): boolean {

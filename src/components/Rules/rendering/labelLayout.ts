@@ -2045,6 +2045,16 @@ export function layoutLabelsOnMap(
       cachedPlacement?.anchorId,
     );
 
+    // A viewport rejection cannot affect collision/density state. Defer its
+    // expensive geometry checks, retaining the exact final failure reason:
+    // later fallback policies distinguish geometry rejection from viewport.
+    const deferredGeometry:Array<()=>LabelHiddenReason|undefined>=[];
+    const finishDeferred=()=>{
+      for(let i=deferredGeometry.length-1;i>=0;i--){const reason=deferredGeometry[i]();if(reason){item.lastFailureReason=reason;break;}}
+      deferredGeometry.length=0;
+    };
+    const canDeferGeometry=!polygonAuditEnabled&&!params.allowOutsideViewport&&!!baseReq.acceptsRect
+      &&baseReq.lineTextMode!=='auto'&&baseReq.lineTextMode!=='textPath';
     for (const ac of orderedAnchorCandidates) {
       const anchorPxCand = ac.px;
       const baseDeltaX = anchorPxCand.x - item.anchorPx.x;
@@ -2054,8 +2064,14 @@ export function layoutLabelsOnMap(
         const dx = (c.dx ?? 0) + baseDeltaX;
         const dy = (c.dy ?? 0) + baseDeltaY;
 
-        if (baseReq.acceptsAnchor && !baseReq.acceptsAnchor(anchorPxCand)) continue;
+        if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const trial = rectForCandidate(item, measured, anchorPxCand, c);
+        if(canDeferGeometry&&!inViewport(trial.rect,size,item.viewportPaddingPx)){
+          deferredGeometry.push(()=>baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand)?undefined:baseReq.acceptsRect&&!baseReq.acceptsRect(trial.rect)?'notPlaced':'viewport');
+          continue;
+        }
+        finishDeferred();
+        if (canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const textPathMetrics = maybeTextPathMetrics(item, text, ac);
         const rect = textPathMetrics?.metrics?.collisionRect ? adjustedCollisionRect(textPathMetrics.metrics.collisionRect,baseReq.collisionBoundsAdjustment) : trial.rect;
         if(baseReq.acceptsRect&&!baseReq.acceptsRect(rect)){item.lastFailureReason='notPlaced';continue;}
@@ -2240,6 +2256,7 @@ export function layoutLabelsOnMap(
       }
     }
 
+    finishDeferred();
     return null;
   };
 

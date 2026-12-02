@@ -12,10 +12,16 @@ import type {ReviewPackageSession} from '../../../src/components/Review/reviewPa
 
 // Local fixture ports only: the production panel, clicks and polling are unchanged.
 const scenario=new URLSearchParams(location.search).get('scenario');
+const panelWidth=Math.min(Number(new URLSearchParams(location.search).get('panelWidth'))||650,window.innerWidth);
 let principalId='reviewer-test';
 const actor=()=>({principalId,roles:['maintainer']});
 const time='2026-11-27T00:00:00Z';
 const submissions=Array.from({length:18},(_,i)=>({submissionId:`submission-${i}`,packageName:`测试审核包 ${i}.zip`,state:'pending',stateVersion:1,currentRevisionId:`revision-${i}`,revisions:[{revisionId:`revision-${i}`,createdAt:time,package:{featureCount:1,deleteCount:0,pictureCount:0}}]}));
+if(scenario==='titles'){
+  submissions[0].packageName='零洲_用户_SRP.zip';
+  submissions[1].packageName='零洲_Aut_moon_white_20261203012345_道路与站台更新_SRP.zip';
+  submissions[2].packageName='zth_'+('Continuous_English_username_'.repeat(12))+'20261203012345_SRP.zip';
+}
 if(scenario?.startsWith('c25')){
   submissions[0].state='failed';submissions[1].state='failed';
   for(const row of submissions)Object.assign(row.revisions[0],{contentHash:'a'.repeat(64),byteLength:123,packageSummary:{operator:'local-reviewer',note:'<script>plain text</script>\n'+'Local Notes '.repeat(90)}});
@@ -84,9 +90,9 @@ function Fixture(){
       <button onClick={()=>{principalId=principalId==='reviewer-test'?'another-reviewer':'reviewer-test';notifyUpload();}}>切换测试身份</button>
       <button onClick={()=>setOpened(true)}>重开面板</button>
     </nav>
-    <WorkspaceSidebarContext.Provider value={{enabled:docked,target,mapRight:docked?window.innerWidth-650:window.innerWidth,registerPanel}}>
+    <WorkspaceSidebarContext.Provider value={{enabled:docked,target,mapRight:docked?window.innerWidth-panelWidth:window.innerWidth,registerPanel}}>
       {opened?<ReviewStatusBoardPanel {...props} activeWorkspaceSession={bound?{submissionContext:{submissionId:'submission-0'}} as ReviewPackageSession:null} onCloseActiveWorkspace={()=>canClose} onClose={()=>setOpened(false)}/>:null}
-      <aside className="cm-workspace-sidebar" style={{width:650,top:50}}><div ref={setTarget} className="cm-workspace-panel-list"/></aside>
+      <aside className="cm-workspace-sidebar" style={{width:panelWidth,top:50}}><div ref={setTarget} className="cm-workspace-panel-list"/></aside>
     </WorkspaceSidebarContext.Provider>
     <output id="fixture-calls" hidden/><output id="fixture-recovery" hidden>{JSON.stringify({prechecks:recoveryPrechecks,confirms:recoveryConfirms,states:submissions.map(row=>({id:row.submissionId,state:row.state,version:row.stateVersion}))})}</output>
   </>;
