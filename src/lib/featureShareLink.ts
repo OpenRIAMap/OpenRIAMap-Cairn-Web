@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../offline/mode';
 import type { FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 
 const KNOWN_WORLDS = new Set(['zth', 'eden', 'naraku', 'houtu', 'laputa']);

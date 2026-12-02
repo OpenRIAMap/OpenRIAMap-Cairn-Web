@@ -1,4 +1,4 @@
-import {isOfflineMode,assertOnlineOperation} from '@/offline/mode';
+import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { reviewEndpoint } from '@/core/project/applicationRuntime';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';

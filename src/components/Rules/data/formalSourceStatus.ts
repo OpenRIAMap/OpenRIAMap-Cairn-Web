@@ -1,4 +1,4 @@
-import {assertOnlineOperation} from '@/offline/mode';
+import {assertOnlineOperation} from '../../../offline/mode';
 import { getApplicationDefinition } from '@/core/project/applicationRuntime';
 import { defaultSourceSettings, resourceGroupForWorld } from '@/core/project/applicationResources';
 import { getRuleDataSourceSnapshot, type RuleDataSourceSnapshot } from './formalDataSourceRuntime';

@@ -1,4 +1,4 @@
-import {assertOnlineOperation} from '@/offline/mode';
+import {assertOnlineOperation} from '../../offline/mode';
 import type { ReviewFailedRecoveryCandidate, ReviewFailedRecoveryReport, ReviewFailedRecoveryResult } from './contracts';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
 import {

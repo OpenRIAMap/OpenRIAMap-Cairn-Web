@@ -1,13 +1,13 @@
-import {getOfflineSnapshot} from '@/offline/context';
+import {getOfflineSnapshot} from '../../offline/context';
 import {useEffect,useState} from 'react';
 import AppButton from '../ui/AppButton';
-import {isOfflineMode,mapModeUrl} from '@/offline/mode';
-import {prepareOfflineBundle,type OfflinePreparationProgress} from '@/offline/prepare';
+import {isOfflineMode,mapModeUrl} from '../../offline/mode';
+import {prepareOfflineBundle,type OfflinePreparationProgress} from '../../offline/prepare';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {allFixedIconIds} from '@/configStudio/pointSymbol';
-import {currentShellBuild} from '@/offline/appShell';
-import {readOfflineSnapshot,type OfflineSnapshot} from '@/offline/snapshotStore';
-import {installPageUrl} from '@/offline/pwaInstall';
+import {currentShellBuild} from '../../offline/appShell';
+import {readOfflineSnapshot,type OfflineSnapshot} from '../../offline/snapshotStore';
+import {installPageUrl} from '../../offline/pwaInstall';
 
 export function PwaSettings(){
   const [snapshot,setSnapshot]=useState<OfflineSnapshot>(),[busy,setBusy]=useState(false),[progress,setProgress]=useState<OfflinePreparationProgress>(),[error,setError]=useState('');

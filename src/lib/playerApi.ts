@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../offline/mode';
 import { getApplicationSettings, moduleEnabled, worldUsesSharedInterfaces } from '@/core/project/applicationRuntime';
 /**
  * 玩家数据 API

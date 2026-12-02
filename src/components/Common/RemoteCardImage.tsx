@@ -1,5 +1,5 @@
 import {useEffect,useRef,type ImgHTMLAttributes} from 'react';
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 import {requestOfflineVisibleImage} from '@/lib/offlineVisibleImage';
 /** Card-only photo: visible network demand, deliberately not a map cache item. */
 export function RemoteCardImage({src,onError,...props}:ImgHTMLAttributes<HTMLImageElement>){

@@ -1,6 +1,6 @@
-import {reportOfflineIntegrityLoss} from '@/offline/recovery';
-import {isOfflineMode} from '@/offline/mode';
-import {offlineSymbolHash,verifiedOfflineSymbol,invalidateOfflineSymbols} from '@/offline/context';
+import {reportOfflineIntegrityLoss} from '../../../offline/recovery';
+import {isOfflineMode} from '../../../offline/mode';
+import {offlineSymbolHash,verifiedOfflineSymbol,invalidateOfflineSymbols} from '../../../offline/context';
 import { acceptableImageUrl, supportedIconId, ICON_LIBRARY } from '../../../configStudio/pointSymbol';
 import { clearStoredSymbols, readStoredSymbol, readStoredSymbolVersion, rememberSymbolReferences, symbolDigest, symbolDiskInventory, symbolStorageGeneration, symbolDiskGeneration, invalidateSymbolStorageGeneration, writeStoredSymbol, type StoredSymbol } from './symbolAssetStore';
 import { createSymbolObjectUrl, releaseSymbolObjectUrl, rebindSymbolImages, setSymbolImageRecoveryHandler, symbolBindingStatus } from './symbolObjectUrls';

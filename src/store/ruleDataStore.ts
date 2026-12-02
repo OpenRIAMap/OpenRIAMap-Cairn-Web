@@ -1,5 +1,5 @@
 
-import {isOfflineMode,assertOnlineOperation} from '@/offline/mode';
+import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
 import { create } from 'zustand';

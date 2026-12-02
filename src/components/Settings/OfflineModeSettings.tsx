@@ -1,11 +1,11 @@
 import {useEffect,useState} from 'react';
 import AppButton from '../ui/AppButton';
-import {isOfflineMode,mapModeUrl} from '@/offline/mode';
-import {navigateMapMode} from '@/offline/navigation';
-import {currentShellBuild} from '@/offline/appShell';
-import {getOfflineSnapshot} from '@/offline/context';
-import {readOfflineSnapshot,type OfflineSnapshot} from '@/offline/snapshotStore';
-import {prepareOfflineBundle,type OfflinePreparationProgress} from '@/offline/prepare';
+import {isOfflineMode,mapModeUrl} from '../../offline/mode';
+import {navigateMapMode} from '../../offline/navigation';
+import {currentShellBuild} from '../../offline/appShell';
+import {getOfflineSnapshot} from '../../offline/context';
+import {readOfflineSnapshot,type OfflineSnapshot} from '../../offline/snapshotStore';
+import {prepareOfflineBundle,type OfflinePreparationProgress} from '../../offline/prepare';
 export function OfflineModeSettings(){
   const [snapshot,setSnapshot]=useState<OfflineSnapshot|undefined>(getOfflineSnapshot()),[busy,setBusy]=useState(false),[progress,setProgress]=useState<OfflinePreparationProgress>(),[error,setError]=useState('');
   useEffect(()=>{

@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 /**
  * 玩家列表面板组件
  * 展示在线玩家列表，支持导航到玩家位置

@@ -1,5 +1,5 @@
-import {getOfflineSnapshot} from '@/offline/context';
-import {isOfflineMode} from '@/offline/mode';
+import {getOfflineSnapshot} from '../../offline/context';
+import {isOfflineMode} from '../../offline/mode';
 import {focusDesktopWindow} from '../DraggablePanel/desktopWindowStack';
 import {AnnouncementHost} from './AnnouncementHost';
 import {categorySearchIndex,categorySearchSubtitle} from '@/components/Search/configSearch';

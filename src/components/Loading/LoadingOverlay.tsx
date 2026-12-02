@@ -1,5 +1,5 @@
-import {navigateMapMode} from '@/offline/navigation';
-import {isOfflineMode} from '@/offline/mode';
+import {navigateMapMode} from '../../offline/navigation';
+import {isOfflineMode} from '../../offline/mode';
 import {Loader2} from 'lucide-react';
 import {useRef,useSyncExternalStore} from 'react';
 import {useLoadingStore} from '@/store/loadingStore';

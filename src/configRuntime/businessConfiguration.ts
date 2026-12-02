@@ -1,4 +1,4 @@
-import {assertOnlineOperation} from '@/offline/mode';
+import {assertOnlineOperation} from '../offline/mode';
 import { assertConfigurationIdentity, getFormalConfiguration, type ConfigurationIdentity } from './formalConfiguration';
 import { requestReviewConfirmation } from '../components/Review/ReviewConfirmationHost';
 

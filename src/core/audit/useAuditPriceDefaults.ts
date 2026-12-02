@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 import {useEffect,useRef,useState} from 'react';
 import type {ConfigPackageV3} from '@/configStudio/types';
 import {readLatestVerifiedFormalConfiguration} from '@/configRuntime/formalConfiguration';

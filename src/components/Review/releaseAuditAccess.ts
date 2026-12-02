@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {openriamapGithubReviewAuth} from './openriamapReviewAuth';
 export const canReadReleaseAudit=(session:{status:string;roles?:string[]})=>session.status==='authenticated'&&Boolean(session.roles?.some(role=>['contributor','contributer','reviewer','maintainer','admin'].includes(role.toLowerCase())));

@@ -1,7 +1,7 @@
 import {worldCacheProof,verifyWorldCacheProof} from './worldCacheIntegrity';
-import {isOfflineMode} from '@/offline/mode';
-import {offlineWorld} from '@/offline/context';
-import {waitForOfflineRetry} from '@/offline/recovery';
+import {isOfflineMode} from '../../../offline/mode';
+import {offlineWorld} from '../../../offline/context';
+import {waitForOfflineRetry} from '../../../offline/recovery';
 import { createSharedReadPool } from '@/lib/sharedRead';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
 import {runtimeDatasetView} from '@/configRuntime/runtimeDataView';

@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../offline/mode';
 import {requestOfflineVisibleImage} from './offlineVisibleImage';
 export type TileImageRequestOptions={maxRetries:number;retryDelay:number};
 /** One bounded request lifecycle, shared by image and Canvas tile layers. */

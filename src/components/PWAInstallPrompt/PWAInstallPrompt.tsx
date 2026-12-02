@@ -1,8 +1,8 @@
 import {useState,useSyncExternalStore} from 'react';
 import AppButton from '../ui/AppButton';
 import BlockingFullscreenModal from '../Common/BlockingFullscreenModal';
-import {currentInstallMode,installCurrentApplication,installState,subscribeInstall} from '@/offline/pwaInstall';
-import {isOfflineMode} from '@/offline/mode';
+import {currentInstallMode,installCurrentApplication,installState,subscribeInstall} from '../../offline/pwaInstall';
+import {isOfflineMode} from '../../offline/mode';
 export default function PWAInstallPrompt(){
   const status=useSyncExternalStore(subscribeInstall,installState),[open,setOpen]=useState(currentInstallMode),[message,setMessage]=useState('');
   return <BlockingFullscreenModal open={open}><div className="cm-modal-frame w-[min(92vw,28rem)] rounded-xl bg-white p-5 shadow-xl">

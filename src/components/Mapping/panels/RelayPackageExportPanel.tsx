@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../../offline/mode';
 import {prefillUser,rememberSessionUser} from '@/store/userPrefill';
 import { useEffect, useRef, useState } from 'react';
 import AppCard from '@/components/ui/AppCard';

@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import type { ReviewAuthPort, ReviewAuthSessionState } from '@/components/Review/auth';

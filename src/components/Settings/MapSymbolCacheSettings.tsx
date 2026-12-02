@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, RefreshCw, Trash2 } from 'lucide-react';
 import AppButton from '@/components/ui/AppButton';

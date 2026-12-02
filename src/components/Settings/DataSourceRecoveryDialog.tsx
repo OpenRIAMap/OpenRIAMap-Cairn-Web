@@ -1,5 +1,5 @@
-import {navigateMapMode} from '@/offline/navigation';
-import {isOfflineMode} from '@/offline/mode';
+import {navigateMapMode} from '../../offline/navigation';
+import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import BlockingFullscreenModal from '@/components/Common/BlockingFullscreenModal';

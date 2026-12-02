@@ -1,4 +1,4 @@
-import {isOfflineMode,assertOnlineOperation} from '@/offline/mode';
+import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { useEffect,useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import { ConfigDialog } from '@/configStudio/ConfigDialog';

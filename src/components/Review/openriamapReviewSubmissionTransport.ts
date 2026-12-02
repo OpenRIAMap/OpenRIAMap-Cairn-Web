@@ -1,4 +1,4 @@
-import {assertOnlineOperation} from '@/offline/mode';
+import {assertOnlineOperation} from '../../offline/mode';
 import { requireBusinessConfiguration } from '../../configRuntime/businessConfiguration';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
 import type {

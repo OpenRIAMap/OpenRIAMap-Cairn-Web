@@ -1,5 +1,5 @@
-import {isOfflineMode} from '@/offline/mode';
-import {offlineWorld} from '@/offline/context';
+import {isOfflineMode} from '../../../offline/mode';
+import {offlineWorld} from '../../../offline/context';
 import { getApplicationDefinition, applicationWorld } from '@/core/project/applicationRuntime';
 import { defaultSourceSettings, expandWorldTemplate, resourceGroupForWorld } from '@/core/project/applicationResources';
 import { createBrowserDataSourceSelectionStorage, createDataSourceSelectionController, parseDataSourceSelectionConfig, type DataSourceSelectionController, type DataSourceSelectionPolicy } from '@/core/dataSourceSelection';

@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../../offline/mode';
 /**
  * 玩家图层组件
  * 在地图上渲染在线玩家位置（显示玩家头像）

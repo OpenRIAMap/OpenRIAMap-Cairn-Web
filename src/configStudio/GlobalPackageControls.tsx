@@ -1,4 +1,4 @@
-import {isOfflineMode} from '@/offline/mode';
+import {isOfflineMode} from '../offline/mode';
 import {getFormalConfiguration,subscribeFormalConfiguration} from '@/configRuntime/formalConfiguration';
 import {remoteError,remoteState} from '../feedback/remoteFeedback';
 import {ConfigurationDifferences,type ConfigurationDifference} from './ConfigurationDifferences';

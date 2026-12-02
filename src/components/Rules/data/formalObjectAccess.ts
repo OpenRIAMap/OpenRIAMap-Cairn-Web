@@ -1,4 +1,4 @@
-import {assertOnlineOperation} from '@/offline/mode';
+import {assertOnlineOperation} from '../../../offline/mode';
 import type { RuleDataSourceSnapshot } from './formalDataSourceRuntime';
 
 export type FormalObjectLayout = 'cos-release-v2' | 'github-stable-v1';
