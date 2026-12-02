@@ -45,3 +45,21 @@ Object.defineProperty(globalThis,'localStorage',{configurable:true,get(){throw n
 const denied=await persistRuleWorldCache(nextScope,next);assert.equal(denied.status,'memory-only');assert(denied.status==='memory-only'&&denied.code==='unavailable');
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:storage});
 console.log('world-cache verified retention and denied storage/locks: PASS');
+
+values.clear();quota=Infinity;
+// Reproduce the pre-c25 accumulation without using the new pruning writer.
+for(let i=1;i<=22;i++){
+ const sc=scope('legacy-'+i),ds={...data(sc),sourceId:sc.sourceId,transportId:sc.transportId,readerSchemaVersion:sc.readerSchemaVersion};
+ const key=[sc.sourceId,sc.transportId,sc.releaseId,sc.worldId,sc.readerSchemaVersion].map(encodeURIComponent).join(':');
+ values.set('ria-rule-cache-v3:'+key,JSON.stringify(ds));values.set('ria-rule-meta-v3:'+key,JSON.stringify({...sc,cachedAt:i,schemaVersion:'3.0.0'}));
+}
+values.set('survey-draft','KEEP');
+quota=[...values].reduce((n,[k,v])=>n+k.length+v.length,0)+5;
+const upgradedScope=scope('upgraded'),upgraded=data(upgradedScope);upgraded.cacheProof=await worldCacheProof(upgraded.features,1);
+assert.equal((await persistRuleWorldCache(upgradedScope,upgraded)).status,'persisted','old snapshots without proofs must not prevent bounded upgrade cleanup');
+assert.equal([...values.keys()].filter(k=>k.startsWith('ria-rule-cache-v3:')).length,2);
+assert(readRuleWorldCache(scope('legacy-22')),'newest recognizable legacy backup retained');assert(readRuleWorldCache(upgradedScope));assert.equal(values.get('survey-draft'),'KEEP');
+Object.defineProperty(globalThis,'window',{configurable:true,value:{}});
+const unsupportedBefore=new Map(values);assert.equal((await persistRuleWorldCache(upgradedScope,upgraded)).status,'memory-only');assert.deepEqual(values,unsupportedBefore,'without cross-tab coordination no write or prune occurs');
+delete (globalThis as any).window;
+console.log('pre-c25 accumulation upgrade and unsupported cross-tab coordination: PASS');
