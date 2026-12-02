@@ -286,6 +286,8 @@ export type LabelRequest = {
   displayAnchor?: Partial<DisplayAnchorConfig>;
   /** RB_SLU_A1: polygon geo-anchor diagnostics passed from labelAnchor. */
   geoAnchorDebug?: unknown;
+  /** Runtime diagnostics only; normal map layout need not enumerate audit candidates. */
+  polygonLayoutAudit?: boolean;
 
   /** 复用现有 makeLabelMarker 的 placement（决定 CSS transform 参考点） */
   placement: LabelPlacement;
@@ -989,7 +991,7 @@ function indexedLabelRect(rect: Rect, item: LayoutItem): IndexedRect {
 
 function isPolygonAuditRequest(req: LabelRequest): boolean {
   const dbg = (req as any).geoAnchorDebug;
-  return !!dbg && typeof dbg === "object";
+  return req.polygonLayoutAudit!==false&&!!dbg&&typeof dbg==="object";
 }
 
 function rectToAudit(rect: Rect): { x: number; y: number; w: number; h: number } {

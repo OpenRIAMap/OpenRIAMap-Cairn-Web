@@ -1685,6 +1685,7 @@ export default function RuleDrivenLayer(props: Props) {
   const labelLayoutWindowRef = useRef<LabelLayoutWindowState | null>(null);
   const lineLabelAuditSnapshotRef = useRef<LineLabelAuditSnapshot | null>(null);
   const polygonLabelAuditSnapshotRef = useRef<PolygonLabelAuditSnapshot | null>(null);
+  const polygonCandidateAuditRef=useRef(false);
   const labelZoomAnimatingRef = useRef(false);
 
   // floor UI
@@ -1828,13 +1829,18 @@ export default function RuleDrivenLayer(props: Props) {
       downloadLineLabelViewportAuditTxt(snapshot, options);
       return snapshot;
     };
+    const capturePolygonAudit=()=>{
+      polygonCandidateAuditRef.current=true;
+      try{refreshRulesRef.current?.('state');return polygonLabelAuditSnapshotRef.current;}
+      finally{polygonCandidateAuditRef.current=false;}
+    };
     const polygonLabels = (options?: PolygonLabelAuditOptions) => {
-      const snapshot = polygonLabelAuditSnapshotRef.current;
+      const snapshot = capturePolygonAudit();
       printPolygonLabelAudit(snapshot, options);
       return snapshot;
     };
     const polygonLabelsTxt = (options?: PolygonLabelAuditOptions) => {
-      const snapshot = polygonLabelAuditSnapshotRef.current;
+      const snapshot = capturePolygonAudit();
       downloadPolygonLabelAuditTxt(snapshot, options);
       return snapshot;
     };
@@ -3817,6 +3823,9 @@ export default function RuleDrivenLayer(props: Props) {
       for (const id of nativePlacementRef.current.keys()) if (!retained.has(id)) nativePlacementRef.current.delete(id);
       livePlacementRef.current = declutterLabelRequests.some(req => req.runtimeStability?.enabled && req.runtimeStability.freezeDuringPan === false);
       if (declutterLabelRequests.length) {
+        // Complete per-candidate diagnostics are generated on explicit audit
+        // requests. geoAnchorDebug identifies a polygon, not an always-on audit.
+        for(const req of declutterLabelRequests)req.polygonLayoutAudit=polygonCandidateAuditRef.current;
         const frozen: PlacedLabel[] = [];
         const reservedLabels: Array<{ request: LabelRequest; rect: { x: number; y: number; w: number; h: number } }> = [];
         const fresh: LabelRequest[] = [];
