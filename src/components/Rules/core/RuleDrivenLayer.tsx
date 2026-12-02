@@ -1,4 +1,4 @@
-import {createViewRefreshBatch} from '../rendering/viewRefreshBatch';
+import {createViewRefreshBatch,canMergeViewEndRefreshes} from '../rendering/viewRefreshBatch';
 import {buildRecordsFromJson} from '../data/buildRecordsFromJson';
 import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
 import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
@@ -4401,7 +4401,7 @@ export default function RuleDrivenLayer(props: Props) {
       );
     };
 
-    const endRefresh=createViewRefreshBatch(reason=>refresh(reason));
+    const endRefresh=createViewRefreshBatch(reason=>refresh(reason),canMergeViewEndRefreshes(configRuntime));
     const immediateRefresh=(reason:Parameters<typeof refresh>[0])=>{endRefresh.cancel();refresh(reason);};
     const viewKey=()=>{const center=map.getCenter(),size=map.getSize();return [center.lat,center.lng,map.getZoom(),size.x,size.y].join('|');};
     refreshRulesRef.current=immediateRefresh;

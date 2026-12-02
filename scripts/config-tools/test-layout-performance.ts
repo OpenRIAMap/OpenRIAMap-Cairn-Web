@@ -53,3 +53,15 @@ batch.request('pan','moveend');await Promise.resolve();assert.deepEqual(calls,['
 batch.request('old','zoomend');batch.cancel();await Promise.resolve();assert.equal(calls.length,2);
 batch.request('old','moveend');batch.request('new','zoomend');await Promise.resolve();assert.deepEqual(calls,['zoomend','moveend','zoomend']);
 console.log('view-refresh-batch: synchronous duplicate, real pan, stale generation and cancellation: PASS');
+
+const {canMergeViewEndRefreshes}=await import('../../src/components/Rules/rendering/viewRefreshBatch');
+assert(canMergeViewEndRefreshes({nodes:[{extensions:{stability:{enabled:true,recomputeOnZoomEnd:true,recomputeOnMoveEnd:true}}}]}));
+assert(!canMergeViewEndRefreshes({modules:{stability:{enabled:true,recomputeOnZoomEnd:false,recomputeOnMoveEnd:true}}}));
+assert(!canMergeViewEndRefreshes({overrides:[{extensions:{stability:{recomputeOnMoveEnd:false}}}]}));
+assert(canMergeViewEndRefreshes({stability:{enabled:false,recomputeOnZoomEnd:false}}));
+const ordered:string[]=[],custom=createViewRefreshBatch(reason=>ordered.push(reason),false);
+custom.request('same','zoomend');custom.request('same','moveend');await Promise.resolve();assert.deepEqual(ordered,['zoomend','moveend'],'custom recomputation policies preserve the original state-transition order');
+const cancelled:string[]=[];let guarded:ReturnType<typeof createViewRefreshBatch>;
+guarded=createViewRefreshBatch(reason=>{cancelled.push(reason);guarded.cancel();},false);
+guarded.request('old','zoomend');guarded.request('old','moveend');await Promise.resolve();assert.deepEqual(cancelled,['zoomend'],'a state change cancels the remaining old-policy tail');
+console.log('custom move/zoom end policies and cancellation during a batch: PASS');
