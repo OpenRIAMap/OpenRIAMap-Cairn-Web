@@ -62,10 +62,16 @@ def select_label(scope,label,value):
     b.evaluate("(()=>{const e=[...document.querySelector("+json.dumps(scope)+").querySelectorAll('label')].find(x=>x.textContent.trim().startsWith("+json.dumps(label)+"))?.querySelector('select');if(!e)throw Error('Select missing: '+"+json.dumps(label)+");e.value="+json.dumps(value)+";e.dispatchEvent(new Event('change',{bubbles:true}));})()")
     settle()
 def click_selector(selector):
-    rect=b.evaluate("(()=>{const el=document.querySelector("+json.dumps(selector)+");if(!el||el.disabled)throw Error('Click target missing/disabled');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,h:r.height}})()")
-    assert rect['h']>0,selector
-    b.call('Input.dispatchMouseEvent',{'type':'mousePressed','x':rect['x'],'y':rect['y'],'button':'left','clickCount':1});b.call('Input.dispatchMouseEvent',{'type':'mouseReleased','x':rect['x'],'y':rect['y'],'button':'left','clickCount':1})
+    target='document.querySelector('+json.dumps(selector)+')'
+    before=b.evaluate("(()=>{const e="+target+";if(!e||e.disabled)throw Error('Click target missing/disabled');e.scrollIntoView({block:'center',behavior:'instant'});return e.matches('input[type=checkbox]')?e.checked:null})()")
+    # Match Browser.click's native hit-test contract. Lazy image previews may
+    # change layout after scrolling; a stale coordinate can miss the checkbox.
+    b.wait("(async()=>{const e="+target+";if(!e)return false;const a=e.getBoundingClientRect();await new Promise(r=>setTimeout(r,100));if("+target+"!==e)return false;const c=e.getBoundingClientRect(),hit=document.elementFromPoint(c.x+c.width/2,c.y+c.height/2);return c.height>0&&Math.abs(a.x-c.x)<.5&&Math.abs(a.y-c.y)<.5&&Boolean(hit&&e.contains(hit))})()",30)
+    rect=b.evaluate("(()=>{const r="+target+".getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()")
+    b.call('Input.dispatchMouseEvent',{'type':'mousePressed','button':'left','clickCount':1,**rect});b.call('Input.dispatchMouseEvent',{'type':'mouseReleased','button':'left','clickCount':1,**rect})
     settle()
+    if before is not None:b.wait(target+'.checked==='+json.dumps(not before),5)
+
 def inside(selector,label):
     match="x.textContent.trim().startsWith("+json.dumps(label)+")" if label=='Icon 选择与配置' else "x.textContent.trim()==="+json.dumps(label)
     b.evaluate("(()=>{const e=[...document.querySelector("+json.dumps(selector)+").querySelectorAll('button')].find(x=>"+match+");if(!e||e.disabled)throw Error('Button disabled/missing');e.click();})()")
