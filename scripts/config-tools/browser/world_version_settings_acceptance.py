@@ -6,7 +6,8 @@ assert APP_URL.startswith('http://127.0.0.1:')
 b=Browser()
 b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/world-version-settings.html'})
 b.wait('Boolean(window.worldVersionSettingsFixture)',40)
-card="[...document.querySelectorAll('details')].find(e=>e.textContent.includes('data-eden-first')).parentElement"
+b.click('世界数据版本')
+card="[...document.querySelectorAll('details')].find(e=>e.querySelector(':scope>summary')?.textContent==='数据发布身份'&&e.textContent.includes('data-eden-first')).parentElement"
 versions="[...("+card+").querySelectorAll('span[title^=\"正式版本：\"]')].map(e=>e.textContent.trim())"
 b.wait('(()=>{try{return JSON.stringify('+versions+')===JSON.stringify(["24","24"])}catch{return false}})()',40)
 b.evaluate("("+card+").querySelector('details').open=true")
