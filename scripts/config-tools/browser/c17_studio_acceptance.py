@@ -31,7 +31,7 @@ def save_candidate():
 try:
  b.call('Storage.clearDataForOrigin',{'origin':APP_URL,'storageTypes':'all'})
  b.call('Page.navigate',{'url':APP_URL+'/?workspace=config-studio&tab=features'})
- b.wait('document.body.innerText.includes("下载并启用")||Boolean(document.querySelector("nav[aria-label=设计工作区]"))',60)
+ b.wait('Boolean(document.body)&&(document.body.innerText.includes("下载并启用")||Boolean(document.querySelector("nav[aria-label=设计工作区]")))',60)
  if b.evaluate('document.body.innerText.includes("下载并启用")'):b.click('下载并启用')
  b.wait('Boolean(document.querySelector("nav[aria-label=设计工作区]"))',60);b.evaluate('window.confirm=()=>true');b.errors=[]
  target=b.evaluate('(async()=> (await import("/src/configStudio/contract.ts")).NATIVE_CONFIG_REVISION)()');assert target>=17
