@@ -3,6 +3,8 @@ import {createRoot} from 'react-dom/client';
 import '../../../src/styles/index.css';
 import '../../../src/styles/colorScheme.css';
 import '../../../src/styles/workspaceSidebar.css';
+import ReviewConfirmationHost from '../../../src/components/Review/ReviewConfirmationHost';
+import {installNestedScrollChaining} from '../../../src/components/ui/nestedScroll';
 import {ReviewStatusBoardPanel,type ReviewStatusBoardPanelProps} from '../../../src/components/Review/ReviewStatusBoardPanel';
 import {WorkspaceSidebarContext} from '../../../src/components/DraggablePanel/WorkspaceSidebarContext';
 import type {ReviewReleaseControlRequest,ReviewReleaseGateSnapshot} from '../../../src/components/Review/contracts';
@@ -14,6 +16,13 @@ let principalId='reviewer-test';
 const actor=()=>({principalId,roles:['maintainer']});
 const time='2026-11-27T00:00:00Z';
 const submissions=Array.from({length:18},(_,i)=>({submissionId:`submission-${i}`,packageName:`测试审核包 ${i}.zip`,state:'pending',stateVersion:1,currentRevisionId:`revision-${i}`,revisions:[{revisionId:`revision-${i}`,createdAt:time,package:{featureCount:1,deleteCount:0,pictureCount:0}}]}));
+if(scenario==='c25'){
+  submissions[0].state='failed';submissions[1].state='failed';
+  for(const row of submissions)Object.assign(row.revisions[0],{packageSummary:{operator:'local-reviewer',note:'<script>plain text</script>\n'+'Local Notes '.repeat(90)}});
+  installNestedScrollChaining();
+}
+let recoveryPrechecks=0,recoveryConfirms=0;
+Object.assign(window,{c25ReviewDiagnostics:()=>({prechecks:recoveryPrechecks,confirms:recoveryConfirms})});
 let boardVersion=7;
 const board=()=>({schemaVersion:'cairn.review-status-board.v1',boardVersion,updatedAt:time,entries:submissions.map(s=>({submissionId:s.submissionId,state:'approved',decisionRevisionId:s.currentRevisionId,decisionAction:'approve',updatedAt:time,updatedBy:actor()}))});
 let gate:ReviewReleaseGateSnapshot={state:'idle',gateVersion:1,attemptId:null};
@@ -26,6 +35,16 @@ const props={
   submissionAdapter:{listSubmissions:async()=>submissions,getStatusBoard:async()=>board()},
   releaseControl:{
     getReleaseGate:async()=>gate,
+    ...(scenario==='c25'?{
+      precheckFailedRecovery:async(ids:string[])=>{
+        recoveryPrechecks++;return {decision:'ready',candidates:ids.map(id=>({submissionId:id,packageName:id+'.zip',revisionId:submissions.find(row=>row.submissionId===id)!.currentRevisionId,stateVersion:1,sha256:'a'.repeat(64),byteLength:123,releaseId:'local-failed-release'})),blockers:[]};
+      },
+      confirmFailedRecovery:async(requestId:string,candidates:Array<{submissionId:string}>)=>{
+        if(!requestId.startsWith('reopen-'))throw Error('Missing idempotency identity');recoveryConfirms++;
+        for(const candidate of candidates){const row=submissions.find(row=>row.submissionId===candidate.submissionId)!;row.state='pending';row.stateVersion++;}
+        return {accepted:true,results:candidates.map(row=>({submissionId:row.submissionId,state:'pending'}))};
+      },
+    }:{}),
     runReleasePrecheck:async(request:ReviewReleaseControlRequest)=>{
       calls.push(structuredClone(request));
       const n=(countByRequest.get(request.request.idempotencyKey)??0)+1;
@@ -52,6 +71,7 @@ function Fixture(){
   const [target,setTarget]=useState<HTMLDivElement|null>(null),[docked,setDocked]=useState(true),[opened,setOpened]=useState(true),[bound,setBound]=useState(false),[canClose,setCanClose]=useState(false);
   const registerPanel=useCallback(()=>()=>{},[]);
   return <>
+    <ReviewConfirmationHost/>
     <nav className="flex gap-3 p-2" aria-label="本地测试情景">
       <button onClick={()=>{document.documentElement.dataset.colorScheme='dark';}}>深色情景</button>
       <button onClick={()=>{document.documentElement.dataset.colorScheme='light';}}>浅色情景</button>
@@ -66,7 +86,7 @@ function Fixture(){
       {opened?<ReviewStatusBoardPanel {...props} activeWorkspaceSession={bound?{submissionContext:{submissionId:'submission-0'}} as ReviewPackageSession:null} onCloseActiveWorkspace={()=>canClose} onClose={()=>setOpened(false)}/>:null}
       <aside className="cm-workspace-sidebar" style={{width:650,top:50}}><div ref={setTarget} className="cm-workspace-panel-list"/></aside>
     </WorkspaceSidebarContext.Provider>
-    <output id="fixture-calls" hidden/>
+    <output id="fixture-calls" hidden/><output id="fixture-recovery" hidden>{JSON.stringify({prechecks:recoveryPrechecks,confirms:recoveryConfirms})}</output>
   </>;
 }
 document.documentElement.dataset.panelLayout='cards';
