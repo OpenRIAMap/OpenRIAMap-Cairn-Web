@@ -66,6 +66,11 @@ try:
     assert b.evaluate('c25ReviewDiagnostics().confirms')==2
     assert b.evaluate('c25ReviewDiagnostics().states[0].version')==2
     checks.append('projection receipt survives detail close/reopen; explicit same-request completion leaves lifecycle version unchanged')
+    b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=c25-response-complete'})
+    b.wait('document.querySelector("[data-review-package]")!==null');click('[data-review-package="submission-0"]')
+    b.click('恢复发布待审');b.click('确认恢复 1 个包');b.wait('document.body.innerText.includes("已按服务端原请求回执确认")')
+    assert b.evaluate('c25ReviewDiagnostics().confirms')==1
+    checks.append('lost response after durable completion is reconciled from matching receipt without another write')
     assert not b.errors,b.errors
     (OUT/'c25-review-results.json').write_text(json.dumps({'passed':True,'checks':checks,'cloudWrites':0},ensure_ascii=False,indent=2),encoding='utf-8')
     print('c25 review recovery, metadata and nested scrolling: pass')

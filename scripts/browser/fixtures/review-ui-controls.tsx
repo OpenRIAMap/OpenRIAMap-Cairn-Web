@@ -41,9 +41,9 @@ const props={
       },
       confirmFailedRecovery:async(requestId:string,candidates:Array<{submissionId:string}>)=>{
         if(!requestId.startsWith('reopen-'))throw Error('Missing idempotency identity');recoveryConfirms++;
-        for(const candidate of candidates){const row=submissions.find(row=>row.submissionId===candidate.submissionId)!;if(row.state==='failed'){row.state='pending';row.stateVersion++;Object.assign(row,{recovery:{requestId,revisionId:row.currentRevisionId,releaseId:'local-failed-release',sha256:'a'.repeat(64),originalStateVersion:1,finalizationState:scenario==='c25-projection'?'pending':'completed'}});}else{const receipt=(row as any).recovery;if(receipt?.requestId!==requestId)throw Error('Different recovery identity');receipt.finalizationState='completed';}}
+        for(const candidate of candidates){const row=submissions.find(row=>row.submissionId===candidate.submissionId)!;if(row.state==='failed'){row.state='pending';row.stateVersion++;Object.assign(row,{recovery:{requestId,revisionId:row.currentRevisionId,releaseId:'local-failed-release',sha256:'a'.repeat(64),originalStateVersion:1,finalizationState:['c25-projection','c25-uncertain'].includes(scenario??'')?'pending':'completed'}});}else{const receipt=(row as any).recovery;if(receipt?.requestId!==requestId)throw Error('Different recovery identity');receipt.finalizationState='completed';}}
         if(scenario==='c25-projection'&&recoveryConfirms===1)return {accepted:false,results:candidates.map(row=>({submissionId:row.submissionId,state:'pending',reason:'fixture-index-unfinished'}))};
-        if(scenario==='c25-uncertain')throw Error('fixture-response-lost');
+        if(['c25-uncertain','c25-response-complete'].includes(scenario??''))throw Error('fixture-response-lost');
         return {accepted:true,results:candidates.map(row=>({submissionId:row.submissionId,state:'pending'}))};
       },
     }:{}),

@@ -20,6 +20,20 @@ export function FailedSubmissionRecovery({ ids, actor, control, disabled, onWork
     setRequestId(receipt.requestId);setTargets([{submissionId:history.submissionId,packageName:history.packageName,revisionId:receipt.revisionId,stateVersion:receipt.originalStateVersion!,sha256:receipt.sha256,byteLength:revision.byteLength,releaseId:receipt.releaseId}]);
     setResult({accepted:false,results:[{submissionId:history.submissionId,state:'pending',reason:'索引／审计收尾未完成'}]});setNeedsCheck(true);
   },[history?.submissionId,history?.recovery?.requestId,result]);
+  useEffect(()=>{
+    if(!needsCheck||!result||!requestId)return;
+    let changed=false;
+    const results:ReviewFailedRecoveryResult['results']=result.results.map(row=>{
+      if(row.state==='pending'&&!row.reason)return row;
+      const target=targets.find(item=>item.submissionId===row.submissionId),actual=observed.find(item=>item.submissionId===row.submissionId),receipt=actual?.recovery;
+      if(!target||actual?.state!=='pending'||receipt?.requestId!==requestId||receipt.finalizationState!=='completed'
+        ||receipt.revisionId!==target.revisionId||receipt.sha256!==target.sha256||receipt.releaseId!==target.releaseId||actual.stateVersion!==target.stateVersion+1)return row;
+      changed=true;return {submissionId:row.submissionId,state:'pending',alreadyRecovered:true};
+    });
+    if(!changed)return;
+    const accepted=results.every(row=>row.state==='pending'&&!row.reason);setResult({accepted,results});setNeedsCheck(!accepted);
+    if(accepted)setMessage('已按服务端原请求回执确认恢复与收尾完成。请重新保存审核决定，再执行发布前检查。');
+  },[observed,targets,requestId,needsCheck,result]);
   const current=useRef('');current.current=JSON.stringify(ids);
   const errorText=(error:unknown)=>remoteError(error instanceof Error?error.message:String(error),getApplicationSettings().preferences.language);
   const authorized=actor.roles.some(role=>['reviewer','maintainer','admin'].includes(role))&&!isOfflineMode();
