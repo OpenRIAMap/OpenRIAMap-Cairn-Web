@@ -190,7 +190,12 @@ try:
     # Each image definition owns its halo; no pixel access or cross-origin canvas.
     select(point+' select','externalImage');select_label(point,'图片来源','fixed');image_url=APP_URL+'/icons/pinhead/v25/bus.svg'
     fill(point,'图片 URL',image_url);click_selector(point+' [aria-label="Halo 外环"] input[type=checkbox]')
-    b.wait("Boolean(document.querySelector('.ria-config-image-marker img'))",30)
+    try:
+        b.wait("Boolean(document.querySelector('.ria-config-image-marker img'))",30)
+    except Exception:
+        print('IMAGE_DIAGNOSTIC_CONFIG',document("nodes.find(n=>n.path.class==='SBP').geometryProfiles.Point.zoomPriority.rules.find(r=>r.id==="+json.dumps(rule_id)+").style.pointSymbol"),flush=True)
+        print('IMAGE_DIAGNOSTIC_DOM',b.evaluate("({images:Array.from(document.images).map(e=>({src:e.src,cls:e.className,complete:e.complete,width:e.naturalWidth})),body:document.body.innerText.slice(-18000),resources:performance.getEntriesByType('resource').filter(e=>e.name.includes('bus.svg')).map(e=>({name:e.name,duration:e.duration,bytes:e.transferSize}))})"),flush=True)
+        raise
     fixed=b.evaluate("(()=>{const e=document.querySelector('.ria-config-image-marker img'),r=e.getBoundingClientRect();return {w:r.width,h:r.height,outline:getComputedStyle(e).outlineStyle}})()")
     assert fixed=={'w':24,'h':24,'outline':'none'},fixed
     b.screenshot('c14-image-rectangle-halo.png')
