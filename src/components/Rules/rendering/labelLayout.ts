@@ -2053,8 +2053,11 @@ export function layoutLabelsOnMap(
       for(let i=deferredGeometry.length-1;i>=0;i--){const reason=deferredGeometry[i]();if(reason){item.lastFailureReason=reason;break;}}
       deferredGeometry.length=0;
     };
+    // Generic auto mode is also used by polygons. Without path candidates,
+    // maybeTextPathMetrics is guaranteed to return null without consuming a
+    // glyph budget, so it remains a pure rectangular candidate.
     const canDeferGeometry=!polygonAuditEnabled&&!params.allowOutsideViewport&&!!baseReq.acceptsRect
-      &&baseReq.lineTextMode!=='auto'&&baseReq.lineTextMode!=='textPath';
+      &&(baseReq.lineTextMode!=='auto'&&baseReq.lineTextMode!=='textPath'||!baseReq.lineTextPathCandidates?.length);
     for (const ac of orderedAnchorCandidates) {
       const anchorPxCand = ac.px;
       const baseDeltaX = anchorPxCand.x - item.anchorPx.x;
