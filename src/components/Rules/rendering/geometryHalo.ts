@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { trackSymbolImage } from './symbolObjectUrls';
+import { ownSymbolObjectUrl, trackSymbolImage } from './symbolObjectUrls';
 export type ResolvedHalo={widthPx:number;color:string;cutout?:boolean;showInner?:boolean};
 type Binding={key:string;remove:()=>void;start:()=>void;setHidden:(hidden:boolean)=>void};
 const bindings=new WeakMap<L.Path,Binding>();
@@ -85,7 +85,8 @@ export function nativeImageIcon(plan:{iconSize?:[number,number];iconAnchor?:[num
   const size=plan.iconSize??[24,24],anchor=plan.iconAnchor??[12,12],halo=plan.imageHalo;
   if(!halo||halo.widthPx<=0){
     const icon=L.icon({iconUrl:url,iconSize:size,iconAnchor:anchor}),create=icon.createIcon;
-    icon.createIcon=function(oldIcon){const image=create.call(this,oldIcon);trackSymbolImage(image as HTMLImageElement,url);return image;};
+    icon.createIcon=function(oldIcon){const image=create.call(this,oldIcon);trackSymbolImage(image as HTMLImageElement,url,this);return image;};
+    ownSymbolObjectUrl(icon,url);
     return icon;
   }
   const frame=document.createElement('div'),image=document.createElement('img');
@@ -100,5 +101,8 @@ export function nativeImageIcon(plan:{iconSize?:[number,number];iconAnchor?:[num
     white.setAttribute('fill','white');cut.setAttribute('width',String(size[0]));cut.setAttribute('height',String(size[1]));cut.setAttribute('fill','black');mask.append(white,cut);defs.append(mask);
     ring.setAttribute('width',String(size[0]));ring.setAttribute('height',String(size[1]));ring.setAttribute('fill','none');ring.setAttribute('stroke',halo.color);ring.setAttribute('stroke-width',String(2*halo.widthPx));ring.setAttribute('mask','url(#'+mask.id+')');svg.append(defs,ring);frame.append(svg);
   }
-  return L.divIcon({className:'ria-config-image-marker',html:frame,iconSize:size,iconAnchor:anchor});
+  const icon=L.divIcon({className:'ria-config-image-marker',html:frame,iconSize:size,iconAnchor:anchor}),create=icon.createIcon;
+  ownSymbolObjectUrl(icon,url);
+  icon.createIcon=function(oldIcon){const element=create.call(this,oldIcon);trackSymbolImage(image,url,this);return element;};
+  return icon;
 }

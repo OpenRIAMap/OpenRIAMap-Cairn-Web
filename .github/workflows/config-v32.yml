@@ -24,8 +24,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Full code regressions (once)
-        run: npm run verify:ci && npm run test:c21-artifacts && npm run test:map-symbol-cache
-      - run: npm run build
+        run: npm run verify:ci && npm run test:c21-artifacts && npm run test:map-symbol-cache && npm run test:c25
+      - run: npm run build && npm run test:offline-shell
       - name: Verify downstream integration contracts
         run: |
           npm run test:workspace-transition-coordinator
@@ -116,3 +116,36 @@ jobs:
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow-feedback-acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_render_acceptance.py
           "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_studio_followup_acceptance.py
+
+  firefox-symbol-recovery:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Real Firefox final-image binding recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/firefox-venv"
+          "$RUNNER_TEMP/firefox-venv/bin/pip" install websocket-client==1.8.0 Pillow==11.1.0
+          export CAIRNMAP_APP_URL=http://127.0.0.1:5299
+          export CAIRNMAP_BROWSER_PROTOCOL=bidi
+          export CAIRNMAP_BROWSER_PORT=9503
+          export CAIRNMAP_ACCEPTANCE_OUT="$RUNNER_TEMP/firefox-symbol-recovery"
+          mkdir -p "$CAIRNMAP_ACCEPTANCE_OUT" "$RUNNER_TEMP/firefox-profile"
+          firefox --version
+          npm run dev -- --host 127.0.0.1 --port 5299 --strictPort > "$RUNNER_TEMP/firefox-vite.log" 2>&1 &
+          vite_pid=$!
+          firefox --headless --no-remote --profile "$RUNNER_TEMP/firefox-profile" --remote-debugging-port 9503 about:blank > "$RUNNER_TEMP/firefox.log" 2>&1 &
+          firefox_pid=$!
+          trap 'kill "$vite_pid" "$firefox_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --noproxy '*' -fsS "$CAIRNMAP_APP_URL/" >/dev/null 2>&1 && curl --noproxy '*' -s http://127.0.0.1:9503/ >/dev/null 2>&1; then break; fi
+            sleep 0.5
+          done
+          "$RUNNER_TEMP/firefox-venv/bin/python" scripts/config-tools/browser/symbol_binding_recovery_acceptance.py

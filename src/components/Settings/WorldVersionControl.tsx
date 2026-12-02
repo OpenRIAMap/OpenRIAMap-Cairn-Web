@@ -1,3 +1,4 @@
+import {isOfflineMode,assertOnlineOperation} from '@/offline/mode';
 import { useEffect,useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import { ConfigDialog } from '@/configStudio/ConfigDialog';
@@ -21,6 +22,7 @@ const errors:Record<string,string>={
 };
 const stages:Record<string,string>={prepared:'已预检',authorizing:'正在记录授权',queued:'已排队',committing:'正在提交编号',committed:'编号已生效，正在补齐登记','mirror-pending':'等待镜像完成',completed:'已完成','recovery-required':'需要恢复原任务',failed:'未生效，请重新预检'};
 export async function worldVersionCommand<T>(request:Record<string,unknown>):Promise<T>{
+  assertOnlineOperation('world-version-control');
   const response=await fetch(reviewEndpoint('control'),{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},body:JSON.stringify({operation:'world-version',request})});
   const value=await response.json();
   if(!response.ok)throw Error(errors[value?.error]??value?.error??`世界版本管理请求失败（HTTP ${response.status}）。`);
@@ -65,7 +67,7 @@ export function WorldVersionControl({worldId,name,canManage,onChanged}:{worldId:
       await onChanged();setMessage('任务已完成，已同步编号并保留审计。');
     }
   });
-  if(!canManage)return null;
+  if(isOfflineMode()||!canManage)return null;
   return <div className="mt-2 space-y-2">
     <AppButton type="button" onClick={show} disabled={busy} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 disabled:opacity-50">调拨当前版本</AppButton>
     {!open&&message?<p role="alert" className="text-red-600">{message}</p>:null}

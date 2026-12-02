@@ -1,3 +1,5 @@
+import {buildRecordsFromJson} from '../data/buildRecordsFromJson';
+import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
 import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
 import {isConfigRuntimeSelectionEligible} from '../configRuntime/configPackageAdapter';
 import {RoadContinuousRenderer,type RoadRenderInput} from '../rendering/roadContinuousRenderer';
@@ -39,10 +41,8 @@ import {
 } from "@/components/Rules/data/temporaryRuleSession";
 import {
   DEFAULT_FLOOR_VIEW,
-  buildFeatureMeta,
   toZoomLevel,
   type FeatureRecord,
-  type GeoType,
   type RenderContext,
 } from "@/components/Rules/rendering/renderPrimitives";
 import {
@@ -127,7 +127,7 @@ import {
   getLabelLayoutViewportPaddingPx,
   type LabelLayoutWindowState,
 } from "@/components/Rules/rendering/label/labelLayoutWindow";
-import { firstMultipartCoordinate, flattenMultipartCoordinates, geometryTypeFromFeatureType, readMultipartGeometry } from "@/core/geometry/multipartGeometry";
+import { flattenMultipartCoordinates } from "@/core/geometry/multipartGeometry";
 
 import { filterRecordsByRuleButtons } from "@/components/Rules/ButtonRule/buttonRuleFilter";
 import { setRuleSearchPool } from "@/components/Rules/search/ruleSearchRegistry";
@@ -1600,86 +1600,6 @@ function clearBundleLabel(
   bundle.labelKey = undefined;
 }
 
-function detectGeoType(featureInfo: any): GeoType | null {
-  const t = String((featureInfo as any)?.Type ?? "").trim();
-  if (t === "Points" || t === "Polyline" || t === "Polygon")
-    return t as GeoType;
-  // 兜底：按字段猜
-  if (Array.isArray((featureInfo as any)?.CoordP) || (featureInfo as any)?.coordinate) return "Points";
-  if (
-    Array.isArray((featureInfo as any)?.CoordL) ||
-    Array.isArray((featureInfo as any)?.PLpoints) ||
-    Array.isArray((featureInfo as any)?.Linepoints)
-  )
-    return "Polyline";
-  if (
-    Array.isArray((featureInfo as any)?.CoordG) ||
-    Array.isArray((featureInfo as any)?.Conpoints) ||
-    Array.isArray((featureInfo as any)?.Flrpoints)
-  )
-    return "Polygon";
-  return null;
-}
-
-function buildRecordsFromJson(
-  items: any[],
-  sourceFile: string,
-  opts?: { excludeIds?: Set<string> },
-): FeatureRecord[] {
-  const out: FeatureRecord[] = [];
-  let uidSeq = 1;
-
-  for (const item of items) {
-    const cls = String((item as any)?.Class ?? "").trim();
-    if (!cls) continue;
-    const type = detectGeoType(item);
-    if (!type) continue;
-
-    const uid = `${sourceFile}#${uidSeq++}`;
-    const meta = buildFeatureMeta(item, cls, type, sourceFile);
-
-    // 若指定了 “excludeIds”，则屏蔽固定数据源中被覆盖的同 ID 要素
-    if (
-      opts?.excludeIds &&
-      opts.excludeIds.has(String(meta.idValue ?? "").trim())
-    ) {
-      continue;
-    }
-
-    const r: FeatureRecord = {
-      uid,
-      meta,
-      featureInfo: item,
-      type,
-    };
-
-    const geometryType = geometryTypeFromFeatureType(type);
-    if (!geometryType) continue;
-    const geometryRead = readMultipartGeometry(item, geometryType);
-    if (!geometryRead.geometry) {
-      if (geometryRead.error) console.warn('[multipart-geometry]', geometryRead.error, sourceFile, item);
-      continue;
-    }
-    r.multipartGeometry = geometryRead.geometry;
-    const representative = firstMultipartCoordinate(geometryRead.geometry);
-    if (!representative) continue;
-    if (type === "Points") {
-      r.p3 = representative;
-    } else if (type === "Polyline") {
-      const allParts = geometryRead.geometry.type === 'LineString' ? geometryRead.geometry.parts : [];
-      if (!allParts.length || allParts.some((part) => part.length < 2)) continue;
-      r.coords3 = flattenMultipartCoordinates(geometryRead.geometry);
-    } else if (type === "Polygon") {
-      const allParts = geometryRead.geometry.type === 'Polygon' ? geometryRead.geometry.parts : [];
-      if (!allParts.length || allParts.some((part) => (part[0]?.length ?? 0) < 3)) continue;
-      r.coords3 = flattenMultipartCoordinates(geometryRead.geometry);
-    }
-
-    out.push(r);
-  }
-  return out;
-}
-
 export default function RuleDrivenLayer(props: Props) {
   const {
     mapReady,
@@ -2330,6 +2250,7 @@ export default function RuleDrivenLayer(props: Props) {
     }
 
     // 新的筛选结果 → 清空缓存，让渲染逻辑重新建 layer（避免旧 layer 残留）
+    for(const bundle of cacheRef.current.values()){disposeSymbolLayer(bundle.main);if(bundle.midpoint)disposeSymbolLayer(bundle.midpoint.main);if(bundle.label)disposeSymbolLayer(bundle.label);}
     cacheRef.current.clear();
     rootRef.current?.clearLayers();
 
@@ -3604,6 +3525,10 @@ export default function RuleDrivenLayer(props: Props) {
         if (nativeBundle && configRuntime && (r.type === 'Points' || displayPlan.geometry.render === 'point' || displayPlan.geometry.midpoint)) {
           nativeBundle.nativeSymbol = nativeSymbolPlan as LayerBundle['nativeSymbol'];
           placeNativeSymbol(map, nativeBundle, undefined);
+        } else if (nativeBundle) {
+          // A previous point representation must not make the polygon or line
+          // conditional on a later label placement result.
+          nativeBundle.nativeSymbol = undefined;
         }
 
         // LabelLayout：仅对声明了 labelPlan.declutter 的规则生效；其余 label 走旧逻辑
@@ -3723,6 +3648,11 @@ export default function RuleDrivenLayer(props: Props) {
             advancedLineTextBudget,
           ));
           for (const req of requests) {
+            if(configRuntime&&configRuntime.contractRevision>=25){
+              req.originalText=typeof labelPlan.textFrom==='function'?String(labelPlan.textFrom(r,context,store)??'').trim():String((r.featureInfo as any)?.[labelPlan.textFrom??'']??'').trim();
+              req.adaptiveWrapPolicy={adaptiveWrap:(labelPlan as any).adaptiveWrap,minCharsPerLine:(labelPlan as any).minCharsPerLine,maxChars:(labelPlan as any).maxChars,maxLines:(labelPlan as any).maxLines,multiline:(labelPlan as any).multiline};
+            }
+
             req.collisionOwnerUid = req.partIndex === undefined ? req.featureUid : componentLabelId(r.uid, req.partIndex);
             req.selected = selectedFeature?.uid === req.featureUid;
             req.symbolDensityBlocked = symbolDensityBlocked || req.partIndex !== undefined && nativeSymbolPartBudget.has(r.uid) && !nativeSymbolPartBudget.get(r.uid)!.has(req.partIndex);

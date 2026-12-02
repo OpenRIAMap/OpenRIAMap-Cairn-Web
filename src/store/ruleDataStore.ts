@@ -1,3 +1,5 @@
+
+import {isOfflineMode,assertOnlineOperation} from '@/offline/mode';
 import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
 import { create } from 'zustand';
@@ -37,7 +39,7 @@ interface RuleDataState {
 }
 
 export const WORLD_LOADING_STAGES = [
-  { name: 'world-version', label: '正在检查世界版本' },
+  { name: 'world-version', label: isOfflineMode()?'正在核验本地世界版本':'正在检查世界版本' },
   { name: 'world-cache-check', label: '正在检查缓存' },
   { name: 'world-index-scan', label: '正在扫描数据目录' },
   { name: 'world-chunk-load', label: '正在读取区块数据' },
@@ -136,6 +138,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     return promise;
   },
   refreshWorlds: async (worldIds: string[]) => {
+    assertOnlineOperation('refresh-worlds');
     const ids = Array.from(new Set((worldIds ?? []).map((id) => String(id ?? '').trim()).filter(Boolean).map(normalizeRuleSourceWorldId)));
     if (ids.length === 0) return;
 
@@ -194,6 +197,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     }
   },
   applyDataSource: async (sourceId, context) => {
+    assertOnlineOperation('change-data-source');
     set({ dataSourceApplying: true, dataSourceFailure: null });
     const controller = getRuleDataSourceSelectionController(currentWorldId());
     const affected=sourceGroupWorlds(currentWorldId());
@@ -229,6 +233,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     }
   },
   applyDataSourceTransport: async () => {
+    assertOnlineOperation('change-data-transport');
     set({ dataSourceApplying: true, dataSourceFailure: null });
     try {
       const affected=sourceGroupWorlds(currentWorldId());

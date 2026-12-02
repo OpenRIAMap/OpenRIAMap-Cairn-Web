@@ -3,7 +3,7 @@ import { requireReviewAutomation } from './_reviewAutomation.mjs';
 import { signDispatcherRequest, verifySession } from './review-relay-transfer.mjs';
 
 const operations = new Set([
-  'world-version',
+  'world-version', 'failed-recovery-precheck', 'failed-recovery-confirm',
   'detail', 'list', 'revision-upload-request', 'revision-upload-complete', 'revision-upload-progress', 'save',
   'precheck', 'approve', 'reject', 'request-changes', 'reopen', 'save-and-approve',
   'publish', 'publish-precheck', 'publish-confirm', 'status', 'report', 'release-feed', 'release-gate', 'archive',
@@ -128,6 +128,19 @@ export function normalizeReviewControlRequest(input, actor) {
   if (operation === 'release-gate') return { operation, actor };
   if (['release-progress', 'release-detail', 'release-download-request', 'release-archive-reconcile'].includes(operation)) {
     return { operation, releaseId: requireString(input.releaseId, 'invalid-review-release-id'), actor };
+  }
+  if (operation === 'failed-recovery-precheck') {
+    const ids=input.selectedSubmissionIds;
+    if(!Array.isArray(ids)||!ids.length||ids.length>100||new Set(ids).size!==ids.length)throw Error('review-recovery-selection-invalid');
+    return {operation,actor,selectedSubmissionIds:ids.map(id=>requireString(id,'review-recovery-selection-invalid'))};
+  }
+  if (operation === 'failed-recovery-confirm') {
+    if(!Array.isArray(input.candidates)||!input.candidates.length||input.candidates.length>100)throw Error('review-recovery-confirmation-invalid');
+    const candidates=input.candidates.map(row=>{
+      if(!Number.isSafeInteger(row?.stateVersion)||row.stateVersion<0||!Number.isSafeInteger(row?.byteLength)||row.byteLength<1)throw Error('review-recovery-confirmation-invalid');
+      return {submissionId:requireString(row.submissionId,'review-recovery-confirmation-invalid'),revisionId:requireString(row.revisionId,'review-recovery-confirmation-invalid'),stateVersion:row.stateVersion,sha256:requireSha256(row.sha256,'review-recovery-confirmation-invalid'),byteLength:row.byteLength,releaseId:requireString(row.releaseId,'review-recovery-confirmation-invalid')};
+    });
+    return {operation,actor,request:{requestId:requireString(input.request?.requestId,'review-recovery-confirmation-invalid')},candidates};
   }
   if (operation === 'status-board') return { operation, actor };
   if (operation === 'archive-reconciliation-precheck') {

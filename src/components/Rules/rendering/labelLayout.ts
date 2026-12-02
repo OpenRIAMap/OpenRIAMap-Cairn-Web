@@ -1,3 +1,4 @@
+import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveWrap';
 import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
 import { customPillMetrics } from '../../../configStudio/customPill';
@@ -217,6 +218,8 @@ export type LabelDeclutterConfig = {
 };
 
 export type LabelRequest = {
+  originalText?: string;
+  adaptiveWrapPolicy?: AdaptiveWrapPolicy;
   customPill?: { size: number; settings: import('../../../configStudio/types').CustomPillSettings };
   /** 唯一 id（建议：`${uid}#label`） */
   id: string;
@@ -2418,7 +2421,10 @@ export function layoutLabelsOnMap(
 
   for (const item of items) {
     // 先尝试原文
-    let p = tryPlace(item, item.req.text);
+    let p:PlacedLabel|null=null;
+    const full=item.req.adaptiveWrapPolicy&&item.req.originalText?fullLabelWrapCandidates(item.req.originalText,item.req.adaptiveWrapPolicy):[];
+    for(const text of full){p=tryPlace(item,text);if(p)break;}
+    if(!p&&!full.includes(item.req.text))p=tryPlace(item,item.req.text);
 
     // Ordinary collision fallback remains separate from ordered density reduction.
     if (!p && item.lastFailureReason !== 'densityLimit' && item.allowAbbrev && item.abbrev) {

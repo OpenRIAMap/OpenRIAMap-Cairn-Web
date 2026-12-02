@@ -1,3 +1,4 @@
+import {isOfflineMode} from '@/offline/mode';
 /**
  * 玩家列表面板组件
  * 展示在线玩家列表，支持导航到玩家位置
@@ -49,6 +50,7 @@ export function PlayersList({
     loadPlayers();
 
     // 5秒自动刷新
+    if(isOfflineMode())return;
     const interval = setInterval(loadPlayers, 5000);
     return () => clearInterval(interval);
   }, [loadPlayers]);

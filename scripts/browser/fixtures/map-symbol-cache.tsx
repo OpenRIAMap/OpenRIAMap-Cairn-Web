@@ -23,7 +23,7 @@ if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(server)) throw Error('Local asset server
 const identity = await fetch('/configuration/current.json').then(r => r.json());
 const base: ConfigPackageV3 = await fetch(identity.configUrl).then(r => r.json());
 const mode = params.get('mode') ?? 'basic';
-const presentation: ImagePresentation = { sizePx: { width: 28, height: 22 }, placement: defaultSymbolPlacement(), behavior: { anchor: 'geometry', visibility: 'independent', offsetPx: { x: 0, y: 0 } }, halo: { enabled: true, widthPx: 2, color: { mode: 'fixed', color: '#ffffff' } } };
+const presentation: ImagePresentation = { sizePx: { width: 28, height: 22 }, placement: defaultSymbolPlacement(), behavior: { anchor: 'geometry', visibility: 'independent', offsetPx: { x: 0, y: 0 } }, halo: { enabled: mode!=='nohalo', widthPx: 2, color: { mode: 'fixed', color: '#ffffff' } } };
 function add(config: ConfigPackageV3, cls: string, image: ImageSource, geometry: GeometryKind = 'Point', min = 0) {
   const profile = editableGeometryProfile(geometry, 24), rule = profile.zoomPriority.rules[0];
   rule.id = cls + '-rule'; rule.when = { zoom: { min, max: 8 } }; rule.representation = geometry === 'Polygon' ? 'geometryWithPoint' : 'point';

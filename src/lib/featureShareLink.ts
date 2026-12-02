@@ -1,3 +1,4 @@
+import {isOfflineMode} from '@/offline/mode';
 import type { FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 
 const KNOWN_WORLDS = new Set(['zth', 'eden', 'naraku', 'houtu', 'laputa']);
@@ -67,14 +68,14 @@ function makeFeatureUrlFromLocation(worldId: string, featureId: string, loc?: Lo
   const encodedId = encodeURIComponent(featureId);
 
   if (loc) {
-    return `${loc.origin}/#/${encodedWorld}/${encodedId}`;
+    return `${loc.origin}/${isOfflineMode()?'?mode=offline':''}#/${encodedWorld}/${encodedId}`;
   }
 
   if (typeof window !== 'undefined' && window.location) {
-    return `${window.location.origin}/#/${encodedWorld}/${encodedId}`;
+    return `${window.location.origin}/${isOfflineMode()?'?mode=offline':''}#/${encodedWorld}/${encodedId}`;
   }
 
-  return `/#/${encodedWorld}/${encodedId}`;
+  return `/${isOfflineMode()?'?mode=offline':''}#/${encodedWorld}/${encodedId}`;
 }
 
 function makePlayerUrlFromLocation(worldId: string, playerId: string, loc?: Location): string {
@@ -82,14 +83,14 @@ function makePlayerUrlFromLocation(worldId: string, playerId: string, loc?: Loca
   const encodedId = encodeURIComponent(playerId);
 
   if (loc) {
-    return `${loc.origin}/#/player/${encodedWorld}/${encodedId}`;
+    return `${loc.origin}/${isOfflineMode()?'?mode=offline':''}#/player/${encodedWorld}/${encodedId}`;
   }
 
   if (typeof window !== 'undefined' && window.location) {
-    return `${window.location.origin}/#/player/${encodedWorld}/${encodedId}`;
+    return `${window.location.origin}/${isOfflineMode()?'?mode=offline':''}#/player/${encodedWorld}/${encodedId}`;
   }
 
-  return `/#/player/${encodedWorld}/${encodedId}`;
+  return `/${isOfflineMode()?'?mode=offline':''}#/player/${encodedWorld}/${encodedId}`;
 }
 
 export function buildFeatureShareUrl(args: {
@@ -224,7 +225,7 @@ function parseSharePathLike(value: string, treatAsShareUrl: boolean): ShareParse
   return parseSegmentsToFeatureTarget(segments, treatAsShareUrl);
 }
 
-function parseShareTargetFromLocation(loc?: Location): ShareParseResult {
+export function parseShareTargetFromLocation(loc?: Location): ShareParseResult {
   const source = loc ?? (typeof window !== 'undefined' ? window.location : undefined);
   if (!source) return { kind: 'none' };
 

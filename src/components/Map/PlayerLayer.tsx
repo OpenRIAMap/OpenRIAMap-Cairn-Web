@@ -1,3 +1,4 @@
+import {isOfflineMode} from '@/offline/mode';
 /**
  * 玩家图层组件
  * 在地图上渲染在线玩家位置（显示玩家头像）
@@ -85,7 +86,7 @@ export function PlayerLayer({
 
   // 加载玩家数据：仅在未由 MapContainer 传入 players 时启用，保留组件独立使用兼容性。
   const loadPlayers = useCallback(async () => {
-    if (controlledPlayers) return;
+    if (isOfflineMode()||controlledPlayers) return;
     const result = await fetchPlayersDetailed(worldId);
     setInternalPlayers(result.players);
     if (result.error) {
@@ -100,7 +101,7 @@ export function PlayerLayer({
 
   // 初始加载和定时刷新
   useEffect(() => {
-    if (controlledPlayers) return;
+    if (isOfflineMode()||controlledPlayers) return;
 
     // 立即加载一次
     loadPlayers();

@@ -1,3 +1,7 @@
+import {worldCacheProof,verifyWorldCacheProof} from './worldCacheIntegrity';
+import {isOfflineMode} from '@/offline/mode';
+import {offlineWorld} from '@/offline/context';
+import {waitForOfflineRetry} from '@/offline/recovery';
 import { createSharedReadPool } from '@/lib/sharedRead';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
 import {runtimeDatasetView} from '@/configRuntime/runtimeDataView';
@@ -58,6 +62,17 @@ async function readWorldRuleDataset(
   source: RuleDataSourceSnapshot,
   signal: AbortSignal,
 ): Promise<RuleWorldDataset> {
+  if(isOfflineMode()){
+    while(true){
+      const cached=offlineWorld(worldId);
+      if(cached&&cached.source.sourceId===source.sourceId&&cached.source.transportId===source.transportId){
+        for(const stage of ['world-version','world-cache-check','world-index-scan','world-chunk-load','world-cache-write','world-ready'])onProgress?.({stage,status:'success',message:'已核验本地快照'});
+        return applicationWorldDataset(cached.dataset,source,worldId);
+      }
+      await waitForOfflineRetry('世界数据','完整本地快照未包含当前世界或来源：'+worldId+'。请联网缓存该世界。');
+      signal.throwIfAborted();
+    }
+  }
   if (source.readerKind !== 'formal-release-v2') {
     throw Error('已退役数据格式不能加载；请选择现役正式数据源。');
   }
@@ -73,7 +88,7 @@ async function readWorldRuleDataset(
   if (isRuleWorldCacheValid(scope)) {
     onProgress?.({ stage: 'world-cache-check', status: 'success' });
     const cached = readRuleWorldCache(scope);
-    if (cached && cached.features.length===release.worldManifest.featureCount) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};writeRuleWorldCache(scope,updated);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:'success',message:'已复用核验通过的缓存'});return applicationWorldDataset(updated,source,worldId);}
+    if (cached && cached.features.length===release.worldManifest.featureCount && await verifyWorldCacheProof(cached)) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};writeRuleWorldCache(scope,updated);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:'success',message:'已复用核验通过的缓存'});return applicationWorldDataset(updated,source,worldId);}
   } else {
     onProgress?.({ stage: 'world-cache-check', status: 'success', message: 'Cache requires refresh' });
   }
@@ -90,6 +105,7 @@ async function readWorldRuleDataset(
     transportId: source.transportId,
     readerSchemaVersion: source.readerSchemaVersion,
     loadedAt: Date.now(),
+    cacheProof: await worldCacheProof(features,Number(release.worldManifest.featureCount)),
     features,
   };
   signal.throwIfAborted();

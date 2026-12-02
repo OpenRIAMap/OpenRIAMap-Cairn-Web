@@ -6,6 +6,7 @@ import { imageSourceFormProblems } from './imageLibrary';
 
 export const ICON_LIBRARY = { library: 'pinhead' as const, version: pinhead.version, manifestSha256: pinhead.manifestSha256 };
 const iconIds=new Set(pinhead.ids);
+export const allFixedIconIds=()=>[...pinhead.ids];
 export const supportedIconId = (id: string) => iconIds.has(id);
 export const POINT_SYMBOL_LIMITS = { iconSize: 512, imageSize: 2048, stroke: 72 } as const;
 export const defaultSymbolPlacement = (): SymbolPlacement => ({ anchor: { mode: 'center' }, offsetPx: { x: 0, y: 0 } });

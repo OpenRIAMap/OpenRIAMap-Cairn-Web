@@ -1,3 +1,4 @@
+import {assertOnlineOperation} from '@/offline/mode';
 import { getApplicationDefinition } from '@/core/project/applicationRuntime';
 import { defaultSourceSettings, resourceGroupForWorld } from '@/core/project/applicationResources';
 import { getRuleDataSourceSnapshot, type RuleDataSourceSnapshot } from './formalDataSourceRuntime';
@@ -31,6 +32,7 @@ export async function readWorldPublicationStatuses(worlds:readonly {id:string;en
 }
 export type SourceComparison = {state:'same'|'different'|'unavailable'|'not-configured';text:string;checkedAt:number};
 export async function compareFormalSourceVersions(worldId?:string):Promise<SourceComparison>{
+  assertOnlineOperation('compare-world-sources');
   const application=getApplicationDefinition(),world=worldId??application.worlds.find(world=>world.default)?.id??application.worlds[0].id;
   const settings=resourceGroupForWorld(application,world)?.sources??defaultSourceSettings(application);
   const sources=settings.items.filter(source=>source.enabled&&source.readerKind==='formal-release-v2');

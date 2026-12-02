@@ -1,3 +1,5 @@
+import {getOfflineSnapshot} from '@/offline/context';
+import {isOfflineMode} from '@/offline/mode';
 import {focusDesktopWindow} from '../DraggablePanel/desktopWindowStack';
 import {AnnouncementHost} from './AnnouncementHost';
 import {categorySearchIndex,categorySearchSubtitle} from '@/components/Search/configSearch';
@@ -247,7 +249,7 @@ function buildNavigationInitialPointFromPlayer(player: Player): NavigationInitia
 
 function MapContainer({ configRuntime, configLab = false }: { configRuntime?: ConfigPackageV3; configLab?: boolean }) {
   const application=getApplicationSettings();
-  const WORLDS=application.worlds.filter(world=>world.enabled).map(world=>({id:world.id,name:world.label[application.preferences.language],center:world.center}));
+  const WORLDS=application.worlds.filter(world=>world.enabled&&(!isOfflineMode()||getOfflineSnapshot()?.worlds.some(row=>row.worldId===world.id))).map(world=>({id:world.id,name:world.label[application.preferences.language],center:world.center}));
   const PLAYER_FEATURE_ENABLED=moduleEnabled('players'),LINES_FEATURE_ENABLED=false;
   // The V3 lab is an isolated native-rendering environment.  Its configured
   // features must not be visually mixed with the old railway/landmark layers
@@ -1188,7 +1190,7 @@ if (mapStyle === 'sketch') {
   }, [currentWorld, dataLoaded, getWorldData]);
 
   useEffect(() => {
-    if (!PLAYER_FEATURE_ENABLED || !mapReady) return;
+    if (isOfflineMode() || !PLAYER_FEATURE_ENABLED || !mapReady) return;
 
     let cancelled = false;
     let timerId: number | null = null;
@@ -1680,6 +1682,7 @@ const handleRouteFound = useCallback((route: RouteHighlightData | Array<{ coord:
   // 世界切换处理
   const handleWorldChange = useCallback(async (worldId: string) => {
     const normalizedWorldId = normalizeRuleSourceWorldId(worldId);
+    if(isOfflineMode()&&!getOfflineSnapshot()?.worlds.some(row=>row.worldId===normalizedWorldId))return;
     if(!application.worlds.some(world=>world.id===normalizedWorldId&&world.enabled))return;
     // 世界切换前默认触发“关闭测绘”。若用户不确认，则禁止切换。
     // 注意：必须在 setCurrentWorld 之前执行，否则会导致临时挂载/图层归属混乱。

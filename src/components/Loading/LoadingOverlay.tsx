@@ -1,3 +1,5 @@
+import {navigateMapMode} from '@/offline/navigation';
+import {isOfflineMode} from '@/offline/mode';
 import {Loader2} from 'lucide-react';
 import {useRef,useSyncExternalStore} from 'react';
 import {useLoadingStore} from '@/store/loadingStore';
@@ -19,7 +21,7 @@ export function LoadingOverlay({initial=true}:{initial?:boolean}){
   const done=state.stages.filter(s=>s.status==='success').length,base=state.initialized||!initial?0:20;
   const completedProgress=configuring?(state.configurationStatus==='verifying'?15:state.configurationStatus==='downloading'?8:2):base+(state.stages.length?done/state.stages.length:0)*(100-base);
   const progress=Math.max(floor.current.progress,completedProgress);floor.current.progress=progress;
-  const label=configuring?(failed?(english?'Configuration could not be loaded':'配置加载失败'):state.configurationStatus==='verifying'?(english?'Verifying configuration':'正在核验配置'):state.configurationStatus==='downloading'?(english?'Downloading current configuration':'正在下载最新配置'):(english?'Checking cloud configuration':'正在检查云端配置')):(stage?.label??(english?'Preparing world data':'正在准备世界数据'));
+  const label=configuring?(failed?(english?'Configuration could not be loaded':'配置加载失败'):state.configurationStatus==='verifying'?(english?'Verifying configuration':'正在核验配置'):state.configurationStatus==='downloading'?(english?'Downloading current configuration':'正在下载最新配置'):(isOfflineMode()?'正在核验本地配置':english?'Checking cloud configuration':'正在检查云端配置')):(stage?.label??(english?'Preparing world data':'正在准备世界数据'));
   return <div data-global-loading className="fixed inset-0 z-[29000] flex items-center justify-center bg-black/25 p-4 backdrop-blur-md" aria-busy={!failed}>
     <section className="cm-modal-frame w-[min(92vw,420px)] rounded-2xl border p-6 shadow-xl" style={{background:'var(--cm-panel-bg,#fff)',color:'var(--cm-panel-ink,#222)',borderColor:'var(--cm-panel-line,#ccc)'}} role={failed?'alert':'status'}>
       <h2 className="cm-modal-header text-lg font-bold">{english?'Loading map':'地图加载中'}</h2>
@@ -28,7 +30,7 @@ export function LoadingOverlay({initial=true}:{initial?:boolean}){
       <p className="mt-4 flex min-h-6 items-center gap-2 break-words text-sm">{!failed?<span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden" aria-hidden="true"><Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none"/></span>:null}<span className="min-w-0">{label}</span></p>
       {state.configurationError?<><p className="mt-3 text-sm">{recovery?.target?(english?'The current cloud configuration could not be activated.':'最新云端配置未能启用。'):(english?'The latest cloud configuration could not be confirmed.':'无法确认最新云端配置。')}</p>{recovery?.target?<p className="mt-2 text-sm">{english?'Target':'目标'}：r{recovery.target.revision} / c{recovery.target.contractRevision}</p>:null}<p className="mt-2 text-sm">{recovery?.cached?`${english?'Verified local configuration':'已核验本地正式配置'}：r${recovery.cached.identity.revision} / c${recovery.cached.identity.contractRevision}`:(english?'No valid local configuration is available.':'没有可用的已核验本地正式配置。')}</p><details className="mt-2 max-h-40 overflow-auto break-all text-xs"><summary>{english?'Diagnostic details':'诊断详情'}</summary>{state.configurationError}</details></>:null}
       </div>
-      {state.configurationError?<div className="cm-modal-actions flex flex-wrap gap-2"><button className="mt-3 rounded border px-3 py-2 disabled:opacity-50" disabled={!recovery?.cached} onClick={confirmLocalFormalConfiguration}>{english?'Confirm, use local configuration':'确认，使用本地配置'}</button><button className="mt-3 rounded border px-3 py-2" onClick={()=>location.reload()}>{english?'Try again':'再次尝试'}</button></div>:null}
+      {state.configurationError?<div className="cm-modal-actions flex flex-wrap gap-2"><button className="mt-3 rounded border px-3 py-2 disabled:opacity-50" disabled={!recovery?.cached} onClick={confirmLocalFormalConfiguration}>{english?'Confirm, use local configuration':'确认，使用本地配置'}</button><button className="mt-3 rounded border px-3 py-2" onClick={()=>location.reload()}>{english?'Try again':'再次尝试'}</button><button className="mt-3 rounded border px-3 py-2" onClick={()=>void navigateMapMode('offline')}>启用离线模式</button></div>:null}
     </section>
   </div>;
 }

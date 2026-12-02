@@ -1,3 +1,4 @@
+import {isOfflineMode} from '@/offline/mode';
 import {prefillUser,rememberSessionUser} from '@/store/userPrefill';
 import { useEffect, useRef, useState } from 'react';
 import AppCard from '@/components/ui/AppCard';
@@ -20,7 +21,8 @@ export default function RelayPackageExportPanel(props: {
   /** Optional application binding. Core export UI never chooses a provider. */
   onUploadToReview?: (input: { blob: Blob; filename: string; operator: string; note: string }) => Promise<{ submissionId: string; revisionId: string }>;
 }) {
-  const { open, draft, configuration, featureCount, onClose, onExport, onUploadToReview } = props;
+  const { open, draft, configuration, featureCount, onClose, onExport, onUploadToReview: suppliedUpload } = props;
+  const onUploadToReview=isOfflineMode()?undefined:suppliedUpload;
   const [operator, setOperator] = useState(()=>prefillUser(draft.meta.operator??''));
   const [note, setNote] = useState(draft.meta.note ?? '');
   const [busy, setBusy] = useState(false);

@@ -1,12 +1,15 @@
+import {reportOfflineIntegrityLoss} from '@/offline/recovery';
+import {isOfflineMode} from '@/offline/mode';
+import {offlineSymbolHash,verifiedOfflineSymbol,invalidateOfflineSymbols} from '@/offline/context';
 import { acceptableImageUrl, supportedIconId, ICON_LIBRARY } from '../../../configStudio/pointSymbol';
-import { clearStoredSymbols, readStoredSymbol, rememberSymbolReferences, symbolDigest, symbolDiskInventory, symbolStorageGeneration, symbolDiskGeneration, invalidateSymbolStorageGeneration, writeStoredSymbol, type StoredSymbol } from './symbolAssetStore';
-import { createSymbolObjectUrl, releaseSymbolObjectUrl } from './symbolObjectUrls';
+import { clearStoredSymbols, readStoredSymbol, readStoredSymbolVersion, rememberSymbolReferences, symbolDigest, symbolDiskInventory, symbolStorageGeneration, symbolDiskGeneration, invalidateSymbolStorageGeneration, writeStoredSymbol, type StoredSymbol } from './symbolAssetStore';
+import { createSymbolObjectUrl, releaseSymbolObjectUrl, rebindSymbolImages, setSymbolImageRecoveryHandler, symbolBindingStatus } from './symbolObjectUrls';
 
 export type SymbolAsset<T = string> = { phase: 'pending' | 'success' | 'failure'; value?: T; reason?: string; persisted?: boolean; cacheReason?: string };
 export const SYMBOL_ASSET_BUDGET = { cached: 1024, pending: 128, concurrent: 8, background: 2, deadlineMs: 12000 } as const;
 type Library = { library: 'pinhead'; version: string; manifestSha256: string };
 type Descriptor = { key: string; kind: 'icon' | 'image'; url: string; version: string };
-type Entry = SymbolAsset & { descriptor: Descriptor; usedAt: number; attempts: number; retryAt: number; flight?: boolean; revalidateAfterFlight?: boolean; configuration?: string; verifiedOnline?: boolean; ownedUrl?: string; sha256?: string; token: number };
+type Entry = SymbolAsset & { displayWanted?: boolean; descriptor: Descriptor; usedAt: number; attempts: number; retryAt: number; rebindNeeded?: boolean; bindingAttempts?: number; flight?: boolean; revalidateAfterFlight?: boolean; configuration?: string; verifiedOnline?: boolean; ownedUrl?: string; sha256?: string; token: number };
 type Scope = { world: string; preview: boolean; configuration: string; complete: boolean; descriptors: Map<string, Descriptor>; problems: string[] };
 const assets = new Map<string, Entry>(), listeners = new Set<() => void>(), statusListeners = new Set<() => void>(), scopes = new Map<string, Scope>();
 const foreground = new Map<string, Descriptor>(), background = new Map<string, Descriptor>();
@@ -39,7 +42,8 @@ function imageDescriptor(url: string): Descriptor {
 function drop(entry: Entry) { if (entry.ownedUrl) releaseSymbolObjectUrl(entry.ownedUrl); assets.delete(entry.descriptor.key); }
 function reserve(descriptor: Descriptor): Entry | undefined {
   if (assets.size >= SYMBOL_ASSET_BUDGET.cached) {
-    const oldest = [...assets.values()].filter(entry => !entry.flight && entry.phase !== 'pending').sort((a, b) => a.usedAt - b.usedAt)[0];
+    const foregroundKeys=new Set([...scopes].filter(([id])=>!id.startsWith('offline-preparation:')).flatMap(([,scope])=>[...scope.descriptors.keys()]));
+    const oldest = [...assets.values()].filter(entry => !entry.flight && entry.phase !== 'pending' && !foregroundKeys.has(entry.descriptor.key)).sort((a, b) => a.usedAt - b.usedAt)[0];
     if (!oldest) return; drop(oldest);
   }
   const entry: Entry = { descriptor, phase: 'pending', usedAt: Date.now(), attempts: 0, retryAt: 0, token: ++token, configuration: [...scopes.values()].find(scope => scope.descriptors.has(descriptor.key))?.configuration };
@@ -77,7 +81,9 @@ function setSuccess(entry: Entry, value: string, ownedUrl?: string) {
   const previous = entry.ownedUrl;
   Object.assign(entry, { phase: 'success', value, reason: undefined, ownedUrl, retryAt: 0 });
   if (previous && previous !== ownedUrl) releaseSymbolObjectUrl(previous);
-  publish(true);
+  if (ownedUrl) rebindSymbolImages(entry.descriptor.url,value);
+  entry.rebindNeeded=false;
+  publish(Boolean(entry.displayWanted)&&!(previous&&ownedUrl));
 }
 async function decodeImage(url: string): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -113,11 +119,12 @@ async function load(entry: Entry) {
   let prior: StoredSymbol | undefined;
   try {
     diskEpoch = await symbolDiskGeneration();
-    prior = await readStoredSymbol(descriptor.key);
+    const pinned=isOfflineMode()?offlineSymbolHash(descriptor.key):undefined;
+    prior = pinned ? await readStoredSymbolVersion(descriptor.key,pinned) : await readStoredSymbol(descriptor.key);
     if (storageEpoch !== symbolStorageGeneration() || assets.get(descriptor.key) !== entry) return;
     if (prior) {
       if (prior.key !== descriptor.key || prior.id !== descriptor.key + '|' + prior.sha256 || prior.version !== descriptor.version || prior.bytes !== prior.blob.size || await symbolDigest(await prior.blob.arrayBuffer()) !== prior.sha256) throw Error('缓存内容校验失败');
-      if (entry.phase !== 'success') await displayContent(entry, prior);
+      if (entry.phase !== 'success' || entry.rebindNeeded) await displayContent(entry, prior);
       entry.persisted = true; inventory.set(descriptor.key, prior); publish();
       if (descriptor.kind === 'icon') { scheduleInventory(); return; }
     }
@@ -125,7 +132,7 @@ async function load(entry: Entry) {
     inventory.delete(descriptor.key); prior = undefined;
     if (!(error instanceof Error && error.message.includes('内容校验'))) diskError = String(error);
   }
-  if (!navigator.onLine && navigator.onLine !== undefined && Date.now() > offlineProbeUntil) {
+  if (isOfflineMode() || !navigator.onLine && navigator.onLine !== undefined && Date.now() > offlineProbeUntil) {
     if (entry.phase === 'success') return;
     fail(entry, '当前离线，且没有可用的地图符号缓存'); return;
   }
@@ -171,6 +178,7 @@ async function load(entry: Entry) {
   } finally { clearTimeout(timer); }
 }
 function fail(entry: Entry, reason: string) {
+  if(isOfflineMode()){invalidateOfflineSymbols();reportOfflineIntegrityLoss(reason);}
   entry.phase = 'failure'; entry.reason = reason; entry.persisted = false;
   entry.attempts++; entry.retryAt = Date.now() + [1000, 5000, 30000][Math.min(2, entry.attempts - 1)]; publish(true);
 }
@@ -193,6 +201,7 @@ export async function refreshSymbolInventory() {
 function read(descriptor: Descriptor): SymbolAsset {
   let hit = assets.get(descriptor.key);
   if (hit) {
+    hit.displayWanted=true;
     hit.usedAt = Date.now();
     if (hit.phase === 'pending' && background.has(descriptor.key)) queue(descriptor, 'display');
     else if (hit.phase === 'failure' && hit.retryAt <= Date.now() && hit.attempts <= 3) queue(descriptor, 'display');
@@ -200,7 +209,7 @@ function read(descriptor: Descriptor): SymbolAsset {
   }
   if (foreground.size >= SYMBOL_ASSET_BUDGET.pending) return { phase: 'failure', reason: '资源队列繁忙，稍后重试' };
   hit = reserve(descriptor); if (!hit) return { phase: 'failure', reason: '资源加载预算已满，稍后重试' };
-  queue(descriptor, 'display'); return hit;
+  hit.displayWanted=true;queue(descriptor, 'display'); return hit;
 }
 export function pinheadPath(id: string, library: Library = ICON_LIBRARY): SymbolAsset {
   if (!supportedIconId(id)) return { phase: 'failure', reason: '图标 ID 不在固定图库中' };
@@ -233,22 +242,25 @@ export function registerSymbolScope(id: string, value: { world: string; preview:
   return () => { if (scopes.get(id) === scope) { scopes.delete(id); publish(); } };
 }
 export async function repairSymbolResources() {
+  if(isOfflineMode())throw Error('离线模式下不能联网补齐资源，请进入联网地图缓存。');
   paused = false; offlineProbeUntil = Date.now() + SYMBOL_ASSET_BUDGET.deadlineMs; await refreshSymbolInventory();
   await Promise.all([...scopes].map(async ([id, scope]) => {
     try { await rememberSymbolReferences({ scope: (scope.preview ? 'preview:' : 'formal:') + id, configuration: scope.configuration, keys: [...scope.descriptors.keys()], updatedAt: Date.now(), preview: scope.preview }); }
     catch (error) { diskError = String(error); }
   }));
   for (const scope of scopes.values()) for (const descriptor of scope.descriptors.values()) {
-    const entry = assets.get(descriptor.key); if (entry) { entry.attempts = 0; entry.retryAt = 0; entry.verifiedOnline = false; }
+    const entry = assets.get(descriptor.key); if (entry) { entry.attempts = 0; entry.bindingAttempts = 0; entry.retryAt = 0; entry.verifiedOnline = false; entry.rebindNeeded = descriptor.kind === 'image'; }
     queue(descriptor, 'background', true);
   }
 }
 export async function clearSymbolResources() {
+  if(isOfflineMode())throw Error('离线模式下不能清除正在使用的符号缓存。');
   pauseAfterClear();
   await clearStoredSymbols(); channel?.postMessage('cleared');
   publish();
 }
 function pauseAfterClear() {
+  invalidateOfflineSymbols();
   paused = true; background.clear(); foreground.clear(); if (retryTimer) clearTimeout(retryTimer);
   inventory.clear(); diskBytes = 0;
   for (const entry of assets.values()) {
@@ -270,7 +282,9 @@ export function symbolCacheStatus(world = ''): SymbolCacheStatus {
   const details = [...problems];
   for (const [key, descriptor] of descriptors) {
     const entry = assets.get(key);
-    if (inventory.has(key) && entry?.persisted !== false) count++;
+    const bindings = descriptor.kind === 'image' ? symbolBindingStatus(descriptor.url) : {failed:0};
+    if (bindings.failed) { failed++; details.push(descriptor.url + '：缓存存在，但实际地图图片加载失败，正在局部恢复'); }
+    else if ((isOfflineMode()?verifiedOfflineSymbol(key):inventory.has(key)) && entry?.persisted !== false) count++;
     else if (entry?.phase === 'success') { uncacheable++; details.push(descriptor.url + '：' + (entry.cacheReason ?? '仅本次内存可用')); }
     else if (entry?.phase === 'failure') { failed++; details.push(descriptor.url + '：' + entry.reason); }
     else pending++;
@@ -280,6 +294,58 @@ export function symbolCacheStatus(world = ''): SymbolCacheStatus {
   snapshots.set(world, result); return result;
 }
 if (typeof window !== 'undefined' && window === globalThis) {
-  window.addEventListener('online', () => { void repairSymbolResources(); });
+  window.addEventListener('online', () => { if(!isOfflineMode())void repairSymbolResources(); });
   window.addEventListener('offline', () => { if (retryTimer) clearTimeout(retryTimer); });
+}
+
+// DOM load/error feedback is separate from persistent-byte readiness. A shared
+// source is repaired once; all still-current image generations are rebound.
+setSymbolImageRecoveryHandler((source,url)=>{
+  const descriptor=imageDescriptor(source),entry=assets.get(descriptor.key);
+  if(!entry||entry.value!==url||entry.rebindNeeded)return;
+  entry.rebindNeeded=true;entry.bindingAttempts=(entry.bindingAttempts??0)+1;publish();
+  if(entry.bindingAttempts>3){if(isOfflineMode()){invalidateOfflineSymbols();reportOfflineIntegrityLoss('地图图片显示绑定无法从本地缓存恢复：'+source);}return;}
+  const attempt=entry.bindingAttempts;
+  setTimeout(()=>{if(assets.get(descriptor.key)!==entry||!entry.rebindNeeded)return;
+    if(entry.flight)entry.revalidateAfterFlight=true;else queue(descriptor,'display',true);
+  },[1000,5000,30000][attempt-1]);
+});
+
+/** Prepare complete persistent paint resources, including the whole fixed
+ * catalogue. Both PWA entries share the same verified content and budget. */
+export async function preparePersistentSymbols(input:{configuration:string;resources:Array<{kind:'icon';id:string}|{kind:'image';url:string}>;problems:string[];library?:Library},onProgress?:(done:number,total:number)=>void):Promise<Array<{key:string;sha256:string}>>{
+  if(isOfflineMode())throw Error('请在联网模式完成地图符号缓存。');
+  if(input.problems.length)throw Error('存在无法解析的地图符号：'+input.problems.slice(0,5).join('；'));
+  const id='offline-preparation:'+input.configuration;
+  const unregister=registerSymbolScope(id,{...input,world:'*offline*',preview:false,complete:true});
+  const descriptors=[...scopes.get(id)!.descriptors.values()],deadline=Date.now()+1800000;
+  let progressAt=Date.now(),previousCount=-1;
+  try{
+    while(Date.now()<deadline){
+      if(paused)throw Error('缓存准备已被清理操作中断。');
+      const uncacheable=descriptors.map(row=>assets.get(row.key)).find(entry=>entry?.phase==='success'&&entry.persisted===false&&entry.cacheReason);
+      if(uncacheable)throw Error(uncacheable.cacheReason);
+      const ready=descriptors.filter(row=>inventory.has(row.key));
+      if(ready.length!==previousCount){progressAt=Date.now();previousCount=ready.length;}
+      if(Date.now()-progressAt>120000)throw Error('缓存准备超过两分钟没有进展，请检查网络或存储后重试。');
+      onProgress?.(ready.length,descriptors.length);
+      const failures=descriptors.filter(row=>assets.get(row.key)?.phase==='failure'&&(assets.get(row.key)?.attempts??0)>=3);
+      if(failures.length)throw Error('地图符号无法完成缓存：'+failures.slice(0,3).map(row=>row.url).join('；'));
+      if(ready.length===descriptors.length)return descriptors.map(row=>({key:row.key,sha256:inventory.get(row.key)!.sha256}));
+      await new Promise(resolve=>setTimeout(resolve,400));
+    }
+    throw Error('地图符号缓存尚未完整，请检查网络或存储后重试。');
+  }finally{unregister();}
+}
+
+/** Local fragment admission never queues or fetches a resource. */
+export async function readCachedSymbolReferences(resources:Array<{kind:'icon';id:string}|{kind:'image';url:string}>,library:Library=ICON_LIBRARY):Promise<Array<{key:string;sha256:string}>>{
+  const required=new Map(resources.map(resource=>{const descriptor=resource.kind==='icon'?iconDescriptor(resource.id,library):imageDescriptor(resource.url);return [descriptor.key,descriptor];}));
+  const references:Array<{key:string;sha256:string}>=[];
+  for(const descriptor of required.values()){
+    const stored=await readStoredSymbol(descriptor.key);
+    if(!stored||stored.version!==descriptor.version)throw Error('当前世界的必需地图符号尚未缓存：'+descriptor.url);
+    references.push({key:descriptor.key,sha256:stored.sha256});
+  }
+  return references;
 }

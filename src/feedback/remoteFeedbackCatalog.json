@@ -726,5 +726,57 @@
   "review-release-network-error": {
     "zh": "审核服务连接失败，请检查网络后查询原任务。",
     "en": ""
+  },
+  "review-recovery-publication-busy": {
+    "zh": "当前仍有发布或世界版本任务未完成，请先完成原任务。",
+    "en": "A publication or world-version operation is still active. Complete that operation first."
+  },
+  "review-recovery-not-failed": {
+    "zh": "此包已不处于可恢复的失败状态，请刷新。",
+    "en": "This package is no longer in a recoverable failed state. Refresh it."
+  },
+  "review-recovery-revision-missing": {
+    "zh": "缺少可核验的原始修订，不能恢复。",
+    "en": "The immutable revision is missing and recovery cannot proceed."
+  },
+  "review-recovery-data-committed-or-uncertain": {
+    "zh": "数据已生效或无法确认尚未生效，不能恢复为待审。",
+    "en": "Data has been committed, or its uncommitted state cannot be proven. Recovery is blocked."
+  },
+  "review-recovery-mirror-present": {
+    "zh": "此包已有镜像生命周期，不能重新进入发布。",
+    "en": "This package already has a mirror lifecycle and cannot be republished."
+  },
+  "review-recovery-origin-unverified": {
+    "zh": "无法核实原失败发布及其修订，请先检查原任务。",
+    "en": "The failed publication and its revision could not be verified. Inspect the original operation."
+  },
+  "review-recovery-not-authorized": {
+    "zh": "仅审核员或维护者可执行失败包恢复。",
+    "en": "Only a reviewer or maintainer can recover failed packages."
+  },
+  "review-recovery-selection-invalid": {
+    "zh": "恢复选择无效，请选择至多100个不同的失败包。",
+    "en": "Select up to 100 distinct failed packages for recovery."
+  },
+  "review-recovery-confirmation-invalid": {
+    "zh": "恢复确认身份无效，请重新预检。",
+    "en": "The recovery confirmation is invalid. Run the precheck again."
+  },
+  "review-recovery-state-changed": {
+    "zh": "包、修订或状态已变化，请重新预检。",
+    "en": "The package, revision or state changed. Run the precheck again."
+  },
+  "review-recovery-revision-mismatch": {
+    "zh": "恢复目标修订与当前详情不一致，请刷新后重试。",
+    "en": "The recovery revision differs from the displayed revision. Refresh and retry."
+  },
+  "review-recovery-state-uncertain": {
+    "zh": "恢复结果尚不确定，请先刷新核实实际状态。",
+    "en": "Recovery is uncertain. Refresh and verify the actual state before proceeding."
+  },
+  "review-recovery-storage-verification-unavailable": {
+    "zh": "无法核实原始修订的存储状态，暂不能恢复。",
+    "en": "Immutable revision storage could not be verified. Recovery is blocked."
   }
 }

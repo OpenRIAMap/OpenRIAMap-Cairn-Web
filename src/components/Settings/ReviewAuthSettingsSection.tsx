@@ -1,3 +1,4 @@
+import {isOfflineMode} from '@/offline/mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import type { ReviewAuthPort, ReviewAuthSessionState } from '@/components/Review/auth';
@@ -38,6 +39,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', loginL
   const [busy, setBusy] = useState(false);
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const refresh = useCallback(async () => {
+    if(isOfflineMode()){setSession({status:'unavailable',message:'离线模式不读取审核身份。'});setLoading(false);return;}
     setLoading(true);
     try {
       setSession(await auth.getSession());

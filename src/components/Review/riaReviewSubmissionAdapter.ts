@@ -1,3 +1,5 @@
+import {assertOnlineOperation} from '@/offline/mode';
+import type { ReviewFailedRecoveryCandidate, ReviewFailedRecoveryReport, ReviewFailedRecoveryResult } from './contracts';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
 import {
   createIdleReviewReleaseGate,
@@ -57,6 +59,7 @@ function operationError(payload: unknown, status: number): ReviewOperationError 
 
 async function requestControl<T>(fetcher: ReviewWorkflowFetch, body: Record<string, unknown>, signal?:AbortSignal,endpoint:Parameters<typeof reviewEndpoint>[0]='control',endpointPath?:string): Promise<T> {
   assertReviewWorldContext(body);
+  assertOnlineOperation('review-control');
   const response = await fetcher(endpointPath??reviewEndpoint(endpoint), {
     signal,
     method: 'POST',
@@ -79,6 +82,7 @@ async function requestControl<T>(fetcher: ReviewWorkflowFetch, body: Record<stri
 }
 
 type RiaStoredRevision = {
+  packageSummary?: {operator:string|null;note:string|null};
   revisionId: string;
   relayObject?: {
     packageId?: string;
@@ -102,6 +106,7 @@ function normalizeSnapshot(value: RiaStoredSnapshot): ReviewSubmissionSnapshot {
     const manifest = revision.relayObject?.packageReceipt?.manifest;
     return {
       revisionId: revision.revisionId,
+      packageSummary: revision.packageSummary,
       package: {
         packageId: revision.relayObject?.packageId ?? value.submissionId,
         worldId: 'multiple',
@@ -182,6 +187,8 @@ export function createRiaReviewSubmissionAdapter(fetcher: ReviewWorkflowFetch = 
         entries: request.entries.map(({ submissionId, state, decisionRevisionId, decisionAction, reason }) => ({ submissionId, state, decisionRevisionId, ...(decisionAction ? { decisionAction } : {}), ...(reason ? { reason } : {}) })),
       },
     }),
+    precheckFailedRecovery: (selectedSubmissionIds:string[], _actor:ReviewAuthorizationContext)=>requestControl<ReviewFailedRecoveryReport>(fetcher,{operation:'failed-recovery-precheck',selectedSubmissionIds}),
+    confirmFailedRecovery: (requestId:string,candidates:ReviewFailedRecoveryCandidate[],_actor:ReviewAuthorizationContext)=>requestControl<ReviewFailedRecoveryResult>(fetcher,{operation:'failed-recovery-confirm',request:{requestId},candidates}),
     getReleaseGate: async (_actor: ReviewAuthorizationContext) => normalizeGate(await requestControl<ReviewReleaseGateSnapshot | null>(fetcher, { operation: 'release-gate' })),
     runReleasePrecheck: (request: ReviewReleaseControlRequest, _actor: ReviewAuthorizationContext) => requestControl<ReviewReleaseControlReport>(fetcher, {
       operation: 'publish-precheck',

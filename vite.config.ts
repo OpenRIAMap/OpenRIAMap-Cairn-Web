@@ -1,3 +1,4 @@
+import { offlineShellPlugin } from './scripts/offline-shell-plugin.mjs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { imageLibraryPlugin } from './scripts/image-library-plugin.mjs';
@@ -5,7 +6,7 @@ import pkg from './package.json' with { type: 'json' };
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), imageLibraryPlugin()],
+  plugins: [react(), imageLibraryPlugin(), offlineShellPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

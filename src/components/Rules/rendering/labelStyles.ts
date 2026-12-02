@@ -47,6 +47,7 @@ export type LabelStyleKeyInput =
       color?: string;
       rotateDeg?: number;
       writingMode?: 'horizontal' | 'vertical';
+      textAlign?:'left'|'center'|'right';
       /** Only honoured by text-only GM/structure families. */
       italic?: boolean;
       underline?: boolean;
@@ -69,6 +70,7 @@ export type LabelRenderOptions = {
 
 export function labelStyleSignature(value: LabelStyleKeyInput): string {
   if (typeof value === 'string') return value;
+  if(value.textAlign)return value.textAlign+':'+labelStyleSignature({...value,textAlign:undefined});
   if (value.key === 'custom_pill_1' && value.customPill) {
     const p = value.customPill, s = p.settings;
     return JSON.stringify([value.key, value.fontSize, s.lineHeightRatio, s.paddingXRatio, s.paddingYRatio, s.radiusRatio, s.strokeWidth,
@@ -148,7 +150,7 @@ export function renderLabelHtml(styleKey: LabelStyleKeyInput, text: string, opts
   const buildVerticalTokensHtml = (text:string):string =>
     `<span style="display:inline-flex;flex-direction:row-reverse;gap:.15em;align-items:flex-start;">${text.split('\n').map(column=>`<span style="display:inline-flex;flex-direction:column;align-items:center;line-height:1.35;">${displayCharacters(column).map(char=>`<span>${escapeHtml(char)}</span>`).join('')}</span>`).join('')}</span>`;
 
-  const safe = writingMode === 'vertical' ? buildVerticalTokensHtml(rawText) : escapeHtml(rawText);
+  const safe = writingMode === 'vertical' ? buildVerticalTokensHtml(rawText) : keyObj?.textAlign ? `<span style="display:inline-block;white-space:pre;text-align:${keyObj.textAlign==='center'?'center':keyObj.textAlign==='right'?'right':'left'}">${escapeHtml(rawText)}</span>` : escapeHtml(rawText);
 
   const placement = opts.placement ?? 'center';
   const anchorRight = !!opts.withDot && opts.dotAnchorMode === 'anchorRight';

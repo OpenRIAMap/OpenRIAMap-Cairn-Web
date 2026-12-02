@@ -1,3 +1,4 @@
+import {assertOnlineOperation} from '@/offline/mode';
 import { assertConfigurationIdentity, getFormalConfiguration, type ConfigurationIdentity } from './formalConfiguration';
 import { requestReviewConfirmation } from '../components/Review/ReviewConfirmationHost';
 
@@ -6,6 +7,7 @@ export function businessIdentitiesMatch(web: ConfigurationIdentity, active: Conf
 function describe(value?: ConfigurationIdentity) { return value ? `${value.projectId} / ${value.packageId}\n配置 r${value.revision} · 契约 c${value.contractRevision}\n发布：${value.releaseId}\nSHA-256：${value.configSha256}` : '未获得可验证身份'; }
 /** Called only at review admission / relay upload. No pass cache, timer, startup or capture-revision gate. */
 export async function checkBusinessConfiguration(fetcher: typeof fetch = fetch, web: ConfigurationIdentity | undefined = getFormalConfiguration()?.identity): Promise<void> {
+  assertOnlineOperation('remote-business');
   if (!web) throw Error('当前 Web 没有已核验的正式配置身份；请回到正式地图后重试。');
   let active: ConfigurationIdentity;
   try {

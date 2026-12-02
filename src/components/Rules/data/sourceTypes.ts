@@ -23,6 +23,7 @@ export type TradeImageSourceDef = {
 };
 
 export type RuleWorldDataset = {
+  cacheProof?: import('./worldCacheIntegrity').WorldCacheProof;
   worldId: string;
   remoteWorldId?:string;
   resourceGroupId?:string;

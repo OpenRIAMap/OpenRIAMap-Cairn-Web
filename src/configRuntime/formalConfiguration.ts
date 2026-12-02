@@ -1,3 +1,4 @@
+import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {useLoadingStore} from '../store/loadingStore';
 import {supportsContract} from '../configStudio/contract';
 import {setRuntimeConfiguration} from './runtimeDataView';
@@ -16,7 +17,7 @@ export type ConfigurationIdentity = {
   contractRevision: number; configSha256: string; manifestSha256: string; configUrl: string;
 };
 export type FormalConfiguration = { config: ConfigPackageV3; identity: ConfigurationIdentity; warning?: string; availableIdentity?: ConfigurationIdentity };
-export const CONFIGURATION_RULES_VERSION = 'cairnmap-c24-production-1';
+export const CONFIGURATION_RULES_VERSION = 'cairnmap-c25-production-1';
 let snapshot: FormalConfiguration | undefined, pending: Promise<FormalConfiguration> | undefined;
 export type ConfigurationRecovery = {message: string; cached?: FormalConfiguration; target?: ConfigurationIdentity};
 let recovery: ConfigurationRecovery | undefined, acceptCached: (() => void) | undefined;
@@ -55,11 +56,13 @@ export async function verifyFormalConfiguration(identity: ConfigurationIdentity,
 /** Public deployment metadata only. No SCF call, regardless of hostname. */
 export async function readFormalIdentity(signal?: AbortSignal): Promise<ConfigurationIdentity> {
   const timeout = AbortSignal.timeout(18000);
+  assertOnlineOperation('configuration-update');
   const response = await fetch('/configuration/current.json', { cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   if (!response.ok) throw Error(`正式配置静态索引读取失败（${response.status}）。`);
   const value = await response.json(); assertConfigurationIdentity(value); return value;
 }
 async function fetchVersion(identity: ConfigurationIdentity): Promise<{ value: FormalConfiguration; bytes: Uint8Array }> {
+  assertOnlineOperation('configuration-update');
   const response = await fetch(identity.configUrl, { cache: 'force-cache', signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw Error(`正式配置读取失败（${response.status}）。`);
   const bytes = new Uint8Array(await response.arrayBuffer());
@@ -99,6 +102,7 @@ function activate(value: FormalConfiguration): FormalConfiguration {
 }
 export function loadFormalConfiguration(): Promise<FormalConfiguration> {
   return pending ??= (async () => {
+    if(isOfflineMode()){useLoadingStore.getState().configurationProgress('verifying');const {loadOfflineConfiguration}=await import('../offline/bootstrap');return activate(await loadOfflineConfiguration());}
     useLoadingStore.getState().configurationProgress('reading');
     performance.mark('cairn:formal-start');
     let downloaded: Awaited<ReturnType<typeof fetchVersion>> | undefined;
@@ -138,11 +142,13 @@ export async function checkForFormalUpdate(): Promise<ConfigurationIdentity | un
 }
 /** Read current verified settings without activating a new map/editing configuration. */
 export async function readLatestVerifiedFormalConfiguration(signal?:AbortSignal):Promise<FormalConfiguration>{
+  if(isOfflineMode())return snapshot??await loadFormalConfiguration();
   const identity=await readFormalIdentity(signal);
   if(snapshot&&stableConfigText(snapshot.identity)===stableConfigText(identity))return snapshot;
   const cached=await readFormalCache().catch(()=>undefined);
   signal?.throwIfAborted();
   if(cached?.identity.configSha256===identity.configSha256)return verifyFormalConfiguration(identity,cached.bytes,cached.receipt);
+  assertOnlineOperation('configuration-update');
   const response=await fetch(identity.configUrl,{cache:'force-cache',signal});
   if(!response.ok)throw Error(`正式配置读取失败（${response.status}）。`);
   const value=await verifyFormalConfiguration(identity,new Uint8Array(await response.arrayBuffer()));
