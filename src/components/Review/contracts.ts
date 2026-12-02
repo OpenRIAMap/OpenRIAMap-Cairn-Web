@@ -84,6 +84,7 @@ export type ReviewSubmissionEvent = {
 };
 
 export type ReviewSubmissionSnapshot = {
+  recovery?: {requestId:string;releaseId:string;revisionId:string;sha256:string;originalStateVersion?:number;finalizationState?:'pending'|'completed'};
   submissionId: string;
   packageName: string;
   state: ReviewSubmissionState;
@@ -511,7 +512,7 @@ export type ReviewArchiveReconciliationProgress = {
   error?: string;
 };
 
-export type ReviewFailedRecoveryCandidate = { submissionId:string; packageName:string; revisionId:string; stateVersion:number; sha256:string; byteLength:number; releaseId:string };
+export type ReviewFailedRecoveryCandidate = { submissionId:string; packageName:string; revisionId:string; stateVersion:number; sha256:string; byteLength:number; releaseId:string; failureReason?:string };
 export type ReviewFailedRecoveryReport = { decision:string; candidates:ReviewFailedRecoveryCandidate[]; blockers:Array<{submissionId:string;reason:string}> };
 export type ReviewFailedRecoveryResult = { accepted:boolean; results:Array<{submissionId:string;state:string;reason?:string;alreadyRecovered?:boolean}> };
 export interface ReviewReleaseControlPort {

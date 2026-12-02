@@ -17,11 +17,11 @@ try:
         b.wait('document.body.innerText.includes("用户：local-reviewer")')
         assert b.evaluate('document.body.innerText.includes("<script>plain text</script>")')
         assert not b.evaluate('Boolean(document.querySelector("[data-panel-id=review-package-detail] script"))')
-        b.click('恢复待审');b.wait('document.body.innerText.includes("确认恢复待审")')
+        b.click('恢复发布待审');b.wait('document.body.innerText.includes("确认恢复 1 个包")')
         assert b.evaluate('document.querySelector("[role=dialog]").textContent.includes("SHA-256")')
         b.click('取消');b.wait('!document.querySelector("[role=dialog]")')
         assert b.evaluate('c25ReviewDiagnostics().confirms')==0
-        b.click('恢复待审');b.click('确认恢复待审')
+        b.click('恢复发布待审');b.click('确认恢复 1 个包')
         b.wait('document.body.innerText.includes("submission-0：已恢复待审")')
         assert b.evaluate('c25ReviewDiagnostics().confirms')==1
         assert b.evaluate('document.querySelector("[data-review-package=submission-0]").textContent.includes("已通过")')
@@ -39,6 +39,33 @@ try:
         b.call('Input.dispatchMouseEvent',{'type':'mouseWheel',**point,'deltaX':0,'deltaY':120})
         b.wait('document.querySelector(".cm-workspace-panel-list").scrollTop>'+str(before))
         checks.append(theme+': wheel at inner bottom scrolls outer workspace')
+    for scenario in ['c25-mixed','c25-uncertain']:
+        b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario='+scenario})
+        b.wait('document.querySelector("[data-review-package]")!==null')
+        click('[data-review-package="submission-0"] input[type=checkbox]')
+        if scenario=='c25-mixed':click('[data-review-package="submission-1"] input[type=checkbox]')
+        b.click('批量恢复待审');b.wait('document.body.innerText.includes("确认恢复 1 个包")')
+        if scenario=='c25-mixed':assert b.evaluate('document.querySelector("[role=dialog]").textContent.includes("不可恢复 1 个")')
+        b.click('确认恢复 1 个包')
+        b.wait('document.body.innerText.includes("审核决定需重新保存")')
+        assert b.evaluate('c25ReviewDiagnostics().confirms')==1
+        assert b.evaluate('[...document.querySelectorAll("button")].find(e=>e.textContent.trim()==="发布前检查").disabled')
+        if scenario=='c25-uncertain':
+            b.wait('document.body.innerText.includes("状态待核对")')
+            b.wait('document.body.innerText.includes("匹配本次恢复请求")')
+            b.click('刷新核对恢复结果');time.sleep(.2)
+            assert b.evaluate('c25ReviewDiagnostics().confirms')==1
+        else:
+            assert b.evaluate('document.querySelector("[data-review-package=submission-1]").textContent.includes("发布生命周期：失败")')
+        checks.append(scenario+': qualified subset only; require saved decision after reopen; uncertain response rereads without another write')
+    b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=c25-projection'})
+    b.wait('document.querySelector("[data-review-package]")!==null');click('[data-review-package="submission-0"]')
+    b.click('恢复发布待审');b.click('确认恢复 1 个包');b.wait('document.body.innerText.includes("恢复索引／审计收尾未完成")')
+    click('[data-panel-id="review-package-detail"] button[title="关闭"]');click('[data-review-package="submission-0"]')
+    b.click('继续原恢复请求收尾');b.click('确认继续收尾');b.wait('document.body.innerText.includes("原恢复请求收尾已完成")')
+    assert b.evaluate('c25ReviewDiagnostics().confirms')==2
+    assert b.evaluate('c25ReviewDiagnostics().states[0].version')==2
+    checks.append('projection receipt survives detail close/reopen; explicit same-request completion leaves lifecycle version unchanged')
     assert not b.errors,b.errors
     (OUT/'c25-review-results.json').write_text(json.dumps({'passed':True,'checks':checks,'cloudWrites':0},ensure_ascii=False,indent=2),encoding='utf-8')
     print('c25 review recovery, metadata and nested scrolling: pass')

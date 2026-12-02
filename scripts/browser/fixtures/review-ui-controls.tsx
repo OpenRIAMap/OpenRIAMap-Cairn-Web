@@ -16,13 +16,13 @@ let principalId='reviewer-test';
 const actor=()=>({principalId,roles:['maintainer']});
 const time='2026-11-27T00:00:00Z';
 const submissions=Array.from({length:18},(_,i)=>({submissionId:`submission-${i}`,packageName:`测试审核包 ${i}.zip`,state:'pending',stateVersion:1,currentRevisionId:`revision-${i}`,revisions:[{revisionId:`revision-${i}`,createdAt:time,package:{featureCount:1,deleteCount:0,pictureCount:0}}]}));
-if(scenario==='c25'){
+if(scenario?.startsWith('c25')){
   submissions[0].state='failed';submissions[1].state='failed';
-  for(const row of submissions)Object.assign(row.revisions[0],{packageSummary:{operator:'local-reviewer',note:'<script>plain text</script>\n'+'Local Notes '.repeat(90)}});
+  for(const row of submissions)Object.assign(row.revisions[0],{contentHash:'a'.repeat(64),byteLength:123,packageSummary:{operator:'local-reviewer',note:'<script>plain text</script>\n'+'Local Notes '.repeat(90)}});
   installNestedScrollChaining();
 }
 let recoveryPrechecks=0,recoveryConfirms=0;
-Object.assign(window,{c25ReviewDiagnostics:()=>({prechecks:recoveryPrechecks,confirms:recoveryConfirms})});
+Object.assign(window,{c25ReviewDiagnostics:()=>({prechecks:recoveryPrechecks,confirms:recoveryConfirms,states:submissions.map(row=>({id:row.submissionId,state:row.state,version:row.stateVersion}))})});
 let boardVersion=7;
 const board=()=>({schemaVersion:'cairn.review-status-board.v1',boardVersion,updatedAt:time,entries:submissions.map(s=>({submissionId:s.submissionId,state:'approved',decisionRevisionId:s.currentRevisionId,decisionAction:'approve',updatedAt:time,updatedBy:actor()}))});
 let gate:ReviewReleaseGateSnapshot={state:'idle',gateVersion:1,attemptId:null};
@@ -35,13 +35,15 @@ const props={
   submissionAdapter:{listSubmissions:async()=>submissions,getStatusBoard:async()=>board()},
   releaseControl:{
     getReleaseGate:async()=>gate,
-    ...(scenario==='c25'?{
+    ...(scenario?.startsWith('c25')?{
       precheckFailedRecovery:async(ids:string[])=>{
-        recoveryPrechecks++;return {decision:'ready',candidates:ids.map(id=>({submissionId:id,packageName:id+'.zip',revisionId:submissions.find(row=>row.submissionId===id)!.currentRevisionId,stateVersion:1,sha256:'a'.repeat(64),byteLength:123,releaseId:'local-failed-release'})),blockers:[]};
+        recoveryPrechecks++;const blocked=scenario==='c25-mixed'?ids.filter(id=>id==='submission-1'):[];return {decision:blocked.length?'blocked':'ready',candidates:ids.filter(id=>!blocked.includes(id)).map(id=>({submissionId:id,packageName:id+'.zip',revisionId:submissions.find(row=>row.submissionId===id)!.currentRevisionId,stateVersion:1,sha256:'a'.repeat(64),byteLength:123,releaseId:'local-failed-release'})),blockers:blocked.map(submissionId=>({submissionId,reason:'review-recovery-data-committed-or-uncertain'}))};
       },
       confirmFailedRecovery:async(requestId:string,candidates:Array<{submissionId:string}>)=>{
         if(!requestId.startsWith('reopen-'))throw Error('Missing idempotency identity');recoveryConfirms++;
-        for(const candidate of candidates){const row=submissions.find(row=>row.submissionId===candidate.submissionId)!;row.state='pending';row.stateVersion++;}
+        for(const candidate of candidates){const row=submissions.find(row=>row.submissionId===candidate.submissionId)!;if(row.state==='failed'){row.state='pending';row.stateVersion++;Object.assign(row,{recovery:{requestId,revisionId:row.currentRevisionId,releaseId:'local-failed-release',sha256:'a'.repeat(64),originalStateVersion:1,finalizationState:scenario==='c25-projection'?'pending':'completed'}});}else{const receipt=(row as any).recovery;if(receipt?.requestId!==requestId)throw Error('Different recovery identity');receipt.finalizationState='completed';}}
+        if(scenario==='c25-projection'&&recoveryConfirms===1)return {accepted:false,results:candidates.map(row=>({submissionId:row.submissionId,state:'pending',reason:'fixture-index-unfinished'}))};
+        if(scenario==='c25-uncertain')throw Error('fixture-response-lost');
         return {accepted:true,results:candidates.map(row=>({submissionId:row.submissionId,state:'pending'}))};
       },
     }:{}),
@@ -86,7 +88,7 @@ function Fixture(){
       {opened?<ReviewStatusBoardPanel {...props} activeWorkspaceSession={bound?{submissionContext:{submissionId:'submission-0'}} as ReviewPackageSession:null} onCloseActiveWorkspace={()=>canClose} onClose={()=>setOpened(false)}/>:null}
       <aside className="cm-workspace-sidebar" style={{width:650,top:50}}><div ref={setTarget} className="cm-workspace-panel-list"/></aside>
     </WorkspaceSidebarContext.Provider>
-    <output id="fixture-calls" hidden/><output id="fixture-recovery" hidden>{JSON.stringify({prechecks:recoveryPrechecks,confirms:recoveryConfirms})}</output>
+    <output id="fixture-calls" hidden/><output id="fixture-recovery" hidden>{JSON.stringify({prechecks:recoveryPrechecks,confirms:recoveryConfirms,states:submissions.map(row=>({id:row.submissionId,state:row.state,version:row.stateVersion}))})}</output>
   </>;
 }
 document.documentElement.dataset.panelLayout='cards';
