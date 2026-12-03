@@ -25,7 +25,7 @@ export async function readWorldPublicationStatuses(worlds:readonly {id:string;en
       const source=sourceForWorld(world.id),key=JSON.stringify([source.sourceId,source.resourceGroupId,source.rootUrl,formalObjectLayout(source)]);
       let pending=sets.get(key);if(!pending){pending=readFormalReleaseSet({source});sets.set(key,pending);}
       const set=await pending;
-      if(!set.worlds.includes(source.remoteWorldId??world.id))return {worldId:world.id,state:'unpublished' as const,version:empty};
+      if(!set.worlds.includes(source.remoteWorldId??world.id))return {worldId:world.id,state:'unpublished' as const,version:{...empty,unpublished:true}};
       return {worldId:world.id,state:'published' as const,version:await fetchWorldMergeVersion(world.id,undefined,source,set)};
     }catch(error){return {worldId:world.id,state:'error' as const,version:empty,message:formalSourceErrorText(error)};}
   }));

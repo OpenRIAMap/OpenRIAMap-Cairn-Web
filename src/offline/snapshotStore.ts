@@ -1,6 +1,7 @@
 import type {RuleDataSourceSnapshot} from '../components/Rules/data/formalDataSourceRuntime';
 import type { FormalCacheRecord } from '../configRuntime/formalCache';
 import type { RuleWorldDataset } from '../components/Rules/data/sourceTypes';
+import {verifyUnpublishedWorld} from '../components/Rules/data/unpublishedWorld';
 export type SnapshotWorld={worldId:string;sha256:string;dataset:RuleWorldDataset;source:RuleDataSourceSnapshot};
 export type SnapshotSymbol={key:string;sha256:string};
 export type OfflineSnapshot={schemaVersion:'cairnmap.offline-snapshot.v1';id:string;buildId:string;createdAt:number;scope?:'full'|'world-recovery';
@@ -30,9 +31,10 @@ export async function createOfflineSnapshot(input:{buildId:string;scope?:'full'|
   const worlds:SnapshotWorld[]=[];
   for(const inputDataset of input.worlds){
     const {cachePersistence:_runtimeStatus,...dataset}=inputDataset;
-    if(!dataset.releaseId||!dataset.sourceId||!dataset.transportId||!Array.isArray(dataset.features))throw Error('离线世界来源或内容不完整：'+dataset.worldId);
+    if((!dataset.releaseId&&!dataset.unpublished)||!dataset.sourceId||!dataset.transportId||!Array.isArray(dataset.features))throw Error('离线世界来源或内容不完整：'+dataset.worldId);
     const source=input.sources[dataset.worldId];
     if(!source||source.sourceId!==dataset.sourceId||source.transportId!==dataset.transportId||source.readerSchemaVersion!==dataset.readerSchemaVersion)throw Error('离线世界来源身份不一致：'+dataset.worldId);
+    if(dataset.unpublished&&!await verifyUnpublishedWorld(dataset,source))throw Error('未发布世界的来源缺席证明无效：'+dataset.worldId);
     worlds.push({worldId:dataset.worldId,sha256:await textHash(JSON.stringify({dataset,source})),dataset:structuredClone(dataset),source:structuredClone(source)});
   }
   const value={schemaVersion:'cairnmap.offline-snapshot.v1' as const,scope:input.scope??'full',buildId:input.buildId,configuration:structuredClone(input.configuration),
@@ -65,5 +67,8 @@ export async function verifyOfflineSnapshot(snapshot:OfflineSnapshot,buildId:str
     ||snapshot.enabledWorlds.some(id=>!snapshot.worlds.some(row=>row.worldId===id)))throw Error('本地快照不完整或与当前应用版本不兼容，请联网完成缓存。');
   if(await hash(snapshot.configuration.bytes)!==snapshot.configuration.identity.configSha256
     ||await textHash(JSON.stringify(identity(snapshot)))!==snapshot.id)throw Error('本地快照身份或配置内容损坏，请联网重新缓存。');
-  for(const world of snapshot.worlds)if(world.worldId!==world.dataset.worldId||await textHash(JSON.stringify({dataset:world.dataset,source:world.source}))!==world.sha256)throw Error('本地世界缓存损坏：'+world.worldId+'，请联网重新缓存。');
+  for(const world of snapshot.worlds){
+    if(world.worldId!==world.dataset.worldId||await textHash(JSON.stringify({dataset:world.dataset,source:world.source}))!==world.sha256
+      ||world.dataset.unpublished&&!await verifyUnpublishedWorld(world.dataset,world.source))throw Error('本地世界缓存损坏：'+world.worldId+'，请联网重新缓存。');
+  }
 }

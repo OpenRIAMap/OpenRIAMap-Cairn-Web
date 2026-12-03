@@ -192,7 +192,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     return {
       worldId,
       name: RULE_WORLDS.find((item) => item.id === worldId)?.name ?? worldId,
-      remoteVersion: remote.formalVersion ?? '未分配',
+      remoteVersion: remote.unpublished ? '尚未发布' : remote.formalVersion ?? '未分配',
       remoteReleaseId: remote.releaseId,
       remoteOk,
       publicationVersion:remote.publicationVersion,
@@ -201,7 +201,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
       localVersion: localDataset?.formalVersion === undefined || localDataset.formalVersion === null ? null : String(localDataset.formalVersion),
       localReleaseId: localDataset?.releaseId ?? null,
       cachedAt: localDataset?meta?.cachedAt??null:null,
-      shownVersion:loadedDataset?String(loadedDataset.formalVersion??loadedDataset.mergeVersion):undefined,
+      shownVersion:loadedDataset?(loadedDataset.unpublished?'尚未发布':String(loadedDataset.formalVersion??loadedDataset.mergeVersion)):undefined,
       cacheWarning:loadedDataset?.cachePersistence?.status==='memory-only'?loadedDataset.cachePersistence.message:undefined,
       featureCount: loadedFeatureCount ?? cachedDataset?.features.length ?? null,
       isLoaded: !!loadedDataset,
@@ -214,7 +214,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     setIsSyncingRules(true);
     try {
       if(isOfflineMode()){
-        const rows=(getOfflineSnapshot()?.worlds??[]).map(({worldId,dataset})=>({...buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??''},false),localVersion:String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:'离线快照版本；未进行联网检查。'}));
+        const rows=(getOfflineSnapshot()?.worlds??[]).map(({worldId,dataset})=>({...buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??'',unpublished:!!dataset.unpublished},false),localVersion:dataset.unpublished?'缓存时尚未发布':String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:dataset.unpublished?'按缓存时已核实的未发布状态进入；未进行联网检查。':'离线快照版本；未进行联网检查。'}));
         if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(calculateRuleCacheSize());}return rows;
       }
       const statuses=await readWorldPublicationStatuses(RULE_WORLDS);

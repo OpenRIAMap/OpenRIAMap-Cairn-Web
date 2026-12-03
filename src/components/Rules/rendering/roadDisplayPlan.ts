@@ -15,10 +15,16 @@ export function roadDisplayPlan(graph:RoadGraphCache,sources:RoadDisplaySource[]
   const join=(a:string,b:string)=>{const x=find(a),y=find(b);if(x!==y)parent.set(y,x);};
   const keys=new Map(sources.map(s=>[s.uid,JSON.stringify([s.pane,s.style])]));
   const atNode=new Map<string,Set<string>>();
+  const levelAtNode=new Map<string,number>();
   for(const segment of graph.segIndex){const source=byId.get(segment.edgeRef.roadId);if(!source)continue;
-    for(const node of [segment.n1,segment.n2]){const set=atNode.get(node)??new Set<string>();set.add(source.uid);atNode.set(node,set);}
+    for(const node of [segment.n1,segment.n2]){const set=atNode.get(node)??new Set<string>();set.add(source.uid);atNode.set(node,set);levelAtNode.set(node,segment.level);}
   }
   for(const ids of atNode.values()){const first=new Map<string,string>();for(const id of ids){const key=keys.get(id)!;if(first.has(key))join(first.get(key)!,id);else first.set(key,id);}}
+  // Road-specific ports may share a position without permission to connect.
+  // Only graph-authorized transfers join equal-style, same-level groups.
+  for(const c of graph.connectors)for(const a of atNode.get(c.n1)??[])for(const b of atNode.get(c.n2)??[]){
+    if(levelAtNode.get(c.n1)===levelAtNode.get(c.n2)&&keys.get(a)===keys.get(b))join(a,b);
+  }
   const groups=new Map<string,RoadDisplayGroup>();
   const geometry=graph.displaySegments??graph.segIndex.map(s=>({...s,roadId:s.edgeRef.roadId}));
   // A graph node can contain several genuine bends. Display vertex identity also
@@ -64,7 +70,7 @@ export function roadDisplayPlan(graph:RoadGraphCache,sources:RoadDisplaySource[]
       participants.push({group:winner,uid:winner===ga?a:b,a:ca.point,b:cb.point,n1:ca.vertex,n2:cb.vertex});
     }
     participants.sort((a,b)=>b.group.level-a.group.level);
-    const winner=participants[0];if(winner&&Math.hypot(winner.a.x-winner.b.x,winner.a.z-winner.b.z)>1e-9)winner.group.segments.push(winner);
+    const winner=participants[0];if(winner&&winner.n1!==winner.n2)winner.group.segments.push(winner);
   }
   return {groups:[...groups.values()],joints};
 }

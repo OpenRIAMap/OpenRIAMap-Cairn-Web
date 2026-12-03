@@ -62,8 +62,8 @@ async function prepare():Promise<OfflineSnapshot>{
   if(!registration.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('应用壳尚未启用，请稍后重新缓存。')),30000))]);
   const configured=getApplicationSettings().worlds,statuses=await readWorldPublicationStatuses(configured);
   const failed=statuses.filter(row=>row.state==='error');if(failed.length)throw Error('世界目录核验失败：'+failed.map(row=>row.worldId).join('、'));
-  const enabledWorlds=statuses.filter(row=>row.state==='published').map(row=>row.worldId);
-  if(!enabledWorlds.length)throw Error('当前没有已发布且启用的世界。');
+  const enabledWorlds=statuses.filter(row=>row.state==='published'||row.state==='unpublished').map(row=>row.worldId);
+  if(!enabledWorlds.length)throw Error('当前没有已启用的世界。');
   const datasets:RuleWorldDataset[]=[],sources:Record<string,RuleDataSourceSnapshot>={};
   const resources:Array<{kind:'icon';id:string}|{kind:'image';url:string}>=allFixedIconIds().map(id=>({kind:'icon',id}));
   const problems:string[]=[];
@@ -72,7 +72,7 @@ async function prepare():Promise<OfflineSnapshot>{
     report('worlds',datasets.length,enabledWorlds.length,'正在缓存世界：'+world);
     const dataset=await loadWorldRuleDataset(world,undefined,source);datasets.push(dataset);
     const expected=statuses.find(row=>row.worldId===world)!.version;
-    if(dataset.releaseId!==expected.releaseId)throw Error('缓存期间世界版本已变化，请重试：'+world);
+    if(dataset.unpublished?!statuses.some(row=>row.worldId===world&&row.state==='unpublished'):dataset.releaseId!==expected.releaseId)throw Error('缓存期间世界版本已变化，请重试：'+world);
     const records=buildRecordsFromJson(dataset.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:formal.config});
     const demand=collectSymbolDemands(formal.config,records,world,store);resources.push(...demand.resources);problems.push(...demand.problems);
   }

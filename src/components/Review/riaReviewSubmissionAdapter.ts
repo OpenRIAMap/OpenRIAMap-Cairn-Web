@@ -187,7 +187,7 @@ export function createRiaReviewSubmissionAdapter(fetcher: ReviewWorkflowFetch = 
         entries: request.entries.map(({ submissionId, state, decisionRevisionId, decisionAction, reason }) => ({ submissionId, state, decisionRevisionId, ...(decisionAction ? { decisionAction } : {}), ...(reason ? { reason } : {}) })),
       },
     }),
-    precheckFailedRecovery: (selectedSubmissionIds:string[], _actor:ReviewAuthorizationContext)=>requestControl<ReviewFailedRecoveryReport>(fetcher,{operation:'failed-recovery-precheck',selectedSubmissionIds}),
+    precheckFailedRecovery: (selectedSubmissionIds:string[], _actor:ReviewAuthorizationContext,originReleaseHints?:import('./contracts').ReviewRecoveryOriginHint[])=>requestControl<ReviewFailedRecoveryReport>(fetcher,{operation:'failed-recovery-precheck',selectedSubmissionIds,originReleaseHints}),
     confirmFailedRecovery: (requestId:string,candidates:ReviewFailedRecoveryCandidate[],_actor:ReviewAuthorizationContext)=>requestControl<ReviewFailedRecoveryResult>(fetcher,{operation:'failed-recovery-confirm',request:{requestId},candidates}),
     getReleaseGate: async (_actor: ReviewAuthorizationContext) => normalizeGate(await requestControl<ReviewReleaseGateSnapshot | null>(fetcher, { operation: 'release-gate' })),
     runReleasePrecheck: (request: ReviewReleaseControlRequest, _actor: ReviewAuthorizationContext) => requestControl<ReviewReleaseControlReport>(fetcher, {

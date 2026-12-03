@@ -778,5 +778,33 @@
   "review-recovery-storage-verification-unavailable": {
     "zh": "无法核实原始修订的存储状态，暂不能恢复。",
     "en": "Immutable revision storage could not be verified. Recovery is blocked."
+  },
+  "review-recovery-origin-conflict": {
+    "zh": "原失败发布定位与包上现有可信关联冲突，请核对当前生命周期。",
+    "en": "The origin hint conflicts with the stored publication reference."
+  },
+  "review-recovery-origin-invalid": {
+    "zh": "原失败发布 ID 无效，请按原任务记录填写。",
+    "en": "The original failed release ID is invalid."
+  },
+  "review-recovery-origin-not-found": {
+    "zh": "未找到指定的原失败发布，请检查 ID 和业务环境。",
+    "en": "The specified original failed publication was not found."
+  },
+  "review-recovery-origin-reference-mismatch": {
+    "zh": "原发布未包含当前修订或 ZIP 身份不符，不能恢复。",
+    "en": "The origin does not match the current revision and immutable ZIP identity."
+  },
+  "review-recovery-origin-authorization-unverified": {
+    "zh": "原发布的不可变授权尚未核验通过，请检查原任务记录。",
+    "en": "The immutable authorization of the original publication could not be verified."
+  },
+  "review-recovery-origin-hints-invalid": {
+    "zh": "原失败发布定位输入无效，只能为所选包各提供一个合法发布 ID。",
+    "en": "Provide at most one valid origin release hint for each selected package."
+  },
+  "review-recovery-origin-ambiguous": {
+    "zh": "发现多个匹配的原失败发布，请核对并指定本次原任务。",
+    "en": "Multiple matching failed origins were found. Verify and specify the original task."
   }
 }

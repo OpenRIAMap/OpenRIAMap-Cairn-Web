@@ -225,6 +225,8 @@ export type RoadFeature = {
   exit: boolean;
   selfJunction: boolean;
   connectL?: ConnectLItem[];
+  /** Nonempty or malformed declarations stay exclusive even if parsing yields no links. */
+  connectLConfigured?: boolean;
   blacklist?: string[];
   /** 可用出行方式编码列表（ROD.Mode）。缺省/空=不限制 */
   modes?: string[];
@@ -293,7 +295,9 @@ export function parseRoadFromRaw(it: any, context: NavigationContext): RoadFeatu
 
   const coords = navigationLine(it);
 
-  return { id, name, level, oneway, enter, exit, selfJunction, connectL, blacklist, modes: modes2, speed, coords };
+  const originalCL=it?.ConnectL??it?.connectL;
+  const connectLConfigured=originalCL!==undefined&&originalCL!==null&&(!Array.isArray(originalCL)||originalCL.length>0);
+  return { id, name, level, oneway, enter, exit, selfJunction, connectL, connectLConfigured, blacklist, modes: modes2, speed, coords };
 
 }
 
@@ -351,7 +355,7 @@ export function roadNetworkFromRecords(worldId:string,records:Record<string,unkn
   return cachedRoadNetwork(worldId,{roads,signature:`snapshot:${signature}:nav=${context.graphSignature}`},eps);
 }
 function cachedRoadNetwork(worldId:string,loaded:{roads:RoadFeature[];signature:string},eps:number):RoadGraphCache{
-  const key=`road::${worldId}::sig=${loaded.signature}::eps=${eps}`;
+  const key=`road::${worldId}::connectl-exclusive-v1::sig=${loaded.signature}::eps=${eps}`;
   const cached=ROAD_GRAPH_CACHE[key];if(cached)return cached;
   const graph=buildRoadGraph(loaded.roads,eps);graph.key=key;
   for(const previous of Object.keys(ROAD_GRAPH_CACHE))if(previous.startsWith(`road::${worldId}::`))delete ROAD_GRAPH_CACHE[previous];
@@ -453,6 +457,7 @@ export type RoadGraphCache = {
   /** Original split geometry for display; never used for navigation weights or clustering. */
   displaySegments?: Array<{a:Coordinate;b:Coordinate;n1:string;n2:string;roadId:string;level:number;sourceSegment:number;t1:number;t2:number}>;
   builtAt: number;
+  connectionDiagnostics?: string[];
 };
 
 const ROAD_GRAPH_CACHE: Record<string, RoadGraphCache | undefined> = {};
@@ -481,22 +486,38 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   // roadById：用于 Blacklist / ConnectL 指定目标查找（必须在任何使用前构建）
   const roadById = new Map<string, RoadFeature>();
   for (const r of roads) roadById.set(r.id, r);
+  const exclusive=(r:RoadFeature|undefined)=>!!r&&(r.connectLConfigured===true||!!r.connectL?.length);
+  // Keep the existing graph for worlds without connection constraints. Where a
+  // declaration exists, road-specific ports prevent coordinate union bypasses.
+  const constrained=(r:RoadFeature|undefined)=>exclusive(r)||!!r?.blacklist?.length;
+  const isolated=roads.some(constrained);
+  const isolatedPositions=new Set<string>();
+  const nodeKey=(p:Coordinate,level:number,roadId:string)=>{
+    const spatial=coordKey2D(p,eps,level);
+    return spatial+(exclusive(roadById.get(roadId))||isolatedPositions.has(spatial)?`|road=${encodeURIComponent(roadId)}`:'');
+  };
+  const connectionDiagnostics:string[]=[];
+  for(const r of roads)if(exclusive(r)){
+    if(!r.connectL?.length)connectionDiagnostics.push(`${r.id}: ConnectL 非空但无合法连接项；不启用自然连接`);
+    for(const link of r.connectL??[])if(!roadById.has(link.tgt))connectionDiagnostics.push(`${r.id}: ConnectL 目标不存在 ${link.tgt}`);
+  }
 
   // Blacklist：仅在本要素未设置 ConnectL 时生效；双向对称：任一方拉黑则跳过候选
   // roadById 已在函数顶部构建（用于 Blacklist/ConnectL）
   const blacklistByRoad = new Map<string, Set<string>>();
   for (const r of roads) {
-    const hasCL = Array.isArray(r.connectL) && r.connectL.length > 0;
+    const hasCL = exclusive(r);
     if (hasCL) continue;
     const bl = (r.blacklist ?? []).map((s) => String(s ?? '').trim()).filter((s) => !!s);
     if (bl.length) blacklistByRoad.set(r.id, new Set(bl));
   }
-  const isPairBlacklisted = (aId: string, bId: string): boolean => {
+  const isNaturalPairBlocked = (aId: string, bId: string): boolean => {
     if (!aId || !bId || aId === bId) return false;
     const a = roadById.get(aId);
     const b = roadById.get(bId);
     if (!a || !b) return false;
-    // 任一方存在 ConnectL，则该方 Blacklist 视为不存在
+    if(exclusive(a)||exclusive(b))return true; // Natural connection is forbidden from either side.
+    // 此处两侧均无独占声明；任一侧有效 Blacklist 都能阻断自然连接
     const aHasCL = Array.isArray(a.connectL) && a.connectL.length > 0;
     const bHasCL = Array.isArray(b.connectL) && b.connectL.length > 0;
     const aBlocks = !aHasCL && (blacklistByRoad.get(aId)?.has(bId) ?? false);
@@ -580,7 +601,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     for (const j of cand) {
       const t = segs[j];
       if (t.level !== s.level) continue;
-      if (isPairBlacklisted(s.roadId, t.roadId)) {
+      if (isNaturalPairBlocked(s.roadId, t.roadId)) {
         blSkipIntersection++;
         sampleSkip(`intersection ${s.roadId} <-> ${t.roadId}`);
         continue;
@@ -616,9 +637,9 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   // 3.4) 显式 connector edge 记录（用于跨 Level 的端点连接 / ConnectL 连接）。
   // 说明：节点聚类按 Level 分层；跨层连通不能再依赖“坐标相同就合并节点”。
   // 因此我们把需要跨层连通的点对先记录下来，等 nodes/edgesFrom 建好后再补充一条连接边。
-  const pendingConnectors: Array<{ a: Coordinate; levelA: number; b: Coordinate; levelB: number; ref: Seg; minLen?: number; modeCodes?: string[] }> = [];
-  const addConnectorEdgeLater = (a: Coordinate, levelA: number, b: Coordinate, levelB: number, ref: Seg, minLen?: number, modeCodes?: string[]) => {
-    pendingConnectors.push({ a, levelA, b, levelB, ref, minLen, modeCodes });
+  const pendingConnectors: Array<{ a: Coordinate; levelA: number; b: Coordinate; levelB: number; ref: Seg; minLen?: number; modeCodes?: string[];roadA:string;roadB:string;explicit:boolean }> = [];
+  const addConnectorEdgeLater = (a: Coordinate, levelA: number, b: Coordinate, levelB: number, ref: Seg, minLen?: number, modeCodes?: string[],roadB=ref.roadId,explicit=false) => {
+    pendingConnectors.push({ a, levelA, b, levelB, ref, minLen, modeCodes,roadA:ref.roadId,roadB,explicit });
   };
 
   // 3.5) 端点落在线中：端点→垂足造节点（同 Level）
@@ -709,7 +730,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
       const d = dist2D(e1.p, e2.p);
       if (d > eps) continue;
 
-      if (isPairBlacklisted(e1.roadId, e2.roadId)) {
+      if (isNaturalPairBlocked(e1.roadId, e2.roadId)) {
         blSkipEndpointEndpoint++;
         sampleSkip(`endpoint-endpoint ${e1.roadId} <-> ${e2.roadId}`);
         continue;
@@ -727,7 +748,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
         enter: true,
         exit: true,
       };
-      addConnectorEdgeLater(e1.p, e1.level, e2.p, e2.level, ref, 1e-6, combineModeCodes(e1.modes, e2.modes));
+      addConnectorEdgeLater(e1.p, e1.level, e2.p, e2.level, ref, 1e-6, combineModeCodes(e1.modes, e2.modes),e2.roadId);
         }
       }
     }
@@ -759,7 +780,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
           if (s.level !== ep.level) continue;
           if (s.roadId === ep.roadId) continue;
 
-          if (isPairBlacklisted(ep.roadId, s.roadId)) {
+          if (isNaturalPairBlocked(ep.roadId, s.roadId)) {
             blSkipEndpointLine++;
             sampleSkip(`endpoint-line ${ep.roadId} -> ${s.roadId}`);
             continue;
@@ -875,7 +896,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
         // connect by a short connector edge (跨 Level 时依然可连)
         const refSegIdx = (segIdxByRoad.get(src.id)?.[0] ?? segIdxByRoad.get(tgt.id)?.[0]);
         if (refSegIdx === undefined) continue;
-          addConnectorEdgeLater(best.a, src.level, best.b, tgt.level, segs[refSegIdx], undefined, combineModeCodes(src.modes, tgt.modes));
+          addConnectorEdgeLater(best.a, src.level, best.b, tgt.level, segs[refSegIdx], undefined, combineModeCodes(src.modes, tgt.modes),tgt.id,true);
         continue;
       }
 
@@ -895,7 +916,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
             splitPts[best.idx].push(best.proj);
             // connector edge: from endpoint to proj（跨 Level 时依然可连）
             const refSegIdx = (segIdxByRoad.get(src.id)?.[0] ?? best.idx);
-            if (refSegIdx !== undefined) addConnectorEdgeLater(ep, src.level, best.proj, segs[best.idx].level, segs[refSegIdx], undefined, combineModeCodes(src.modes, segs[best.idx].modes));
+            if (refSegIdx !== undefined) addConnectorEdgeLater(ep, src.level, best.proj, segs[best.idx].level, segs[refSegIdx], undefined, combineModeCodes(src.modes, segs[best.idx].modes),tgt.id,true);
           }
         }
 
@@ -914,9 +935,9 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
             if (sAdd) splitPts[i2].push(ip);
             if (tAdd) splitPts[j2].push(ip);
 
-            // 若两段 Level 不同，节点不会在聚类阶段合并；middle 模式期望“中段存在关系”，因此需要显式 connector。
-            if (segs[i2].level !== segs[j2].level) {
-              addConnectorEdgeLater(ip, segs[i2].level, ip, segs[j2].level, segs[i2], 0.01, combineModeCodes(segs[i2].modes, segs[j2].modes));
+            // 跨层节点和受约束道路端口保持独立，只有此处获准的 middle 事件生成转换。
+            if (isolated || segs[i2].level !== segs[j2].level) {
+              addConnectorEdgeLater(ip, segs[i2].level, ip, segs[j2].level, segs[i2], segs[i2].level!==segs[j2].level?0.01:0, combineModeCodes(segs[i2].modes, segs[j2].modes),tgt.id,true);
             }
           }
         }
@@ -925,9 +946,20 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   }
 
   // 4) node clustering by eps (按 Level 分层)
+  // Ordinary junctions outside the affected positions retain their original
+  // shared nodes, avoiding a world-wide port/transfer expansion for one rule.
+  if(isolated){
+    for(let i=0;i<segs.length;i++)if(constrained(roadById.get(segs[i].roadId)))for(const p of splitPts[i])isolatedPositions.add(coordKey2D(p,eps,segs[i].level));
+    for(const c of pendingConnectors)if(c.explicit){isolatedPositions.add(coordKey2D(c.a,eps,c.levelA));isolatedPositions.add(coordKey2D(c.b,eps,c.levelB));}
+  }
   const nodeRep = new Map<string, { sumX: number; sumZ: number; n: number; level: number }>();
-  const nodeOfPoint = (p: Coordinate, level: number) => {
-    const k = coordKey2D(p, eps, level);
+  const naturalPorts=new Map<string,Map<string,Coordinate>>();
+  const nodeOfPoint = (p: Coordinate, level: number,roadId:string) => {
+    const k = nodeKey(p, level,roadId);
+    if(isolatedPositions.has(coordKey2D(p,eps,level))&&!exclusive(roadById.get(roadId))){
+      const spatial=coordKey2D(p,eps,level),ports=naturalPorts.get(spatial)??new Map<string,Coordinate>();
+      ports.set(roadId,p);naturalPorts.set(spatial,ports);
+    }
     const r = nodeRep.get(k);
     if (r) {
       r.sumX += p.x;
@@ -942,7 +974,16 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   // first pass: register all candidate points
   for (let i = 0; i < segs.length; i++) {
     const lvl = segs[i].level;
-    for (const p of splitPts[i]) nodeOfPoint(p, lvl);
+    for (const p of splitPts[i]) nodeOfPoint(p, lvl,segs[i].roadId);
+  }
+  // Recreate only permitted natural transfers between the now separate ports.
+  for(const ports of naturalPorts.values()){
+    const entries=[...ports];
+    for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){
+      const [idA,a]=entries[i],[idB,b]=entries[j];if(isNaturalPairBlocked(idA,idB))continue;
+      const first=roadById.get(idA)!,second=roadById.get(idB)!,ref=segs[segIdxByRoad.get(idA)?.[0]??-1];
+      if(ref)addConnectorEdgeLater(a,first.level,b,second.level,ref,0,combineModeCodes(first.modes,second.modes),idB);
+    }
   }
 
   const nodes = new Map<NodeId, Coordinate>();
@@ -970,7 +1011,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     const originalPoints = pts.filter((value, index) => !index || dist2D(value.p, pts[index - 1].p) > 1e-9);
     for (let k = 1; k < originalPoints.length; k++) {
       const a = originalPoints[k - 1], b = originalPoints[k];
-      displaySegments.push({a: a.p, b: b.p, n1: coordKey2D(a.p, eps, s.level), n2: coordKey2D(b.p, eps, s.level), roadId: s.roadId, level: s.level, sourceSegment: i, t1: a.t, t2: b.t});
+      displaySegments.push({a: a.p, b: b.p, n1: nodeKey(a.p, s.level,s.roadId), n2: nodeKey(b.p, s.level,s.roadId), roadId: s.roadId, level: s.level, sourceSegment: i, t1: a.t, t2: b.t});
     }
 
     // 去重：按 eps
@@ -990,8 +1031,8 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
       const b = uniq[k];
       const d = dist2D(a, b);
       if (d <= 1e-6) continue;
-      const n1 = coordKey2D(a, eps, s.level);
-      const n2 = coordKey2D(b, eps, s.level);
+      const n1 = nodeKey(a, s.level,s.roadId);
+      const n2 = nodeKey(b, s.level,s.roadId);
       const e: Edge = {
         to: n2,
         distance: d,
@@ -1018,12 +1059,26 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   }
 
   // 5.5) apply pending connector edges (for ConnectL cross-level connectivity)
+  const explicitByPair=new Map<string,typeof pendingConnectors>();
+  for(const c of pendingConnectors)if(c.explicit){const key=JSON.stringify([c.roadA,c.roadB]),rows=explicitByPair.get(key)??[];rows.push(c);explicitByPair.set(key,rows);}
+  for(const road of roads)for(const link of road.connectL??[])if(!explicitByPair.has(JSON.stringify([road.id,link.tgt]))&&roadById.has(link.tgt))
+    connectionDiagnostics.push(`${road.id}: ConnectL ${link.mode} 与目标 ${link.tgt} 的几何条件不成立`);
+  const connectorKeys=new Set<string>();
   for (const c of pendingConnectors) {
+    // Both exclusive sides must authorize this same geometric event. Reverse
+    // events are generated with that side's own endpoint/middle interpretation.
+    if(c.explicit&&exclusive(roadById.get(c.roadB))&&!(explicitByPair.get(JSON.stringify([c.roadB,c.roadA]))??[]).some(reverse=>
+      dist2D(reverse.a,c.b)<=eps&&dist2D(reverse.b,c.a)<=eps)){
+      connectionDiagnostics.push(`${c.roadA}: 目标 ${c.roadB} 的 ConnectL 未允许该连接`);continue;
+    }
     // 若两侧 Mode 约束交集为空，则该 connector 对任何 mode 都不可用，直接跳过。
     if (c.modeCodes && c.modeCodes.length === 0) continue;
-    const nA = coordKey2D(c.a, eps, c.levelA);
-    const nB = coordKey2D(c.b, eps, c.levelB);
+    const nA = nodeKey(c.a, c.levelA,c.roadA);
+    const nB = nodeKey(c.b, c.levelB,c.roadB);
     if (!nodes.has(nA) || !nodes.has(nB)) continue;
+    const connectorKey=JSON.stringify([nA,nB].sort());
+    if(isolated&&connectorKeys.has(connectorKey))continue;
+    connectorKeys.add(connectorKey);
     connectors.push({n1:nA,n2:nB,a:nodes.get(nA)!,b:nodes.get(nB)!});
     const rawD = dist2D(c.a, c.b);
     const d = Math.max(c.minLen ?? 0, rawD);
@@ -1063,6 +1118,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     connectors,
     displaySegments,
     builtAt: Date.now(),
+    connectionDiagnostics,
   };
 }
 

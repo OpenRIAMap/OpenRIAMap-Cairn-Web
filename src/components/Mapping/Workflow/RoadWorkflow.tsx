@@ -657,6 +657,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
           </div>
 
           {/* 显式连接关系（ConnectL，可选） */}
+          <p className="text-xs text-gray-600 dark:text-gray-300">ConnectL 非空时，仅按指定方式连接指定道路，停止自然连接并忽略本路的 Blacklist；为空时采用自然连接及 Blacklist。</p>
           <div className="border rounded p-2">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-semibold">{wfRegistry.getWorkflowGroupLabel(WF_KEY, 'ConnectL')}</div>

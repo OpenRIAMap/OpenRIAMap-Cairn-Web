@@ -1,4 +1,6 @@
 import {worldCacheProof,verifyWorldCacheProof} from './worldCacheIntegrity';
+import {getApplicationSettings} from '@/core/project/applicationRuntime';
+import {unpublishedWorldDataset,verifyUnpublishedWorld} from './unpublishedWorld';
 import {isOfflineMode} from '../../../offline/mode';
 import {offlineWorld} from '../../../offline/context';
 import {waitForOfflineRetry} from '../../../offline/recovery';
@@ -15,6 +17,8 @@ import {
   assertFormalReleaseCurrent,
   formalReleaseMetadata,
   withStableFormalRelease,
+  readFormalReleaseSet,
+  FormalReleaseReaderError,
   type FormalReleaseSet,
 } from './formalReleaseReader';
 import { isRuleWorldCacheValid, readRuleWorldCache, persistRuleWorldCache, type RuleCacheScope } from './worldRuleCache';
@@ -28,6 +32,7 @@ export function applicationWorldDataset(dataset:RuleWorldDataset,source:RuleData
   return runtimeDatasetView({...dataset,worldId,resourceGroupId:source.resourceGroupId,remoteWorldId:source.remoteWorldId,features:source.remoteWorldId&&source.remoteWorldId!==worldId?dataset.features.map(feature=>({...feature,World:worldId})):dataset.features});
 }
 export type RuleWorldVersion = {
+  unpublished?: boolean;
   formalVersion: string | null;
   releaseId: string;
   publicationId?:string;
@@ -44,7 +49,9 @@ export async function fetchWorldMergeVersion(
   releaseSet?: FormalReleaseSet,
 ): Promise<RuleWorldVersion> {
   if (source.readerKind === 'formal-release-v2') {
-    let initialSet=releaseSet;
+    const set=releaseSet??await readFormalReleaseSet({source});
+    if(!set.worlds.includes(source.remoteWorldId??worldId))return {formalVersion:null,releaseId:'',unpublished:true};
+    let initialSet:FormalReleaseSet|undefined=set;
     const release = await withStableFormalRelease(async()=>{const selectedSet=initialSet;initialSet=undefined;const value=await resolveFormalWorldRelease({source,worldId,releaseSet:selectedSet});await assertFormalReleaseCurrent({source,release:value});return value;});
     return { formalVersion: release.formalVersion === null ? null : String(release.formalVersion), releaseId: release.releaseId,...formalReleaseMetadata(release) };
   }
@@ -66,6 +73,7 @@ async function readWorldRuleDataset(
     while(true){
       const cached=offlineWorld(worldId);
       if(cached&&cached.source.sourceId===source.sourceId&&cached.source.transportId===source.transportId){
+        if(cached.dataset.unpublished&&!await verifyUnpublishedWorld(cached.dataset,source))throw Error('未发布世界的本地来源证明无效，请联网重新缓存。');
         for(const stage of ['world-version','world-cache-check','world-index-scan','world-chunk-load','world-cache-write','world-ready'])onProgress?.({stage,status:'success',message:'已核验本地快照'});
         return applicationWorldDataset(cached.dataset,source,worldId);
       }
@@ -81,7 +89,17 @@ async function readWorldRuleDataset(
   return withStableFormalRelease(async()=>{
   signal.throwIfAborted();
   onProgress?.({ stage: 'world-version', status: 'loading' });
-  const release = await resolveFormalWorldRelease({ source, worldId, fetchJson });
+  const set=await readFormalReleaseSet({source,fetchJson});
+  if(!set.worlds.includes(source.remoteWorldId??worldId)){
+    if(!getApplicationSettings().worlds.some(world=>world.id===worldId&&world.enabled))throw Error('目标世界未配置或未启用。');
+    const after=await readFormalReleaseSet({source,fetchJson});
+    if(JSON.stringify(after)!==JSON.stringify(set))throw new FormalReleaseReaderError('release-set','核验期间发布集合已变化。','release-changed');
+    signal.throwIfAborted();
+    for(const stage of ['world-version','world-cache-check','world-index-scan','world-chunk-load','world-cache-write','world-ready'])
+      onProgress?.({stage,status:'success',message:'该世界尚无已发布数据，可开始采集；未生成正式世界缓存。'});
+    return applicationWorldDataset(unpublishedWorldDataset(worldId,source,set),source,worldId);
+  }
+  const release = await resolveFormalWorldRelease({ source, worldId, fetchJson,releaseSet:set });
   onProgress?.({ stage: 'world-version', status: 'success' });
   const scope = cacheScope(source, release.releaseId, worldId,release);
   onProgress?.({ stage: 'world-cache-check', status: 'loading' });
@@ -118,7 +136,7 @@ async function readWorldRuleDataset(
 
 export const ruleDatasetSourceKey = (worldId: string, source: RuleDataSourceSnapshot) => JSON.stringify([worldId,source.worldId,source.remoteWorldId,source.resourceGroupId,source.sourceId,source.transportId,source.rootUrl,source.generation,source.readerKind,source.readerSchemaVersion]);
 export function datasetMatchesSource(dataset: RuleWorldDataset | undefined, worldId: string, source: RuleDataSourceSnapshot): dataset is RuleWorldDataset {
-  return Boolean(dataset && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && dataset.releaseId);
+  return Boolean(dataset && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && (dataset.releaseId||dataset.unpublished));
 }
 const sharedDatasetRead = createSharedReadPool<RuleWorldDataset, LoadingProgress>();
 export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: {signal?: AbortSignal} = {}): Promise<RuleWorldDataset> {
