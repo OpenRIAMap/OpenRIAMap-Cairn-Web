@@ -6,7 +6,7 @@ This change retains the c25 configuration contract and current configuration rev
 
 `failed-recovery-precheck` accepts optional `originReleaseHints: [{submissionId, releaseId}]`. The Broker preserves only these identifiers; the Dispatcher validates selection membership and reads the exact original status and immutable Control authorization. Hints are locators, never evidence that publication failed before formal data was committed.
 
-The report identifies protocol `openriamap.failed-recovery.v2` and capability `originReleaseHints: true`. When hints were provided, the UI refuses confirmation against a backend without that capability. Existing linked packages need no hint. Stored publication/recovery references cannot be overridden by a different hint.
+The report identifies protocol `openriamap.failed-recovery.v2` and capability `originReleaseHints: true`. The report also echoes the accepted hints. When hints were provided, the UI refuses confirmation if the capability or exact hint echo is absent, detecting an old backend or an old Broker that silently strips the field. Existing linked packages need no hint. Stored publication/recovery references cannot be overridden by a different hint.
 
 Confirmation rereads eligibility, checks the original ZIP identity, acquires the existing publication gate and uses the same request ID/CAS/finalization receipt. Successful recovery stores the verified publication reference and leaves revisions unchanged. Review decisions must be saved again before the normal release precheck. See the companion Pipeline deployment and operator notes; upgrade Dispatcher before the Web Broker/UI.
 

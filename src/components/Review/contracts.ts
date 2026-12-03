@@ -514,7 +514,7 @@ export type ReviewArchiveReconciliationProgress = {
 
 export type ReviewFailedRecoveryCandidate = { submissionId:string; packageName:string; revisionId:string; stateVersion:number; sha256:string; byteLength:number; releaseId:string; failureReason?:string };
 export type ReviewRecoveryOriginHint = {submissionId:string;releaseId:string};
-export type ReviewFailedRecoveryReport = { protocolVersion?:string;capabilities?:{originReleaseHints?:boolean};decision:string; candidates:ReviewFailedRecoveryCandidate[]; blockers:Array<{submissionId:string;reason:string}> };
+export type ReviewFailedRecoveryReport = { protocolVersion?:string;capabilities?:{originReleaseHints?:boolean};originReleaseHints?:ReviewRecoveryOriginHint[];decision:string; candidates:ReviewFailedRecoveryCandidate[]; blockers:Array<{submissionId:string;reason:string}> };
 export type ReviewFailedRecoveryResult = { accepted:boolean; results:Array<{submissionId:string;state:string;reason?:string;alreadyRecovered?:boolean}> };
 export interface ReviewReleaseControlPort {
   precheckFailedRecovery?(ids: string[], actor: ReviewAuthorizationContext, originReleaseHints?:ReviewRecoveryOriginHint[]): Promise<ReviewFailedRecoveryReport>;

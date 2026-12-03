@@ -47,8 +47,10 @@ export function FailedSubmissionRecovery({ ids, actor, control, disabled, onWork
       const checked=await control.precheckFailedRecovery(ids,actor,hints);
       if(current.current!==selection){setMessage('选择已变化，请重新检查恢复范围。');return;}
       setOriginMissing(checked.blockers.filter(row=>/review-recovery-origin-(unverified|not-found|reference-mismatch|authorization-unverified|ambiguous)/.test(row.reason)).map(row=>row.submissionId));
-      if(hints.length&&(checked.protocolVersion!=='openriamap.failed-recovery.v2'||checked.capabilities?.originReleaseHints!==true)){
-        setMessage('服务端尚未支持原失败发布定位，请先部署本轮 Dispatcher 并核对业务别名，再重新预检。未执行恢复。');return;
+      const normalizedHints=(rows:typeof hints)=>JSON.stringify(rows.map(row=>[row.submissionId,row.releaseId]).sort((a,b)=>a[0].localeCompare(b[0])));
+      if(hints.length&&(checked.protocolVersion!=='openriamap.failed-recovery.v2'||checked.capabilities?.originReleaseHints!==true
+        ||normalizedHints(checked.originReleaseHints??[])!==normalizedHints(hints))){
+        setMessage('服务端尚未支持原失败发布定位，或中间接口未完整透传。请部署本轮 Dispatcher 与配套 Web Broker，核对业务别名后重新预检。未执行恢复。');return;
       }
       const blockers=checked.blockers.map(row=>`${row.submissionId}：${errorText(row.reason)}`).join('\n');
       if(!['ready','blocked'].includes(checked.decision)||!checked.candidates.length){setMessage(blockers||'当前包不满足服务端恢复条件。');return;}

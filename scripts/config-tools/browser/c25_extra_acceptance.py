@@ -8,7 +8,7 @@ os.environ['CAIRNMAP_CDP_TARGET']=page['id'];b=Browser();checks=[]
 def fill(selector,value):
     b.evaluate('(()=>{const e=document.querySelector('+json.dumps(selector)+');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(e,'+json.dumps(value)+');e.dispatchEvent(new Event("input",{bubbles:true}));})()')
 try:
-    for scenario in ['c25-origin','c25-origin-old-backend']:
+    for scenario in ['c25-origin','c25-origin-old-backend','c25-origin-old-broker']:
         b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario='+scenario})
         b.wait('document.querySelector("[data-review-package]")!==null',60)
         b.evaluate('document.querySelector("[data-review-package=submission-0]").click()')
@@ -17,10 +17,10 @@ try:
         b.wait('Boolean(document.querySelector('+json.dumps(selector)+'))')
         assert b.evaluate('c25ReviewDiagnostics().confirms')==0
         fill(selector,'review-original-one');b.click('恢复发布待审')
-        if scenario.endswith('old-backend'):
+        if scenario.endswith(('old-backend','old-broker')):
             b.wait('document.body.innerText.includes("服务端尚未支持原失败发布定位")')
             assert b.evaluate('c25ReviewDiagnostics().confirms')==0
-            checks.append('old backend drops hints: capability guard blocks confirmation')
+            checks.append(scenario+': capability/hint-echo guard blocks confirmation')
         else:
             b.wait('document.body.innerText.includes("确认恢复 1 个包")')
             b.click('确认恢复 1 个包');b.wait('document.body.innerText.includes("submission-0：已恢复待审")')
