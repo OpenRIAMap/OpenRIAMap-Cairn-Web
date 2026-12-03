@@ -13,6 +13,25 @@
       "destination": "https://satellite.ria.red/map/:path*"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "mode",
+          "value": "offline"
+        }
+      ],
+      "destination": "/offline.html"
+    },
+    {
+      "source": "/apps/map-online/:path*",
+      "destination": "/apps/map-online/index.html"
+    },
+    {
+      "source": "/apps/map-offline/:path*",
+      "destination": "/apps/map-offline/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
@@ -87,6 +106,50 @@
         {
           "value": "public, max-age=0, must-revalidate",
           "key": "Cache-Control"
+        }
+      ]
+    },
+    {
+      "source": "/cairn-sw.js",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        },
+        {
+          "key": "Service-Worker-Allowed",
+          "value": "/"
+        }
+      ]
+    },
+    {
+      "source": "/offline-shell-manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/offline.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/pwa/(.*)",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/manifest+json"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
         }
       ]
     }

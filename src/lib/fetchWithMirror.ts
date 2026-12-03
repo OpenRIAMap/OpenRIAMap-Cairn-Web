@@ -45,7 +45,7 @@ function buildMirrorCandidates(parts: RawCompatibleUrlParts): Array<{ label: str
 // 加载进度回调类型
 export interface LoadingProgress {
   stage: string;
-  status: 'loading' | 'success' | 'error';
+  status: 'loading' | 'success' | 'warning' | 'error';
   message?: string;
 }
 

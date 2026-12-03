@@ -1,3 +1,4 @@
+import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { reviewEndpoint } from '@/core/project/applicationRuntime';
 import {
   normalizeReviewAuthSession,
@@ -9,6 +10,7 @@ import {
 type JsonResponse = { response: Response; body: unknown };
 
 async function jsonRequest(path: string, init?: RequestInit): Promise<JsonResponse> {
+  assertOnlineOperation('review-auth');
   const response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...init });
   let body: unknown = null;
   try { body = await response.json(); } catch {}
@@ -42,6 +44,7 @@ function popupNonce(): string {
  * then reads its normal HttpOnly cookie session.
  */
 async function beginPopupLogin(): Promise<void> {
+  assertOnlineOperation('review-login');
   const nonce = popupNonce();
   const start = new URL(reviewEndpoint('start'), window.location.origin);
   start.searchParams.set('mode', 'popup');
@@ -76,6 +79,7 @@ async function beginPopupLogin(): Promise<void> {
 /** RIA-owned bridge for the provider-neutral settings component. */
 export const openriamapGithubReviewAuth: ReviewAuthPort = {
   async getSession(options: ReviewAuthSessionOptions = {}): Promise<ReviewAuthSessionState> {
+    if(isOfflineMode())return {status:'unavailable',message:'离线模式不读取审核身份。'};
     try {
       const path = options.includeRoles === false
         ? reviewEndpoint('session')+'?includeRoles=0'

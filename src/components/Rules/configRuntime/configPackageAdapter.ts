@@ -694,7 +694,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
       cutout:true,showInner:'showInner' in authoredStyle.halo!&&authoredStyle.halo!.showInner===true,
     } : undefined,
   } : pointPathStyle;
-  const labelKey = labelStyleKey(nativeLabelStyle, record, store, config.contractRevision>=19);
+  const authoredLabelKey = labelStyleKey(nativeLabelStyle, record, store, config.contractRevision>=19);
   const screenGate = active.extensions?.screenGate;
   const minScreenAreaPx = geometry === 'Polygon'
     ? (screenGate?.mode === 'override' ? screenGate.minScreenAreaPx : active.representation === 'labelOnly' ? 0 : config.engine.screenGateDefaults.polygonMinScreenAreaPx)
@@ -710,6 +710,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
   const density = active.extensions?.density;
   const fallback = active.extensions?.fallback;
   const labelText = active.extensions?.labelText;
+  const labelKey = config.contractRevision>=25&&labelText?.align ? { ...(typeof authoredLabelKey==='object'&&authoredLabelKey?authoredLabelKey:{key:authoredLabelKey}),textAlign:labelText.align } : authoredLabelKey;
   const ruleDisplayPriority = dynamicPriority(record, active);
   const collisionPriority = config.contractRevision >= 6 && label.collision.compatibility !== 'r5DisplayPriority'
     ? dynamicPriority(record, { ...active, priority: { mode: 'add', base: label.collision.basePriority, metric: label.collision.metric } })
@@ -781,6 +782,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
         ...(labelText?.opacity !== undefined ? { opacity: labelText.opacity } : {}),
         ...(labelText?.multiline !== undefined ? { multiline: labelText.multiline } : {}),
         ...(labelText?.maxLines !== undefined ? { maxLines: labelText.maxLines } : {}),
+        ...(config.contractRevision>=25?{adaptiveWrap:labelText?.adaptiveWrap??true,minCharsPerLine:labelText?.minCharsPerLine??5,align:labelText?.align}:{}),
         placement: label.placement ?? (geometry === 'LineString' ? 'aboveLine' : 'center'),
         ...(label.offsetY !== undefined ? { offsetY: label.offsetY } : {}),
         offsetX: label.offsetX ?? 0,
@@ -855,6 +857,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
         ...(labelText?.opacity !== undefined ? { opacity: labelText.opacity } : {}),
         ...(labelText?.multiline !== undefined ? { multiline: labelText.multiline } : {}),
         ...(labelText?.maxLines !== undefined ? { maxLines: labelText.maxLines } : {}),
+        ...(config.contractRevision>=25?{adaptiveWrap:labelText?.adaptiveWrap??true,minCharsPerLine:labelText?.minCharsPerLine??5,align:labelText?.align}:{}),
       },
       anchor: {
         strategy: geometry === 'LineString'

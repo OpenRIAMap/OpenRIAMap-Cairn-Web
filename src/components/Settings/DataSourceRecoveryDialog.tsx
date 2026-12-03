@@ -1,3 +1,5 @@
+import {navigateMapMode} from '../../offline/navigation';
+import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import BlockingFullscreenModal from '@/components/Common/BlockingFullscreenModal';
@@ -94,6 +96,7 @@ export function DataSourceRecoveryDialog({
           ) : null}
         </div>
           <div className="cm-modal-actions flex justify-end gap-2 border-t p-4">
+            {!isOfflineMode()?<AppButton className="rounded border px-3 py-1.5 text-sm" onClick={()=>void navigateMapMode('offline')}>启用离线模式</AppButton>:null}
             <AppButton
               onClick={onClose}
               disabled={isApplying}

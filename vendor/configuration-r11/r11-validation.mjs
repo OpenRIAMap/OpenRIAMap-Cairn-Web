@@ -9777,15 +9777,15 @@ function validateMediaPolicy(config, incoming, existing) {
 }
 
 // src/configStudio/contract.ts
-var NATIVE_CONFIG_REVISION = 24;
+var NATIVE_CONFIG_REVISION = 25;
 var CONTRACT_CAPABILITIES = {
   latest: NATIVE_CONFIG_REVISION,
-  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
-  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24]] }
+  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
+  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25]] }
 };
 var supportsContract = (capability, value) => typeof value === "number" && CONTRACT_CAPABILITIES[capability].includes(value);
 function isNativeConfigRevision(value) {
@@ -14567,6 +14567,29 @@ function canonicalRenderFields(group) {
   return normalize(group);
 }
 
+// src/configStudio/c25Validation.ts
+function c25TextProblems(config) {
+  const issues = [];
+  const inspect = (text3, path2) => {
+    if (!text3) return;
+    const present = text3.adaptiveWrap !== void 0 || text3.minCharsPerLine !== void 0 || text3.align !== void 0;
+    if (present && config.contractRevision < 25) issues.push({ path: path2, message: "\u7A7A\u95F4\u81EA\u9002\u5E94\u6362\u884C\u3001\u6BCF\u884C\u6700\u5C11\u5B57\u7B26\u6570\u548C\u591A\u884C\u5BF9\u9F50\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c25\u3002" });
+    if (text3.minCharsPerLine !== void 0 && (!Number.isSafeInteger(text3.minCharsPerLine) || text3.minCharsPerLine < 0)) issues.push({ path: path2 + "/minCharsPerLine", message: "\u6BCF\u884C\u6700\u5C11\u663E\u793A\u5B57\u7B26\u6570\u5FC5\u987B\u4E3A\u5927\u4E8E\u6216\u7B49\u4E8E 0 \u7684\u6574\u6570\u3002" });
+    if (text3.minCharsPerLine !== void 0 && text3.maxChars !== void 0 && text3.minCharsPerLine > text3.maxChars) issues.push({ path: path2 + "/minCharsPerLine", message: "\u6BCF\u884C\u6700\u5C11\u5B57\u7B26\u6570\u4E0D\u80FD\u5927\u4E8E\u6BCF\u884C\u6700\u591A\u5B57\u7B26\u6570\u3002" });
+  };
+  for (const template of config.engine?.renderTemplates ?? []) inspect(template.modules.text.labelText, "config/engine/renderTemplates/" + template.id + "/modules/text/labelText");
+  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) for (const rule of profile.zoomPriority.rules) {
+    const path2 = `config/nodes/${node.nodeId}/geometryProfiles/${geometry}/rules/${rule.id}`;
+    inspect(rule.extensions?.labelText, path2 + "/extensions/labelText");
+    inspect(rule.logic?.overrides.text?.labelText, path2 + "/logic/overrides/text/labelText");
+    const template = config.engine?.renderTemplates?.find((row2) => row2.id === rule.logic?.templateId);
+    const authored = rule.logic?.overrides.text?.labelText ?? rule.extensions?.labelText;
+    if (authored?.minCharsPerLine !== void 0 && authored.maxChars === void 0) inspect({ ...template?.modules.text.labelText, ...authored }, path2 + "/logic/effective/text/labelText");
+    for (const branch of rule.conditionalOverrides ?? []) inspect(branch.extensions?.labelText, path2 + "/conditionalOverrides/" + branch.id + "/extensions/labelText");
+  }
+  return issues;
+}
+
 // src/configStudio/native-contract-schema.generated.json
 var native_contract_schema_generated_default = {
   root: {
@@ -15149,6 +15172,36 @@ var native_contract_schema_generated_default = {
     t24: {
       type: "object",
       properties: {
+        adaptiveWrap: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        },
+        minCharsPerLine: {
+          anyOf: [
+            {
+              type: "number"
+            }
+          ]
+        },
+        align: {
+          anyOf: [
+            {
+              const: "left"
+            },
+            {
+              const: "center"
+            },
+            {
+              const: "right"
+            }
+          ]
+        },
         maxChars: {
           anyOf: [
             {
@@ -17346,6 +17399,36 @@ var native_contract_schema_generated_default = {
     t47: {
       type: "object",
       properties: {
+        adaptiveWrap: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        },
+        minCharsPerLine: {
+          anyOf: [
+            {
+              type: "number"
+            }
+          ]
+        },
+        align: {
+          anyOf: [
+            {
+              const: "left"
+            },
+            {
+              const: "center"
+            },
+            {
+              const: "right"
+            }
+          ]
+        },
         maxChars: {
           anyOf: [
             {
@@ -23378,10 +23461,10 @@ var native_contract_schema_generated_default = {
         mode: {
           anyOf: [
             {
-              const: "custom"
+              const: "center"
             },
             {
-              const: "center"
+              const: "custom"
             },
             {
               const: "topCenter"
@@ -24413,6 +24496,9 @@ var native_contract_schema_generated_default = {
         placement: {
           anyOf: [
             {
+              const: "center"
+            },
+            {
               const: "N"
             },
             {
@@ -24435,9 +24521,6 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "SW"
-            },
-            {
-              const: "center"
             },
             {
               const: "aboveLine"
@@ -24652,6 +24735,9 @@ var native_contract_schema_generated_default = {
         placement: {
           anyOf: [
             {
+              const: "center"
+            },
+            {
               const: "N"
             },
             {
@@ -24674,9 +24760,6 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "SW"
-            },
-            {
-              const: "center"
             },
             {
               const: "aboveLine"
@@ -28483,7 +28566,7 @@ var native_contract_schema_generated_default = {
               const: 4
             },
             {
-              const: 24
+              const: 25
             },
             {
               const: 5
@@ -28541,6 +28624,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: 23
+            },
+            {
+              const: 24
             }
           ]
         },
@@ -28898,6 +28984,7 @@ function validateNativeStructure(value) {
   const config = value;
   issues.push(...c21ConfigurationProblems(config), ...c22ConfigurationProblems(config));
   if (config.contractRevision < 24 && config.application?.preferences.roadContinuousRendering !== void 0) issues.push({ path: "config/application/preferences/roadContinuousRendering", message: "\u9053\u8DEF\u8FDE\u7EED\u663E\u793A\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c24\u3002" });
+  issues.push(...c25TextProblems(config));
   const c15 = config.contractRevision >= 15;
   if (config.contractRevision >= 20) visitC20RetiredSettings(config, (item) => {
     issues.push({ path: "config/" + item.path, message: "\u6B64\u914D\u7F6E\u952E\u5DF2\u5728 c20 \u9000\u5F79\uFF0C\u8BF7\u901A\u8FC7\u65E7\u5951\u7EA6\u8FC1\u79FB\u5BFC\u5165\u3002" });
@@ -30603,7 +30690,7 @@ async function readRawNativePackage(file, options = {}) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c24-production-1";
+var rulesVersion = "cairnmap-c25-production-1";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};

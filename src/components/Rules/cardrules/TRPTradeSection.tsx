@@ -1,3 +1,4 @@
+import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import React from 'react';
 import { useMemo, useRef, type WheelEvent } from 'react';
 
@@ -78,7 +79,7 @@ function TrpItemLine({ item }: { item: TradeItem }) {
 
   return (
     <div className="flex items-center gap-2 min-w-0">
-      <img
+      <RemoteCardImage
         src={imgSrc}
         alt={String(item?.Name ?? '')}
         style={{ width: imgSize, height: imgSize }}

@@ -1,3 +1,7 @@
+import {OfflineModeSettings} from './OfflineModeSettings';
+import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
+import {getOfflineSnapshot} from '../../offline/context';
+import {PwaSettings} from './PwaSettings';
 import {UserPrefillSettings} from './UserPrefillSettings';
 import {MapSymbolCacheSettings} from './MapSymbolCacheSettings';
 import {ConfigDialog} from '@/configStudio/ConfigDialog';
@@ -12,21 +16,16 @@ import {getRuntimeDataDiagnostics} from '@/configRuntime/runtimeDataView';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { setAppearancePreferences, useAppearancePreferences, type ColorPreference, type PanelLayout } from '@/store/appearancePreferences';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
-import { X, RefreshCw, Trash2, Database, Smartphone, CheckCircle, AlertCircle, Loader2, Download, Palette, SlidersHorizontal } from 'lucide-react';
+import { X, RefreshCw, Trash2, Database, Smartphone, Image, UserRound, Info, ShieldCheck, CheckCircle, AlertCircle, Loader2, Palette, SlidersHorizontal } from 'lucide-react';
 
-// PWA 安装事件类型
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-}
 import { useLoadingStore } from '@/store/loadingStore';
 import { useRuleDataStore } from '@/store/ruleDataStore';
-import { type RuleWorldVersion } from '@/components/Rules/data/worldRuleDatasetLoader';
+import { datasetMatchesSource, type RuleWorldVersion } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { compareFormalSourceVersions, readWorldPublicationStatuses, type SourceComparison, type WorldPublicationStatus } from '@/components/Rules/data/formalSourceStatus';
 import {
   calculateRuleCacheSize,
   removeRuleWorldCachesForSource,
-  readRuleWorldCache,
+  readRecoverableRuleWorldCache,
   readRuleWorldMeta,
 } from '@/components/Rules/data/worldRuleCache';
 import AppButton from '@/components/ui/AppButton';
@@ -59,6 +58,8 @@ type RuleWorldRow = {
   remoteVersion: string;
   remoteReleaseId: string | null;
   remoteOk: boolean;
+  shownVersion?:string;
+  cacheWarning?:string;
   localVersion: string | null;
   localReleaseId: string | null;
   cachedAt: number | null;
@@ -104,17 +105,6 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   const [sourceComparison,setSourceComparison]=useState<SourceComparison|null>(null);
   const [comparisonBusy,setComparisonBusy]=useState(false);
   const [comparisonOpen,setComparisonOpen]=useState(false),[comparisonError,setComparisonError]=useState('');
-  const [pwaStatus, setPwaStatus] = useState<{
-    isInstalled: boolean;
-    canInstall: boolean;
-    swActive: boolean;
-  }>({
-    isInstalled: false,
-    canInstall: false,
-    swActive: false,
-  });
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isInstalling, setIsInstalling] = useState(false);
   const sourceLinkModeDefs = getSourceLinkModeDefs(dataSource.worldId);
   const [sourceLinkModeDraft, setSourceLinkModeDraft] = useState(() => getCurrentSourceLinkModeId(dataSource.worldId));
   const [sourceLinkModeApplied, setSourceLinkModeApplied] = useState(() => getCurrentSourceLinkModeId(dataSource.worldId));
@@ -126,7 +116,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   const [dataSourceStatus, setDataSourceStatus] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
 
   const anyRefreshBusy = isRefreshingRules || isSyncingRules;
-  const rulesRefreshBlocked = anyRefreshBusy || (isLoading && !!activeRuleWorldId);
+  const rulesRefreshBlocked = isOfflineMode() || anyRefreshBusy || (isLoading && !!activeRuleWorldId);
 
   useEffect(() => {
     const current = getCurrentSourceLinkModeId(dataSource.worldId);
@@ -141,6 +131,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   useEffect(()=>{setSourceComparison(null);setComparisonBusy(false);setSourceLinkModeStatus('');setDataSourceStatus(null);void syncRuleWorldRows();return()=>{worldSyncEpoch.current++;comparisonEpoch.current++;};},[sourceScope,application]);
 
   const handleCompareSources=async()=>{
+    if(isOfflineMode())return;
     const epoch=++comparisonEpoch.current;setComparisonBusy(true);setComparisonError('');
     try{const result=await compareFormalSourceVersions(dataSource.worldId);if(epoch===comparisonEpoch.current)setSourceComparison(result);}
     catch(error){if(epoch===comparisonEpoch.current)setComparisonError(String(error));}
@@ -154,6 +145,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   }, [sourceLinkModeStatus]);
 
   const handleApplySourceLinkMode = async () => {
+    assertOnlineOperation('change-source-link');
     if (!isFormalGithubTransportSource(dataSource.sourceId,dataSource.worldId)) {
       setSourceLinkModeStatus('请先应用 GitHub 镜像作为运行数据读取来源。');
       return;
@@ -176,6 +168,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   };
 
   const handleApplyDataSource = async () => {
+    assertOnlineOperation('change-source');
     setDataSourceStatus({ tone: 'info', text: '正在应用并重新读取当前世界数据…' });
     try {
       await applyDataSource(dataSourceDraft, 'settings');
@@ -190,11 +183,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     const source=getRuleDataSourceSnapshot(worldId);
     // A management callback may predate the completed dataset refresh. Read the
     // live store so a later remote response cannot restore the old local number.
-    const candidate=useRuleDataStore.getState().datasets[worldId],latestMeta=readRuleWorldMeta(worldId,source);
-    const meta=latestMeta?.sourceId===source.sourceId&&latestMeta.transportId===source.transportId?latestMeta:null;
-    const loadedDataset=candidate?.sourceId===source.sourceId&&candidate.transportId===source.transportId?candidate:undefined;
-    const cachedDataset = meta?readRuleWorldCache(meta):null;
-    const localDataset = loadedDataset ?? cachedDataset;
+    const candidate=useRuleDataStore.getState().datasets[worldId],stored=readRecoverableRuleWorldCache(worldId,source);
+    const meta=stored?.meta??null;
+    const loadedDataset=datasetMatchesSource(candidate,worldId,source)?candidate:undefined;
+    const cachedDataset = stored?.dataset??null;
+    const localDataset = cachedDataset;
     const loadedFeatureCount = Array.isArray(loadedDataset?.features) ? loadedDataset.features.length : null;
     return {
       worldId,
@@ -206,8 +199,10 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
       bindingRevision:remote.bindingRevision,
       localBindingRevision:localDataset?.bindingRevision,
       localVersion: localDataset?.formalVersion === undefined || localDataset.formalVersion === null ? null : String(localDataset.formalVersion),
-      localReleaseId: localDataset?.releaseId ?? meta?.releaseId ?? null,
-      cachedAt: meta?.cachedAt ?? null,
+      localReleaseId: localDataset?.releaseId ?? null,
+      cachedAt: localDataset?meta?.cachedAt??null:null,
+      shownVersion:loadedDataset?String(loadedDataset.formalVersion??loadedDataset.mergeVersion):undefined,
+      cacheWarning:loadedDataset?.cachePersistence?.status==='memory-only'?loadedDataset.cachePersistence.message:undefined,
       featureCount: loadedFeatureCount ?? cachedDataset?.features.length ?? null,
       isLoaded: !!loadedDataset,
       localRecovery:!!loadedDataset?.localRecovery,
@@ -218,6 +213,10 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     const epoch=++worldSyncEpoch.current;
     setIsSyncingRules(true);
     try {
+      if(isOfflineMode()){
+        const rows=(getOfflineSnapshot()?.worlds??[]).map(({worldId,dataset})=>({...buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??''},false),localVersion:String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:'离线快照版本；未进行联网检查。'}));
+        if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(calculateRuleCacheSize());}return rows;
+      }
       const statuses=await readWorldPublicationStatuses(RULE_WORLDS);
       const rows=statuses.map(status=>({...buildRuleWorldRow(status.worldId,status.version,status.state==='published'),publicationState:status.state,errorMessage:status.message}));
       if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(calculateRuleCacheSize());}
@@ -231,56 +230,6 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     setRuleWorldRows((prev) => prev.map((row) => ({...row,...buildRuleWorldRow(row.worldId, { formalVersion: row.remoteVersion, releaseId: row.remoteReleaseId ?? '',publicationVersion:row.publicationVersion,bindingRevision:row.bindingRevision }, row.remoteOk)})));
     setRuleCacheSize(calculateRuleCacheSize());
   };
-
-  // 检查 PWA 状态
-  useEffect(() => {
-    // 检查是否已安装（standalone 模式）
-    const isInstalled = window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as any).standalone === true;
-
-    // 检查 Service Worker 状态
-    const checkSW = async () => {
-      if ('serviceWorker' in navigator) {
-        const registration = await navigator.serviceWorker.getRegistration();
-        setPwaStatus(prev => ({
-          ...prev,
-          swActive: !!registration?.active,
-        }));
-      }
-    };
-    checkSW();
-
-    setPwaStatus(prev => ({
-      ...prev,
-      isInstalled,
-    }));
-
-    // 监听 beforeinstallprompt 事件
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      setPwaStatus(prev => ({
-        ...prev,
-        canInstall: true,
-      }));
-    };
-
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-
-    // 监听安装完成
-    window.addEventListener('appinstalled', () => {
-      setPwaStatus(prev => ({
-        ...prev,
-        isInstalled: true,
-        canInstall: false,
-      }));
-      setDeferredPrompt(null);
-    });
-
-    return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    };
-  }, []);
 
   useEffect(() => {
     if (ruleWorldRows.length === 0) return;
@@ -308,6 +257,8 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   };
 
   const getRuleRowStatus = (row: RuleWorldRow): { text: string; className: string; icon: 'ok' | 'warn' | 'none' } => {
+    if(isOfflineMode())return {text:'离线快照',className:'text-blue-600',icon:'ok'};
+    if(row.cacheWarning)return {text:'在线可用 · 未保存',className:'text-orange-600',icon:'warn'};
     if(row.publicationState==='unpublished')return {text:'尚未发布',className:'text-gray-600',icon:'none'};
     if(row.publicationState==='disabled')return {text:'未启用',className:'text-gray-600',icon:'none'};
     if (!row.remoteOk) return { text: '远端读取失败', className: 'text-orange-600', icon: 'warn' };
@@ -353,27 +304,6 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     await syncRuleWorldRows();
   };
 
-  // 安装 PWA
-  const handleInstallPWA = async () => {
-    if (!deferredPrompt) return;
-
-    setIsInstalling(true);
-    try {
-      await deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setPwaStatus(prev => ({
-          ...prev,
-          isInstalled: true,
-          canInstall: false,
-        }));
-      }
-    } finally {
-      setIsInstalling(false);
-      setDeferredPrompt(null);
-    }
-  };
-
   return (
     <AppCard className="w-full overflow-hidden sm:w-80 sm:max-h-[80vh] sm:flex sm:flex-col">
       {/* 头部 */}
@@ -391,16 +321,16 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
       {/* 内容 */}
       <div className="space-y-4 p-4 sm:flex-1 sm:overflow-y-auto">
         {reviewAuth ? (
-          <ReviewAuthSettingsSection
+          <SettingsModule title="登录状态"><fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection
             auth={reviewAuth}
             title={reviewAuthTitle}
             loginLabel={reviewAuthLoginLabel}
             onSessionChange={setVersionSession}
-          />
+          /></fieldset></SettingsModule>
         ) : null}
-        <MapSymbolCacheSettings world={dataSource.worldId}/>
+        <SettingsModule title="地图符号资源"><MapSymbolCacheSettings world={dataSource.worldId}/></SettingsModule>
         {/* 世界数据版本 */}
-        <div className="space-y-3">
+        <SettingsModule title="世界数据版本"><div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
             <Database className="w-4 h-4" />
             <span>世界数据版本</span>
@@ -439,13 +369,13 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-gray-500">本地版本</span>
+                          <span className="text-gray-500">持久版本</span>
                           <span className="truncate text-gray-700" title={`正式版本：${row.localVersion ?? '未分配'}\n技术 ID：${row.localReleaseId ?? '—'}`}>
                             {compactFormalVersion(row.localVersion)}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
-                          <span className="text-gray-500">缓存时间</span>
+                          <span className="text-gray-500">实际缓存时间</span>
                           <span className="text-gray-700">{formatDate(row.cachedAt)}</span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
@@ -453,9 +383,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                           <span className="text-gray-700">{row.featureCount ?? '—'}{row.isLoaded ? '（已加载）' : ''}</span>
                         </div>
                       </div>
+                      {row.shownVersion?<p className="text-xs text-gray-600">当前显示版本：{row.shownVersion}</p>:null}
+                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}；当前在线数据可用，本版本尚未保存。完整离线就绪请以“运行模式与离线缓存”的核验结果为准。</p>:null}
                       {row.localRecovery?<p className="text-xs text-amber-700">已使用同来源本地完整版本，尚未确认远端最新状态。</p>:null}
                       {row.errorMessage?<p className="text-xs text-orange-700 break-words [overflow-wrap:anywhere]">{row.errorMessage}</p>:null}
-                      {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>数据发布身份</summary><p>远端技术数据 ID：{row.remoteReleaseId||'—'}</p><p>本地技术数据 ID：{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>发布批次：{row.publicationVersion} · 绑定修订：{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}
+                      {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>数据发布身份</summary><p>远端技术数据 ID：{row.remoteReleaseId||'—'}</p><p>本地技术数据 ID：{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>发布批次：{row.publicationVersion} · 绑定修订：{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={!isOfflineMode()&&versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}
                     </div>
                   );
                 })}
@@ -463,7 +395,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             )}
           </div>
 
-          <DataSourceSelectionSection
+          <fieldset disabled={isOfflineMode()} className="min-w-0"><DataSourceSelectionSection
             sources={dataSourceController.getSources()}
             policy={dataSourcePolicy}
             draftSourceId={dataSourceDraft}
@@ -520,7 +452,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             }}
           />
 
-          <div className="flex gap-2"><AppButton disabled={comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?'正在比较…':'比较权威来源和镜像'}</AppButton></div>
+          </fieldset><div className="flex gap-2"><AppButton disabled={isOfflineMode()||comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?'正在比较…':'比较权威来源和镜像'}</AppButton></div>
           <ConfigDialog open={comparisonOpen} title="权威来源和镜像对比" onClose={()=>setComparisonOpen(false)}><p role="status">{comparisonBusy?'正在读取并比较来源版本…':comparisonError||sourceComparison?.text||'尚未获得比较结果。'}</p></ConfigDialog>
 
           <div className="flex gap-2">
@@ -554,63 +486,12 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
           ) : null}
         </div>
 
-        {/* PWA 状态 */}
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <Smartphone className="w-4 h-4" />
-            <span>PWA 状态</span>
-          </div>
+        </SettingsModule>
+        <SettingsModule title="运行模式与离线缓存"><OfflineModeSettings/></SettingsModule>
+        <SettingsModule title="PWA 与离线应用"><PwaSettings/></SettingsModule>
 
-          <div className="bg-gray-50 rounded-lg p-3 space-y-2 text-sm">
-            <div className="flex justify-between">
-              <span className="text-gray-500">安装状态</span>
-              <span className={`flex items-center gap-1 ${pwaStatus.isInstalled ? 'text-green-600' : 'text-gray-600'}`}>
-                {pwaStatus.isInstalled ? (
-                  <>
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    已安装
-                  </>
-                ) : (
-                  '未安装'
-                )}
-              </span>
-            </div>
-
-            <div className="flex justify-between">
-              <span className="text-gray-500">Service Worker</span>
-              <span className={`flex items-center gap-1 ${pwaStatus.swActive ? 'text-green-600' : 'text-gray-600'}`}>
-                {pwaStatus.swActive ? (
-                  <>
-                    <CheckCircle className="w-3.5 h-3.5" />
-                    活跃
-                  </>
-                ) : (
-                  '未激活'
-                )}
-              </span>
-            </div>
-          </div>
-
-          {/* 安装按钮 - 仅在可安装且未安装时显示 */}
-          {pwaStatus.canInstall && !pwaStatus.isInstalled && (
-            <AppButton
-              onClick={handleInstallPWA}
-              disabled={isInstalling}
-              className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-blue-500 hover:bg-blue-600 disabled:bg-blue-300 text-white text-sm rounded-lg transition-colors"
-            >
-              {isInstalling ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4" />
-              )}
-              <span>安装到桌面</span>
-            </AppButton>
-          )}
-        </div>
-
-
-        <UserPrefillSettings/>
-        <section className="space-y-3" aria-labelledby="appearance-settings-heading">
+        <SettingsModule title="用户预填设置"><UserPrefillSettings/></SettingsModule>
+        <SettingsModule title="界面外观"><section className="space-y-3" aria-labelledby="appearance-settings-heading">
           <h3 id="appearance-settings-heading" className="flex items-center gap-2 text-sm font-medium text-gray-700">
             <Palette className="h-4 w-4" />
             界面外观
@@ -635,11 +516,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
               </select>
             </label>
           </div>
-        </section>
+        </section></SettingsModule>
 
         {/* 配置编辑入口 */}
         {onOpenConfigStudio ? (
-          <div className="space-y-3">
+          <SettingsModule title="配置文件工作台"><div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
               <SlidersHorizontal className="w-4 h-4" />
               <span>配置文件工作台</span>
@@ -663,27 +544,28 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
               <SlidersHorizontal className="w-4 h-4" />
               <span>打开配置运行实验室</span>
             </AppButton> : null}
-            <AppButton onClick={() => window.location.assign('/legacy-v1/')} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm rounded-lg">
+            <AppButton disabled={isOfflineMode()} onClick={() => window.location.assign('/legacy-v1/')} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm rounded-lg">
               <SlidersHorizontal className="w-4 h-4" /><span>旧渲染规则入口</span>
             </AppButton>
-          </div>
+          </div></SettingsModule>
         ) : null}
 
-        {formal?<div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-1 break-words [overflow-wrap:anywhere]">
+        {formal?<SettingsModule title="正式配置身份"><div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-1 break-words [overflow-wrap:anywhere]">
           <p className="font-semibold">正式配置身份</p>
           <p>{formal.packageId} · 契约c{formal.contractRevision} / 修订r{formal.revision}</p>
           <p>{formal.releaseId}</p>
           <details><summary>配置摘要</summary><p>{formal.configSha256}</p></details>
           <p>本地工作台草稿与试运行版本独立保存，不作为主地图正式配置。</p>
-        </div>:null}
+        </div></SettingsModule>:null}
         {/* 关于 */}
-        <div className="text-xs text-gray-400 text-center pt-2">
+        <SettingsModule title="关于"><div className="text-xs text-gray-400 text-center pt-2">
           <p>主地图使用正式配置及当前正式数据发布。</p>
           <p>旧渲染规则通过独立的 V1 兼容分包进入。</p>
-        </div>
+        </div></SettingsModule>
       </div>
     </AppCard>
   );
 }
 
+function SettingsModule({title,children}:{title:string;children:import('react').ReactNode}){const Icon=({登录状态:ShieldCheck,地图符号资源:Image,世界数据版本:Database,'PWA 与离线应用':Smartphone,用户预填设置:UserRound,界面外观:Palette,配置文件工作台:SlidersHorizontal,正式配置身份:SlidersHorizontal,运行模式与离线缓存:Database,关于:Info} as Record<string,typeof Info>)[title]??Info;const icon=<Icon className="h-4 w-4"/>;return <details className="cm-settings-module"><summary className="cursor-pointer py-1 text-sm font-medium text-gray-700"><span className="inline-flex items-center gap-2">{icon}{title}</span></summary><div className="pt-2 [&_h3]:hidden [&>section>h3]:hidden">{children}</div></details>;}
 export default SettingsPanel;

@@ -237,6 +237,9 @@ function RuleExtensionsEditor({ geometry, rule, onChange }: { geometry: Geometry
     </div>
     <div className="mt-2 cm-flex-grid gap-2"><NumberField label="Label 最大字符数" value={labelText.maxChars??10} min={1} onChange={(value) => patch({ ...ext, labelText: { ...labelText, maxChars: value } })} />
       <HelpLabel context="ConfigStudio" className="text-xs">多行 Label<input className="ml-2" type="checkbox" checked={labelText.multiline!==false} onChange={(event) => patch({ ...ext, labelText: { ...labelText, multiline: event.target.checked } })} /></HelpLabel>
+      <HelpLabel context="ConfigStudio" className="text-xs"><input type="checkbox" checked={labelText.adaptiveWrap??true} disabled={labelText.multiline===false} onChange={event=>patch({...ext,labelText:{...labelText,adaptiveWrap:event.target.checked}})}/>按可用空间自动换行</HelpLabel>
+      <NumberField label="每行最少显示字符数" value={labelText.minCharsPerLine??5} min={0} disabled={labelText.multiline===false} onChange={value=>patch({...ext,labelText:{...labelText,minCharsPerLine:value}})}/>
+      <HelpLabel context="ConfigStudio">多行对齐<select value={labelText.align??'left'} onChange={event=>patch({...ext,labelText:{...labelText,align:event.target.value as 'left'|'center'|'right'}})}><option value="left">左对齐</option><option value="center">居中</option><option value="right">右对齐</option></select></HelpLabel>
       <NumberField label="最大行数" value={labelText.maxLines??3} min={1} disabled={labelText.multiline===false} onChange={(value) => patch({ ...ext, labelText: { ...labelText, maxLines: value } })} />
       <HelpLabel context="ConfigStudio" className="text-xs">截断后缀<input className="mt-1 w-full rounded border px-2 py-1" value={labelText.suffix ?? '...'} onChange={(event) => patch({ ...ext, labelText: { ...labelText, suffix: event.target.value } })} /></HelpLabel>
     </div>

@@ -60,6 +60,7 @@ export type ReviewRevisionTag =
   | 'superseded';
 
 export type ReviewPackageRevision = {
+  packageSummary?: { operator: string | null; note: string | null };
   revisionId: string;
   package: ReviewPackageReference;
   contentHash: string;
@@ -83,6 +84,7 @@ export type ReviewSubmissionEvent = {
 };
 
 export type ReviewSubmissionSnapshot = {
+  recovery?: {requestId:string;releaseId:string;revisionId:string;sha256:string;originalStateVersion?:number;finalizationState?:'pending'|'completed'};
   submissionId: string;
   packageName: string;
   state: ReviewSubmissionState;
@@ -234,11 +236,13 @@ export type ReviewReleaseGateState =
   | 'queueing'
   | 'running'
   | 'mirroring'
+  | 'archiving'
   | 'completed'
   | 'rebase-required'
   | 'infrastructure-failed';
 
 export type ReviewReleaseGateSnapshot = {
+  occupation?: { releaseId: string | null; phase: string; dataAlreadyCurrent: boolean; reason: string };
   attemptId: string | null;
   gateVersion: number;
   state: ReviewReleaseGateState;
@@ -282,6 +286,11 @@ export type ReviewReleaseLifecycle = {
 
 /** Public, storage-key-free projection of a durable SCF release state. */
 export type ReviewReleaseProgress = {
+  dataAlreadyCurrent?:boolean;
+  publicationComplete?:boolean;
+  recovery?:'archive-only'|'mirror-only'|'reopen'|null;
+  nextAttemptAt?:string;
+  errorCategory?:string;
   schemaVersion?: string;
   releaseId: string;
   state: string;
@@ -503,7 +512,12 @@ export type ReviewArchiveReconciliationProgress = {
   error?: string;
 };
 
+export type ReviewFailedRecoveryCandidate = { submissionId:string; packageName:string; revisionId:string; stateVersion:number; sha256:string; byteLength:number; releaseId:string; failureReason?:string };
+export type ReviewFailedRecoveryReport = { decision:string; candidates:ReviewFailedRecoveryCandidate[]; blockers:Array<{submissionId:string;reason:string}> };
+export type ReviewFailedRecoveryResult = { accepted:boolean; results:Array<{submissionId:string;state:string;reason?:string;alreadyRecovered?:boolean}> };
 export interface ReviewReleaseControlPort {
+  precheckFailedRecovery?(ids: string[], actor: ReviewAuthorizationContext): Promise<ReviewFailedRecoveryReport>;
+  confirmFailedRecovery?(requestId:string,candidates:ReviewFailedRecoveryCandidate[],actor:ReviewAuthorizationContext):Promise<ReviewFailedRecoveryResult>;
   getReleaseGate(actor: ReviewAuthorizationContext): Promise<ReviewReleaseGateSnapshot>;
   runReleasePrecheck(request: ReviewReleaseControlRequest, actor: ReviewAuthorizationContext): Promise<ReviewReleaseControlReport>;
   confirmRelease(request: ReviewReleaseConfirmationRequest, actor: ReviewAuthorizationContext): Promise<ReviewReleaseControlReport>;

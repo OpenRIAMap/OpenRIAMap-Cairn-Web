@@ -1,3 +1,4 @@
+import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import { captureNavigationContext, sharedRailMatches } from '@/core/project/navigationRuntime';
 import { subscribeRuntimeConfiguration } from '@/configRuntime/runtimeDataView';
 import { subscribeApplication } from '@/core/project/applicationRuntime';
@@ -534,7 +535,7 @@ export default function FeatureInteractionCard(props: Props) {
                 }}
                 onClick={() => openFullscreenPicture(src)}
               >
-                <img
+                <RemoteCardImage
                   src={src}
                   alt={title ? `${title}-${idx + 1}` : `picture-${idx + 1}`}
                   className="w-full h-full object-cover rounded-md"
@@ -859,7 +860,7 @@ export default function FeatureInteractionCard(props: Props) {
         <div className="fixed inset-0 z-[30010] flex items-center justify-center bg-black/80 p-6" role="dialog" aria-modal="true" aria-label="图片全屏预览" onClick={() => setFullscreenPicture(null)}>
           <div className="relative flex h-full w-full items-center justify-center" onClick={(event) => event.stopPropagation()}>
             <AppButton type="button" className="absolute right-2 top-2 rounded bg-white/90 px-3 py-1.5 text-sm text-slate-700 shadow" onClick={() => setFullscreenPicture(null)}>关闭</AppButton>
-            <img src={fullscreenPicture} alt={title ? `${title}-全屏图片` : '全屏图片'} className="max-h-[92vh] max-w-[94vw] object-contain" onError={(event) => { event.currentTarget.src = '/pictures/normal.png'; }} />
+            <RemoteCardImage src={fullscreenPicture} alt={title ? `${title}-全屏图片` : '全屏图片'} className="max-h-[92vh] max-w-[94vw] object-contain" onError={(event) => { event.currentTarget.src = '/pictures/normal.png'; }} />
           </div>
         </div>
       ) : null}

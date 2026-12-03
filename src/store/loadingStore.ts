@@ -8,7 +8,7 @@ import { create } from 'zustand';
 export interface LoadingStage {
   name: string;
   label: string;
-  status: 'pending' | 'loading' | 'success' | 'error';
+  status: 'pending' | 'loading' | 'success' | 'warning' | 'error';
   message?: string;
 }
 

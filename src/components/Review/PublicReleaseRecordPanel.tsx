@@ -1,3 +1,4 @@
+import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { reviewEndpoint } from '@/core/project/applicationRuntime';
 import { useCallback, useEffect, useState } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
@@ -43,6 +44,7 @@ const statusTone: Record<PublicPackage['decisionAction'], string> = {
 };
 
 async function json<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
+  assertOnlineOperation('public-release-records');
   const response = await fetch(input, init);
   const payload = await response.json() as T & { error?: string };
   if (!response.ok) throw new Error(payload.error ?? `发布记录请求失败（HTTP ${response.status}）。`);
@@ -55,6 +57,7 @@ export function PublicReleaseRecordPanel({ onClose }: { onClose?: () => void }) 
   const [message, setMessage] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    if(isOfflineMode()){setMessage('离线模式不读取远端发布记录。');return;}
     setBusy('refresh');
     setMessage(null);
     try {

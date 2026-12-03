@@ -1,3 +1,4 @@
+import {assertOnlineOperation} from '../../../offline/mode';
 import type { RuleDataSourceSnapshot } from './formalDataSourceRuntime';
 
 export type FormalObjectLayout = 'cos-release-v2' | 'github-stable-v1';
@@ -49,6 +50,7 @@ export async function fetchFormalObject<T>(source: RuleDataSourceSnapshot, key: 
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, options.timeoutMs ?? 30000);
   requests.set(controller, source.worldId);
   try {
+    assertOnlineOperation('formal-data');
     const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
     if (!response.ok) throw new FormalObjectError(`正式数据请求失败（HTTP ${response.status}）。`, 'http', response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());

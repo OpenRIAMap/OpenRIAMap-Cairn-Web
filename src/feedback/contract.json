@@ -9,7 +9,8 @@
     "configuration-publication.mjs",
     "review-batch-plan.mjs",
     "review-batch-history.mjs",
-    "review-batch-validation.mjs"
+    "review-batch-validation.mjs",
+    "review-failed-recovery.mjs"
   ],
-  "catalogSha256": "902245fe226ef334164b2b8a27efbe48f661fc192f07e3e0011902f5f31eef6e"
+  "catalogSha256": "3b365fca7a70ebdfacfc451b4e4c76305da6c2a5e4df79c097b45b5c7c8a6640"
 }

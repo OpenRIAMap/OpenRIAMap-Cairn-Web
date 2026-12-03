@@ -1,3 +1,4 @@
+import {migrateC25Text} from './c25Migration';
 import {CONTRACT_CAPABILITIES,formatContractRevision,isNativeConfigRevision} from './contract';
 import {defaultHalo} from './halo';
 import {validateNativeStructure} from './nativeContractValidation';
@@ -118,6 +119,8 @@ export const MIGRATION_STEPS:readonly MigrationStep[]=[{
 }},{from:23,to:24,kinds:['package','node','classTree','workflow'],apply(document,changes){
  if('application' in document&&document.application)(document as ConfigPackageV3).application!.preferences.roadContinuousRendering=false;
  changes.push({id:'c23-c24:road-continuity',kind:'optional',component:'application',path:'application/preferences/roadContinuousRendering',message:'c23 → c24：道路连续显示默认关闭，保留已有道路样式、数据和导航规则。',before:23,after:24});
+}},{from:24,to:25,kinds:['package','node','classTree','workflow'],apply(document,changes,context){
+ migrateC25Text(document,changes,context);
 }}];
 
 /** Injected registries are for window/chain tests; production always uses known capabilities. */
@@ -145,7 +148,7 @@ export function migrateContract<T extends Document>(input:T,target:number,kind:M
   };
   check(document);
   for(const step of chain){step.apply(document,changes,context);document.contractRevision=step.to;check(document);}
-  return {document,report:{schemaVersion:'cairnmap.contract-migration.v1',source:input.contractRevision,target,steps:chain.map(step=>`c${step.from} → c${step.to}`),migratorVersion:target>=24?'c24-1':target>=23?'c23-1':target>=22?'c22-1':target>=21?'c21-1':target>=20?'c20-1':target>=19?'c19-1':'c18-1',changes,dismissed:[]}};
+  return {document,report:{schemaVersion:'cairnmap.contract-migration.v1',source:input.contractRevision,target,steps:chain.map(step=>`c${step.from} → c${step.to}`),migratorVersion:target>=25?'c25-1':target>=24?'c24-1':target>=23?'c23-1':target>=22?'c22-1':target>=21?'c21-1':target>=20?'c20-1':target>=19?'c19-1':'c18-1',changes,dismissed:[]}};
 }
 export function migratePackageToContract(input:ConfigPackageV3,target:number=CONTRACT_CAPABILITIES.latest){
   if(!isNativeConfigRevision(input.contractRevision))throw Error('未知契约，不能升级。');

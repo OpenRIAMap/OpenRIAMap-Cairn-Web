@@ -1,3 +1,4 @@
+import { relayPackageFilename } from './relayPackageFilename';
 import {FeatureEditActions} from '../Editor/FeatureEditActions';
 import {prefillUser,rememberSessionUser,subscribeUserPrefill} from '@/store/userPrefill';
 import {availableQuickWorkflows} from '@/configStudio/WorkflowAvailabilityEditor';
@@ -213,15 +214,7 @@ export type ReviewWorkspaceSaveArtifact = {
 };
 
 
-function sanitizeFilenamePart(value: string): string {
-  const normalized = String(value ?? '')
-    .trim()
-    .replace(/[\/:*?"<>|]/g, '_')
-    .replace(/\s+/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_+|_+$/g, '');
-  return normalized || 'unknown';
-}
+
 
 export type MeasuringModuleHandle = {
   /** Read-only integration surface, preserving complete native records. */
@@ -3438,13 +3431,7 @@ const buildRelayPackageArtifact = async (operator: string, note: string): Promis
   } catch (error) {
     throw Object.assign(new Error(`标准包生成失败：${String((error as Error)?.message ?? error ?? '未知错误')}`), {issues:(error as {issues?:unknown})?.issues});
   }
-  const now = new Date();
-  const y = String(now.getFullYear());
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const filename = `RelayPackage_${sanitizeFilenamePart(operator)}_${sanitizeFilenamePart(currentWorldId)}_${y}${m}${d}${hh}${mm}.zip`;
+  const filename = relayPackageFilename(operator,currentWorldId);
   return { blob, filename, nextMeta };
 };
 

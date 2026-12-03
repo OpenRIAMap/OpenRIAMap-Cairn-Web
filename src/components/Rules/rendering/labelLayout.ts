@@ -1,3 +1,4 @@
+import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveWrap';
 import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
 import { customPillMetrics } from '../../../configStudio/customPill';
@@ -217,6 +218,8 @@ export type LabelDeclutterConfig = {
 };
 
 export type LabelRequest = {
+  originalText?: string;
+  adaptiveWrapPolicy?: AdaptiveWrapPolicy;
   customPill?: { size: number; settings: import('../../../configStudio/types').CustomPillSettings };
   /** 唯一 id（建议：`${uid}#label`） */
   id: string;
@@ -283,6 +286,8 @@ export type LabelRequest = {
   displayAnchor?: Partial<DisplayAnchorConfig>;
   /** RB_SLU_A1: polygon geo-anchor diagnostics passed from labelAnchor. */
   geoAnchorDebug?: unknown;
+  /** Runtime diagnostics only; normal map layout need not enumerate audit candidates. */
+  polygonLayoutAudit?: boolean;
 
   /** 复用现有 makeLabelMarker 的 placement（决定 CSS transform 参考点） */
   placement: LabelPlacement;
@@ -986,7 +991,7 @@ function indexedLabelRect(rect: Rect, item: LayoutItem): IndexedRect {
 
 function isPolygonAuditRequest(req: LabelRequest): boolean {
   const dbg = (req as any).geoAnchorDebug;
-  return !!dbg && typeof dbg === "object";
+  return req.polygonLayoutAudit!==false&&!!dbg&&typeof dbg==="object";
 }
 
 function rectToAudit(rect: Rect): { x: number; y: number; w: number; h: number } {
@@ -2042,6 +2047,19 @@ export function layoutLabelsOnMap(
       cachedPlacement?.anchorId,
     );
 
+    // A viewport rejection cannot affect collision/density state. Defer its
+    // expensive geometry checks, retaining the exact final failure reason:
+    // later fallback policies distinguish geometry rejection from viewport.
+    const deferredGeometry:Array<()=>LabelHiddenReason|undefined>=[];
+    const finishDeferred=()=>{
+      for(let i=deferredGeometry.length-1;i>=0;i--){const reason=deferredGeometry[i]();if(reason){item.lastFailureReason=reason;break;}}
+      deferredGeometry.length=0;
+    };
+    // Generic auto mode is also used by polygons. Without path candidates,
+    // maybeTextPathMetrics is guaranteed to return null without consuming a
+    // glyph budget, so it remains a pure rectangular candidate.
+    const canDeferGeometry=!polygonAuditEnabled&&!params.allowOutsideViewport&&!!baseReq.acceptsRect
+      &&(baseReq.lineTextMode!=='auto'&&baseReq.lineTextMode!=='textPath'||!baseReq.lineTextPathCandidates?.length);
     for (const ac of orderedAnchorCandidates) {
       const anchorPxCand = ac.px;
       const baseDeltaX = anchorPxCand.x - item.anchorPx.x;
@@ -2051,8 +2069,14 @@ export function layoutLabelsOnMap(
         const dx = (c.dx ?? 0) + baseDeltaX;
         const dy = (c.dy ?? 0) + baseDeltaY;
 
-        if (baseReq.acceptsAnchor && !baseReq.acceptsAnchor(anchorPxCand)) continue;
+        if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const trial = rectForCandidate(item, measured, anchorPxCand, c);
+        if(canDeferGeometry&&!inViewport(trial.rect,size,item.viewportPaddingPx)){
+          deferredGeometry.push(()=>baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand)?undefined:baseReq.acceptsRect&&!baseReq.acceptsRect(trial.rect)?'notPlaced':'viewport');
+          continue;
+        }
+        finishDeferred();
+        if (canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const textPathMetrics = maybeTextPathMetrics(item, text, ac);
         const rect = textPathMetrics?.metrics?.collisionRect ? adjustedCollisionRect(textPathMetrics.metrics.collisionRect,baseReq.collisionBoundsAdjustment) : trial.rect;
         if(baseReq.acceptsRect&&!baseReq.acceptsRect(rect)){item.lastFailureReason='notPlaced';continue;}
@@ -2237,6 +2261,7 @@ export function layoutLabelsOnMap(
       }
     }
 
+    finishDeferred();
     return null;
   };
 
@@ -2418,7 +2443,10 @@ export function layoutLabelsOnMap(
 
   for (const item of items) {
     // 先尝试原文
-    let p = tryPlace(item, item.req.text);
+    let p:PlacedLabel|null=null;
+    const full=item.req.adaptiveWrapPolicy&&item.req.originalText?fullLabelWrapCandidates(item.req.originalText,item.req.adaptiveWrapPolicy):[];
+    for(const text of full){p=tryPlace(item,text);if(p)break;}
+    if(!p&&!full.includes(item.req.text))p=tryPlace(item,item.req.text);
 
     // Ordinary collision fallback remains separate from ordered density reduction.
     if (!p && item.lastFailureReason !== 'densityLimit' && item.allowAbbrev && item.abbrev) {

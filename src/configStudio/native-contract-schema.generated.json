@@ -579,6 +579,36 @@
     "t24": {
       "type": "object",
       "properties": {
+        "adaptiveWrap": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "minCharsPerLine": {
+          "anyOf": [
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            {
+              "const": "left"
+            },
+            {
+              "const": "center"
+            },
+            {
+              "const": "right"
+            }
+          ]
+        },
         "maxChars": {
           "anyOf": [
             {
@@ -2776,6 +2806,36 @@
     "t47": {
       "type": "object",
       "properties": {
+        "adaptiveWrap": {
+          "anyOf": [
+            {
+              "const": false
+            },
+            {
+              "const": true
+            }
+          ]
+        },
+        "minCharsPerLine": {
+          "anyOf": [
+            {
+              "type": "number"
+            }
+          ]
+        },
+        "align": {
+          "anyOf": [
+            {
+              "const": "left"
+            },
+            {
+              "const": "center"
+            },
+            {
+              "const": "right"
+            }
+          ]
+        },
         "maxChars": {
           "anyOf": [
             {
@@ -8808,10 +8868,10 @@
         "mode": {
           "anyOf": [
             {
-              "const": "custom"
+              "const": "center"
             },
             {
-              "const": "center"
+              "const": "custom"
             },
             {
               "const": "topCenter"
@@ -9843,6 +9903,9 @@
         "placement": {
           "anyOf": [
             {
+              "const": "center"
+            },
+            {
               "const": "N"
             },
             {
@@ -9865,9 +9928,6 @@
             },
             {
               "const": "SW"
-            },
-            {
-              "const": "center"
             },
             {
               "const": "aboveLine"
@@ -10082,6 +10142,9 @@
         "placement": {
           "anyOf": [
             {
+              "const": "center"
+            },
+            {
               "const": "N"
             },
             {
@@ -10104,9 +10167,6 @@
             },
             {
               "const": "SW"
-            },
-            {
-              "const": "center"
             },
             {
               "const": "aboveLine"
@@ -13913,7 +13973,7 @@
               "const": 4
             },
             {
-              "const": 24
+              "const": 25
             },
             {
               "const": 5
@@ -13971,6 +14031,9 @@
             },
             {
               "const": 23
+            },
+            {
+              "const": 24
             }
           ]
         },

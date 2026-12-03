@@ -5,7 +5,7 @@ const activeReleaseGateStates = new Set<ReviewReleaseGateSnapshot['state']>([
   'awaiting-confirmation',
   'queueing',
   'running',
-  'mirroring',
+  'mirroring','archiving',
 ]);
 
 /**
@@ -15,18 +15,20 @@ const activeReleaseGateStates = new Set<ReviewReleaseGateSnapshot['state']>([
  * The authority must still acquire the lock conditionally before any release.
  */
 export function isReviewReleaseGateLeaseActive(
-  gate: Pick<ReviewReleaseGateSnapshot, 'state' | 'leaseExpiresAt'>,
+  gate: Pick<ReviewReleaseGateSnapshot, 'state' | 'leaseExpiresAt' | 'occupation'>,
   now = Date.now(),
 ): boolean {
+  if (gate.occupation || ['queueing','running','mirroring','archiving'].includes(gate.state)) return true;
   if (!activeReleaseGateStates.has(gate.state)) return false;
   const expiresAt = Date.parse(gate.leaseExpiresAt ?? '');
   return !Number.isFinite(expiresAt) || expiresAt > now;
 }
 
 export function isReviewReleaseGateLeaseExpired(
-  gate: Pick<ReviewReleaseGateSnapshot, 'state' | 'leaseExpiresAt'>,
+  gate: Pick<ReviewReleaseGateSnapshot, 'state' | 'leaseExpiresAt' | 'occupation'>,
   now = Date.now(),
 ): boolean {
+  if (gate.occupation || ['queueing','running','mirroring','archiving'].includes(gate.state)) return false;
   if (!activeReleaseGateStates.has(gate.state)) return false;
   const expiresAt = Date.parse(gate.leaseExpiresAt ?? '');
   return Number.isFinite(expiresAt) && expiresAt <= now;

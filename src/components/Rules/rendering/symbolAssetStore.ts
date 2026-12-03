@@ -7,7 +7,7 @@ export type StoredSymbol = {
   blob: Blob; sha256: string; mime: string; bytes: number;
   checkedAt: number; usedAt: number; etag?: string; lastModified?: string;
 };
-export type SymbolReferences = { scope: string; configuration: string; keys: string[]; updatedAt: number; preview: boolean };
+export type SymbolReferences = { scope: string; configuration: string; keys: string[]; ids?: string[]; updatedAt: number; preview: boolean };
 type Head = { key: string; id: string };
 let writes: Promise<unknown> = Promise.resolve(), generation = 0;
 export const symbolStorageGeneration = () => generation;
@@ -65,6 +65,10 @@ export async function readStoredSymbol(key: string): Promise<StoredSymbol | unde
     return head ? await request(tx.objectStore('assets').get(head.id)) : undefined;
   });
 }
+export async function readStoredSymbolVersion(key:string,sha256:string):Promise<StoredSymbol|undefined>{
+  if(!/^[a-f0-9]{64}$/.test(sha256))throw Error('符号缓存版本无效');
+  return transaction(['assets'],'readonly',async tx=>request(tx.objectStore('assets').get(key+'|'+sha256)));
+}
 export async function rememberSymbolReferences(value: SymbolReferences): Promise<void> {
   const epoch = generation;
   return serial(() => transaction(['references'], 'readwrite', async tx => {
@@ -104,7 +108,8 @@ export async function writeStoredSymbol(value: Omit<StoredSymbol, 'id'>, epoch: 
     // A verified replacement can retire its own old head in this same atomic
     // transaction; other active resources remain protected even at full quota.
     const liveHeads = new Set(pointers.filter(head => head.key !== value.key && protectedKeys.has(head.key)).map(head => head.id));
-    const victims = entries.filter(entry => entry.id !== id && !liveHeads.has(entry.id)).sort((a, b) => a.usedAt - b.usedAt);
+    const pinnedIds=new Set(references.flatMap(ref=>ref.ids??[]));
+    const victims = entries.filter(entry => entry.id !== id && !liveHeads.has(entry.id) && !pinnedIds.has(entry.id)).sort((a, b) => a.usedAt - b.usedAt);
     const removed = new Set<string>();
     for (const victim of victims) {
       if (total <= effectiveBudget) break;

@@ -1,3 +1,5 @@
+import {isOfflineMode} from '../../../offline/mode';
+import {offlineWorld} from '../../../offline/context';
 import { getApplicationDefinition, applicationWorld } from '@/core/project/applicationRuntime';
 import { defaultSourceSettings, expandWorldTemplate, resourceGroupForWorld } from '@/core/project/applicationResources';
 import { createBrowserDataSourceSelectionStorage, createDataSourceSelectionController, parseDataSourceSelectionConfig, type DataSourceSelectionController, type DataSourceSelectionPolicy } from '@/core/dataSourceSelection';
@@ -33,6 +35,7 @@ export function getFormalGithubTransportSourceIds(worldId?:string):string[]{retu
 function appendPath(root:string,template:string,world:string):string{return [root.replace(/\/+$/,''),expandWorldTemplate(template,world).replace(/^\/+|\/+$/g,'')].filter(Boolean).join('/');}
 
 export function getRuleDataSourceSnapshot(worldId?:string, selectedSourceId?:string):RuleDataSourceSnapshot {
+  if(isOfflineMode()&&worldId){const pinned=offlineWorld(worldId);if(pinned){if(selectedSourceId&&selectedSourceId!==pinned.source.sourceId)throw Error('离线模式使用快照固定的数据来源。');return {...pinned.source};}}
   const {world,group,settings,entry,id}=context(worldId),state=entry.controller.getState();
   // Legacy imported packages retain their old behavior until explicit migration.
   const sourceId=selectedSourceId??(!group&&state.sourceId===settings.defaultSourceId?world.dataSourceId??state.sourceId:state.sourceId);

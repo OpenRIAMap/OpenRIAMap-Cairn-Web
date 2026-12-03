@@ -1,3 +1,4 @@
+import {isOfflineMode} from '../offline/mode';
 import { getApplicationSettings, moduleEnabled, worldUsesSharedInterfaces } from '@/core/project/applicationRuntime';
 /**
  * 玩家数据 API
@@ -71,7 +72,7 @@ async function tryFetchPlayers(url: string, source: PlayerFetchMode): Promise<Pl
 }
 
 export async function fetchPlayersDetailed(worldId: string): Promise<PlayerFetchResult> {
-  if(!moduleEnabled('players'))return {players:[],source:null,error:null};
+  if(isOfflineMode()||!moduleEnabled('players'))return {players:[],source:null,error:null};
   if(!worldUsesSharedInterfaces(worldId))return {players:[],source:null,error:'此来源组尚未绑定玩家服务。'};
   const settings=getApplicationSettings().modules.players, timestamp=Date.now();
   const build=(template:string)=>template.replace('{world}',encodeURIComponent(worldId)).replace('{timestamp}',String(timestamp));

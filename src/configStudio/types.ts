@@ -499,6 +499,10 @@ export type RenderRuleExtensions = {
   pane?: ConfigPane;
   hitTolerancePx?: number;
   labelText?: {
+    /** c25: shrink the wrap width to fit available placement space. */
+    adaptiveWrap?: boolean;
+    minCharsPerLine?: number;
+    align?: 'left' | 'center' | 'right';
     maxChars?: number;
     minChars?: number;
     multiline?: boolean;

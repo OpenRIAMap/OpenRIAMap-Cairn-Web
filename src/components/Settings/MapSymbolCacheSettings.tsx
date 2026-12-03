@@ -1,3 +1,4 @@
+import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, RefreshCw, Trash2 } from 'lucide-react';
 import AppButton from '@/components/ui/AppButton';
@@ -9,6 +10,7 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   useEffect(() => { void refreshSymbolInventory(); }, [world]);
   const run = async (clear: boolean) => {
+    if(isOfflineMode())return;
     if (clear && !await requestReviewConfirmation({ title: '清除地图符号缓存', message: '将清除地图图标和显示图片的本地副本。世界数据、配置和草稿保留；当前画面中的符号会在正常释放后回收。', confirmLabel: '清除地图符号缓存', cancelLabel: '取消', tone: 'orange' })) return;
     setBusy(true); setMessage('');
     try { if (clear) { await clearSymbolResources(); setMessage('已清除地图符号缓存，后台补齐已暂停。'); } else { await repairSymbolResources(); setMessage('已重新排队补齐资源。'); } }
@@ -24,8 +26,8 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
       <p>失败：{state.failed} · 无法缓存：{state.uncacheable} · 全局占用：{(state.bytes / 1048576).toFixed(2)} MiB</p>
       <p className="text-xs opacity-75">用于地图显示的图标和图片。信息卡照片不主动缓存。</p>
       <div className="flex flex-wrap gap-2">
-        <AppButton disabled={busy} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(false)}><RefreshCw className="h-4 w-4"/>补齐资源</AppButton>
-        <AppButton disabled={busy} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(true)}><Trash2 className="h-4 w-4"/>清除地图符号缓存</AppButton>
+        <AppButton disabled={busy||isOfflineMode()} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(false)}><RefreshCw className="h-4 w-4"/>补齐资源</AppButton>
+        <AppButton disabled={busy||isOfflineMode()} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(true)}><Trash2 className="h-4 w-4"/>清除地图符号缓存</AppButton>
       </div>
       {state.error || state.details.length ? <details><summary>未就绪详情（{state.details.length}）</summary><div className="max-h-40 overflow-auto break-all text-xs" tabIndex={0}>{state.error ? <p>{state.error}</p> : null}{state.details.map((detail, index) => <p key={index}>{detail}</p>)}</div></details> : null}
       {message ? <p role="status" className="break-words text-xs">{message}</p> : null}

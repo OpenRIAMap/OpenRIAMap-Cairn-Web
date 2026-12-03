@@ -1,3 +1,4 @@
+import { FailedSubmissionRecovery } from './FailedSubmissionRecovery';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {remoteError,remoteState,type FeedbackLanguage} from '@/feedback/remoteFeedback';
 import {RemoteFinding} from '@/feedback/RemoteFinding';
@@ -80,7 +81,7 @@ export type ReviewStatusBoardPanelProps = {
 
 const createId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
-function stateLabel(state:string){return remoteState(state,getApplicationSettings().preferences.language);}
+function stateLabel(state:string){return ({'mirror-retry-wait':'镜像等待重试','mirror-recovery-required':'镜像需要恢复','archiving':'正在归档','archive-recovery-required':'归档需要恢复'} as Record<string,string>)[state]??remoteState(state,getApplicationSettings().preferences.language);}
 
 function reviewStatusLabel(state: ReviewStatusBoardEntry['state']) {
   const language = getApplicationSettings().preferences.language;
@@ -139,6 +140,8 @@ function publishConfirmationFailureMessage(error: unknown): string {
   }
   return `发布未进入执行队列：${describeError(error)}。已刷新 Release Gate。`;
 }
+
+function recoveryNeedsSavedDecision(submission:ReviewSubmissionSnapshot,entry?:ReviewStatusBoardEntry){return Boolean(submission.recovery&&submission.state==='pending'&&entry?.decisionRecord?.stateVersion!==submission.stateVersion);}
 
 function createEntry(submission: ReviewSubmissionSnapshot, existing?: ReviewStatusBoardEntry): ReviewStatusBoardEntry {
   if (existing) return existing;
@@ -234,7 +237,9 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const precheckGeneration=useRef(0);
   const ongoingPrecheck=useRef<{key:string;request:Parameters<typeof releaseControl.runReleasePrecheck>[0]}>();
   const selectionVersionKey=releasePrecheckScopeKey(selectedEntries,board?.boardVersion,actor.principalId);
-  const publishReady=releasePrecheckCanPublish({dirty,currentKey:selectionVersionKey,reportKey:releaseReportKey,report:releaseReport,gate:releaseGate});
+  const recoveryFinalizationPending=selectedEntries.some(entry=>submissions.some(row=>row.submissionId===entry.submissionId&&row.recovery?.finalizationState==='pending'));
+  const recoveryNeedsSave=selectedEntries.some(entry=>{const item=submissions.find(row=>row.submissionId===entry.submissionId);return item&&recoveryNeedsSavedDecision(item,entry);});
+  const publishReady=!recoveryFinalizationPending&&!recoveryNeedsSave&&releasePrecheckCanPublish({dirty,currentKey:selectionVersionKey,reportKey:releaseReportKey,report:releaseReport,gate:releaseGate});
   useEffect(()=>{
     // Only an identity/lifetime change ends this subscription. Checkboxes never do.
     ongoingPrecheck.current=undefined;
@@ -245,6 +250,12 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     return()=>{precheckGeneration.current++;};
   },[actor.principalId]);
 
+  const afterFailedRecovery = async (ids:string[]) => {
+    precheckGeneration.current++; ongoingPrecheck.current=undefined;
+    setReleaseReport(null);setPrecheckScope(null);setReleaseReportKey(undefined);
+    const refreshed=await refreshList({preserveMessage:true,preserveDraft:draft.filter(row=>!ids.includes(row.submissionId))});
+    if(!refreshed)throw Error('恢复结果已保留，但最新状态读取失败，请刷新核对。');
+  };
   const selectDetail = useCallback((submission: ReviewSubmissionSnapshot) => {
     if (activeWorkspaceSubmissionId && activeWorkspaceSubmissionId !== submission.submissionId) {
       setMessage('当前审核图层管理已绑定另一个审核包。请先关闭该审核包详情（会同时关闭图层管理）后再切换。');
@@ -279,7 +290,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     setPackageReport(null);
   }, [detailOwnsActiveWorkspace, onClearRevisionCache, onCloseActiveWorkspace]);
 
-  const refreshList = useCallback(async ({ preserveMessage = false }: { preserveMessage?: boolean } = {}) => {
+  const refreshList = useCallback(async ({ preserveMessage = false, preserveDraft = [] }: { preserveMessage?: boolean; preserveDraft?: ReviewStatusBoardEntry[] } = {}) => {
     setBusy('refresh');
     if (!preserveMessage) setMessage(null);
     try {
@@ -298,12 +309,15 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       setReleaseRecoveryEpoch((value) => value + 1);
       setSubmissions(items);
       setBoard({ ...remoteBoard, entries: hydrated });
-      setDraft(hydrated);
+      const preserved = new Map(preserveDraft.map(entry=>[entry.submissionId,entry]));
+      setDraft(hydrated.map(entry=>preserved.get(entry.submissionId)??entry));
       setSelectedIds((previous) => new Set([...previous].filter((id) => items.some((item) => item.submissionId === id && !isHistoricalArchiveCandidate(item, hydrated.find((entry) => entry.submissionId === id))))));
       setHistoricalArchiveSelectedIds((previous) => new Set([...previous].filter((id) => items.some((item) => item.submissionId === id && isHistoricalArchiveCandidate(item, hydrated.find((entry) => entry.submissionId === id))))));
       setDetailId((previous) => previous && items.some((item) => item.submissionId === previous) ? previous : null);
+      return true;
     } catch (error) {
       setMessage(describeError(error));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -476,6 +490,8 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
 
   const releasePrecheck = useCallback(async () => {
     if (!board || !selectedEntries.length) return;
+    if(recoveryFinalizationPending){setMessage('原恢复请求的索引／审计收尾尚未完成，请先在详情中继续收尾。');return;}
+    if(recoveryNeedsSave){setMessage('恢复后审核决定需重新保存；请先保存状态，再进行发布前检查。');return;}
     if (dirty) {
       setMessage('发布前检查已阻断：状态灯存在未保存的本地修改，请先保存状态。');
       return;
@@ -540,7 +556,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     } finally {
       if(generation===precheckGeneration.current)setBusy(null);
     }
-  }, [actor, board, dirty, draft, releaseControl, selectedEntries, selectionVersionKey, submissionAdapter, submissions]);
+  }, [actor, board, recoveryFinalizationPending, recoveryNeedsSave, dirty, draft, releaseControl, selectedEntries, selectionVersionKey, submissionAdapter, submissions]);
 
   const publish = useCallback(async () => {
     if (!releaseReport?.gate?.attemptId || !releaseReport.report?.reportSha256 || !publishReady) return;
@@ -704,7 +720,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       setReleaseGate(gate);
       const activeFromGate = gate.releaseId && ['queueing', 'running', 'mirroring'].includes(gate.state)
         ? { releaseId: gate.releaseId, state: gate.state } : null;
-      const pending = items.find((item) => item.state === 'mirror-pending');
+      const pending = items.find((item) => ['queued','running','mirror-pending','mirroring','mirror-retry-wait','mirror-recovery-required','archive-pending','archiving','archive-recovery-required'].includes(item.state));
       const recovered = activeFromGate ?? pending;
       if (recovered) {
         setActiveReleaseId(recovered.releaseId);
@@ -750,13 +766,15 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
             const historical = isHistoricalArchiveCandidate(submission, entry);
             const checked = historical ? historicalArchiveSelectedIds.has(submission.submissionId) : selectedIds.has(submission.submissionId);
             const detailOpen = detail?.submissionId === submission.submissionId;
-            return <button key={submission.submissionId} type="button" aria-current={detailOpen?'true':undefined} data-review-package={submission.submissionId} onClick={() => selectDetail(submission)} className={`cm-review-package w-full rounded-2xl border p-3 text-left ${historical ? 'border-amber-300 bg-amber-50 hover:border-amber-500' : 'border-blue-200 bg-blue-50 hover:border-blue-400'}`}><div className="flex gap-3"><input aria-label={`${historical ? '选择历史归档整理' : '选择发布'} ${submission.packageName}`} type="checkbox" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => {
+            return <div key={submission.submissionId} className="space-y-2"><button type="button" aria-current={detailOpen?'true':undefined} data-review-package={submission.submissionId} onClick={() => selectDetail(submission)} className={`cm-review-package w-full rounded-2xl border p-3 text-left ${historical ? 'border-amber-300 bg-amber-50 hover:border-amber-500' : 'border-blue-200 bg-blue-50 hover:border-blue-400'}`}><div className="flex gap-3"><input aria-label={`${historical ? '选择历史归档整理' : '选择发布'} ${submission.packageName}`} type="checkbox" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => {
               if (historical) setHistoricalArchiveSelectedIds((previous) => { const next = new Set(previous); if (next.has(submission.submissionId)) next.delete(submission.submissionId); else next.add(submission.submissionId); return next; });
               else setSelectedIds((previous) => { const next = new Set(previous); if (next.has(submission.submissionId)) next.delete(submission.submissionId); else next.add(submission.submissionId); return next; });
-            }} /><div className="min-w-0 flex-1"><div className="flex items-center justify-between gap-2"><span className="truncate font-semibold text-gray-900">{submission.packageName}</span><span aria-hidden={!detailOpen} className={`cm-review-detail-indicator shrink-0 rounded px-1 py-0.5 text-xs ${detailOpen?'': 'invisible'}`}>当前详情</span><span className={`shrink-0 rounded-full px-2 py-1 text-xs ${historical ? 'bg-amber-100 text-amber-800' : stateTone(shownState)}`}>{historical ? '历史归档待整理' : reviewStatusLabel(shownState)}</span></div><div className="mt-1 text-xs text-gray-500">{submission.submissionId}</div><div className="mt-2 text-xs text-gray-600">决策版本：{entry?.decisionRevisionId ?? '未选择'} · 共 {submission.revisions.length} 个版本</div>{historical ? <div className="mt-2 text-xs text-amber-800">该旧包已有“归档”状态灯但缺少归档完成回执，不能参与普通发布；请使用下方“历史归档整理”。</div> : isPublicationLifecycleState(submission.state) ? <div className="mt-2 text-xs text-amber-700">发布生命周期：{stateLabel(submission.state)}。状态灯仍可记录，但不会重新发布、回滚数据或创建新版本。</div> : null}</div></div></button>;
+            }} /><div className="min-w-0 flex-1"><div className="cm-review-package-title font-semibold text-gray-900" title={submission.packageName}>{submission.packageName}</div><div className="mt-1 flex flex-wrap items-center justify-end gap-2"><span aria-hidden={!detailOpen} className={`cm-review-detail-indicator shrink-0 rounded px-1 py-0.5 text-xs ${detailOpen?'': 'invisible'}`}>当前详情</span><span className={`shrink-0 rounded-full px-2 py-1 text-xs ${historical ? 'bg-amber-100 text-amber-800' : stateTone(shownState)}`}>{historical ? '历史归档待整理' : reviewStatusLabel(shownState)}</span></div><div className="mt-1 text-xs text-gray-500">{submission.submissionId}</div>{recoveryNeedsSavedDecision(submission,entry)?<p className="text-xs text-amber-700">已恢复发布待审 · 审核决定需重新保存</p>:null}<div className="mt-2 text-xs text-gray-600">决策版本：{entry?.decisionRevisionId ?? '未选择'} · 共 {submission.revisions.length} 个版本</div>{historical ? <div className="mt-2 text-xs text-amber-800">该旧包已有“归档”状态灯但缺少归档完成回执，不能参与普通发布；请使用下方“历史归档整理”。</div> : isPublicationLifecycleState(submission.state) ? <div className="mt-2 text-xs text-amber-700">发布生命周期：{stateLabel(submission.state)}。状态灯仍可记录，但不会重新发布、回滚数据或创建新版本。</div> : null}</div></div></button></div>;
           })}</div>
           {historicalArchiveCandidates.length ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><div className="flex items-center justify-between gap-2"><div><div className="font-semibold text-amber-900">历史归档整理</div><p className="mt-1 text-xs text-amber-800">仅维护者可为明确选中的旧包创建迁移计划；不发布正式地图数据。</p></div><span className="text-xs text-amber-800">候选 {historicalArchiveCandidates.length}</span></div><div className="mt-2 flex items-center justify-between"><button type="button" className="text-xs text-amber-900 underline" onClick={() => setHistoricalArchiveSelectedIds(new Set(historicalArchiveCandidates.map((item) => item.submissionId)))}>全选历史包</button><AppButton disabled={!historicalArchiveSelectedIds.size || busy !== null || !actor.roles.includes('maintainer')} onClick={reconcileHistoricalArchives} className="justify-center rounded-xl bg-amber-600 px-3 py-2 text-xs text-white hover:bg-amber-700 disabled:bg-amber-300"><Archive className="h-3.5 w-3.5" />整理已选历史归档</AppButton></div>{!actor.roles.includes('maintainer') ? <p className="mt-2 text-xs text-amber-800">当前身份不是维护者，不能创建归档整理任务。</p> : null}</div> : null}
-          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />保存状态</AppButton><AppButton disabled={!selectedEntries.length || dirty || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />发布前检查</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />发布</AppButton></div>
+          <FailedSubmissionRecovery ids={submissions.filter(item=>item.state==='failed'&&selectedIds.has(item.submissionId)).map(item=>item.submissionId)} actor={actor} control={releaseControl} disabled={busy!==null} label="批量恢复待审" showWhenEmpty observed={submissions} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery}/>
+          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || recoveryFinalizationPending || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />保存状态</AppButton><AppButton disabled={!selectedEntries.length || dirty || recoveryNeedsSave || recoveryFinalizationPending || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />发布前检查</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />发布</AppButton></div>
+          {recoveryNeedsSave?<p className="text-xs text-amber-700">审核决定需重新保存，之后才能发布前检查。</p>:null}
           {dirty ? <p className="text-xs text-amber-700">状态灯有未保存的本地修改；请先保存状态。</p> : null}
           {precheckScope?<section data-review-precheck-scope className="rounded border border-gray-200 p-3 text-xs">
             <div role="status" className="font-semibold">{busy==='release-precheck'?'正在进行发布前检查':'本次发布前检查'} · {precheckScope.packages.length} 个审核包</div>
@@ -791,6 +809,12 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
             <div className="rounded-xl bg-amber-50 p-2 text-amber-700"><b>{revision?.package.deleteCount ?? 0}</b><div>删除</div></div>
             <div className="rounded-xl bg-purple-50 p-2 text-purple-700"><b>{revision?.package.pictureCount ?? 0}</b><div>图片</div></div>
           </div>
+          <div className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 text-sm" tabIndex={0} aria-label="审核包用户与备注">
+            <p>用户：{revision?.packageSummary?.operator||'未提供'}</p><p>Notes：{revision?.packageSummary?.note||'未提供'}</p>
+          </div>
+          <p className="mt-2 text-xs">发布生命周期：{stateLabel(detail.state)}</p>
+          {<div className="mt-3"><FailedSubmissionRecovery key={detail.submissionId} ids={detail.state==='failed'?[detail.submissionId]:[]} actor={actor} control={releaseControl} disabled={busy!==null} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery} observed={submissions} history={detail}/></div>}
+          {detail.recovery?<p className="mt-2 break-all text-xs text-amber-700">发布生命周期：{stateLabel(detail.state)} · 恢复请求：{detail.recovery.requestId}{recoveryNeedsSavedDecision(detail,detailEntry)?' · 审核决定需重新保存':''}{detail.recovery.finalizationState==='pending'?' · 恢复索引／审计收尾未完成':''}</p>:null}
           {isHistoricalArchiveCandidate(detail, detailEntry) ? <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">这是缺少归档完成回执的历史包。状态灯编辑和普通发布均已锁定；请在审核序列选择它并运行“历史归档整理”。</div> : null}
           <div className="mt-3 space-y-2">
             <AppButton onClick={() => void downloadRevision()} disabled={!revision || busy !== null} className="w-full justify-center rounded-xl bg-slate-700 px-3 py-2 font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300">
@@ -804,7 +828,8 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
             </AppButton>
             {reportView(packageReport, '审核包本地预检报告','本地预检',getApplicationSettings().preferences.language)}
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3">
+          <div className="mt-4 border-t border-gray-100 pt-3"><p className="text-sm font-semibold">审核状态灯</p><p className="text-xs text-gray-500">仅修改审核决定，不恢复发布生命周期。</p></div>
+          <div className="mt-2 grid grid-cols-3 gap-2">
             <AppButton onClick={() => updateDraft(detail.submissionId, 'archived', 'archive')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-gray-100 px-2 py-2 text-xs text-gray-700 hover:bg-gray-200">
               <Archive className="h-3.5 w-3.5" />归档
             </AppButton>
@@ -826,7 +851,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         </div>
       </DraggablePanel>
     ) : null}
-    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>发布进度</h3><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : '正在读取发布状态'}</div><div className="mt-1 break-all text-xs text-blue-800">发布 ID：{activeReleaseId}</div></div><div className="h-2 overflow-hidden rounded bg-slate-100"><div className={`h-full rounded bg-blue-500 ${releaseProgress?.state === 'completed' ? 'w-full' : 'w-3/5 animate-pulse'}`} /></div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>正式版本：{releaseProgress?.formalVersion ?? '等待发布'}</div><div>归档：{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.error ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error}</div> : <p className="text-xs leading-5 text-slate-500">进入队列后页面可以继续操作；关闭页面不会取消发布；刷新或重新进入后会从服务端恢复该发布。</p>}</div></div></DraggablePanel> : null}
+    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>发布进度</h3><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : '正在读取发布状态'}</div><div className="mt-1 break-all text-xs text-blue-800">发布 ID：{activeReleaseId}</div></div><div role="status" className="rounded bg-slate-50 p-2 text-xs text-slate-700">{releaseProgress?.publicationComplete?'发布与归档均已完成':releaseProgress?.dataAlreadyCurrent?'COS 数据已生效，正在完成镜像或归档。':'正在执行发布；以下显示服务端实际阶段。'}{releaseProgress?.nextAttemptAt?<p>下次重试：{new Date(releaseProgress.nextAttemptAt).toLocaleString()}</p>:null}{releaseProgress?.errorCategory?<p>原因：{releaseProgress.errorCategory}</p>:null}</div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>正式版本：{releaseProgress?.formalVersion ?? '等待发布'}</div><div>归档：{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.error ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error}</div> : <p className="text-xs leading-5 text-slate-500">进入队列后页面可以继续操作；关闭页面不会取消发布；刷新或重新进入后会从服务端恢复该发布。</p>}</div></div></DraggablePanel> : null}
     {loadProgress ? <div className="fixed inset-0 flex items-center justify-center bg-black/40" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-live="polite"><div className="w-[420px] max-w-[90vw] rounded-2xl border border-gray-200 bg-white shadow-xl"><div className="border-b border-gray-200 px-4 py-3 text-sm font-bold text-gray-900">正在加载审核包</div><div className="px-4 py-4 text-sm text-gray-700">{progressText(loadProgress)}</div><div className="px-4 pb-4"><div className="h-2 overflow-hidden rounded bg-gray-100"><div className="h-full w-3/5 animate-pulse rounded bg-blue-600" /></div></div></div></div> : null}
     {pendingConfirmation && typeof document !== 'undefined' ? createPortal(<div className="fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-modal="true" aria-labelledby="review-confirmation-title"><div className="cm-modal-frame w-full max-w-[510px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><div className="cm-modal-header flex items-center justify-between border-b border-slate-200 px-5 py-4"><h3 id="review-confirmation-title" className="text-lg font-bold text-slate-900">{pendingConfirmation.title}</h3><button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }}>取消</button></div><div className="cm-modal-body space-y-4 px-5 py-5"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{pendingConfirmation.message}</p>{pendingConfirmation.writeDeleteFindings ? <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         {pendingConfirmation.writeDeleteFindings.map((finding,index)=><ReviewFindingDetails key={index} finding={finding} language={getApplicationSettings().preferences.language}/>)}

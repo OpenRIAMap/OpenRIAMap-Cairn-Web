@@ -1,3 +1,4 @@
+import {assertOnlineOperation} from '../../offline/mode';
 import { requireBusinessConfiguration } from '../../configRuntime/businessConfiguration';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
 import type {
@@ -10,6 +11,7 @@ import type {
 type BrokerResponse = { response: Response; body: unknown };
 
 async function broker(operation: 'revision-upload-request' | 'revision-upload-complete', request: ReviewRevisionUploadRequest): Promise<BrokerResponse> {
+  assertOnlineOperation('review-upload');
   assertReviewWorldContext(request,true);
   const response = await fetch(reviewEndpoint('control'), {
     method: 'POST',
@@ -24,6 +26,7 @@ async function broker(operation: 'revision-upload-request' | 'revision-upload-co
 }
 
 async function uploadProgress(request: ReviewRevisionUploadRequest): Promise<BrokerResponse> {
+  assertOnlineOperation('review-upload');
   assertReviewWorldContext(request,true);
   const response = await fetch(reviewEndpoint('control'), {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json' },
@@ -130,6 +133,7 @@ export const openriamapReviewSubmissionTransport: ReviewSubmissionTransport = {
     return normalizeGrant(body);
   },
   async uploadRevision(grant, artifact): Promise<void> {
+    assertOnlineOperation('review-upload');
     if (grant.mode === 'multipart') {
       if (artifact.size !== grant.byteLength) throw new Error('review-upload-artifact-size-mismatch');
       const completed = new Map((grant.uploadedParts ?? []).map((part) => [part.partNumber, part]));

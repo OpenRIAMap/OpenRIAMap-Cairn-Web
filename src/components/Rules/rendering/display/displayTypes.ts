@@ -130,6 +130,9 @@ export type DisplayLabelSourceField =
   | 'custom';
 
 export type DisplayLabelConfig = {
+  adaptiveWrap?:boolean;
+  minCharsPerLine?:number;
+  align?:'left'|'center'|'right';
   enabled: boolean;
 
   source?: DisplayLabelSourceField | DisplayLabelSourceField[];
