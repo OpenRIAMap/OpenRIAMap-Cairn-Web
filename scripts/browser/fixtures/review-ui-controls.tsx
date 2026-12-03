@@ -42,8 +42,14 @@ const props={
   releaseControl:{
     getReleaseGate:async()=>gate,
     ...(scenario?.startsWith('c25')?{
-      precheckFailedRecovery:async(ids:string[])=>{
-        recoveryPrechecks++;const blocked=scenario==='c25-mixed'?ids.filter(id=>id==='submission-1'):[];return {decision:blocked.length?'blocked':'ready',candidates:ids.filter(id=>!blocked.includes(id)).map(id=>({submissionId:id,packageName:id+'.zip',revisionId:submissions.find(row=>row.submissionId===id)!.currentRevisionId,stateVersion:1,sha256:'a'.repeat(64),byteLength:123,releaseId:'local-failed-release'})),blockers:blocked.map(submissionId=>({submissionId,reason:'review-recovery-data-committed-or-uncertain'}))};
+      precheckFailedRecovery:async(ids:string[],_actor:unknown,hints:Array<{submissionId:string;releaseId:string}>=[])=>{
+        if(scenario==='c25-origin'&&!hints.some(hint=>hint.submissionId==='submission-0'&&hint.releaseId==='review-original-one')){
+          recoveryPrechecks++;return {protocolVersion:'openriamap.failed-recovery.v2',capabilities:{originReleaseHints:true},decision:'blocked',candidates:[],blockers:ids.map(submissionId=>({submissionId,reason:'review-recovery-origin-unverified'}))};
+        }
+        if(scenario==='c25-origin-old-backend'&&hints.length)return {decision:'ready',candidates:[{submissionId:'submission-0'}],blockers:[]};
+        if(scenario==='c25-origin-old-backend'&&!hints.length)return {decision:'blocked',candidates:[],blockers:ids.map(submissionId=>({submissionId,reason:'review-recovery-origin-unverified'}))};
+        if(scenario==='c25-origin-old-broker')return {protocolVersion:'openriamap.failed-recovery.v2',capabilities:{originReleaseHints:true},originReleaseHints:[],decision:'blocked',candidates:[],blockers:ids.map(submissionId=>({submissionId,reason:'review-recovery-origin-unverified'}))};
+        recoveryPrechecks++;const blocked=scenario==='c25-mixed'?ids.filter(id=>id==='submission-1'):[];return {protocolVersion:'openriamap.failed-recovery.v2',capabilities:{originReleaseHints:true},originReleaseHints:hints,decision:blocked.length?'blocked':'ready',candidates:ids.filter(id=>!blocked.includes(id)).map(id=>({submissionId:id,packageName:id+'.zip',revisionId:submissions.find(row=>row.submissionId===id)!.currentRevisionId,stateVersion:1,sha256:'a'.repeat(64),byteLength:123,releaseId:'local-failed-release'})),blockers:blocked.map(submissionId=>({submissionId,reason:'review-recovery-data-committed-or-uncertain'}))};
       },
       confirmFailedRecovery:async(requestId:string,candidates:Array<{submissionId:string}>)=>{
         if(!requestId.startsWith('reopen-'))throw Error('Missing idempotency identity');recoveryConfirms++;

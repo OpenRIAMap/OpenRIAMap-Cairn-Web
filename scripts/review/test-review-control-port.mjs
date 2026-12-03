@@ -10,6 +10,10 @@ const session = verifySession(cookie, secret);
 const request = { requestId: 'r1', correlationId: 'c1', idempotencyKey: 'submission-1:r2:approve:c1', submissionId: 'submission-1', targetRevisionId: 'submission-1-r2', expectedStateVersion: 3 };
 
 const normalized = normalizeReviewControlRequest({ operation: 'approve', request, actor: { principalId: 'attacker' } }, { principalId: session.login });
+const originHint={submissionId:'submission-1',releaseId:'review-origin-one'};
+assert.deepEqual(normalizeReviewControlRequest({operation:'failed-recovery-precheck',selectedSubmissionIds:['submission-1'],originReleaseHints:[originHint]}, {principalId:'alice'}).originReleaseHints,[originHint]);
+for(const hints of [[originHint,originHint],[{...originHint,submissionId:'outside'}],[{...originHint,releaseId:'../../escape'}]])
+  assert.throws(()=>normalizeReviewControlRequest({operation:'failed-recovery-precheck',selectedSubmissionIds:['submission-1'],originReleaseHints:hints},{principalId:'alice'}),/hints-invalid/);
 assert.equal(normalized.actor.principalId, 'alice');
 assert.equal(normalized.request.targetRevisionId, 'submission-1-r2');
 assert.throws(() => normalizeReviewControlRequest({ operation: 'approve', request: { ...request, expectedStateVersion: -1 } }, { principalId: 'alice' }), /invalid-review-control-request/);

@@ -183,7 +183,8 @@
     "test:c24": "tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c24.ts && tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c24-stability.ts",
     "test:c25": "tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c25-typography.ts && tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c25-symbol-binding.ts && tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c25-offline.ts && tsx --tsconfig tsconfig.app.json scripts/config-tools/test-c25-visible-images.ts",
     "test:pr91-supplement": "tsx --tsconfig tsconfig.app.json scripts/data-source/test-world-cache-reliability.ts && tsx --tsconfig tsconfig.app.json scripts/config-tools/test-layout-performance.ts",
-    "test:offline-shell": "node scripts/config-tools/test-c25-shell.mjs"
+    "test:offline-shell": "node scripts/config-tools/test-c25-shell.mjs",
+    "test:extra-fixes": "tsx --tsconfig tsconfig.app.json scripts/config-tools/test-extra-connectl.ts && tsx --tsconfig tsconfig.app.json scripts/data-source/test-unpublished-world.ts && node scripts/review/test-review-control-port.mjs"
   },
   "dependencies": {
     "jszip": "^3.10.1",

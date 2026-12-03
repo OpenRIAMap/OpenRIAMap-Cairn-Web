@@ -132,7 +132,10 @@ export function normalizeReviewControlRequest(input, actor) {
   if (operation === 'failed-recovery-precheck') {
     const ids=input.selectedSubmissionIds;
     if(!Array.isArray(ids)||!ids.length||ids.length>100||new Set(ids).size!==ids.length)throw Error('review-recovery-selection-invalid');
-    return {operation,actor,selectedSubmissionIds:ids.map(id=>requireString(id,'review-recovery-selection-invalid'))};
+    const originReleaseHints=input.originReleaseHints??[];
+    if(!Array.isArray(originReleaseHints)||originReleaseHints.length>ids.length||new Set(originReleaseHints.map(row=>row?.submissionId)).size!==originReleaseHints.length
+      ||originReleaseHints.some(row=>!ids.includes(row?.submissionId)||!/^[a-z0-9][a-z0-9-]{2,80}$/.test(row?.releaseId??'')))throw Error('review-recovery-origin-hints-invalid');
+    return {operation,actor,selectedSubmissionIds:ids.map(id=>requireString(id,'review-recovery-selection-invalid')),originReleaseHints:originReleaseHints.map(row=>({submissionId:row.submissionId,releaseId:row.releaseId}))};
   }
   if (operation === 'failed-recovery-confirm') {
     if(!Array.isArray(input.candidates)||!input.candidates.length||input.candidates.length>100)throw Error('review-recovery-confirmation-invalid');
