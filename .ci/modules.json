@@ -5531,6 +5531,30 @@
         "browser verification outputs"
       ],
       "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+    },
+    {
+      "id": "browser-navigation-readiness",
+      "command": [
+        "python",
+        "scripts/ci/browser_wait_test.py"
+      ],
+      "sourcePath": "scripts/ci/browser_wait_test.py",
+      "owner": "Web browser CI harness",
+      "covers": [
+        "wait for a new document body",
+        "real predicate errors still fail"
+      ],
+      "modules": [
+        "ci"
+      ],
+      "shard": "browser-review-cache-resources",
+      "baseline": true,
+      "fixture": "fake transport responses; real Browser.wait implementation",
+      "expectedSeconds": 1,
+      "timeoutSeconds": 30,
+      "artifacts": [
+        ".ci-results/"
+      ]
     }
   ],
   "aliases": {

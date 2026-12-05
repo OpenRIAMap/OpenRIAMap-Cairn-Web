@@ -21,7 +21,7 @@ export function validate(m){
   for(const [alias,list]of Object.entries(m.aliases??{}))if(!list.length||list.some(id=>!ids.has(id)))throw Error('invalid alias '+alias);
   for(const item of m.coverage)if(!ids.has(item.testId)||!fs.existsSync(item.path))throw Error('uncovered baseline '+item.path);
   const registered=new Set(m.tests.map(t=>t.sourcePath));
-  for(const file of git('ls-files','scripts','test').split('\n').filter(Boolean))if(/(?:^|\/)(?:test[-_].*\.(?:[cm]?js|tsx?)|.*_acceptance\.py|.*-acceptance\.py)$/.test(file)&&!registered.has(file)&&!m.exclusions?.[file])throw Error('unclassified test file '+file);
+  for(const file of git('ls-files','scripts','test').split('\n').filter(Boolean))if(/(?:^|\/)(?:test[-_].*\.(?:[cm]?js|tsx?)|.*\.(?:test|spec)\.(?:[cm]?js|tsx?)|.*_acceptance\.py|.*-acceptance\.py)$/.test(file)&&!registered.has(file)&&!m.exclusions?.[file]&&!(m.repository==='Pipeline'&&file.startsWith('test/')))throw Error('unclassified test file '+file);
   return m;
 }
 export function select(m,changes,{mode='auto',uncertain=false}={}){
@@ -35,7 +35,11 @@ export function select(m,changes,{mode='auto',uncertain=false}={}){
   return {mode,selection:full||global?'full':docs?'docs-only':'affected',tests,shards,reasons:full?['full requested, rollout gate, incomplete diff, new/deleted/renamed or unknown dependency']:docs?['only modified documentation']:reasons,skipped:m.tests.filter(t=>!tests.includes(t.id)).map(t=>({id:t.id,reason:docs?'documentation-only':'outside selected dependency scope'}))};
 }
 export function aggregate(plan,receipts,needs){
-  for(const [job,result]of Object.entries(needs))if(['failure','cancelled'].includes(result.result))throw Error('upstream '+job+' '+result.result);
+  for(const [job,result]of Object.entries(needs))if(!['success','skipped'].includes(result.result))throw Error('upstream '+job+' '+result.result);
+  if(Object.keys(needs).length){
+    const jobs=new Set(['plan',...plan.shards.map(s=>s.startsWith('code-')?'code':s.startsWith('browser-')?'browser':s==='firefox'?'firefox-symbol-recovery':s==='pipeline'?'service':s)]);
+    for(const job of jobs)if(needs[job]?.result!=='success')throw Error('selected job did not succeed '+job);
+  }
   const expected=new Set(plan.tests),seen=new Set();
   for(const r of receipts){
     if(r.planDigest!==digest(plan)||r.checkout!==plan.checkout||r.registryDigest!==plan.registryDigest)throw Error('receipt identity mismatch');
@@ -94,7 +98,8 @@ export async function main(args=process.argv.slice(2)){
   if(action==='verify'){
     const plan=read('.ci-results/plan.json');if(plan.registryDigest!==digest(m)||plan.checkout!==git('rev-parse','HEAD'))throw Error('stale aggregate plan');
     const receipts=[];const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const file=path.join(d,e.name);if(e.isDirectory())walk(file);else if(e.name.startsWith('receipt-')&&e.name.endsWith('.json'))receipts.push(read(file));}};walk('.ci-results');
-    const needs=JSON.parse(process.env.CI_NEEDS??'{}');
+    if(!process.env.CI_NEEDS)throw Error('aggregation requires explicit upstream job results');
+    const needs=JSON.parse(process.env.CI_NEEDS);
     if(m.repository==='Pipeline'&&plan.tests.length){
       for(const runtime of ['20.19.0','24']){const rows=receipts.filter(r=>runtime==='24'?r.runtime.startsWith('v24.'):r.runtime==='v20.19.0');aggregate(plan,rows,needs);}
       if(receipts.length!==2)throw Error('unexpected runtime receipts');

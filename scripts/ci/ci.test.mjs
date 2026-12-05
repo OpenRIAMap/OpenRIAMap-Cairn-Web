@@ -31,7 +31,14 @@ test('aggregator refuses missing, failed, duplicate, stale, unplanned and cancel
  assert.equal(aggregate(p,[r],{}).executed,1);
  for(const receipts of [[],[r,r],[{...r,checkout:'b'}],[{...r,tests:[]}],[{...r,tests:[{id:'safe',status:'failure'}]}],[{...r,status:'failure'}],[{...r,shard:'other'}]])assert.throws(()=>aggregate(p,receipts,{}));
  for(const result of ['failure','cancelled'])assert.throws(()=>aggregate(p,[r],{job:{result}}));
+  for(const result of ['skipped','timed_out',undefined])assert.throws(()=>aggregate(p,[r],{plan:{result:'success'},baseline:{result}}));
+  assert.throws(()=>aggregate(p,[r],{plan:{result:'success'}}),'selected job may not be absent');
  assert.equal(aggregate({tests:[],shards:[],testShards:{}},[],{}).executed,0);
+});
+test('scoped hidden receipt directories are included in artifact uploads',()=>{
+ const file=actual.repository==='Web'?'.github/workflows/config-v32.yml':'.github/workflows/verify.yml';
+ const text=fs.readFileSync(file,'utf8');
+ for(const step of text.split(/\n      - /))if(step.includes('actions/upload-artifact@')&&step.includes('path: .ci-results/\n'))assert(step.includes('include-hidden-files: true'),'receipts must not disappear with hidden-directory filtering');
 });
 test('registry rejects duplicate and missing registered commands',()=>{
  const x=structuredClone(actual);x.tests.push(x.tests[0]);assert.throws(()=>validate(x));
