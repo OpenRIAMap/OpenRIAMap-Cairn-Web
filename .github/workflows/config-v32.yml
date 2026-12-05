@@ -77,6 +77,7 @@ jobs:
         with:
           name: ci-baseline
           path: .ci-results/
+          include-hidden-files: true
           retention-days: 7
   build:
     needs: plan
@@ -104,6 +105,7 @@ jobs:
         with:
           name: ci-build
           path: .ci-results/
+          include-hidden-files: true
           retention-days: 7
   code:
     needs: plan
@@ -136,6 +138,7 @@ jobs:
         with:
           name: ci-code-${{ matrix.shard }}
           path: .ci-results/
+          include-hidden-files: true
           retention-days: 7
   browser:
     needs: plan
@@ -168,6 +171,7 @@ jobs:
         with:
           name: ci-browser-${{ matrix.shard }}
           path: .ci-results/
+          include-hidden-files: true
           retention-days: 7
   firefox-symbol-recovery:
     needs: plan
@@ -195,6 +199,7 @@ jobs:
         with:
           name: ci-firefox-symbol-recovery
           path: .ci-results/
+          include-hidden-files: true
           retention-days: 7
   verify:
     if: always()
