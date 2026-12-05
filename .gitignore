@@ -33,3 +33,6 @@ scripts/config-tools/browser/artifacts/
 __pycache__/
 .cache-source-shared.patch
 .cache-resolve-sync.py
+
+# CI execution plans and isolated diagnostics
+.ci-results/
