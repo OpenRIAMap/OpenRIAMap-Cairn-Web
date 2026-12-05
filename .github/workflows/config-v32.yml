@@ -1,156 +1,226 @@
 name: Config V3.2 verification
-
 on:
-  push:
-    branches: [codex/ria-config-runtime-v32-integration-20261014]
   pull_request:
     branches: [main]
   workflow_dispatch:
-
+    inputs:
+      mode:
+        description: Verification scope
+        type: choice
+        options: [auto, full]
+        default: full
+      pr_number:
+        description: Optional PR number (checks its merge ref, including base)
+        type: string
+        default: ''
+  schedule:
+    - cron: '20 19 * * *'
 permissions:
   contents: read
-
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || inputs.pr_number || github.ref_name }}-${{ inputs.mode || (github.event_name == 'schedule' && 'full') || 'auto' }}
+  cancel-in-progress: true
 jobs:
-  verify:
+  plan:
     runs-on: ubuntu-24.04
-    # Full contract and native browser regressions share this job; retain room
-    # for runner variation as the real pointer scenarios grow.
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run test:extra-fixes
-      - run: npm run test:pr91-supplement
-      - name: Full code regressions (once)
-        run: npm run verify:ci && npm run test:c21-artifacts && npm run test:map-symbol-cache && npm run test:c25
-      - run: npm run build && npm run test:offline-shell
-      - name: Verify downstream integration contracts
-        run: |
-          npm run test:workspace-transition-coordinator
-          npm run test:feature-module-contract
-          npm run test:data-source-selection
-          npm run test:formal-release-reader
-          npm run test:world-versions
-          npm run test:formal-media-reader
-          npm run test:player-polling-policy
-          npm run validate:formal-data-source-runtime
-          npm run test:review-package-contract
-          npm run test:review-package-profile-auth
-          npm run test:contribution-audit
-          npm run test:review-auth-routes
-          npm run test:review-status-board
-          npm run test:review-workspace-contracts
-          npm run test:review-control-binding
-          npm run test:review-automation-gate
-          npm run test:review-relay-transfer-port
-          npm run test:review-control-port
-          npm run test:review-workflow-broker-actor
-          npm run validate:team-review-authorization
-          npm run validate:storage-profiles
-          npm run validate:feature-data-contract
-          npm run validate:media-index-contract
-          npm run test:multipart-geometry
-          npm run validate:project-config
-          npm run validate:native-relay-accept-guards
-          npm run validate:native-relay-config-resolver
-      - name: Studio workspace browser regressions (local-only)
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/studio-browser-venv"
-          "$RUNNER_TEMP/studio-browser-venv/bin/pip" install websocket-client==1.8.0 Pillow==11.1.0
-          export CAIRNMAP_CDP_PORT=9502
-          export CAIRNMAP_APP_URL=http://127.0.0.1:5298
-          export CAIRNMAP_ACCEPTANCE_OUT="$RUNNER_TEMP/studio-browser/verification"
-          mkdir -p "$CAIRNMAP_ACCEPTANCE_OUT"
-          npm run dev -- --host 127.0.0.1 --port 5298 --strictPort > "$RUNNER_TEMP/studio-vite.log" 2>&1 &
-          studio_vite_pid=$!
-          studio_chrome_pid=''
-          trap 'kill "$studio_vite_pid" ${studio_chrome_pid:-} 2>/dev/null || true' EXIT
-          studio_chrome=$(command -v google-chrome || command -v chromium || command -v chromium-browser)
-          "$studio_chrome" --headless=new --no-sandbox --disable-dev-shm-usage --disable-background-networking --disable-component-update --no-first-run --no-default-browser-check \
-            --remote-debugging-port=9502 --remote-allow-origins=http://127.0.0.1:9502 \
-            --host-resolver-rules='MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1' \
-            --user-data-dir="$RUNNER_TEMP/studio-browser-profile" about:blank > "$RUNNER_TEMP/studio-chrome.log" 2>&1 &
-          studio_chrome_pid=$!
-          for attempt in $(seq 1 60); do
-            if curl --noproxy '*' -fsS "$CAIRNMAP_APP_URL/" > /dev/null 2>&1 && curl --noproxy '*' -fsS http://127.0.0.1:9502/json/version > /dev/null 2>&1; then break; fi
-            sleep 0.5
-          done
-          # Start the service-port fixture before Studio tests intentionally leave
-          # unsaved diagnostic drafts that correctly block page navigation.
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/review_revision_save_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/review_release_batch_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/review_ui_controls_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c25_review_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c25_extra_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/control_point_input_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/world_version_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/world_version_settings_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/category_authoring_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/studio_workspace_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c15_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c14_render_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c23_followup_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_road_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_ui_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_grid_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_stability_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c24_complete_batch_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/map_symbol_cache_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c15_render_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow_classification_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/classification_capture_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/single_entry_drawing_acceptance.py
-          node scripts/config-tools/verify-single-entry-browser-records.mjs
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/saved_layer_five_fixes_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/full_mode_selection_array_acceptance.py
-          node scripts/config-tools/verify-full-mode-array-browser-record.mjs
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c16_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c16_tools_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c16_card_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/image_library_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c17_studio_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c18-browser-acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c18-audit-acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/workflow-feedback-acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_render_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/c19_studio_followup_acceptance.py
-          "$RUNNER_TEMP/studio-browser-venv/bin/python" scripts/config-tools/browser/pr91_title_acceptance.py
-
-  firefox-symbol-recovery:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.plan.outputs.code }}
+      browser: ${{ steps.plan.outputs.browser }}
+      baseline: ${{ steps.plan.outputs.baseline }}
+      build: ${{ steps.plan.outputs.build }}
+      firefox: ${{ steps.plan.outputs.firefox }}
+      pipeline: ${{ steps.plan.outputs.pipeline }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: node --test scripts/ci/ci.test.mjs
+      - id: plan
+        run: node scripts/ci/ci.mjs plan
+        env:
+          CI_MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'full') || 'auto' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results/plan.json
+          retention-days: 7
+  baseline:
+    needs: plan
+    if: needs.plan.outputs.baseline == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Real Firefox final-image binding recovery
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m venv "$RUNNER_TEMP/firefox-venv"
-          "$RUNNER_TEMP/firefox-venv/bin/pip" install websocket-client==1.8.0 Pillow==11.1.0
-          export CAIRNMAP_APP_URL=http://127.0.0.1:5299
-          export CAIRNMAP_BROWSER_PROTOCOL=bidi
-          export CAIRNMAP_BROWSER_PORT=9503
-          export CAIRNMAP_ACCEPTANCE_OUT="$RUNNER_TEMP/firefox-symbol-recovery"
-          mkdir -p "$CAIRNMAP_ACCEPTANCE_OUT" "$RUNNER_TEMP/firefox-profile"
-          firefox --version
-          npm run dev -- --host 127.0.0.1 --port 5299 --strictPort > "$RUNNER_TEMP/firefox-vite.log" 2>&1 &
-          vite_pid=$!
-          firefox --headless --no-remote --profile "$RUNNER_TEMP/firefox-profile" --remote-debugging-port 9503 about:blank > "$RUNNER_TEMP/firefox.log" 2>&1 &
-          firefox_pid=$!
-          trap 'kill "$vite_pid" "$firefox_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 60); do
-            if curl --noproxy '*' -fsS "$CAIRNMAP_APP_URL/" >/dev/null 2>&1 && curl --noproxy '*' -s http://127.0.0.1:9503/ >/dev/null 2>&1; then break; fi
-            sleep 0.5
-          done
-          "$RUNNER_TEMP/firefox-venv/bin/python" scripts/config-tools/browser/symbol_binding_recovery_acceptance.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results
+      - run: node scripts/ci/ci.mjs run baseline
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-baseline
+          path: .ci-results/
+          retention-days: 7
+  build:
+    needs: plan
+    if: needs.plan.outputs.build == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results
+      - run: node scripts/ci/ci.mjs run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-build
+          path: .ci-results/
+          retention-days: 7
+  code:
+    needs: plan
+    if: needs.plan.outputs.code != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.code) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results
+      - run: node scripts/ci/ci.mjs run "${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-code-${{ matrix.shard }}
+          path: .ci-results/
+          retention-days: 7
+  browser:
+    needs: plan
+    if: needs.plan.outputs.browser != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.browser) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results
+      - run: bash scripts/ci/browser.sh "${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-browser-${{ matrix.shard }}
+          path: .ci-results/
+          retention-days: 7
+  firefox-symbol-recovery:
+    needs: plan
+    if: needs.plan.outputs.firefox == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: ci-plan
+          path: .ci-results
+      - run: bash scripts/ci/browser.sh firefox
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-firefox-symbol-recovery
+          path: .ci-results/
+          retention-days: 7
+  verify:
+    if: always()
+    needs: [plan, baseline, build, code, browser, firefox-symbol-recovery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ inputs.pr_number && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ci-*
+          path: .ci-results
+          merge-multiple: true
+      - run: node scripts/ci/ci.mjs verify
+        env:
+          CI_NEEDS: ${{ toJSON(needs) }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verification-summary
+          path: |
+            .ci-results/summary.json
+            .ci-results/plan.json
+          retention-days: 14

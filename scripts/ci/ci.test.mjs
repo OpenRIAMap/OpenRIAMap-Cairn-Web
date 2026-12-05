@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {select,aggregate,digest,validate} from './ci.mjs';
+const actual=JSON.parse(fs.readFileSync('.ci/modules.json','utf8'));
+const small={...actual,rollout:'auto',tests:[{id:'safe',shard:'baseline',baseline:true,modules:['security']},{id:'render',shard:'code-render',modules:['render']},{id:'other',shard:'code-other',modules:['review']}],shards:['baseline','code-render','code-other'],impacts:[{pattern:'^src/render/',modules:['render']},{pattern:'^src/shared/',modules:['*']}]};
+test('real registry has complete immutable baseline coverage and distinct canonical mode',()=>{
+ validate(actual);
+ if(actual.repository==='Web'){
+  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,36);
+  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,163);
+  const modes=actual.tests.filter(x=>x.sourcePath==='scripts/config-tools/test-navigation-runtime-r13.ts');assert.equal(modes.length,2);assert(modes.some(x=>x.command.includes('--canonical-only')));
+ }
+});
+test('auto selects baseline and affected tests; unrelated modules get explicit skip reasons',()=>{
+ const p=select(small,[{status:'M',path:'src/render/labels.ts'}]);assert.deepEqual(p.tests,['safe','render']);assert.equal(p.skipped[0].id,'other');
+});
+test('unknown/new/deleted/renamed/shared/incomplete/empty diff and full force all',()=>{
+ for(const status of ['A','D','R'])assert.equal(select(small,[{status,path:'src/render/a.ts'}]).tests.length,3);
+ for(const path of ['unknown/file','src/shared/types.ts'])assert.equal(select(small,[{status:'M',path}]).tests.length,3);
+ assert.equal(select(small,[],{uncertain:true}).tests.length,3);
+ assert.equal(select(small,[{status:'M',path:'README.md'}],{mode:'full'}).tests.length,3);
+ assert.equal(select({...small,rollout:'full'},[{status:'M',path:'README.md'}]).tests.length,3);
+});
+test('modified docs only has an explicit empty successful plan, never masquerading as tests',()=>{
+ const p=select(small,[{status:'M',path:'docs/manual.md'}]);assert.equal(p.selection,'docs-only');assert.deepEqual(p.tests,[]);assert.equal(p.skipped.length,3);
+});
+test('aggregator refuses missing, failed, duplicate, stale, unplanned and cancelled results',()=>{
+ const p={tests:['safe'],shards:['baseline'],checkout:'a',registryDigest:'r',testShards:{safe:'baseline'}};
+ const r={shard:'baseline',status:'success',checkout:'a',registryDigest:'r',planDigest:digest(p),tests:[{id:'safe',status:'success'}]};
+ assert.equal(aggregate(p,[r],{}).executed,1);
+ for(const receipts of [[],[r,r],[{...r,checkout:'b'}],[{...r,tests:[]}],[{...r,tests:[{id:'safe',status:'failure'}]}],[{...r,status:'failure'}],[{...r,shard:'other'}]])assert.throws(()=>aggregate(p,receipts,{}));
+ for(const result of ['failure','cancelled'])assert.throws(()=>aggregate(p,[r],{job:{result}}));
+ assert.equal(aggregate({tests:[],shards:[],testShards:{}},[],{}).executed,0);
+});
+test('registry rejects duplicate and missing registered commands',()=>{
+ const x=structuredClone(actual);x.tests.push(x.tests[0]);assert.throws(()=>validate(x));
+ const y=structuredClone(actual);y.coverage.push({path:'missing',testId:'not-registered'});assert.throws(()=>validate(y));
+});

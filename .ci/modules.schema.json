@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cairnmap.ci.modules.v1",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "repository",
+    "rollout",
+    "shards",
+    "tests",
+    "coverage",
+    "aliases",
+    "exclusions",
+    "impacts"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "cairnmap.ci.modules.v1"
+    },
+    "repository": {
+      "enum": [
+        "Web",
+        "Pipeline"
+      ]
+    },
+    "rollout": {
+      "enum": [
+        "full",
+        "auto"
+      ]
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "command",
+          "owner",
+          "covers",
+          "modules",
+          "shard",
+          "fixture",
+          "expectedSeconds",
+          "timeoutSeconds",
+          "artifacts"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "command": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "expectedSeconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "timeoutSeconds": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        }
+      }
+    },
+    "shards": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "impacts": {
+      "type": "array"
+    },
+    "coverage": {
+      "type": "array"
+    },
+    "aliases": {
+      "type": "object"
+    },
+    "exclusions": {
+      "type": "object"
+    }
+  }
+}
