@@ -9,13 +9,15 @@ const read=name=>JSON.parse(fs.readFileSync(name,'utf8'));
 const git=(...args)=>{const r=spawnSync('git',args,{encoding:'utf8'});if(r.status!==0)throw Error('git '+args[0]+' failed');return r.stdout.trim();};
 export function validate(m){
   if(m.schemaVersion!=='cairnmap.ci.modules.v1'||!['full','auto'].includes(m.rollout))throw Error('invalid registry');
+  if(!Array.isArray(m.tests)||!Array.isArray(m.shards)||new Set(m.shards).size!==m.shards.length||!Array.isArray(m.impacts)||!Array.isArray(m.coverage))throw Error('invalid registry collections');
   const ids=new Set(),commands=new Set();
   for(const t of m.tests){
-    if(!t.id||ids.has(t.id)||!m.shards.includes(t.shard)||!Array.isArray(t.command)||!t.command.length||!t.owner||!t.covers?.length||!t.modules?.length||!t.fixture||!t.timeoutSeconds||!t.expectedSeconds||!Array.isArray(t.artifacts))throw Error('invalid test '+t.id);
+    if(!t.id||ids.has(t.id)||!m.shards.includes(t.shard)||!Array.isArray(t.command)||!t.command.length||t.command.some(a=>typeof a!=='string')||!t.owner||!t.covers?.length||!t.modules?.length||!t.fixture||!Number.isFinite(t.timeoutSeconds)||t.timeoutSeconds<=0||!Number.isFinite(t.expectedSeconds)||t.expectedSeconds<=0||!Array.isArray(t.artifacts))throw Error('invalid test '+t.id);
     ids.add(t.id);const key=JSON.stringify([t.command,t.environment??{}]);if(commands.has(key))throw Error('duplicate command '+t.id);commands.add(key);
     if(t.sourcePath&&!fs.existsSync(t.sourcePath))throw Error('missing test '+t.sourcePath);
   }
   for(const t of m.tests)for(const dep of t.after??[])if(!ids.has(dep)||m.tests.find(x=>x.id===dep).shard!==t.shard||m.tests.indexOf(m.tests.find(x=>x.id===dep))>=m.tests.indexOf(t))throw Error('invalid order '+t.id);
+  for(const t of m.tests)if(t.coveredBy&&(!ids.has(t.coveredBy)||m.tests.find(x=>x.id===t.coveredBy).coveredBy||m.tests.find(x=>x.id===t.coveredBy).shard!==t.shard))throw Error('invalid embedded coverage '+t.id);
   for(const [alias,list]of Object.entries(m.aliases??{}))if(!list.length||list.some(id=>!ids.has(id)))throw Error('invalid alias '+alias);
   for(const item of m.coverage)if(!ids.has(item.testId)||!fs.existsSync(item.path))throw Error('uncovered baseline '+item.path);
   const registered=new Set(m.tests.map(t=>t.sourcePath));
@@ -78,7 +80,7 @@ export async function main(args=process.argv.slice(2)){
     const mode=process.env.CI_MODE||event.inputs?.mode||(process.env.GITHUB_EVENT_NAME==='schedule'?'full':'auto');if(!['auto','full'].includes(mode))throw Error('invalid mode');
     const selected=select(m,changes,{mode,uncertain});
     const plan={...selected,repository:process.env.GITHUB_REPOSITORY??m.repository,run:process.env.GITHUB_RUN_ID??'local',attempt:process.env.GITHUB_RUN_ATTEMPT??'1',checkout,base:base??null,head:head??checkout,registryDigest:digest(m),changes,testShards:Object.fromEntries(m.tests.map(t=>[t.id,t.shard]))};
-    write('.ci-results/plan.json',plan);output('code',JSON.stringify(plan.shards.filter(s=>s.startsWith('code-'))));output('browser',JSON.stringify(plan.shards.filter(s=>s.startsWith('browser-'))));for(const s of ['baseline','build','firefox','pipeline'])output(s,String(plan.shards.includes(s)));output('docs',String(!plan.tests.length));
+    write('.ci-results/plan.json',plan);output('checkout',checkout);output('code',JSON.stringify(plan.shards.filter(s=>s.startsWith('code-'))));output('browser',JSON.stringify(plan.shards.filter(s=>s.startsWith('browser-'))));for(const s of ['baseline','build','firefox','pipeline'])output(s,String(plan.shards.includes(s)));output('docs',String(!plan.tests.length));
     console.log(JSON.stringify(plan,null,2));return;
   }
   if(action==='run'){
