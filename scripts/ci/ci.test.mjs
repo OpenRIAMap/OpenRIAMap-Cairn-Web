@@ -24,6 +24,7 @@ test('unknown/new/deleted/renamed/shared/incomplete/empty diff and full force al
 });
 test('modified docs only has an explicit empty successful plan, never masquerading as tests',()=>{
  const p=select(small,[{status:'M',path:'docs/manual.md'}]);assert.equal(p.selection,'docs-only');assert.deepEqual(p.tests,[]);assert.equal(p.skipped.length,3);
+ assert.equal(select(small,[{status:'M',path:'docs/fixture.md.ts'}]).selection,'full','executable files may not use the documentation exception');
 });
 test('aggregator refuses missing, failed, duplicate, stale, unplanned and cancelled results',()=>{
  const p={tests:['safe'],shards:['baseline'],checkout:'a',registryDigest:'r',testShards:{safe:'baseline'}};
@@ -39,8 +40,19 @@ test('scoped hidden receipt directories are included in artifact uploads',()=>{
  const file=actual.repository==='Web'?'.github/workflows/config-v32.yml':'.github/workflows/verify.yml';
  const text=fs.readFileSync(file,'utf8');
  for(const step of text.split(/\n      - /))if(step.includes('actions/upload-artifact@')&&step.includes('path: .ci-results/\n'))assert(step.includes('include-hidden-files: true'),'receipts must not disappear with hidden-directory filtering');
+ for(const step of text.split(/\n      - /))if(step.includes('actions/upload-artifact@')||step.includes('actions/download-artifact@'))assert(step.includes('github.run_attempt'),'artifacts may not mix attempts');
 });
 test('registry rejects duplicate and missing registered commands',()=>{
  const x=structuredClone(actual);x.tests.push(x.tests[0]);assert.throws(()=>validate(x));
  const y=structuredClone(actual);y.coverage.push({path:'missing',testId:'not-registered'});assert.throws(()=>validate(y));
+ const z=structuredClone(actual);z.tests[0].modules=['not-a-registered-module'];assert.throws(()=>validate(z));
+});
+
+test('mixed historical source coverage follows its actual runtime modules',()=>{
+ if(actual.repository!=='Web')return;
+ const m={...actual,rollout:'auto'};
+ const selected=select(m,[{status:'M',path:'src/components/Rules/rendering/label/polygonLabelBounds.ts'}]);
+ for(const source of ['scripts/config-tools/test-layout-performance.ts','scripts/config-tools/test-c24.ts','scripts/config-tools/test-c25-typography.ts']){
+  assert(selected.tests.includes(actual.tests.find(t=>t.sourcePath===source).id),source+' must follow rendering changes');
+ }
 });

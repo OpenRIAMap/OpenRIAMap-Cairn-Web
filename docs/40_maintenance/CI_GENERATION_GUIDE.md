@@ -2,9 +2,9 @@
 
 日期：2026-12-05；适用仓库：OpenRIAMap-Cairn-Web、OpenRIAMap-Cairn-Pipeline。
 
-本文件固化后续 CI 设计和模块接入规则。配套入口已登记在本工作区 `AGENTS.md`。实际清单是本仓库 `.ci/modules.json`，执行器为 `scripts/ci/ci.mjs`。rollout=full 表示仍处于完整覆盖等价验证阶段；仅经全量验收后切换 auto。
+本文件固化后续 CI 设计和模块接入规则。配套入口已登记在本工作区 `AGENTS.md`。本轮已在 Web PR #93、Pipeline PR #78 的候选分支实现清单与执行器，并通过阶段 A 的完整隔离验证；启用 auto 后，CI/清单自身改动仍触发 full。PR 尚待用户合并，不能把候选分支状态当作 main 或生产已部署状态。
 
-完整实施要求见本轮工作区蓝图（ci-composition-governance-20261205）。审计证据见工作区 CI 审计（ci-audit-20261205）。
+完整实施要求见工作区蓝图 ci-composition-governance-20261205。审计证据见工作区审计 ci-audit-20261205。
 
 ## 1. 长期组成原则
 
@@ -35,7 +35,7 @@ Pipeline 保留 Node 20.19.0 与 Node 24 并行矩阵、完整服务端测试、
 
 ## 3. 模块清单必须包含什么
 
-正式生成建议使用仓库内 `.ci/modules.json` 加对应 schema / 编排脚本。路径可按仓库现有惯例调整，但逻辑清单必须只有一个权威来源。
+当前候选仓库以 `.ci/modules.json` 为唯一权威清单，`.ci/modules.schema.json` 定义格式，`scripts/ci/ci.mjs validate` 校验登记、执行身份、模块、顺序及原有覆盖。不要另建一份执行列表。
 
 每个模块必须登记：
 
@@ -120,3 +120,16 @@ Pipeline 保留 Node 20.19.0 与 Node 24 并行矩阵、完整服务端测试、
 本工作区以本文件为后续生成入口，不写入个人记忆系统。正式实施时应将对应规范及简短 AGENTS/贡献入口纳入各仓库 PR，使脱离本工作区的后续生成也能找到规则。镜像副本须注明版本和权威来源，不能各自发展成冲突的测试清单。
 
 规范修改需要显式说明覆盖/预算/触发行为变化；不得在新增业务功能时顺手绕过本规范。用户当前明确指令优先。
+
+## 11. 已实现的接入与验收入口
+
+- `moduleDefinitions` 登记模块职责、路径触发和共享依赖；`tests[].modules` 可多归属，但同一执行身份只落在一个 shard。
+- `executionDefaults` 给出根工作目录、继承环境、隔离及产物约定；每项测试写明 `workingDirectory`、`fullRequired`、fixture、预算和产物。超过 60 秒的预计场景必须有 `longScenarioReason`。
+- 历史综合测试按其实际源码引用补齐多个模块。增加或改变依赖时，同时更新影响映射，不能继续依赖文件名推断。
+- 先执行 `node scripts/ci/ci.mjs validate` 和 `node --test scripts/ci/ci.test.mjs`。Web 的 CI 自检只在 baseline 执行一次，Pipeline 则随服务端测试在各 Node 环境执行一次，plan 不再重复跑同一套测试。
+- 本地兼容入口：`node scripts/ci/ci.mjs alias <已登记的 npm 名称>`；npm 原命令也指向同一清单。`npm run build` 保持生产 prebuild 自包含。
+- GitHub 手动运行选择 `mode=full`；对 PR 认证时填 `pr_number`，以实际 merge ref 为输入。manual auto 也填同一 PR 编号，与 PR 自动 auto 共用取消上下文。
+- 产物名称含 attempt；失败后需要重新取得完整结论时选择 **Re-run all jobs**，或新建 full 运行。同一轮只汇总当前 attempt 的计划与回执。
+- 新模块闭环示例为 Web `browser-navigation-readiness`：登记 Python 测试、CI 触发、独立浏览器组、计时与产物，验证页面 body 就绪等待且真实应用 TypeError 仍失败。
+
+阶段 A 证据：[Web 完整通过](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Web/actions/runs/47547737285)、[Pipeline 双 Node 完整通过](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Pipeline/actions/runs/47545501032)。最终提交及三轮耗时以本轮交付报告为准。

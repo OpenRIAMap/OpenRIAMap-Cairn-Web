@@ -41,14 +41,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
-      - run: node --test scripts/ci/ci.test.mjs
+      - run: node scripts/ci/ci.mjs validate
       - id: plan
         run: node scripts/ci/ci.mjs plan
         env:
           CI_MODE: ${{ inputs.mode || (github.event_name == 'schedule' && 'full') || 'auto' }}
       - uses: actions/upload-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results/plan.json
           retention-days: 7
   baseline:
@@ -69,13 +69,13 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results
       - run: node scripts/ci/ci.mjs run baseline
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ci-baseline
+          name: ci-baseline-${{ github.run_attempt }}
           path: .ci-results/
           include-hidden-files: true
           retention-days: 7
@@ -97,13 +97,13 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results
       - run: node scripts/ci/ci.mjs run build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ci-build
+          name: ci-build-${{ github.run_attempt }}
           path: .ci-results/
           include-hidden-files: true
           retention-days: 7
@@ -130,13 +130,13 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results
       - run: node scripts/ci/ci.mjs run "${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ci-code-${{ matrix.shard }}
+          name: ci-code-${{ matrix.shard }}-${{ github.run_attempt }}
           path: .ci-results/
           include-hidden-files: true
           retention-days: 7
@@ -163,13 +163,13 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results
       - run: bash scripts/ci/browser.sh "${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ci-browser-${{ matrix.shard }}
+          name: ci-browser-${{ matrix.shard }}-${{ github.run_attempt }}
           path: .ci-results/
           include-hidden-files: true
           retention-days: 7
@@ -191,13 +191,13 @@ jobs:
       - run: npm ci
       - uses: actions/download-artifact@v4
         with:
-          name: ci-plan
+          name: ci-plan-${{ github.run_attempt }}
           path: .ci-results
       - run: bash scripts/ci/browser.sh firefox
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ci-firefox-symbol-recovery
+          name: ci-firefox-symbol-recovery-${{ github.run_attempt }}
           path: .ci-results/
           include-hidden-files: true
           retention-days: 7
@@ -216,7 +216,7 @@ jobs:
           node-version: 24
       - uses: actions/download-artifact@v4
         with:
-          pattern: ci-*
+          pattern: ci-*-${{ github.run_attempt }}
           path: .ci-results
           merge-multiple: true
       - run: node scripts/ci/ci.mjs verify
@@ -225,7 +225,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: verification-summary
+          name: verification-summary-${{ github.run_attempt }}
           path: |
             .ci-results/summary.json
             .ci-results/plan.json

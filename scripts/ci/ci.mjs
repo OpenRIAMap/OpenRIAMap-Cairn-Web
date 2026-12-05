@@ -10,10 +10,17 @@ const git=(...args)=>{const r=spawnSync('git',args,{encoding:'utf8'});if(r.statu
 export function validate(m){
   if(m.schemaVersion!=='cairnmap.ci.modules.v1'||!['full','auto'].includes(m.rollout))throw Error('invalid registry');
   if(!Array.isArray(m.tests)||!Array.isArray(m.shards)||new Set(m.shards).size!==m.shards.length||!Array.isArray(m.impacts)||!Array.isArray(m.coverage))throw Error('invalid registry collections');
+  if(!m.moduleDefinitions?.length||!m.executionDefaults?.isolation)throw Error('missing module and isolation definitions');
+  const modules=new Set();
+  for(const item of m.moduleDefinitions){if(!item.id||modules.has(item.id)||!item.owner||!item.purpose||!Array.isArray(item.impactPaths)||!Array.isArray(item.sharedDependencies)||!item.selection)throw Error('invalid module definition');modules.add(item.id);}
+  for(const rule of m.impacts){new RegExp(rule.pattern);if(!rule.modules?.length||rule.modules.some(id=>id!=='*'&&!modules.has(id)))throw Error('invalid impact rule');}
   const ids=new Set(),commands=new Set();
   for(const t of m.tests){
     if(!t.id||ids.has(t.id)||!m.shards.includes(t.shard)||!Array.isArray(t.command)||!t.command.length||t.command.some(a=>typeof a!=='string')||!t.owner||!t.covers?.length||!t.modules?.length||!t.fixture||!Number.isFinite(t.timeoutSeconds)||t.timeoutSeconds<=0||!Number.isFinite(t.expectedSeconds)||t.expectedSeconds<=0||!Array.isArray(t.artifacts))throw Error('invalid test '+t.id);
     ids.add(t.id);const key=JSON.stringify([t.command,t.environment??{}]);if(commands.has(key))throw Error('duplicate command '+t.id);commands.add(key);
+    if(t.modules.some(id=>!modules.has(id))||t.fullRequired!==true||!t.workingDirectory)throw Error('unregistered module or execution scope '+t.id);
+    const cwd=path.resolve(t.workingDirectory);if(cwd!==process.cwd()&&!cwd.startsWith(process.cwd()+path.sep)||!fs.statSync(cwd).isDirectory())throw Error('invalid working directory '+t.id);
+    if(t.expectedSeconds>60&&!t.longScenarioReason)throw Error('long scenario requires rationale '+t.id);
     if(t.sourcePath&&!fs.existsSync(t.sourcePath))throw Error('missing test '+t.sourcePath);
   }
   for(const t of m.tests)for(const dep of t.after??[])if(!ids.has(dep)||m.tests.find(x=>x.id===dep).shard!==t.shard||m.tests.indexOf(m.tests.find(x=>x.id===dep))>=m.tests.indexOf(t))throw Error('invalid order '+t.id);
@@ -21,11 +28,11 @@ export function validate(m){
   for(const [alias,list]of Object.entries(m.aliases??{}))if(!list.length||list.some(id=>!ids.has(id)))throw Error('invalid alias '+alias);
   for(const item of m.coverage)if(!ids.has(item.testId)||!fs.existsSync(item.path))throw Error('uncovered baseline '+item.path);
   const registered=new Set(m.tests.map(t=>t.sourcePath));
-  for(const file of git('ls-files','scripts','test').split('\n').filter(Boolean))if(/(?:^|\/)(?:test[-_].*\.(?:[cm]?js|tsx?)|.*\.(?:test|spec)\.(?:[cm]?js|tsx?)|.*_acceptance\.py|.*-acceptance\.py)$/.test(file)&&!registered.has(file)&&!m.exclusions?.[file]&&!(m.repository==='Pipeline'&&file.startsWith('test/')))throw Error('unclassified test file '+file);
+  for(const file of git('ls-files','scripts','test','tests','src').split('\n').filter(Boolean))if(/(?:^|\/)(?:test[-_].*\.(?:[cm]?js|tsx?)|.*\.(?:test|spec)\.(?:[cm]?js|tsx?)|.*_acceptance\.py|.*-acceptance\.py|(?:test_.*|.*_test)\.py)$/.test(file)&&!registered.has(file)&&!m.exclusions?.[file]&&!(m.repository==='Pipeline'&&file.startsWith('test/')))throw Error('unclassified test file '+file);
   return m;
 }
 export function select(m,changes,{mode='auto',uncertain=false}={}){
-  const docs=changes.length>0&&changes.every(c=>c.status==='M'&&/^(?:docs\/.*\.(?:md|txt)|README\.md$|AGENTS\.md$|Update_Log\/.*\.md$)/.test(c.path));
+  const docs=changes.length>0&&changes.every(c=>c.status==='M'&&/^(?:docs\/.*\.(?:md|txt)|README\.md|AGENTS\.md|Update_Log\/.*\.md)$/.test(c.path));
   const full=mode==='full'||m.rollout==='full'||uncertain||!changes.length||changes.some(c=>c.status!=='M'||!m.impacts.some(i=>new RegExp(i.pattern).test(c.path))&&!docs);
   const modules=new Set();const reasons=[];
   if(!full&&!docs)for(const c of changes){const rules=m.impacts.filter(i=>new RegExp(i.pattern).test(c.path));for(const r of rules){for(const x of r.modules)modules.add(x);reasons.push(c.path+' -> '+r.modules.join(','));}}
@@ -62,7 +69,7 @@ function execute(m,tests,out,identity){
     const [bin,...args]=t.command;
     const exe=bin==='node'?process.execPath:bin==='tsx'?process.execPath:bin;
     const argv=bin==='tsx'?['node_modules/tsx/dist/cli.mjs',...args]:args;
-    const r=spawnSync(exe,argv,{stdio:'inherit',env:{...process.env,...t.environment},timeout:t.timeoutSeconds*1000,shell:process.platform==='win32'&&bin==='npm'});
+    const r=spawnSync(exe,argv,{stdio:'inherit',cwd:t.workingDirectory,env:{...process.env,...t.environment},timeout:t.timeoutSeconds*1000,shell:process.platform==='win32'&&bin==='npm'});
     const result={id:t.id,startedAt:new Date(start).toISOString(),seconds:(Date.now()-start)/1000,status:r.status===0&&!r.error?'success':'failure',exitCode:r.status,error:r.error?.message};
     receipt.tests.push(result);receipt.status=result.status;write(out,receipt);console.log(JSON.stringify(result));console.log('::endgroup::');
     if(result.status!=='success')throw Error('test failed '+t.id);

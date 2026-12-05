@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.ci.modules.v1",
   "repository": "Web",
-  "rollout": "full",
+  "rollout": "auto",
   "shards": [
     "code-studio-migrations",
     "baseline",
@@ -80,18 +80,21 @@
         "scripts/config-tools/test-extra-connectl.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.091s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-unpublished-world-b67ff2c6",
@@ -107,18 +110,21 @@
         "scripts/data-source/test-unpublished-world.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.236s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-control-port-80610c2e",
@@ -137,13 +143,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.034s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-world-cache-reliability-deff530c",
@@ -159,18 +167,21 @@
         "scripts/data-source/test-world-cache-reliability.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.222s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-layout-performance-d7a01908",
@@ -186,18 +197,21 @@
         "scripts/config-tools/test-layout-performance.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.531s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "generate-native-contract-schema-1b134d59",
@@ -219,13 +233,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.042s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-v1-render-baseline-e02a818f",
@@ -241,18 +257,21 @@
         "scripts/config-tools/test-v1-render-baseline.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.343s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-config-studio-v3-3b4bf727",
@@ -268,18 +287,21 @@
         "scripts/config-tools/test-config-studio-v3.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.213s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-v3-semantic-parity-ea623937",
@@ -295,18 +317,21 @@
         "scripts/config-tools/test-v3-semantic-parity.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.079s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-output-editor-c3e0ba0a",
@@ -322,18 +347,21 @@
         "scripts/config-tools/test-workflow-output-editor.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.378s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-v1-workflow-output-parity-80095894",
@@ -349,18 +377,21 @@
         "scripts/config-tools/test-v1-workflow-output-parity.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.097s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-label-placement-a1c30e09",
@@ -381,13 +412,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.179s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-map-zoom-ba958c27",
@@ -408,13 +441,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.187s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-multipart-labels-9bf8663c",
@@ -435,13 +470,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.349s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-localization-539e9232",
@@ -462,13 +499,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.500s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-package-roundtrip-5b30e12e",
@@ -484,18 +523,21 @@
         "scripts/config-tools/test-package-roundtrip.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.148s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-external-workflow-output-parity-55ee89b6",
@@ -511,18 +553,21 @@
         "scripts/config-tools/test-external-workflow-output-parity.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.590s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-native-contract-9d5307fe",
@@ -538,18 +583,22 @@
         "scripts/config-tools/test-native-contract.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.664s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-practical-e5df3b67",
@@ -565,18 +614,21 @@
         "scripts/config-tools/test-workflow-practical.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.709s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-native-workflow-commit-63ae338f",
@@ -592,18 +644,21 @@
         "scripts/config-tools/test-native-workflow-commit.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.414s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-display-parity-5fec52d3",
@@ -619,18 +674,21 @@
         "scripts/config-tools/test-display-parity.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.839s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-density-stability-f91bf134",
@@ -651,13 +709,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.176s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-card-parity-6cdbb825",
@@ -673,18 +733,22 @@
         "scripts/config-tools/test-card-parity.ts"
       ],
       "modules": [
+        "data",
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.604s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-capture-cbc5d3b7",
@@ -700,18 +764,21 @@
         "scripts/config-tools/test-workflow-capture.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.674s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-config-activation-53117f15",
@@ -727,18 +794,21 @@
         "scripts/config-tools/test-config-activation.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.260s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-field-controls-a04a7401",
@@ -754,18 +824,21 @@
         "scripts/config-tools/test-workflow-field-controls.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.639s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-compiled-runtime-89a2ed55",
@@ -781,18 +854,21 @@
         "scripts/config-tools/test-compiled-runtime.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.856s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-render-r7-54cc5160",
@@ -808,18 +884,21 @@
         "scripts/config-tools/test-render-r7.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.399s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-render-templates-55a4780b",
@@ -835,18 +914,21 @@
         "scripts/config-tools/test-render-templates.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.085s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-category-templates-bed83ba5",
@@ -867,13 +949,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.303s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-field-reuse-r8-d32503d4",
@@ -894,13 +978,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.426s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-calculator-61303a83",
@@ -916,18 +1002,21 @@
         "scripts/config-tools/test-workflow-calculator.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.173s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-drawing-r8-22f2a643",
@@ -943,18 +1032,21 @@
         "scripts/config-tools/test-workflow-drawing-r8.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.898s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-forms-r8-74fe725c",
@@ -970,18 +1062,21 @@
         "scripts/config-tools/test-workflow-forms-r8.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.133s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-unified-r8-22e84897",
@@ -997,18 +1092,21 @@
         "scripts/config-tools/test-unified-r8.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 6.209s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-migration-prefill-104f9b51",
@@ -1024,18 +1122,21 @@
         "scripts/config-tools/test-r9-migration-prefill.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.582s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-category-initialization-25672bac",
@@ -1056,13 +1157,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.038s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-category-artifact-11d0714a",
@@ -1078,18 +1181,21 @@
         "scripts/config-tools/test-r9-category-artifact.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.213s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-render-formula-color-5a361fc6",
@@ -1105,18 +1211,21 @@
         "scripts/config-tools/test-r9-render-formula-color.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.987s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-workflow-editing-850dd9c5",
@@ -1132,18 +1241,21 @@
         "scripts/config-tools/test-r9-workflow-editing.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.187s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-rail-editing-4a83f005",
@@ -1164,13 +1276,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.490s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-trp-external-editing-ee4fab64",
@@ -1191,13 +1305,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.470s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r9-final-package-cc22598c",
@@ -1213,18 +1329,22 @@
         "scripts/config-tools/test-r9-final-package.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.471s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-sync01-native-import-42aea09e",
@@ -1240,18 +1360,21 @@
         "scripts/config-tools/test-sync01-native-import.ts"
       ],
       "modules": [
+        "capture",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.314s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-drawing-session-bd9e2489",
@@ -1267,18 +1390,21 @@
         "scripts/config-tools/test-workflow-drawing-session.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.273s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-lookup-tables-937a4862",
@@ -1299,13 +1425,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.780s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-hard-inheritance-prefill-d3af82d6",
@@ -1326,13 +1454,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.974s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-structure-roles-0494cdec",
@@ -1348,18 +1478,21 @@
         "scripts/config-tools/test-structure-roles.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.319s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-config-search-0007a412",
@@ -1375,18 +1508,21 @@
         "scripts/config-tools/test-config-search.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.354s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-label-template-1ca337c4",
@@ -1402,18 +1538,21 @@
         "scripts/config-tools/test-label-template.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.472s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-application-settings-99ba3218",
@@ -1429,18 +1568,22 @@
         "scripts/config-tools/test-application-settings.ts"
       ],
       "modules": [
+        "render",
+        "review",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.176s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-category-transactions-r10-459dbc07",
@@ -1461,13 +1604,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.587s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r10-final-package-d69261e3",
@@ -1483,18 +1628,22 @@
         "scripts/config-tools/test-r10-final-package.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.178s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-lookup-table-transactions-54b8b142",
@@ -1515,13 +1664,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.809s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-world-resource-groups-20f26d08",
@@ -1537,18 +1688,21 @@
         "scripts/config-tools/test-world-resource-groups.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.238s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-tile-image-request-71d567e5",
@@ -1569,13 +1723,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.236s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r11-dictionaries-7e9c0fa6",
@@ -1596,13 +1752,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.760s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r11-buttons-95404464",
@@ -1618,18 +1776,21 @@
         "scripts/config-tools/test-r11-buttons.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.010s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r11-workflow-tags-a08484d3",
@@ -1645,18 +1806,21 @@
         "scripts/config-tools/test-r11-workflow-tags.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 11,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 8.451s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-setting-help-0aaf35a9",
@@ -1677,13 +1841,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.046s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r11-final-package-e9244252",
@@ -1699,18 +1865,22 @@
         "scripts/config-tools/test-r11-final-package.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 15,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 11.352s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-label-zoom-lifecycle-8d1c3aa4",
@@ -1726,18 +1896,21 @@
         "scripts/config-tools/test-label-zoom-lifecycle.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.155s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "vendor-pinhead-aa5f8664",
@@ -1764,7 +1937,9 @@
         "browser verification outputs"
       ],
       "coveredBy": "npm-run-build-4d06bcf3",
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-pill-8ef0c1b7",
@@ -1785,13 +1960,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.968s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-witness-7bece397",
@@ -1812,13 +1989,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.239s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-preview-cda91233",
@@ -1834,18 +2013,21 @@
         "scripts/config-tools/test-r12-preview.ts"
       ],
       "modules": [
-        "review"
+        "review",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.250s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-verification-e0b2ce55",
@@ -1866,13 +2048,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 12,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 8.969s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-assets-f7690311",
@@ -1888,18 +2072,21 @@
         "scripts/config-tools/test-r12-assets.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.229s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-business-356b46d8",
@@ -1920,13 +2107,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.523s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-contracts-0c114a33",
@@ -1942,18 +2131,21 @@
         "scripts/config-tools/test-r12-contracts.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 15,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 11.988s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-r12-studio-session-eb48e198",
@@ -1974,13 +2166,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.475s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-studio-package-candidate-ede699ac",
@@ -1996,18 +2190,21 @@
         "scripts/config-tools/test-studio-package-candidate.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.286s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-navigation-r13-4c681fbe",
@@ -2023,18 +2220,21 @@
         "scripts/config-tools/test-navigation-r13.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 6.367s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-navigation-runtime-r13-0a955239",
@@ -2050,18 +2250,21 @@
         "scripts/config-tools/test-navigation-runtime-r13.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.134s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-release-validation-5b58da25",
@@ -2077,19 +2280,23 @@
         "scripts/config-tools/test-release-validation.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 70,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 55.495s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "test-release-template-identities-9170f15c",
@@ -2105,18 +2312,21 @@
         "scripts/config-tools/test-release-template-identities.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.515s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-release-archive-3ef37e99",
@@ -2132,18 +2342,21 @@
         "scripts/config-tools/test-release-archive.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.742s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-release-gate-224143d4",
@@ -2164,14 +2377,17 @@
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 124,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 99.093s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "build-server-validation-7601a978",
@@ -2198,7 +2414,9 @@
         "browser verification outputs"
       ],
       "coveredBy": "npm-run-build-4d06bcf3",
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-production-runtime-ef5e5cb5",
@@ -2214,18 +2432,21 @@
         "scripts/config-tools/test-production-runtime.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 6.172s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-production-mirror-7e3eb08c",
@@ -2241,18 +2462,21 @@
         "scripts/config-tools/test-production-mirror.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 15,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 11.597s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-configuration-publication-api-5890bd7a",
@@ -2271,13 +2495,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.056s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "prepare-production-seed-1bfc3504",
@@ -2294,7 +2520,8 @@
         "scripts/config-tools/prepare-production-seed.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "build",
       "baseline": true,
@@ -2306,7 +2533,9 @@
         "browser verification outputs"
       ],
       "coveredBy": "npm-run-build-4d06bcf3",
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-deployment-finalization-9bf4d0d4",
@@ -2322,18 +2551,23 @@
         "scripts/data-source/test-deployment-finalization.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render",
+        "review",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.453s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-optional-field-cleanup-4909b7c4",
@@ -2349,18 +2583,22 @@
         "scripts/config-tools/test-optional-field-cleanup.ts"
       ],
       "modules": [
-        "contract-release"
+        "capture",
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.929s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-navigation-runtime-r13-4d36fd42",
@@ -2377,18 +2615,21 @@
         "scripts/config-tools/test-navigation-runtime-r13.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.587s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-search-766dc27a",
@@ -2404,18 +2645,21 @@
         "scripts/config-tools/test-workflow-search.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "render"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.398s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-production-build-guards-e0a67636",
@@ -2431,18 +2675,21 @@
         "scripts/config-tools/test-production-build-guards.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 15,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 11.463s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-publication-deployment-33418b3a",
@@ -2458,18 +2705,21 @@
         "scripts/config-tools/test-publication-deployment.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.371s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-studio-formal-default-5ead6553",
@@ -2490,13 +2740,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.414s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-studio-temporary-package-8065f2f5",
@@ -2512,18 +2764,21 @@
         "scripts/config-tools/test-studio-temporary-package.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.565s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-contract-maintenance-03a62dd2",
@@ -2539,19 +2794,22 @@
         "scripts/config-tools/test-contract-maintenance.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 1.326s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c14-migration-cef41bd2",
@@ -2572,13 +2830,16 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 108,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 86.319s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "test-c14-halo-f18276b6",
@@ -2594,18 +2855,21 @@
         "scripts/config-tools/test-c14-halo.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.089s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c15-48bfebc0",
@@ -2626,14 +2890,16 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 5.325s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c15-workflow-2d14f019",
@@ -2649,19 +2915,23 @@
         "scripts/config-tools/test-c15-workflow.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 88,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 69.910s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "test-c15-render-ab8563ab",
@@ -2677,19 +2947,22 @@
         "scripts/config-tools/test-c15-render.ts"
       ],
       "modules": [
-        "render"
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 0.981s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c15-category-ccd6ba63",
@@ -2710,14 +2983,16 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 6.228s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-classification-correction-e9f59891",
@@ -2733,18 +3008,21 @@
         "scripts/config-tools/test-workflow-classification-correction.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.568s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-studio-category-authoring-6299ae55",
@@ -2760,18 +3038,21 @@
         "scripts/config-tools/test-studio-category-authoring.ts"
       ],
       "modules": [
-        "review"
+        "review",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 14,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 10.470s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-classification-capture-165f1e21",
@@ -2787,18 +3068,22 @@
         "scripts/config-tools/test-classification-capture.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "render",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.937s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-local-delta-4ad1efb7",
@@ -2819,13 +3104,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.180s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "audit-native-runtime-80c57a45",
@@ -2844,13 +3131,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.781s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c16-bindings-31908e16",
@@ -2871,13 +3160,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.525s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c16-full-editor-3863ba49",
@@ -2898,13 +3189,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.129s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c16-runtime-5a87fbcb",
@@ -2920,18 +3213,21 @@
         "scripts/config-tools/test-c16-runtime.ts"
       ],
       "modules": [
+        "capture",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.598s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c17-image-library-11660c5e",
@@ -2952,13 +3248,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 18,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 13.669s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-single-entry-drawing-6c8a30d4",
@@ -2974,18 +3272,21 @@
         "scripts/config-tools/test-single-entry-drawing.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.964s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-saved-layer-five-fixes-ca31a927",
@@ -3001,18 +3302,21 @@
         "scripts/config-tools/test-saved-layer-five-fixes.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.424s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-full-mode-selection-array-2744eeb2",
@@ -3028,18 +3332,21 @@
         "scripts/config-tools/test-full-mode-selection-array.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.402s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-upgrade-a39c24b9",
@@ -3055,18 +3362,22 @@
         "scripts/config-tools/test-c18-upgrade.ts"
       ],
       "modules": [
+        "render",
+        "review",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.254s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-boundaries-864acd59",
@@ -3087,13 +3398,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.425s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-cache-startup-bc8facb2",
@@ -3109,18 +3422,21 @@
         "scripts/data-source/test-c18-cache-startup.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.295s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-structure-34ced944",
@@ -3136,18 +3452,21 @@
         "scripts/config-tools/test-c18-structure.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.697s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-followup-dcf3b30c",
@@ -3168,13 +3487,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.921s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c18-hub-routing-c84ed799",
@@ -3190,18 +3511,21 @@
         "scripts/config-tools/test-c18-hub-routing.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.451s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workflow-feedback-tpt-31192315",
@@ -3217,18 +3541,21 @@
         "scripts/config-tools/test-workflow-feedback-tpt.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.308s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-tpt-status-candidate-f00b0898",
@@ -3249,13 +3576,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.306s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c19-2858e185",
@@ -3276,13 +3605,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.506s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c20-dde7dc7d",
@@ -3298,18 +3629,21 @@
         "scripts/config-tools/test-c20.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 12,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 8.893s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c22-b5e257f3",
@@ -3325,18 +3659,22 @@
         "scripts/config-tools/test-c22.tsx"
       ],
       "modules": [
+        "capture",
+        "review",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 11,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 8.511s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c22-refinement-ee43857e",
@@ -3357,13 +3695,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.477s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c22-refinement-candidate-481f8388",
@@ -3384,13 +3724,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 6,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 4.378s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-mapping-record-overlay-4638d1de",
@@ -3406,18 +3748,21 @@
         "scripts/config-tools/test-mapping-record-overlay.ts"
       ],
       "modules": [
-        "capture"
+        "capture",
+        "studio"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.313s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-release-precheck-scope-a6522d76",
@@ -3433,18 +3778,21 @@
         "scripts/review/test-release-precheck-scope.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "review"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.217s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-control-point-input-d0d3ba3b",
@@ -3465,13 +3813,15 @@
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.190s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c23-cf8d3d5c",
@@ -3487,18 +3837,22 @@
         "scripts/config-tools/test-c23.tsx"
       ],
       "modules": [
+        "capture",
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.012s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c24-88c51b39",
@@ -3514,18 +3868,22 @@
         "scripts/config-tools/test-c24.ts"
       ],
       "modules": [
+        "capture",
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.158s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c24-stability-b545984b",
@@ -3541,18 +3899,21 @@
         "scripts/config-tools/test-c24-stability.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.416s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c21-artifacts-20bf08ad",
@@ -3568,18 +3929,21 @@
         "scripts/config-tools/test-c21-artifacts.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.725s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-map-symbol-cache-1775cace",
@@ -3595,18 +3959,22 @@
         "scripts/config-tools/test-map-symbol-cache.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render",
+        "studio"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.464s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c25-typography-f817a592",
@@ -3622,18 +3990,21 @@
         "scripts/config-tools/test-c25-typography.ts"
       ],
       "modules": [
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.751s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c25-symbol-binding-5f9b46b7",
@@ -3649,18 +4020,21 @@
         "scripts/config-tools/test-c25-symbol-binding.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.181s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c25-offline-8fe2d9da",
@@ -3676,18 +4050,21 @@
         "scripts/config-tools/test-c25-offline.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.235s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c25-visible-images-605b29a2",
@@ -3703,18 +4080,22 @@
         "scripts/config-tools/test-c25-visible-images.ts"
       ],
       "modules": [
+        "data",
+        "render",
         "studio"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.238s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-workspace-transition-coordinator-1fd51708",
@@ -3735,13 +4116,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.194s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-feature-module-contract-57bb0ba2",
@@ -3762,13 +4145,15 @@
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.274s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-data-source-selection-21e380de",
@@ -3787,13 +4172,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.193s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-formal-release-reader-53282f20",
@@ -3807,18 +4194,21 @@
         "scripts/data-source/test-formal-release-reader.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "render"
       ],
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.193s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-world-versions-c85663ae",
@@ -3834,18 +4224,21 @@
         "scripts/data-source/test-world-versions.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.202s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-formal-media-reader-3443c93f",
@@ -3859,18 +4252,21 @@
         "scripts/data-source/test-formal-media-reader.ts"
       ],
       "modules": [
-        "data"
+        "data",
+        "render"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.195s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-player-polling-policy-34432170",
@@ -3889,13 +4285,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.205s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-formal-data-source-runtime-2e802eb7",
@@ -3914,13 +4312,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.027s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-package-contract-77fd4e7d",
@@ -3941,13 +4341,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.634s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-package-profile-auth-eda1de35",
@@ -3963,18 +4365,23 @@
         "scripts/review/test-review-package-profile-auth.ts"
       ],
       "modules": [
-        "contract-release"
+        "capture",
+        "contract-release",
+        "review",
+        "studio"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 4,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.004s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-contribution-audit-f16eb3b1",
@@ -3990,18 +4397,21 @@
         "scripts/review/test-contribution-audit.ts"
       ],
       "modules": [
+        "capture",
         "review"
       ],
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.250s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-auth-routes-5e53b06f",
@@ -4020,13 +4430,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.032s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-status-board-6077f5af",
@@ -4045,13 +4457,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.195s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-workspace-contracts-c4eff0b3",
@@ -4067,18 +4481,21 @@
         "scripts/review/test-review-workspace-contracts.ts"
       ],
       "modules": [
-        "contract-release"
+        "contract-release",
+        "review"
       ],
       "shard": "code-contract-release",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.223s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-control-binding-fc0b4d7b",
@@ -4099,13 +4516,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.226s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-automation-gate-3656b939",
@@ -4124,13 +4543,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.027s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-relay-transfer-port-88904efa",
@@ -4149,13 +4570,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.029s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-review-workflow-broker-actor-037041ab",
@@ -4174,13 +4597,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.027s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-team-review-authorization-88bd2b41",
@@ -4199,13 +4624,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.024s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-storage-profiles-3b99624a",
@@ -4224,13 +4651,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.037s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-feature-data-contract-362fbf13",
@@ -4249,13 +4678,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.035s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-media-index-contract-3dc1ea67",
@@ -4274,13 +4705,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.027s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-multipart-geometry-fdc85f77",
@@ -4301,13 +4734,15 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.187s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-project-config-c2e8ce0b",
@@ -4326,13 +4761,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.052s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "native-relay-action-guards-cd84060a",
@@ -4352,13 +4789,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.036s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-native-relay-config-resolver-6a6f14b2",
@@ -4377,13 +4816,15 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.761s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "validate-production-build-b79d5c42",
@@ -4411,7 +4852,9 @@
         "browser verification outputs"
       ],
       "coveredBy": "npm-run-build-4d06bcf3",
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "npm-run-build-4d06bcf3",
@@ -4431,13 +4874,16 @@
       "shard": "build",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 83,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 65.652s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "install-legacy-v1-ff372219",
@@ -4463,7 +4909,9 @@
         "browser verification outputs"
       ],
       "coveredBy": "npm-run-build-4d06bcf3",
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "test-c25-shell-7693b757",
@@ -4482,13 +4930,15 @@
       "shard": "build",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.038s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "studio_workspace_acceptance-1e4a9eaf",
@@ -4515,7 +4965,10 @@
         "browser verification outputs"
       ],
       "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "c15_acceptance-3854b536",
@@ -4542,7 +4995,10 @@
         "browser verification outputs"
       ],
       "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "c18-browser-acceptance-a98899e0",
@@ -4568,7 +5024,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c18-audit-acceptance-c3678568",
@@ -4594,7 +5052,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "workflow-feedback-acceptance-8328324a",
@@ -4620,7 +5080,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "category_authoring_acceptance-b6f8f76a",
@@ -4639,14 +5101,17 @@
       "shard": "browser-studio-authoring",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 228,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 182.227s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "c19_studio_followup_acceptance-2b0c49ee",
@@ -4665,14 +5130,17 @@
       "shard": "browser-studio-authoring",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 153,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 121.819s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "control_point_input_acceptance-0e98be63",
@@ -4697,7 +5165,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "workflow_classification_acceptance-e1d2e896",
@@ -4722,7 +5192,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "classification_capture_acceptance-7dcac1af",
@@ -4747,7 +5219,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "single_entry_drawing_acceptance-6a72e41d",
@@ -4773,7 +5247,10 @@
         "browser verification outputs"
       ],
       "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "verify-single-entry-browser-records-63df2134",
@@ -4801,7 +5278,9 @@
       "after": [
         "single_entry_drawing_acceptance-6a72e41d"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "saved_layer_five_fixes_acceptance-18f76765",
@@ -4826,7 +5305,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "full_mode_selection_array_acceptance-1415beda",
@@ -4851,7 +5332,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "verify-full-mode-array-browser-record-504e4fbe",
@@ -4879,7 +5362,9 @@
       "after": [
         "full_mode_selection_array_acceptance-1415beda"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c16_acceptance-1e664403",
@@ -4904,7 +5389,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c16_tools_acceptance-8104611a",
@@ -4929,7 +5416,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c14_render_acceptance-8c3ae795",
@@ -4948,13 +5437,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.033s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c23_followup_acceptance-c4d3bcc2",
@@ -4973,13 +5464,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.576s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c24_road_acceptance-baa0afb0",
@@ -4998,13 +5491,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 2.198s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c24_ui_acceptance-208ccf96",
@@ -5023,13 +5518,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 5.311s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c24_grid_acceptance-dbe6d266",
@@ -5048,13 +5545,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 3,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 1.638s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c24_stability_acceptance-5fce3e7a",
@@ -5073,13 +5572,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 27,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 21.360s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c24_complete_batch_acceptance-e9f5ddfc",
@@ -5098,13 +5599,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 24,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 19.133s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c15_render_acceptance-4f62f1c2",
@@ -5123,14 +5626,17 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 180,
+      "expectedSeconds": 63,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
-      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently."
+      "timingEvidence": "Stage A full run 47547737285: 49.678s; budget includes 25% estimation margin. Timeout unchanged.",
+      "longRunningReason": "Historical package/compatibility or full interactive transaction; preserve boundaries and measure independently.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Retains the complete UI/package/migration boundary and existing rejection assertions; do not replace it with smaller fixtures to meet timing."
     },
     {
       "id": "c16_card_acceptance-597643ea",
@@ -5149,13 +5655,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.854s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c19_render_acceptance-f4d1dfe1",
@@ -5174,13 +5682,15 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 3.809s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "review_revision_save_acceptance-411f416d",
@@ -5207,7 +5717,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "review_release_batch_acceptance-c50f96f8",
@@ -5234,7 +5746,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "review_ui_controls_acceptance-621caa83",
@@ -5261,7 +5775,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c25_review_acceptance-1a1836d2",
@@ -5288,7 +5804,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c25_extra_acceptance-9c18872f",
@@ -5315,7 +5833,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "world_version_acceptance-01f0a94c",
@@ -5342,7 +5862,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "world_version_settings_acceptance-76033025",
@@ -5369,7 +5891,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "map_symbol_cache_acceptance-7246a41e",
@@ -5396,7 +5920,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "image_library_acceptance-d643dc70",
@@ -5423,7 +5949,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "c17_studio_acceptance-a673a021",
@@ -5450,7 +5978,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "pr91_title_acceptance-d556649f",
@@ -5477,7 +6007,9 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "symbol_binding_recovery_acceptance-df2651c6",
@@ -5497,13 +6029,15 @@
       "shard": "firefox",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 12,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 9.383s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "ci.test-7fe1aaf0",
@@ -5524,13 +6058,15 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 1,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained."
+      "timingEvidence": "Stage A full run 47547737285: 0.054s; budget includes 25% estimation margin. Timeout unchanged.",
+      "workingDirectory": ".",
+      "fullRequired": true
     },
     {
       "id": "browser-navigation-readiness",
@@ -5554,7 +6090,9 @@
       "timeoutSeconds": 30,
       "artifacts": [
         ".ci-results/"
-      ]
+      ],
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -7258,5 +7796,122 @@
     "scripts/config-tools/test-r12-suite.mjs": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
     "scripts/config-tools/test-sync01-real-data.ts": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope."
   },
-  "$schema": "./modules.schema.json"
+  "$schema": "./modules.schema.json",
+  "rolloutEvidence": {
+    "stageA": "https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Web/actions/runs/47547737285",
+    "result": "success",
+    "scope": "full before enabling selection"
+  },
+  "moduleDefinitions": [
+    {
+      "id": "studio",
+      "owner": "Web studio",
+      "purpose": "Configuration authoring, inheritance, migration and package activation",
+      "impactPaths": [],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "render",
+      "owner": "Web render",
+      "purpose": "Map geometry, labels, navigation and configured display equivalence",
+      "impactPaths": [
+        "^src/components/Rules/rendering/",
+        "^src/core/project/(?:road|navigation)"
+      ],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "capture",
+      "owner": "Web capture",
+      "purpose": "Drawing, controlled workflows, editing and collected output",
+      "impactPaths": [
+        "^src/components/(?:Measuring|Measurement)|^src/.*[Ww]orkflow"
+      ],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "review",
+      "owner": "Web review",
+      "purpose": "Review authorization, revision, broker and publication controls",
+      "impactPaths": [
+        "^src/(?:offline/|components/Settings/)",
+        "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
+      ],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "data",
+      "owner": "Web data",
+      "purpose": "World versions, source selection, resources, offline and PWA",
+      "impactPaths": [
+        "^src/components/Rules/rendering/",
+        "^src/core/project/(?:road|navigation)",
+        "^src/(?:offline/|components/Settings/)"
+      ],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "contract-release",
+      "owner": "Web contract-release",
+      "purpose": "Native contracts, release integrity and deployment boundaries",
+      "impactPaths": [
+        "^src/components/(?:Measuring|Measurement)|^src/.*[Ww]orkflow",
+        "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
+      ],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "build",
+      "owner": "Web build",
+      "purpose": "Self-contained production build and offline shell artifacts",
+      "impactPaths": [],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    },
+    {
+      "id": "ci",
+      "owner": "Web ci",
+      "purpose": "Registry completeness, conservative planning and strict aggregation",
+      "impactPaths": [],
+      "sharedDependencies": [
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^scripts/"
+      ],
+      "selection": "baseline plus affected; shared/uncertain -> full"
+    }
+  ],
+  "executionDefaults": {
+    "workingDirectory": ".",
+    "environment": "inherited job environment; test overrides are explicit",
+    "isolation": "one runner filesystem and service/profile/storage set per shard; commands within a shard are sequential",
+    "artifacts": "run/attempt-scoped GitHub artifacts with unique shard names; .ci-results/ is job-local",
+    "timing": "expectedSeconds is measured or explicitly estimated; timeout is a safety ceiling, not a performance target"
+  }
 }
