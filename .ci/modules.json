@@ -6093,6 +6093,64 @@
       ],
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "data-snapshot-sync-contract",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-data-snapshot-sync.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-data-snapshot-sync.ts",
+      "owner": "Web review/data",
+      "covers": [
+        "sync-role-source-boundary"
+      ],
+      "modules": [
+        "review",
+        "data"
+      ],
+      "shard": "code-runtime-review-cache",
+      "baseline": false,
+      "fixture": "local SettingsPanel fixture with fake COS sync ports, isolated profile; no production writes",
+      "expectedSeconds": 2,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial budget; replace with measured local/CI receipt after acceptance.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "data-snapshot-sync-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/data_snapshot_sync_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/data_snapshot_sync_acceptance.py",
+      "owner": "Web review/data",
+      "covers": [
+        "sync-settings-real-ui",
+        "sync-request-idempotency",
+        "sync-close-logout-polling"
+      ],
+      "modules": [
+        "review",
+        "data"
+      ],
+      "shard": "browser-review-cache-resources",
+      "baseline": false,
+      "fixture": "local SettingsPanel fixture with fake COS sync ports, isolated profile; no production writes",
+      "expectedSeconds": 55,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial budget; replace with measured local/CI receipt after acceptance.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -7690,6 +7748,14 @@
     {
       "path": "scripts/config-tools/browser/pr91_title_acceptance.py",
       "testId": "pr91_title_acceptance-d556649f"
+    },
+    {
+      "path": "scripts/config-tools/test-data-snapshot-sync.ts",
+      "testId": "data-snapshot-sync-contract"
+    },
+    {
+      "path": "scripts/config-tools/browser/data_snapshot_sync_acceptance.py",
+      "testId": "data-snapshot-sync-browser"
     }
   ],
   "exclusions": {

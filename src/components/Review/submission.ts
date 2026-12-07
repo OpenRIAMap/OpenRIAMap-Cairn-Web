@@ -6,7 +6,7 @@ const transitions: Record<ReviewSubmissionState, readonly ReviewSubmissionState[
   rejected: ['pending', 'archived'],
   queued: ['running', 'failed'],
   running: ['released', 'failed'],
-  released: ['mirror-pending', 'mirrored', 'failed'],
+  released: ['mirror-pending', 'mirrored', 'failed', 'archived'],
   'mirror-pending': ['mirrored', 'failed'],
   mirrored: ['archived'],
   failed: ['pending', 'archived'],

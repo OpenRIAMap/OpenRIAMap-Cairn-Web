@@ -1,0 +1,58 @@
+"""Real Settings UI against isolated ports only; no production enqueue."""
+import json,os,time,urllib.request
+from browser_check import Browser,APP_URL,OUT
+assert APP_URL.startswith('http://127.0.0.1:')
+checks=[]
+def page(scenario):
+ target=json.load(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:'+os.environ['CAIRNMAP_CDP_PORT']+'/json/new?about:blank',method='PUT')))
+ os.environ['CAIRNMAP_CDP_TARGET']=target['id'];b=Browser()
+ b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/data-sync-settings.html?'+scenario})
+ b.wait('Boolean(window.dataSyncFixture)',45)
+ return b
+for scenario in ['scenario=anonymous','scenario=contributor','scenario=unbound','mode=offline']:
+ b=page(scenario);time.sleep(.5)
+ assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))"),scenario
+ assert b.evaluate('window.dataSyncFixture.calls.length')==0,scenario
+ checks.append({'scenario':scenario,'hidden':True,'remoteRequests':0});b.call('Page.close');b.ws.close()
+for scenario in ['reviewer','lost','disabled']:
+ b=page('scenario='+scenario)
+ b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
+ assert b.evaluate('window.dataSyncFixture.calls.length')==0
+ b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.wait("document.body.innerText.includes('当前执行与排队')")
+ assert b.evaluate("document.body.innerText.includes('当前尚未确定目标版本')")
+ assert b.evaluate("document.body.innerText.includes('批次 49')")
+ if scenario=='disabled':
+  assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='加入同步队列').disabled")
+ else:
+  b.click('加入同步队列')
+  if scenario=='lost':b.wait("document.body.innerText.includes('下次重试将使用同一请求身份')");b.click('重试本次请求')
+  b.wait("document.body.innerText.includes('已入队 #2')")
+  assert b.evaluate('window.dataSyncFixture.accepted()')==1
+  ids=b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='enqueue').map(c=>c.request.requestId)")
+  assert len(set(ids))==1,ids
+  b.click('缩小');count=b.evaluate('window.dataSyncFixture.calls.length');time.sleep(5.3)
+  assert b.evaluate('window.dataSyncFixture.calls.length')==count
+  b.click('恢复镜像面板');b.wait("document.querySelector('[aria-label=\"GitHub 数据镜像\"]')!==null")
+  b.click('关闭GitHub 数据镜像');count=b.evaluate('window.dataSyncFixture.calls.length');time.sleep(5.3)
+  assert b.evaluate('window.dataSyncFixture.calls.length')==count
+  b.evaluate("window.dataSyncFixture.session('anonymous')")
+  b.wait("![...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
+  assert b.evaluate('window.dataSyncFixture.accepted()')==1
+ checks.append({'scenario':scenario,'errors':b.errors,'calls':b.evaluate('window.dataSyncFixture.calls')})
+ assert not b.errors,b.errors
+ b.screenshot('data-sync-'+scenario+'.png');b.call('Page.close');b.ws.close()
+b=page('scenario=reviewer')
+b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=cos-archive'})
+b.wait("document.body.innerText.includes('继续登记与归档')",30)
+b.click('继续登记与归档');b.wait("document.body.innerText.includes('继续 COS 登记与归档')")
+b.click('取消');assert b.evaluate('cosArchiveFixture.resumed()')==0
+b.click('继续登记与归档');b.click('确认继续')
+b.wait("document.body.innerText.includes('恢复请求已入队')")
+assert b.evaluate('cosArchiveFixture.resumed()')==1
+assert b.evaluate("document.body.innerText.includes('GitHub 由独立队列同步')")
+checks.append({'scenario':'cos-archive-recovery','confirmedExactlyOnce':True,'errors':b.errors})
+assert not b.errors,b.errors
+b.screenshot('cos-archive-recovery.png');b.call('Page.close');b.ws.close()
+(OUT/'data-snapshot-sync.json').write_text(json.dumps(checks,ensure_ascii=False,indent=2),encoding='utf-8')
+print('PASS real Settings: role/source/offline admission, FIFO target wording, enqueue idempotency, minimize/close/logout stop polling')

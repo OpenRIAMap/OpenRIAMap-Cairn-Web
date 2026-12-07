@@ -35,6 +35,8 @@ import { getRuleDataSourceSnapshot, getRuleDataSourceSelectionController, getRul
 import ReviewAuthSettingsSection from '@/components/Settings/ReviewAuthSettingsSection';
 import type { ReviewAuthPort,ReviewAuthSessionState } from '@/components/Review/auth';
 import {WorldVersionControl} from './WorldVersionControl';
+import {GitHubDataSyncSettings} from './GitHubDataSyncSettings';
+import {canUseDataSync} from './dataSnapshotSync';
 import {
   getCurrentSourceLinkModeId,
   getDefaultSourceLinkModeId,
@@ -487,6 +489,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
         </div>
 
         </SettingsModule>
+        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId}/>:null}
         <SettingsModule title="运行模式与离线缓存"><OfflineModeSettings/></SettingsModule>
         <SettingsModule title="PWA 与离线应用"><PwaSettings/></SettingsModule>
 
