@@ -1,0 +1,40 @@
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import '../../../src/styles/index.css';
+import {isOfflineMode} from '../../../src/offline/mode';
+import {getFormalConfiguration,loadFormalConfiguration} from '../../../src/configRuntime/formalConfiguration';
+import {getApplicationDefinition,applyApplicationSettings} from '../../../src/core/project/applicationRuntime';
+import {migrateApplicationResources} from '../../../src/core/project/applicationResources';
+import {SettingsPanel} from '../../../src/components/Settings/SettingsPanel';
+if(!isOfflineMode())await loadFormalConfiguration();
+const scenario=new URLSearchParams(location.search).get('scenario')??'reviewer';
+if(scenario==='unbound'){
+ const app=migrateApplicationResources(getApplicationDefinition());
+ if(app.sources.kind==='world-groups'){app.sources.groups.push({...structuredClone(app.sources.groups[0]),id:'unbound'});const last=app.sources.groups.at(-1)!;last.sources.storageKey+=':unbound';last.sources.linkModes.storageKey+=':unbound';last.sources.linkModes.legacyStorageKeys=[];app.sources.bindings.zth='unbound';applyApplicationSettings(app);}
+}
+const {useRuleDataStore}=await import('../../../src/store/ruleDataStore');
+useRuleDataStore.setState({dataSource:{...useRuleDataStore.getState().dataSource,worldId:'zth'}});
+let login=scenario==='anonymous'?null:'fixture-reviewer',role=scenario==='maintainer'?'maintainer':scenario==='contributor'?'contributor':'reviewer';
+const calls:Array<Record<string,any>>=[];let requests=0,lost=false;
+const job=(sequence:number)=>({jobId:'data-sync-'+String(sequence).padStart(32,'a'),sequence,trigger:sequence===1?'daily':'manual',actor:{principalId:'fixture-reviewer',role:'reviewer'},state:'queued',requestedAt:'2026-12-08T21:00:00Z',scheduledFor:null,executionStartedAt:null,snapshotCapturedAt:null,target:null,attempts:0,nextAttemptAt:null,errorCategory:null,error:null,progress:null,completedAt:null,mirrorConfirmedAt:null,githubCommit:null});
+const received=new Map<string,ReturnType<typeof job>>();
+const status=()=>({schemaVersion:'openriamap.data-snapshot-sync-status.v1',enabled:scenario!=='disabled',mode:'scheduled-snapshot-v1',stateVersion:requests,
+ scope:{owner:'local-only',repository:'fake-data',branch:'main',projectId:'openriamap-ria',authorityGroupId:'openriamap-ria-formal'},current:job(1),waiting:[...received.values()],recent:[],lastSuccess:null,currentCos:{releaseId:'review-latest',publicationVersion:49,indexRevision:12},lagging:true});
+const response=(v:unknown)=>new Response(JSON.stringify(v),{headers:{'content-type':'application/json'}}),original=window.fetch.bind(window);
+window.fetch=async(input,init)=>{
+ const url=String(input);
+ if(url.startsWith('/api/configuration?purpose=business'))return new Response(JSON.stringify(getFormalConfiguration()!.identity),{headers:{'content-type':'application/json','x-cairn-configuration-authority':'scf'}});
+ if(url.includes('review-control')&&init?.body){const body=JSON.parse(String(init.body));if(body.operation!=='data-snapshot-sync')throw Error('Unexpected operation');calls.push(body);requests++;
+  if(body.request.action==='enqueue'){
+   const id=body.request.requestId;if(!received.has(id))received.set(id,job(received.size+2));
+   if(scenario==='lost'&&!lost){lost=true;throw Error('isolated lost enqueue response');}
+   return response({job:received.get(id)});
+  }return response(status());
+ }
+ if(url.includes('_release-set.json'))return response({schemaVersion:'openriamap.current-release-set.v2',releaseId:'review-empty',formalVersion:49,worlds:[],publishedAt:'2026-12-08T00:00:00Z'});
+ if(/^https?:/.test(url)&&!url.startsWith(location.origin))throw Error('No production network in fixture: '+url);
+ return original(input,init);
+};
+const auth={getSession:async()=>login?{status:'authenticated' as const,principalId:login,roles:[role]}:{status:'anonymous' as const},beginLogin:async()=>{},logout:async()=>{login=null;}};
+(window as any).dataSyncFixture={calls,accepted:()=>received.size,session:(next:string)=>{role=next;if(next==='anonymous')login=null;window.dispatchEvent(new Event('ria:review-auth-changed'));}};
+createRoot(document.getElementById('root')!).render(<SettingsPanel onClose={()=>{}} reviewAuth={auth}/>);

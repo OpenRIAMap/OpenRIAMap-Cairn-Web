@@ -10,6 +10,10 @@ const session = verifySession(cookie, secret);
 const request = { requestId: 'r1', correlationId: 'c1', idempotencyKey: 'submission-1:r2:approve:c1', submissionId: 'submission-1', targetRevisionId: 'submission-1-r2', expectedStateVersion: 3 };
 
 const normalized = normalizeReviewControlRequest({ operation: 'approve', request, actor: { principalId: 'attacker' } }, { principalId: session.login });
+const sync=normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{action:'enqueue',requestId:'manual-test'},actor:{principalId:'system',role:'admin'}},{principalId:session.login});
+assert.deepEqual(sync,{operation:'data-snapshot-sync',actor:{principalId:'alice'},request:{action:'enqueue',requestId:'manual-test'}});
+for(const request of [{action:'activate'},{action:'inspect',actor:'system'},{action:'enqueue',requestId:'good-id',repository:'other'},{action:'progress',jobId:'../../other'},{action:'enqueue',requestId:'bad path'}])
+ assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request},{principalId:'alice'}),/invalid-data-sync-request/);
 const originHint={submissionId:'submission-1',releaseId:'review-origin-one'};
 assert.deepEqual(normalizeReviewControlRequest({operation:'failed-recovery-precheck',selectedSubmissionIds:['submission-1'],originReleaseHints:[originHint]}, {principalId:'alice'}).originReleaseHints,[originHint]);
 for(const hints of [[originHint,originHint],[{...originHint,submissionId:'outside'}],[{...originHint,releaseId:'../../escape'}]])

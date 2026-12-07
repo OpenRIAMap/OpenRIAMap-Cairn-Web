@@ -81,7 +81,7 @@ export type ReviewStatusBoardPanelProps = {
 
 const createId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
-function stateLabel(state:string){return ({'mirror-retry-wait':'镜像等待重试','mirror-recovery-required':'镜像需要恢复','archiving':'正在归档','archive-recovery-required':'归档需要恢复'} as Record<string,string>)[state]??remoteState(state,getApplicationSettings().preferences.language);}
+function stateLabel(state:string){return ({'cos-recovery-required':'COS 登记或归档需要恢复','released':'COS 已生效，等待归档','mirror-retry-wait':'镜像等待重试','mirror-recovery-required':'镜像需要恢复','archiving':'正在归档','archive-recovery-required':'归档需要恢复'} as Record<string,string>)[state]??remoteState(state,getApplicationSettings().preferences.language);}
 
 function reviewStatusLabel(state: ReviewStatusBoardEntry['state']) {
   const language = getApplicationSettings().preferences.language;
@@ -720,7 +720,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       setReleaseGate(gate);
       const activeFromGate = gate.releaseId && ['queueing', 'running', 'mirroring'].includes(gate.state)
         ? { releaseId: gate.releaseId, state: gate.state } : null;
-      const pending = items.find((item) => ['queued','running','mirror-pending','mirroring','mirror-retry-wait','mirror-recovery-required','archive-pending','archiving','archive-recovery-required'].includes(item.state));
+      const pending = items.find((item) => ['queued','running','released','cos-recovery-required','mirror-pending','mirroring','mirror-retry-wait','mirror-recovery-required','archive-pending','archiving','archive-recovery-required'].includes(item.state));
       const recovered = activeFromGate ?? pending;
       if (recovered) {
         setActiveReleaseId(recovered.releaseId);
@@ -751,6 +751,17 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     const interval = window.setInterval(() => void poll(), 5000);
     return () => { cancelled = true; window.clearInterval(interval); };
   }, [activeReleaseId, actor, releaseControl]);
+
+  const resumeCosArchive=()=>{
+    if(!activeReleaseId||!submissionAdapter.reconcileReleaseArchive)return;
+    const releaseId=activeReleaseId;
+    setPendingConfirmation({title:'继续 COS 登记与归档',message:`将核实发布 ${releaseId} 的 COS 提交结果并继续安全归档。不会重新发布数据，也不会触发 GitHub 镜像。`,confirmLabel:'确认继续',onConfirm:async()=>{
+      setBusy('cos-archive-recovery');
+      try{await submissionAdapter.reconcileReleaseArchive!(releaseId,actor);setMessage('恢复请求已入队；服务端将核实原任务并继续登记与归档。');}
+      catch(error){setMessage(describeError(error));}
+      finally{setBusy(null);}
+    }});
+  };
 
   return <>
     <DraggablePanel id="review-status-board" inWorkspaceSidebar defaultPosition={{ x: 28, y: 132 }} zIndex={REVIEW_LAYER.panel} constrainExpandedToViewport>
@@ -851,7 +862,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         </div>
       </DraggablePanel>
     ) : null}
-    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>发布进度</h3><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : '正在读取发布状态'}</div><div className="mt-1 break-all text-xs text-blue-800">发布 ID：{activeReleaseId}</div></div><div role="status" className="rounded bg-slate-50 p-2 text-xs text-slate-700">{releaseProgress?.publicationComplete?'发布与归档均已完成':releaseProgress?.dataAlreadyCurrent?'COS 数据已生效，正在完成镜像或归档。':'正在执行发布；以下显示服务端实际阶段。'}{releaseProgress?.nextAttemptAt?<p>下次重试：{new Date(releaseProgress.nextAttemptAt).toLocaleString()}</p>:null}{releaseProgress?.errorCategory?<p>原因：{releaseProgress.errorCategory}</p>:null}</div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>正式版本：{releaseProgress?.formalVersion ?? '等待发布'}</div><div>归档：{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.error ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error}</div> : <p className="text-xs leading-5 text-slate-500">进入队列后页面可以继续操作；关闭页面不会取消发布；刷新或重新进入后会从服务端恢复该发布。</p>}</div></div></DraggablePanel> : null}
+    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>发布进度</h3><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : '正在读取发布状态'}</div><div className="mt-1 break-all text-xs text-blue-800">发布 ID：{activeReleaseId}</div></div><div role="status" className="rounded bg-slate-50 p-2 text-xs text-slate-700">{releaseProgress?.publicationComplete?'发布与归档均已完成':releaseProgress?.commitUncertain?'正在核实 COS 提交结果，核实前保持发布保护。':releaseProgress?.dataAlreadyCurrent?(releaseProgress.completionPolicy==='cos-archive-decoupled-v1'?'COS 数据已生效，正在完成登记或归档；GitHub 由独立队列同步。':'COS 数据已生效，正在完成镜像或归档。'):'正在执行发布；以下显示服务端实际阶段。'}{releaseProgress?.nextAttemptAt?<p>下次重试：{new Date(releaseProgress.nextAttemptAt).toLocaleString()}</p>:null}{releaseProgress?.errorCategory?<p>原因：{releaseProgress.errorCategory}</p>:null}</div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>正式版本：{releaseProgress?.formalVersion ?? '等待发布'}</div><div>归档：{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.completionPolicy==='cos-archive-decoupled-v1'&&releaseProgress.reconciliation&&submissionAdapter.reconcileReleaseArchive&&actor.roles.some(role=>['reviewer','maintainer','admin'].includes(role))?<AppButton disabled={busy!==null} onClick={resumeCosArchive} className="rounded border px-3 py-2 text-sm">继续登记与归档</AppButton>:null}{releaseProgress?.error ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error}</div> : <p className="text-xs leading-5 text-slate-500">进入队列后页面可以继续操作；关闭页面不会取消发布；刷新或重新进入后会从服务端恢复该发布。</p>}</div></div></DraggablePanel> : null}
     {loadProgress ? <div className="fixed inset-0 flex items-center justify-center bg-black/40" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-live="polite"><div className="w-[420px] max-w-[90vw] rounded-2xl border border-gray-200 bg-white shadow-xl"><div className="border-b border-gray-200 px-4 py-3 text-sm font-bold text-gray-900">正在加载审核包</div><div className="px-4 py-4 text-sm text-gray-700">{progressText(loadProgress)}</div><div className="px-4 pb-4"><div className="h-2 overflow-hidden rounded bg-gray-100"><div className="h-full w-3/5 animate-pulse rounded bg-blue-600" /></div></div></div></div> : null}
     {pendingConfirmation && typeof document !== 'undefined' ? createPortal(<div className="fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-modal="true" aria-labelledby="review-confirmation-title"><div className="cm-modal-frame w-full max-w-[510px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><div className="cm-modal-header flex items-center justify-between border-b border-slate-200 px-5 py-4"><h3 id="review-confirmation-title" className="text-lg font-bold text-slate-900">{pendingConfirmation.title}</h3><button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }}>取消</button></div><div className="cm-modal-body space-y-4 px-5 py-5"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{pendingConfirmation.message}</p>{pendingConfirmation.writeDeleteFindings ? <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         {pendingConfirmation.writeDeleteFindings.map((finding,index)=><ReviewFindingDetails key={index} finding={finding} language={getApplicationSettings().preferences.language}/>)}

@@ -287,8 +287,11 @@ export type ReviewReleaseLifecycle = {
 /** Public, storage-key-free projection of a durable SCF release state. */
 export type ReviewReleaseProgress = {
   dataAlreadyCurrent?:boolean;
+  commitUncertain?:boolean;
   publicationComplete?:boolean;
-  recovery?:'archive-only'|'mirror-only'|'reopen'|null;
+  recovery?:'archive-only'|'cos-archive-only'|'mirror-only'|'reopen'|null;
+  completionPolicy?:'cos-archive-decoupled-v1';
+  mirrorScheduled?:boolean;
   nextAttemptAt?:string;
   errorCategory?:string;
   schemaVersion?: string;

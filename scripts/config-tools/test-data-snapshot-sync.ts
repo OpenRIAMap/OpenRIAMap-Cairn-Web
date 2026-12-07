@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {canUseDataSync,dataSyncCommand} from '../../src/components/Settings/dataSnapshotSync';
+import {getApplicationDefinition,applyApplicationSettings} from '../../src/core/project/applicationRuntime';
+import {migrateApplicationResources} from '../../src/core/project/applicationResources';
+const session={status:'authenticated' as const,principalId:'Reviewer',roles:['reviewer']};
+for(const role of ['reviewer','maintainer','admin'])assert(canUseDataSync({...session,roles:[role]},'zth'));
+for(const status of ['anonymous','expired','unavailable'] as const)assert(!canUseDataSync({...session,status},'zth'));
+assert(!canUseDataSync({...session,roles:['contributor']},'zth'));
+const application=migrateApplicationResources(getApplicationDefinition());
+if(application.sources.kind!=='world-groups')throw Error('fixture groups required');
+application.sources.groups.push({...structuredClone(application.sources.groups[0]),id:'unbound',label:{zh:'未绑定测试组',en:''}});
+const unbound=application.sources.groups.at(-1)!;unbound.sources.storageKey+=':unbound';unbound.sources.linkModes.storageKey+=':unbound';unbound.sources.linkModes.legacyStorageKeys=[];
+application.sources.bindings.zth='unbound';applyApplicationSettings(application);
+assert(!canUseDataSync(session,'zth'));
+let fetched=false;globalThis.fetch=async()=>{fetched=true;return new Response('{}');};
+await assert.rejects(dataSyncCommand('zth',{action:'inspect'}),/尚未绑定审核服务/);assert.equal(fetched,false);
+console.log('Data snapshot sync permission, source binding and no accidental remote requests: PASS');

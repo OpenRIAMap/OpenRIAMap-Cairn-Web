@@ -52,7 +52,7 @@ export async function compareFormalSourceVersions(worldId?:string):Promise<Sourc
     return {state:content&&binding&&metadata?'same':'different',text:`世界 ${remoteWorld}：${authority.label.zh||authority.id} v${a?.worldVersion??'尚未发布'}；${mirror.label.zh||mirror.id} v${b?.worldVersion??'尚未发布'}。世界内容${content?'一致':'存在差异'}；版本绑定${binding?'一致':'待同步'}；集合元数据${metadata?'一致':'待同步'}。`,checkedAt:Date.now()};
   }
   const same=left.releaseId===right.releaseId&&left.formalVersion===right.formalVersion&&JSON.stringify([...left.worlds].sort())===JSON.stringify([...right.worlds].sort());
-  return {state:same?'same':'different',text:`${authority.label.zh||authority.id} v${left.formalVersion??'未分配'}；${mirror.label.zh||mirror.id} v${right.formalVersion??'未分配'}。${same?'发布身份一致。':'发布身份存在差异，请检查实际发布进度。'}`,checkedAt:Date.now()};
+  return {state:same?'same':'different',text:`${authority.label.zh||authority.id} v${left.formalVersion??'未分配'}；${mirror.label.zh||mirror.id} v${right.formalVersion??'未分配'}。${same?'发布身份一致。':'镜像与 COS 发布身份不同，可能尚待定时或人工同步；不代表 COS 发布失败。'}`,checkedAt:Date.now()};
 }
 export function formalSourcePresentation(source:RuleDataSourceSnapshot){
   return {layout:formalObjectLayout(source)==='github-stable-v1'?'GitHub稳定镜像（Current / Release_Metadata / Data_Merge）':'COS发布目录（current/worlds / releases）',releaseSetUrl:formalObjectUrl(source,'current/worlds/_release-set.json'),worldPointerUrl:formalObjectUrl(source,`current/worlds/${source.remoteWorldId??source.worldId}.json`)};

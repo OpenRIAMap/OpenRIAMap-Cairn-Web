@@ -81,6 +81,17 @@ const props={
   onDownloadRevision:()=>{},onLoadRevision:()=>{},onLocalPrecheck:()=>({decision:'ready'}),isRevisionCached:()=>true,
 } as unknown as Omit<ReviewStatusBoardPanelProps,'onClose'>;
 
+if(scenario==='cos-archive'){
+ let resumed=0;
+ const publication={releaseId:'review-local-cos',state:'cos-recovery-required'};
+ gate={...gate,...publication,attemptId:'cos-attempt-001',state:'infrastructure-failed'};
+ props.submissionAdapter.getReleaseFeed=async()=>[publication];
+ props.submissionAdapter.reconcileReleaseArchive=async releaseId=>{if(releaseId!==publication.releaseId)throw Error('wrong origin');resumed++;return {accepted:true,...publication,archive:null};};
+ props.releaseControl.getReleaseProgress=async()=>({...publication,completionPolicy:'cos-archive-decoupled-v1',dataAlreadyCurrent:true,mirrorScheduled:false,
+  reconciliation:{action:'release-archive-reconcile',reason:'cos-archive-recovery'},error:'local-cos-finalization-interrupted'});
+ (window as any).cosArchiveFixture={resumed:()=>resumed};
+}
+
 function Fixture(){
   const [target,setTarget]=useState<HTMLDivElement|null>(null),[docked,setDocked]=useState(true),[opened,setOpened]=useState(true),[bound,setBound]=useState(false),[canClose,setCanClose]=useState(false);
   const registerPanel=useCallback(()=>()=>{},[]);
