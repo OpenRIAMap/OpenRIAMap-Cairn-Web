@@ -56,7 +56,10 @@ class Browser:
         deadline = time.time() + seconds
         while time.time() < deadline:
             try:
-                if self.evaluate(predicate): return
+                # A fresh navigation may expose its new document before BODY
+                # exists. Wait for that lifecycle boundary; do not suppress
+                # TypeErrors from the actual application/predicate.
+                if self.evaluate('document.body !== null') and self.evaluate(predicate): return
             except RuntimeError as error:
                 # A real navigation can destroy the old execution context while
                 # polling. Retry only this CDP transport condition, never JS errors.
