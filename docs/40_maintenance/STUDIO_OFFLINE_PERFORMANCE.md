@@ -60,6 +60,10 @@ cancellation and resumes from already verified chunks. Normal startup prepares
 the core shell, including offline bootstrap; full PWA preparation includes the
 optional editor/capture/review code too. Core and complete markers are distinct;
 legacy complete manifests remain supported.
+The Service Worker serves verified core files for ordinary world-fragment
+recovery and full files for complete snapshots. A full snapshot cannot downgrade
+to a core-only marker when optional code is absent or damaged. Missing optional
+editors never turn a core marker into a complete PWA marker.
 
 Image binding health is separate from verified bytes. A failed binding can
 rebuild a fresh decoded URL from local bytes even when `verifiedOnline` is true.
@@ -114,6 +118,7 @@ runtime, public assets and build changes select full coverage. No historical
 | Existing Firefox/Chromium binding acceptance | Already-verified local rebind, actual invalid final image handle, automatic repair and real pixels, with/without Halo | Existing browser/Firefox entries |
 | Existing workspace acceptance | Restore, raw inputs, old migrations, download escape, quota, BFCache and stale-writer protection | Existing studio state shard |
 | Existing c15/category/c17 UI suites | Explicit lazy-fold expansion, worker-completion boundary, Halo pixels and private loading-flow isolation; original save/export rejection checks retained | Existing studio/resource shards |
+| Existing c25 offline suite | Actual Service Worker core/full admission, incomplete full-marker rejection, optional-code boundary and corrupt-core rejection | Existing data code shard |
 | Existing render/navigation suites | Existing configured visual and connectivity semantics | Existing code/browser shards |
 
 `scripts/browser/fixtures/performance-audit.*` is a manual audit fixture, not a

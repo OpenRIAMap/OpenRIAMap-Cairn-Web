@@ -132,9 +132,9 @@ def main():
         browser.call('Page.reload')
         wait('Boolean(' + find('[aria-label="检测到本机编辑缓存"]') + ')', 60)
         click('继续编辑')
-        wait('Boolean(' + create + ')')
         assert js(global_settings + '.open') is False
         js(global_settings + '.open=true; window.confirm = () => true')
+        wait('Boolean(' + create + ')')
         assert js(create + '.querySelector("input").value') == '回归模板'
         scoped_click(create, '取消创建')
         assert js('!Boolean(' + create + ')')
