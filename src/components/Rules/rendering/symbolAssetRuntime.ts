@@ -22,6 +22,9 @@ export const symbolAssetEpoch = () => epoch;
 export const subscribeSymbolAssets = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const subscribeSymbolCacheStatus = (listener: () => void) => { statusListeners.add(listener); return () => { statusListeners.delete(listener); }; };
 function publish(visual = false) {
+  // Health reads must reflect a real IMG error even while a background tab's
+  // animation-frame notification is throttled. Subscribers still coalesce.
+  snapshots.clear();
   visualPending ||= visual;
   if (scheduled) return; scheduled = true;
   const dispatch = () => {

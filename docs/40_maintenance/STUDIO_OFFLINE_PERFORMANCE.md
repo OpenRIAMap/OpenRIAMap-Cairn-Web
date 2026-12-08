@@ -71,6 +71,8 @@ Active, hidden and staged icon owners follow that replacement. Visibility and
 pageshow checks inspect live bindings; they do not scan all stored resources.
 The local repair action is available offline and uses pinned versions. Same
 content rebinds do not invalidate the whole map or navigation graph.
+Health snapshot reads invalidate immediately on an image error; subscriber
+notifications still coalesce on animation frames, including in background tabs.
 
 Line layout reuses projected paths/cumulative lengths within one synchronous
 layout pass. Glyph metrics use complete geometry, pixel origin, font readiness

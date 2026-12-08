@@ -96,9 +96,9 @@ try:
           Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){descriptor.set.call(this,this.__c25Preload&&mapped.has(value)?mapped.get(value):value);}});
           URL.createObjectURL=blob=>{const actual=nativeCreate(blob);if(armed&&blob.size==="""+str(len(PNG)+1024)+"""){armed=false;const invalid=actual+'-final-invalid';mapped.set(invalid,actual);window.badBindingUrl=invalid;return invalid;}return actual;};
           window.bindingFailures=[];
-          const rememberFailure=event=>{if(event.target instanceof HTMLImageElement&&event.target.src===window.badBindingUrl)queueMicrotask(()=>requestAnimationFrame(()=>{
+          const rememberFailure=event=>{if(event.target instanceof HTMLImageElement&&event.target.src===window.badBindingUrl)queueMicrotask(()=>{
             const status=symbolTest.symbolCacheStatus('zth');bindingFailures.push({url:badBindingUrl,count:[...document.images].filter(e=>e.src===badBindingUrl).length,failed:status.failed,ready:status.ready});
-          }));};
+          });};
           document.addEventListener('error',rememberFailure,true);
           window.restoreBindingBoundary=()=>{window.Image=NativeImage;Object.defineProperty(HTMLImageElement.prototype,'src',descriptor);URL.createObjectURL=nativeCreate;document.removeEventListener('error',rememberFailure,true);};
           symbolTest.repairSymbolBindings();return true;
@@ -118,7 +118,7 @@ try:
     print(json.dumps({'passed':True,'engine':ENGINE,'checks':len(checks)}))
 except Exception:
     if b:
-        detail=b.evaluate("({status:symbolTest.symbolCacheStatus('zth'),images:[...document.images].filter(e=>e.dataset.mapSymbolSource).map(e=>({src:e.src,source:e.dataset.mapSymbolSource,complete:e.complete,width:e.naturalWidth}))})")
+        detail=b.evaluate("({status:symbolTest.symbolCacheStatus('zth'),injectedUrl:window.badBindingUrl,observations:window.bindingFailures,visibility:document.visibilityState,images:[...document.images].filter(e=>e.dataset.mapSymbolSource).map(e=>({src:e.src,source:e.dataset.mapSymbolSource,complete:e.complete,width:e.naturalWidth}))})")
         (OUT/'failure.json').write_text(json.dumps(detail,ensure_ascii=False,indent=2),encoding='utf-8')
         b.screenshot('failure.png')
     raise
