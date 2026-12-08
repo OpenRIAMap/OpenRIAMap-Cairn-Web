@@ -1,3 +1,4 @@
+import {LazyDetails} from './LazyDetails';
 import {createContext,useContext,useLayoutEffect,useMemo,useRef,type ReactNode} from 'react';
 import type {ConfigValidationIssue,WorkflowDefinition} from './types';
 const Context=createContext({workflowId:'',issues:[] as ConfigValidationIssue[]});
@@ -9,16 +10,19 @@ const identities=new WeakMap<object,string>();let sequence=0;
 export function workflowItemKey(value:object):string{let id=identities.get(value);if(!id){id='row-'+(++sequence);identities.set(value,id);}return id;}
 export function keepWorkflowItemKey<T extends object>(before:object,after:T):T{identities.set(after,workflowItemKey(before));return after;}
 export function locateWorkflowSetting(path:string):void{
- const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-workflow-path]')).filter(node=>path===node.dataset.workflowPath||path.startsWith(node.dataset.workflowPath+'/'));
- const target=nodes.sort((a,b)=>(b.dataset.workflowPath?.length??0)-(a.dataset.workflowPath?.length??0))[0];if(!target)return;
- for(let parent:HTMLElement|null=target;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement)parent.open=true;
- requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.querySelector<HTMLElement>('input,textarea,select,button')?.focus();});
+ const reveal=(remaining:number)=>{
+  const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-workflow-path]')).filter(node=>path===node.dataset.workflowPath||path.startsWith(node.dataset.workflowPath+'/'));
+  const target=nodes.sort((a,b)=>(b.dataset.workflowPath?.length??0)-(a.dataset.workflowPath?.length??0))[0];if(!target)return;
+  let opened=false;for(let parent:HTMLElement|null=target;parent;parent=parent.parentElement)if(parent instanceof HTMLDetailsElement&&!parent.open){parent.open=true;opened=true;}
+  if(opened&&remaining){requestAnimationFrame(()=>requestAnimationFrame(()=>reveal(remaining-1)));return;}
+  requestAnimationFrame(()=>{target.scrollIntoView({block:'center'});target.querySelector<HTMLElement>('input,textarea,select,button')?.focus();});
+ };reveal(20);
 }
 export function WorkflowFold({title,foldKey,path,children,order,section=false}:{section?:boolean;order?:ReactNode;title:ReactNode;foldKey:string;path?:string;children:ReactNode}){
  const context=useContext(Context),ref=useRef<HTMLDetailsElement>(null),full=path?`workflows/${context.workflowId}/${path}`:undefined;
  const errors=full?context.issues.filter(issue=>issue.severity==='error'&&(issue.path===full||issue.path.startsWith(full+'/'))):[];
  useLayoutEffect(()=>{const node=ref.current;if(!node)return;const focus=(event:FocusEvent)=>{const target=event.target;if(target instanceof Element&&!target.closest('summary,[data-order-controls]'))node.open=true;};node.addEventListener('focusin',focus);return()=>node.removeEventListener('focusin',focus);},[]);
- return <details ref={ref} data-fold-key={'workflow:'+context.workflowId+':'+foldKey} data-workflow-path={full} data-order-section={section?'true':undefined} className={'cm-subsection cm-workflow-fold'+(section?' cm-layout-section':'')}><summary className="flex cursor-pointer items-center gap-2 font-medium">{title}{order}{errors.length?<span className="ml-2 text-xs text-rose-700">{errors.length} 项错误</span>:null}</summary><div className="mt-3">{children}</div></details>;
+ return <LazyDetails ref={ref} data-fold-key={'workflow:'+context.workflowId+':'+foldKey} data-workflow-path={full} data-order-section={section?'true':undefined} className={'cm-subsection cm-workflow-fold'+(section?' cm-layout-section':'')}><summary className="flex cursor-pointer items-center gap-2 font-medium">{title}{order}{errors.length?<span className="ml-2 text-xs text-rose-700">{errors.length} 项错误</span>:null}</summary><div className="mt-3">{children}</div></LazyDetails>;
 }
 
 /** Indices only pair UI identities with this exact checkpoint; live keys are stable row IDs. */

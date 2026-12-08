@@ -184,6 +184,18 @@ export function resolveFeatureDisplayPlan(
   });
 }
 
+/** Own one resolver per synchronous display update. Only the record/rule base
+ * is reused; context-derived editing and all interaction overrides run again. */
+export function createFrameDisplayPlanResolver():typeof resolveFeatureDisplayPlan{
+  const bases=new WeakMap<FeatureRecord,Map<RenderRule|null,FeatureDisplayPlan>>();
+  return (feature,rule,ctx,_store,options={})=>{
+    let byRule=bases.get(feature);if(!byRule)bases.set(feature,byRule=new Map());
+    let base=byRule.get(rule);
+    if(!base){base=mergeMatchFromRule(normalizeDisplayRule(rule?.display,{defaultTier:inferDisplayTier(feature,rule),name:rule?.name}),rule,feature);byRule.set(rule,base);}
+    return applyInteractionOverrides(base,{...options,editing:options.editing??getDisplayModeFromRenderContext(ctx)==='editing'});
+  };
+}
+
 export function shouldRenderByDisplayPlan(
   plan: FeatureDisplayPlan,
   ctx: RenderContext,

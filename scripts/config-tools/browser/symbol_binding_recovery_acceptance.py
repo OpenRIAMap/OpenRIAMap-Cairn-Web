@@ -95,21 +95,33 @@ try:
           window.Image=new Proxy(NativeImage,{construct(target,args){const image=Reflect.construct(target,args);image.__c25Preload=true;return image;}});
           Object.defineProperty(HTMLImageElement.prototype,'src',{...descriptor,set(value){descriptor.set.call(this,this.__c25Preload&&mapped.has(value)?mapped.get(value):value);}});
           URL.createObjectURL=blob=>{const actual=nativeCreate(blob);if(armed&&blob.size==="""+str(len(PNG)+1024)+"""){armed=false;const invalid=actual+'-final-invalid';mapped.set(invalid,actual);window.badBindingUrl=invalid;return invalid;}return actual;};
-          window.restoreBindingBoundary=()=>{window.Image=NativeImage;Object.defineProperty(HTMLImageElement.prototype,'src',descriptor);URL.createObjectURL=nativeCreate;};
-          void symbolTest.repairSymbolResources();return true;
+          window.bindingFailures=[];
+          const rememberFailure=event=>{if(event.target instanceof HTMLImageElement&&event.target.src===window.badBindingUrl)queueMicrotask(()=>{
+            const status=symbolTest.symbolCacheStatus('zth');bindingFailures.push({url:badBindingUrl,count:[...document.images].filter(e=>e.src===badBindingUrl).length,failed:status.failed,ready:status.ready});
+          });};
+          document.addEventListener('error',rememberFailure,true);
+          window.restoreBindingBoundary=()=>{window.Image=NativeImage;Object.defineProperty(HTMLImageElement.prototype,'src',descriptor);URL.createObjectURL=nativeCreate;document.removeEventListener('error',rememberFailure,true);};
+          symbolTest.repairSymbolBindings();return true;
         })()""")
-        b.wait('symbolTest.symbolCacheStatus("zth").failed>0',10)
-        assert not b.evaluate('symbolTest.symbolCacheStatus("zth").ready')
-        damaged=b.evaluate('({url:badBindingUrl,count:[...document.images].filter(e=>e.src===badBindingUrl).length})');assert damaged['count']>=2,damaged
+        # Persist a genuine DOM error/status observation: fast local recovery
+        # must not make a remote polling client miss the transient failed state.
+        b.wait('bindingFailures.some(row=>row.failed>0&&!row.ready&&row.count>=2)',10)
+        damaged=b.evaluate('bindingFailures.find(row=>row.failed>0&&!row.ready&&row.count>=2)');assert damaged['count']>=2,damaged
         b.wait('''(()=>{const images=[...document.images].filter(e=>e.isConnected&&e.dataset.mapSymbolSource?.endsWith('/mutable.png'));return images.length>=2&&images.every(e=>e.src!==badBindingUrl&&e.src.startsWith('blob:')&&e.complete&&e.naturalWidth===28)&&symbolTest.symbolCacheStatus('zth').ready})()''',30)
         pixel=b.evaluate('''(()=>{const e=[...document.images].find(e=>e.dataset.mapSymbolSource?.endsWith('/mutable.png'));const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(e,0,0,1,1);return [...x.getImageData(0,0,1,1).data]})()''')
         assert pixel==[255,0,0,255],pixel
-        b.screenshot('binding-repaired-'+mode+'.png');checks.append({'mode':mode,'damaged':damaged,'pixel':pixel,'status':b.evaluate('symbolTest.symbolCacheStatus("zth")')})
+        b.screenshot('binding-repaired-'+mode+'.png');checks.append({'mode':mode,'case':'verifiedOnline retained through local invalid binding and automatic repair','damaged':damaged,'pixel':pixel,'status':b.evaluate('symbolTest.symbolCacheStatus("zth")')})
         b.evaluate('(()=>{restoreBindingBoundary();return true})()')
         if ENGINE=='bidi':b.call('network.removeIntercept',{'intercept':intercept})
         else:b.call('Network.setBlockedURLs',{'urls':[]})
     (OUT/'symbol-binding-recovery.json').write_text(json.dumps({'passed':True,'protocol':ENGINE,'browser':b.version,'checks':checks,'cloudWrites':0},ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps({'passed':True,'engine':ENGINE,'checks':len(checks)}))
+except Exception:
+    if b:
+        detail=b.evaluate("({status:symbolTest.symbolCacheStatus('zth'),injectedUrl:window.badBindingUrl,observations:window.bindingFailures,visibility:document.visibilityState,images:[...document.images].filter(e=>e.dataset.mapSymbolSource).map(e=>({src:e.src,source:e.dataset.mapSymbolSource,complete:e.complete,width:e.naturalWidth}))})")
+        (OUT/'failure.json').write_text(json.dumps(detail,ensure_ascii=False,indent=2),encoding='utf-8')
+        b.screenshot('failure.png')
+    raise
 finally:
     if b:b.close()
     server.shutdown();server.server_close()

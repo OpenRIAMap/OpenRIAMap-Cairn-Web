@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import {createOfflineSnapshot,verifyOfflineSnapshot} from '../../src/offline/snapshotStore';
 import {modeFromUrl,mapModeUrl} from '../../src/offline/mode';
 import {worldCacheProof,verifyWorldCacheProof} from '../../src/components/Rules/data/worldCacheIntegrity';
@@ -28,4 +29,24 @@ assert.equal(modeFromUrl('https://example.test/#/?mode=offline'),'online');
 const next=mapModeUrl('offline','https://example.test/?workspace=config-lab#/eden/a%2Fb');
 assert.equal(next,'https://example.test/?workspace=config-lab&mode=offline#/eden/a%2Fb');
 assert.equal(mapModeUrl('online',next),'https://example.test/?workspace=config-lab#/eden/a%2Fb');
-console.log('c25 offline: pass (mode, source/build/config/world integrity, full versus world recovery scope)');
+// Exercise the actual SW shell admission code. IndexedDB snapshot identity is
+// tested above; this small boundary supplies only its already-read scope.
+const build='b'.repeat(64),root='https://map.test',rows=new Map<string,Response>();
+const hash=(body:string)=>createHash('sha256').update(body).digest('hex');
+const shellFiles=[['/index.html','<title>online</title>','text/html'],['/offline.html','<title>offline</title>','text/html'],['/assets/core.js','core()','text/javascript'],['/assets/editor.js','editor()','text/javascript']].map(([url,body,type])=>({url,body,type,sha256:hash(body),byteLength:Buffer.byteLength(body)}));
+const manifest={schemaVersion:'cairnmap.offline-shell.v1',buildId:build,files:shellFiles.map(({body:_body,type:_type,...file})=>file),coreFiles:shellFiles.slice(0,3).map(file=>file.url)};
+for(const file of shellFiles.slice(0,3))rows.set(file.url,new Response(file.body,{headers:{'content-type':file.type}}));
+rows.set('/__cairn_shell_core__',Response.json(manifest));
+const cache={match:async(path:string)=>rows.get(path)?.clone()};
+const realm=vm.createContext({self:{location:{origin:root},addEventListener:()=>{}},caches:{keys:async()=>['cairn-shell-v1:'+build],open:async()=>cache},crypto:globalThis.crypto,Response,URL,setTimeout,clearTimeout,console});
+vm.runInContext(fs.readFileSync('public/cairn-sw.js','utf8'),realm);
+vm.runInContext('snapshotContext=async()=>globalThis.auditSnapshot',realm);
+const documentResponse=()=>vm.runInContext('offlineDocument(new URL("https://map.test/?mode=offline"))',realm) as Promise<Response>;
+assert.equal((await documentResponse()).status,200); // ordinary cached-world bootstrap
+realm.auditSnapshot={buildId:build,scope:'world-recovery'};assert.equal((await documentResponse()).status,200);
+assert.equal(await vm.runInContext('cachedFile("/assets/editor.js")',realm),undefined);
+realm.auditSnapshot={buildId:build,scope:'full'};assert.equal((await documentResponse()).status,503);
+rows.set('/__cairn_shell_complete__',Response.json(manifest));assert.equal((await documentResponse()).status,503); // incomplete full marker cannot downgrade
+const optional=shellFiles.at(-1)!;rows.set(optional.url,new Response(optional.body,{headers:{'content-type':optional.type}}));assert.equal((await documentResponse()).status,200);
+rows.set('/assets/core.js',new Response('corrupt',{headers:{'content-type':'text/javascript'}}));assert.equal((await documentResponse()).status,503);
+console.log('c25 offline: pass (mode, source/build/config/world integrity, full versus world recovery scope, actual SW core/full admission and corruption)');

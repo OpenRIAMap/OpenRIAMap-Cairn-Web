@@ -45,9 +45,10 @@ export async function loadOfflineConfiguration(){
     let stage='应用代码';
     try{
       const buildId=currentShellBuild();if(!buildId)throw Error('当前页面没有可核验的应用壳身份，请在构建后的联网地图完成缓存。');
-      await verifyApplicationShell(buildId);stage='配置与世界快照';
+      await verifyApplicationShell(buildId,true);stage='配置与世界快照';
       let snapshot=await readOfflineSnapshot(buildId);
       if(!snapshot)snapshot=await recoverWorldFragment(buildId);
+      if(snapshot.scope!=='world-recovery')await verifyApplicationShell(buildId);
       let verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);
       setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
       const world=targetWorld();

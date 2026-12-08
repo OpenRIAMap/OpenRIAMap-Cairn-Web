@@ -3,7 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, RefreshCw, Trash2 } from 'lucide-react';
 import AppButton from '@/components/ui/AppButton';
 import { requestReviewConfirmation } from '@/components/Review/ReviewConfirmationHost';
-import { clearSymbolResources, refreshSymbolInventory, repairSymbolResources, subscribeSymbolCacheStatus, symbolCacheStatus } from '@/components/Rules/rendering/symbolAssets';
+import { clearSymbolResources, refreshSymbolInventory, repairSymbolResources, repairSymbolBindings, subscribeSymbolCacheStatus, symbolCacheStatus } from '@/components/Rules/rendering/symbolAssets';
 
 export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
   const state = useSyncExternalStore(subscribeSymbolCacheStatus, () => symbolCacheStatus(world));
@@ -26,6 +26,7 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
       <p>失败：{state.failed} · 无法缓存：{state.uncacheable} · 全局占用：{(state.bytes / 1048576).toFixed(2)} MiB</p>
       <p className="text-xs opacity-75">用于地图显示的图标和图片。信息卡照片不主动缓存。</p>
       <div className="flex flex-wrap gap-2">
+        <AppButton disabled={busy} className="rounded border px-3 py-1" onClick={()=>{repairSymbolBindings();setMessage('已开始从本地缓存修复图片显示。');}}>修复图片显示</AppButton>
         <AppButton disabled={busy||isOfflineMode()} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(false)}><RefreshCw className="h-4 w-4"/>补齐资源</AppButton>
         <AppButton disabled={busy||isOfflineMode()} className="inline-flex items-center gap-1 rounded border px-3 py-1" onClick={() => void run(true)}><Trash2 className="h-4 w-4"/>清除地图符号缓存</AppButton>
       </div>

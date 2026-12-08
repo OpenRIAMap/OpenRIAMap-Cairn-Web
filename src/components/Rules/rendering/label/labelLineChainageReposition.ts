@@ -211,6 +211,7 @@ export function buildChainageShiftSequence(
 }
 
 export function buildLineTextRepositionCandidates(options: {
+  projectedPathCache?:WeakMap<L.LatLng[],{points:ScreenPathPoint[];cumulative:number[]}>;
   baseCandidate: LineTextPathCandidateLike;
   anchorPx: L.Point;
   anchor?: Partial<DisplayAnchorConfig> | null;
@@ -240,9 +241,12 @@ export function buildLineTextRepositionCandidates(options: {
     : hasLocalPath
       ? "localPathLatLngs"
       : "unknown";
-  const pts = pathPoints(options.map, sourcePath);
-  if (pts.length < 2) return [];
-  const cum = cumulativeLengths(pts);
+  // Cache is owned by one synchronous layout pass: CRS, zoom, origin and
+  // geometry cannot outlive their exact frame. Candidate order is unchanged.
+  let projected=options.projectedPathCache?.get(sourcePath);
+  if(!projected){const points=pathPoints(options.map,sourcePath);projected={points,cumulative:cumulativeLengths(points)};options.projectedPathCache?.set(sourcePath,projected);}
+  const pts=projected.points;if(pts.length<2)return [];
+  const cum=projected.cumulative;
   const total = cum[cum.length - 1] ?? 0;
   if (total <= 1) return [];
   const labelSpan = Math.max(

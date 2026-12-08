@@ -89,6 +89,7 @@ type CompiledConfig = {
   hits: number;
 };
 const compiledConfigs = new WeakMap<ConfigPackageV3, CompiledConfig>();
+const validationIndexes=new WeakMap<ConfigPackageV3,CompiledConfig>();
 const compiledZoomBuckets = new WeakMap<GeometryProfile, ZoomPriorityRule[][]>();
 let compiledEpoch = 0;
 const compiledPathKey = (path: ClassificationPath) => JSON.stringify([path.class, path.kind ?? '', path.skind ?? '', path.skind2 ?? '']);
@@ -264,11 +265,12 @@ export function inheritanceControls(node: CategoryNode): InheritanceControls {
 }
 
 export function resolveCategoryNodes(config: ConfigPackageV3, path: ClassificationPath): CategoryNode[] {
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config)??validationIndexes.get(config);
   if (compiled) {
     const key = compiledPathKey(path); const cached = compiled.ancestors.get(key);
     if (cached) { compiled.hits++; return cached; }
-    return cachedPathValue(compiled.ancestors, key, freezeData((compiled.byClass.get(path.class) ?? []).filter(node => nodeMatchesPath(node, path))));
+    const result=(compiled.byClass.get(path.class) ?? []).filter(node => nodeMatchesPath(node, path));
+    return cachedPathValue(compiled.ancestors,key,validationIndexes.has(config)?result:freezeData(result));
   }
   return config.nodes.filter((node) => nodeMatchesPath(node, path)).sort((a, b) => pathDepth(a.path) - pathDepth(b.path));
 }
@@ -282,7 +284,7 @@ export function hasCategoryNode(config: ConfigPackageV3, path: ClassificationPat
 }
 
 export function hasDescendants(config: ConfigPackageV3, path: ClassificationPath): boolean {
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config)??validationIndexes.get(config);
   if (compiled) return compiled.descendants.has(compiledPathKey(path));
   return config.nodes.some((node) => pathDepth(node.path) > pathDepth(path) && pathMatchesScope(node.path, path));
 }
@@ -293,7 +295,7 @@ export function hasDescendants(config: ConfigPackageV3, path: ClassificationPath
  * inherited declaration and never mutates the parent node.
  */
 export function resolveEffectiveFields(config: ConfigPackageV3, path: ClassificationPath): FieldDefinition[] {
-  const compiled = compiledConfigs.get(config); const cacheKey = compiledPathKey(path);
+  const compiled = compiledConfigs.get(config)??validationIndexes.get(config); const cacheKey = compiledPathKey(path);
   const cached = compiled?.fields.get(cacheKey);
   if (cached) { compiled!.hits++; return cached; }
   const values = new Map<string, FieldDefinition>();
@@ -314,7 +316,7 @@ export function resolveEffectiveFields(config: ConfigPackageV3, path: Classifica
     inherited = inheritanceControls(node).fields;
   }
   const result = [...values.values()];
-  return compiled ? cachedPathValue(compiled.fields, cacheKey, freezeData(result)) : result;
+  return compiled ? cachedPathValue(compiled.fields, cacheKey, (validationIndexes.has(config)?result:freezeData(result))) : result;
 }
 /** Incoming fixed fields, before any local declaration can mask them. */
 export function resolveIncomingFields(config:ConfigPackageV3,path:ClassificationPath):FieldDefinition[]{
@@ -347,7 +349,7 @@ function systemFieldDefinition(key: string): FieldDefinition {
 
 export function resolveSelectableFields(config: ConfigPackageV3, scope: ClassificationPath, options: { includeSystem?: boolean } = {}): FieldDefinition[] {
   const systemKeys=[...SYSTEM_FIELD_KEYS].filter(key=>config.contractRevision<8||!['Skind','Skind2'].includes(key));
-  const compiled = compiledConfigs.get(config); const cacheKey = `${compiledPathKey(scope)}:${options.includeSystem !== false}`;
+  const compiled = compiledConfigs.get(config)??validationIndexes.get(config); const cacheKey = `${compiledPathKey(scope)}:${options.includeSystem !== false}`;
   const cached = compiled?.selectable.get(cacheKey);
   if (cached) { compiled!.hits++; return cached; }
   const concrete = config.nodes.filter((node) => pathMatchesScope(node.path, scope) && !hasDescendants(config, node.path));
@@ -355,10 +357,10 @@ export function resolveSelectableFields(config: ConfigPackageV3, scope: Classifi
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
   const common = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
-  if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, freezeData(common)) : common;
+  if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, (validationIndexes.has(config)?common:freezeData(common))) : common;
   const custom = new Set(common.map((field) => field.key));
   const result = [...systemKeys.filter((key) => !custom.has(key)).map(systemFieldDefinition), ...common];
-  return compiled ? cachedPathValue(compiled.selectable, cacheKey, freezeData(result)) : result;
+  return compiled ? cachedPathValue(compiled.selectable, cacheKey, (validationIndexes.has(config)?result:freezeData(result))) : result;
 }
 
 /** Query matching tolerates absent fields; return/template resolution remains strict. */
@@ -1480,12 +1482,22 @@ function validateContextBindings(config: ConfigPackageV3, issues: ConfigValidati
   if ([...edges.keys()].some(visit)) issue(issues, 'error', 'context-binding-cycle-invalid', 'contextBindings', '上下文绑定不能形成主结构到附属结构的循环。');
 }
 
-export function validateConfigPackage(config: ConfigPackageV3, mountedRecords: MountedFeatureRecord[] = []): ConfigValidationReport {
+export function validateConfigPackage(config:ConfigPackageV3,mountedRecords:MountedFeatureRecord[]=[],options:{resolutionCache?:boolean}={}):ConfigValidationReport{
+  try{return validateConfigPackageIndexed(config,mountedRecords,options.resolutionCache!==false);}finally{validationIndexes.delete(config);}
+}
+function validateConfigPackageIndexed(config: ConfigPackageV3, mountedRecords: MountedFeatureRecord[],cacheResolution:boolean): ConfigValidationReport {
   packageValidationRuns++;
   const issues: ConfigValidationIssue[] = [];
   const designNotes:ConfigDesignNote[]=[];
   const structure = validateNativeStructure(config);
   if (structure.length) return { schemaVersion: 'cairnmap.config-validation-report.v3', valid: false, createdAt: new Date().toISOString(), issues: structure.map(item => ({ severity: 'error', code: 'native-contract-structure-invalid', ...item })) };
+  // Resolution reuse is scoped to this synchronous validation only. It grants
+  // no activation receipt, freezes no draft and cannot survive a later mutation.
+  const index:CompiledConfig={epoch:0,byClass:new Map(),ancestors:new Map(),descendants:new Set(),fields:new Map(),selectable:new Map(),profiles:new Map(),cards:new Map(),defaults:new Map(),extensions:new WeakMap(),hits:0};
+  for(const node of config.nodes){const group=index.byClass.get(node.path.class)??[];group.push(node);index.byClass.set(node.path.class,group);
+    let parent=parentClassificationPath(node.path);while(parent){index.descendants.add(compiledPathKey(parent));parent=parentClassificationPath(parent);}}
+  for(const group of index.byClass.values())group.sort((a,b)=>pathDepth(a.path)-pathDepth(b.path));
+  if(cacheResolution)validationIndexes.set(config,index);
   for(const error of externalBindingIssues(config).filter(error=>error.path.startsWith('nodes/')))issue(issues,'error','external-reference-invalid',error.path,error.message);
   if(config.resources){
     if(config.contractRevision<12)issue(issues,'error','icon-resources-revision','resources','图标资源能力需要契约 c12。');

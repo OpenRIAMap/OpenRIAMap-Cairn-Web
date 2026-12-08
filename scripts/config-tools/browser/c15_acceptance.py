@@ -51,7 +51,11 @@ def restore_cached_config(config):
 def select(selector,value):
     b.evaluate("(()=>{const el=document.querySelector("+json.dumps(selector)+");if(!el)throw Error('Select missing');el.value="+json.dumps(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));})()")
     settle()
-def settle():b.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+def settle():
+    b.evaluate("new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))")
+    # Two frames no longer imply that the private worker has validated and
+    # committed this draft. Keep the real pixel/style assertions unchanged.
+    b.wait("!document.body.textContent.includes('正在后台核验预览')&&!document.body.textContent.includes('预览更新中')",30)
 def fill(scope,label,value):
     b.evaluate("(()=>{const e=[...document.querySelector("+json.dumps(scope)+").querySelectorAll('label')].find(x=>x.textContent.trim().startsWith("+json.dumps(label)+"))?.querySelector('input,textarea');if(!e)throw Error('Input missing: '+"+json.dumps(label)+");Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(e,"+json.dumps(str(value))+");e.dispatchEvent(new Event('input',{bubbles:true}));})()")
     settle()
@@ -259,6 +263,7 @@ try:
     inner=polygon+' [aria-label="Halo 外环"] > div > label input[type=checkbox]'
     click_selector(inner)
     b.wait("Boolean(document.querySelector('.ria-halo-original-fill[fill-opacity=\"1\"]'))")
+    assert b.evaluate("(async()=>{const {useLoadingStore}=await import('/src/store/loadingStore.ts');return !useLoadingStore.getState().isLoading})()"), 'Private preview leaked a global loading flow'
     click_selector(inner)
     b.wait("!document.querySelector('.ria-halo-original-fill')")
     fill(polygon,'填色透明度',0)

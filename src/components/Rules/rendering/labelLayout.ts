@@ -1,3 +1,4 @@
+import {fontMeasurementEpoch} from './label/measurementEpoch';
 import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveWrap';
 import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
@@ -551,7 +552,7 @@ function measureText(
     const columns=text.split('\n'),size=getFontSizePx(font);
     return {w:Math.ceil(columns.length*size*1.5)+12+(withDot?14:0),h:Math.ceil(Math.max(...columns.map(column=>displayCharacters(column).length))*size*1.35)+8};
   }
-  const key = `${font}|${withDot ? 1 : 0}|${dotAnchorMode ?? "inline"}|${text}|${pill ? JSON.stringify([pill.size,pill.settings.lineHeightRatio,pill.settings.paddingXRatio,pill.settings.paddingYRatio,pill.settings.radiusRatio,pill.settings.strokeWidth]) : ''}`;
+  const key = `${fontMeasurementEpoch()}|${font}|${withDot ? 1 : 0}|${dotAnchorMode ?? "inline"}|${text}|${pill ? JSON.stringify([pill.size,pill.settings.lineHeightRatio,pill.settings.paddingXRatio,pill.settings.paddingYRatio,pill.settings.radiusRatio,pill.settings.strokeWidth]) : ''}`;
   const hit = _measureCache.get(key);
   if (hit) return hit;
 
@@ -1167,6 +1168,7 @@ export function layoutLabelsOnMap(
     viewportPaddingPx?: number;
   },
 ): PlacedLabel[] {
+  const chainagePaths=new WeakMap();
   const params = _runtimeParams;
   const size = map.getSize();
   const center = L.point(size.x / 2, size.y / 2);
@@ -1658,6 +1660,7 @@ export function layoutLabelsOnMap(
           "stableFirstViewportFallback";
       const repositionCandidates = buildLineTextRepositionCandidates({
         baseCandidate,
+        projectedPathCache:chainagePaths,
         anchorPx: baseAc.px,
         anchor,
         labelText: text,

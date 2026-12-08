@@ -94,7 +94,7 @@ try:
     checks.append('image DOM ownership releases on unmount and reattaches without premature Blob revocation')
     # Exercise actual quota pruning without allocating 128 MiB of test data.
     budget=b.evaluate('''(async()=>{
-      const inventory=await symbolTest.symbolDiskInventory(),sample=[...inventory.heads.values()].find(x=>x.kind==='image'&&x.bytes<1000);
+      const inventory=await symbolTest.symbolDiskInventory(),head=[...inventory.heads.values()].find(x=>x.kind==='image'&&x.bytes<1000),sample=await symbolTest.readStoredSymbolVersion(head.key,head.sha256);
       const epoch=symbolTest.symbolStorageGeneration(),disk=await symbolTest.symbolDiskGeneration();
       const put=async(key,blob=sample.blob)=>symbolTest.writeStoredSymbol({...sample,key,url:key,blob,bytes:blob.size,sha256:await symbolTest.symbolDigest(await blob.arrayBuffer()),checkedAt:Date.now(),usedAt:key==='budget-old'?0:Date.now()},epoch,disk);
       await put('budget-old');await put('budget-pinned');

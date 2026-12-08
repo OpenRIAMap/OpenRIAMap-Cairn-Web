@@ -8,6 +8,13 @@ import type { WorkspaceCheckpoint } from './workspaceTypes';
 const Navigation=createContext<(action:()=>void)=>void>(action=>action());
 export const useWorkspaceNavigation=()=>useContext(Navigation);
 export const useWorkspaceState=()=>useSyncExternalStore(subscribeWorkspace,getWorkspaceState);
+export function useWorkspaceSelector<T>(select:(view:ReturnType<typeof getWorkspaceState>)=>T,equal:(a:T,b:T)=>boolean=Object.is):T{
+  const cache=useRef<{value:T}>();
+  const read=()=>{const value=select(getWorkspaceState());if(cache.current&&equal(cache.current.value,value))return cache.current.value;cache.current={value};return value;};
+  return useSyncExternalStore(subscribeWorkspace,read);
+}
+export function shallowWorkspaceSelection<T extends object>(a:T,b:T):boolean{return Object.keys(a).length===Object.keys(b).length&&Object.keys(a).every(key=>Object.is(a[key as keyof T],b[key as keyof T]));}
+
 const metadataText=(value:unknown,fallback='未知')=>typeof value==='string'||typeof value==='number'?String(value):fallback;
 
 class WorkspaceBoundary extends Component<{children:ReactNode;onReset:()=>void},{error:string}>{
