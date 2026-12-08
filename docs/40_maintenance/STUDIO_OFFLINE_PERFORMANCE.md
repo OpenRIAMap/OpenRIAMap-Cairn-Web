@@ -27,6 +27,8 @@ send changed node/top-level regions after the initial base. An obsolete busy
 worker is terminated; its replacement receives a fresh base. Hidden previews
 stop fixture construction. The last valid frame keeps its own dataset while an
 update is pending, and a different target cannot inherit that frame.
+Private previews never start, update or finish the main world's loading flow;
+unmounting an invalid/stale preview cannot leave a global loading overlay.
 
 Heavy feature/workflow detail bodies mount while open. Native detail shells,
 stable row addresses, model drafts and the existing raw-input/IME buffer store
@@ -111,6 +113,7 @@ runtime, public assets and build changes select full coverage. No historical
 | Existing map symbol acceptance | Actual storage, quota, clear races, offline display and online fallback | Existing resource browser shard |
 | Existing Firefox/Chromium binding acceptance | Already-verified local rebind, actual invalid final image handle, automatic repair and real pixels, with/without Halo | Existing browser/Firefox entries |
 | Existing workspace acceptance | Restore, raw inputs, old migrations, download escape, quota, BFCache and stale-writer protection | Existing studio state shard |
+| Existing c15/category/c17 UI suites | Explicit lazy-fold expansion, worker-completion boundary, Halo pixels and private loading-flow isolation; original save/export rejection checks retained | Existing studio/resource shards |
 | Existing render/navigation suites | Existing configured visual and connectivity semantics | Existing code/browser shards |
 
 `scripts/browser/fixtures/performance-audit.*` is a manual audit fixture, not a

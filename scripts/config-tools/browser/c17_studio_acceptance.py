@@ -56,6 +56,9 @@ try:
  b.wait('document.body.innerText.includes("已导入隔离候选")',45);assert '契约 c'+str(target) in b.evaluate('document.body.innerText')[:500];assert frozen_source.read_bytes()==frozen_bytes;checks.append('normal UI import migrates a supported historical JSON source without changing its frozen original')
  select_path();b.click('读取分类');open_rule();put(label('显示种类'),'geometry');put(label('点状显示'),'externalImage');put(label('来源形式'),'library')
  b.click('从图片库选择');b.wait('Boolean(document.querySelector("[role=dialog][aria-label=图片库]"))');b.click('选择图片 N1.png');b.wait('!([...document.querySelectorAll("[role=dialog] button")].find(e=>e.textContent.trim()==="确认选择").disabled)');b.click('确认选择')
+ # A late worker preview can resize this pane after the image modal closes.
+ # Wait for that commit before the native hit-tested validation click.
+ b.wait("!document.body.textContent.includes('正在后台核验预览')&&!document.body.textContent.includes('预览更新中')",30)
  b.click('核验');b.wait('document.body.innerText.includes("核验通过 ·")');b.click('保存');checks.append('actual category read, display edit, gallery choice, validation and regional save')
  save_candidate();b.click('全局核验');b.click('整包下载/上传');checks.append('candidate validation/save and top-level validation open normal package controls')
  directory=OUT/'studio-downloads';directory.mkdir(parents=True,exist_ok=True);previous={p.name:p.stat().st_mtime_ns for p in directory.glob('*.zip')}

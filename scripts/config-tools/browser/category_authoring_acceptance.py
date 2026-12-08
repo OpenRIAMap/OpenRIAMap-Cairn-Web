@@ -249,6 +249,11 @@ try:
         value('编辑作用范围 1 Kind','LAD')
         b.click('核验')
         assert '工作流核验通过' in b.evaluate('document.body.innerText')
+    # Output bodies now mount on explicit expansion. Exercise the visible
+    # summary rather than relying on controls inside a closed details element.
+    output_summary="[...document.querySelectorAll('details[data-workflow-path]')].find(e=>e.dataset.workflowPath.startsWith('workflows/'+"+json.dumps(workflow_id)+"+'/outputs/'))"
+    if not b.evaluate(output_summary+'.open'):
+        b.click(b.evaluate(output_summary+'.querySelector(":scope>summary").textContent.trim()'))
     for level,code in ([('Class','ISG'),('Kind','NGF'),('SKind','LIS')] if any(n['path']=={'class':'ISG','kind':'NGF','skind':'LIS'} for n in baseline['nodes']) else [('Class','NGF'),('Kind','LIS'),('SKind','LAG')]):
         value('分类 1 '+level,code)
     b.click('核验')

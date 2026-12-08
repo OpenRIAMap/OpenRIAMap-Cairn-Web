@@ -181,6 +181,8 @@ type Props = {
   runtimeDataset?: { features?: unknown[] } | null;
   /** Do not mix editor fixtures with local temporary-mount state. */
   disableTransientSources?: boolean;
+  /** Private editor previews must not start/finish the main world loading flow. */
+  manageWorldLoading?: boolean;
   /** Preview embeds the same floor selector body without a draggable shell. */
   floorPanelMode?: 'draggable' | 'embedded' | 'hidden';
   /** Active V3 package used by Config Studio / Config Lab render paths. */
@@ -1613,12 +1615,13 @@ export default function RuleDrivenLayer(props: Props) {
     activeButtonIds = [],
     runtimeDataset = null,
     disableTransientSources = false,
+    manageWorldLoading = true,
     floorPanelMode = 'draggable',
     configRuntime,
     bypassButtonFilter = false,
   } = props;
 
-  const ruleLoadingFlow=useLoadingStore(state=>state.activeRuleWorldId===worldId?state.activeFlowId:null);
+  const ruleLoadingFlow=useLoadingStore(state=>manageWorldLoading&&state.activeRuleWorldId===worldId?state.activeFlowId:null);
   const symbolAssetsRevision = useSyncExternalStore(subscribeSymbolAssets, symbolAssetEpoch);
 
   const worldDataset = useRuleDataStore((s) => s.datasets[worldId] ?? null);
@@ -1868,6 +1871,7 @@ export default function RuleDrivenLayer(props: Props) {
   }, []);
 
   function isActiveRuleLoading(worldId: string, stageName?: string): boolean {
+    if (!manageWorldLoading) return false;
     const state = useLoadingStore.getState();
     if (!state.isRuleWorldFlow(worldId)) return false;
     return stageName ? state.hasStage(stageName) : true;
@@ -1879,12 +1883,14 @@ export default function RuleDrivenLayer(props: Props) {
     status: "pending" | "loading" | "success" | "error",
     message?: string,
   ) {
+    if (!manageWorldLoading) return;
     const state = useLoadingStore.getState();
     if (!state.isRuleWorldFlow(worldId) || !state.hasStage(name)) return;
     state.updateStage(name, status, message);
   }
 
   function finishRuleLoading(worldId: string, flowId?: string | null) {
+    if (!manageWorldLoading) return;
     const state = useLoadingStore.getState();
     if (!state.isRuleWorldFlow(worldId)) return;
     if (flowId && state.activeFlowId !== flowId) return;
@@ -2024,7 +2030,7 @@ export default function RuleDrivenLayer(props: Props) {
       let dataset = runtimeDataset ?? worldDataset;
       const newView=preparedViewWorldRef.current!==worldId;
       preparedViewWorldRef.current=worldId;
-      if(dataset&&newView&&!useLoadingStore.getState().isRuleWorldFlow(worldId)){
+      if(manageWorldLoading&&dataset&&newView&&!useLoadingStore.getState().isRuleWorldFlow(worldId)){
         const loading=useLoadingStore.getState();
         loading.startLoading(WORLD_LOADING_STAGES,{flowId:`rule-view:${worldId}:${Date.now()}`,ruleWorldId:worldId});
         for(const stage of WORLD_LOADING_STAGES.slice(0,6))loading.updateStage(stage.name,'success','已复用当前内存版本');
@@ -2124,7 +2130,7 @@ export default function RuleDrivenLayer(props: Props) {
     return () => {
       cancelled = true;
     };
-  }, [mapReady, worldId, worldDataset, ensureWorldLoaded, tempSourceVersion, runtimeDataset, disableTransientSources, configRuntime, ruleLoadingFlow]);
+  }, [mapReady, worldId, worldDataset, ensureWorldLoaded, tempSourceVersion, runtimeDataset, disableTransientSources, manageWorldLoading, configRuntime, ruleLoadingFlow]);
 
   // =========================
   // SearchBar -> RuleDrivenLayer：按 uid 打开信息卡
@@ -4464,6 +4470,7 @@ export default function RuleDrivenLayer(props: Props) {
     symbolAssetsRevision,
     runtimeDataset,
     disableTransientSources,
+    manageWorldLoading,
   ]);
 
   useEffect(()=>{refreshRulesRef.current?.('state');},[selectedFeature?.uid,hoveredUid,searchFocusedUid]);
