@@ -149,7 +149,7 @@
     "test:r12-capabilities": "node scripts/ci/ci.mjs alias test:r12-capabilities",
     "test:navigation-r13": "node scripts/ci/ci.mjs alias test:navigation-r13",
     "test:optional-field-cleanup": "node scripts/ci/ci.mjs alias test:optional-field-cleanup",
-    "verify:production-build": "node scripts/config-tools/build-server-validation.mjs --check && node scripts/config-tools/vendor-pinhead.mjs --check && tsx --tsconfig tsconfig.app.json scripts/config-tools/prepare-production-seed.ts --check && tsx --tsconfig tsconfig.app.json scripts/config-tools/validate-production-build.ts",
+    "verify:production-build": "node scripts/config-tools/build-server-validation.mjs --check && node scripts/config-tools/vendor-pinhead.mjs --check && node scripts/config-tools/build-symbol-batches.mjs --check && tsx --tsconfig tsconfig.app.json scripts/config-tools/prepare-production-seed.ts --check && tsx --tsconfig tsconfig.app.json scripts/config-tools/validate-production-build.ts",
     "verify:ci": "node scripts/ci/ci.mjs alias verify:ci",
     "test:c19": "node scripts/ci/ci.mjs alias test:c19",
     "test:c20": "node scripts/ci/ci.mjs alias test:c20",

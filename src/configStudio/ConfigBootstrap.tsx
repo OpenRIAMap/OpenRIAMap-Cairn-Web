@@ -1,1 +1,1 @@
-export {ConfigBootstrap,useWorkspaceNavigation,useWorkspaceState} from './WorkspaceHost';
+export {ConfigBootstrap,useWorkspaceNavigation,useWorkspaceState,useWorkspaceSelector,shallowWorkspaceSelection} from './WorkspaceHost';

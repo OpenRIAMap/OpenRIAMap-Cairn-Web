@@ -29089,6 +29089,7 @@ var PROTECTED_FIELD_KEYS = new Set([...SYSTEM_FIELD_KEYS].filter((key2) => key2 
 var EXTERNAL_WORKFLOW_REASONS = /* @__PURE__ */ new Set(["railway-integrated", "station-integrated", "trp-integrated"]);
 var CARD_RENDERERS = /* @__PURE__ */ new Set(["text", "tag", "colorCapsule", "nameColorCapsule", "relationLink", "lineChips", "media"]);
 var compiledConfigs = /* @__PURE__ */ new WeakMap();
+var validationIndexes = /* @__PURE__ */ new WeakMap();
 var compiledPathKey = (path2) => JSON.stringify([path2.class, path2.kind ?? "", path2.skind ?? "", path2.skind2 ?? ""]);
 function freezeData(value) {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
@@ -29163,7 +29164,7 @@ function inheritanceControls(node) {
   };
 }
 function resolveCategoryNodes(config, path2) {
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) {
     const key2 = compiledPathKey(path2);
     const cached = compiled.ancestors.get(key2);
@@ -29171,7 +29172,8 @@ function resolveCategoryNodes(config, path2) {
       compiled.hits++;
       return cached;
     }
-    return cachedPathValue(compiled.ancestors, key2, freezeData((compiled.byClass.get(path2.class) ?? []).filter((node) => nodeMatchesPath(node, path2))));
+    const result = (compiled.byClass.get(path2.class) ?? []).filter((node) => nodeMatchesPath(node, path2));
+    return cachedPathValue(compiled.ancestors, key2, validationIndexes.has(config) ? result : freezeData(result));
   }
   return config.nodes.filter((node) => nodeMatchesPath(node, path2)).sort((a, b) => pathDepth(a.path) - pathDepth(b.path));
 }
@@ -29182,12 +29184,12 @@ function hasCategoryNode(config, path2) {
   return config.nodes.some((node) => classificationPathKey(node.path) === classificationPathKey(path2));
 }
 function hasDescendants(config, path2) {
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) return compiled.descendants.has(compiledPathKey(path2));
   return config.nodes.some((node) => pathDepth(node.path) > pathDepth(path2) && pathMatchesScope(node.path, path2));
 }
 function resolveEffectiveFields(config, path2) {
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   const cacheKey = compiledPathKey(path2);
   const cached = compiled?.fields.get(cacheKey);
   if (cached) {
@@ -29221,7 +29223,7 @@ function resolveEffectiveFields(config, path2) {
     inherited = inheritanceControls(node).fields;
   }
   const result = [...values2.values()];
-  return compiled ? cachedPathValue(compiled.fields, cacheKey, freezeData(result)) : result;
+  return compiled ? cachedPathValue(compiled.fields, cacheKey, validationIndexes.has(config) ? result : freezeData(result)) : result;
 }
 function resolveIncomingFields(config, path2) {
   const parent = parentClassificationPath(path2);
@@ -29251,7 +29253,7 @@ function systemFieldDefinition(key2) {
 }
 function resolveSelectableFields(config, scope, options = {}) {
   const systemKeys = [...SYSTEM_FIELD_KEYS].filter((key2) => config.contractRevision < 8 || !["Skind", "Skind2"].includes(key2));
-  const compiled = compiledConfigs.get(config);
+  const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   const cacheKey = `${compiledPathKey(scope)}:${options.includeSystem !== false}`;
   const cached = compiled?.selectable.get(cacheKey);
   if (cached) {
@@ -29263,10 +29265,10 @@ function resolveSelectableFields(config, scope, options = {}) {
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
   const common = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
-  if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, freezeData(common)) : common;
+  if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, validationIndexes.has(config) ? common : freezeData(common)) : common;
   const custom = new Set(common.map((field) => field.key));
   const result = [...systemKeys.filter((key2) => !custom.has(key2)).map(systemFieldDefinition), ...common];
-  return compiled ? cachedPathValue(compiled.selectable, cacheKey, freezeData(result)) : result;
+  return compiled ? cachedPathValue(compiled.selectable, cacheKey, validationIndexes.has(config) ? result : freezeData(result)) : result;
 }
 function workflowQueryFieldKeys(config, search) {
   const paths = search.targetRole === "main" ? config.nodes.filter((node) => {
@@ -30382,12 +30384,32 @@ function validateContextBindings(config, issues) {
   };
   if ([...edges.keys()].some(visit)) issue(issues, "error", "context-binding-cycle-invalid", "contextBindings", "\u4E0A\u4E0B\u6587\u7ED1\u5B9A\u4E0D\u80FD\u5F62\u6210\u4E3B\u7ED3\u6784\u5230\u9644\u5C5E\u7ED3\u6784\u7684\u5FAA\u73AF\u3002");
 }
-function validateConfigPackage(config, mountedRecords = []) {
+function validateConfigPackage(config, mountedRecords = [], options = {}) {
+  try {
+    return validateConfigPackageIndexed(config, mountedRecords, options.resolutionCache !== false);
+  } finally {
+    validationIndexes.delete(config);
+  }
+}
+function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
   packageValidationRuns++;
   const issues = [];
   const designNotes = [];
   const structure = validateNativeStructure(config);
   if (structure.length) return { schemaVersion: "cairnmap.config-validation-report.v3", valid: false, createdAt: (/* @__PURE__ */ new Date()).toISOString(), issues: structure.map((item) => ({ severity: "error", code: "native-contract-structure-invalid", ...item })) };
+  const index = { epoch: 0, byClass: /* @__PURE__ */ new Map(), ancestors: /* @__PURE__ */ new Map(), descendants: /* @__PURE__ */ new Set(), fields: /* @__PURE__ */ new Map(), selectable: /* @__PURE__ */ new Map(), profiles: /* @__PURE__ */ new Map(), cards: /* @__PURE__ */ new Map(), defaults: /* @__PURE__ */ new Map(), extensions: /* @__PURE__ */ new WeakMap(), hits: 0 };
+  for (const node of config.nodes) {
+    const group = index.byClass.get(node.path.class) ?? [];
+    group.push(node);
+    index.byClass.set(node.path.class, group);
+    let parent = parentClassificationPath(node.path);
+    while (parent) {
+      index.descendants.add(compiledPathKey(parent));
+      parent = parentClassificationPath(parent);
+    }
+  }
+  for (const group of index.byClass.values()) group.sort((a, b) => pathDepth(a.path) - pathDepth(b.path));
+  if (cacheResolution) validationIndexes.set(config, index);
   for (const error of externalBindingIssues(config).filter((error2) => error2.path.startsWith("nodes/"))) issue(issues, "error", "external-reference-invalid", error.path, error.message);
   if (config.resources) {
     if (config.contractRevision < 12) issue(issues, "error", "icon-resources-revision", "resources", "\u56FE\u6807\u8D44\u6E90\u80FD\u529B\u9700\u8981\u5951\u7EA6 c12\u3002");
@@ -30406,9 +30428,9 @@ function validateConfigPackage(config, mountedRecords = []) {
       continue;
     }
     if (!rows) issue(issues, "error", "button-path-migration-required", `application/buttons/${button.id}`, "c11 \u53CA\u4EE5\u4E0A\u7684\u6309\u94AE\u9700\u8981\u5B8C\u6574\u5206\u7C7B\u8DEF\u5F84\u3002");
-    else for (const [index, row2] of rows.entries()) {
-      if (!hasCategoryNode(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
-      if (rows.some((other, at) => at !== index && Object.entries(other).every(([key2, value]) => !value || row2[key2] === value))) issue(issues, "warning", "button-path-redundant", `application/buttons/${button.id}/${index}`, "\u8BE5\u8303\u56F4\u5DF2\u88AB\u53E6\u4E00\u6761\u4E0A\u7EA7\u6216\u91CD\u590D\u8303\u56F4\u5305\u542B\uFF0C\u53EF\u5220\u9664\u5197\u4F59\u884C\u3002");
+    else for (const [index2, row2] of rows.entries()) {
+      if (!hasCategoryNode(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index2}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
+      if (rows.some((other, at) => at !== index2 && Object.entries(other).every(([key2, value]) => !value || row2[key2] === value))) issue(issues, "warning", "button-path-redundant", `application/buttons/${button.id}/${index2}`, "\u8BE5\u8303\u56F4\u5DF2\u88AB\u53E6\u4E00\u6761\u4E0A\u7EA7\u6216\u91CD\u590D\u8303\u56F4\u5305\u542B\uFF0C\u53EF\u5220\u9664\u5197\u4F59\u884C\u3002");
     }
   }
   if (config.contractRevision < 11 && config.application && isWorldGroups(config.application.sources)) issue(issues, "error", "resource-groups-revision", "application/sources", "World resource groups require contract r11.");
@@ -30466,7 +30488,7 @@ function validateConfigPackage(config, mountedRecords = []) {
     const parent = parentClassificationPath(node.path);
     if (parent && !hasCategoryNode(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
     const keys = /* @__PURE__ */ new Set();
-    node.fields.forEach((field, index) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index}`, keys, issues));
+    node.fields.forEach((field, index2) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index2}`, keys, issues));
     const identities = /* @__PURE__ */ new Map();
     for (const field of resolveEffectiveFields(config, node.path)) {
       const prior = identities.get(field.fieldId);

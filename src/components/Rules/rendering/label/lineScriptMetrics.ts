@@ -1,3 +1,4 @@
+import {fontMeasurementEpoch} from './measurementEpoch';
 const cache = new Map<string, number[]>(), widths = new Map<string, number>();
 const inkCache = new Map<string, Array<{left:number;right:number}>>();
 let context: CanvasRenderingContext2D | null | undefined;
@@ -6,11 +7,11 @@ export function usesScriptAwareGlyphs(anchor: { lineTextOrientationPolicy?: stri
 function remember<T>(store: Map<string, T>, key: string, value: T) { store.set(key, value); if (store.size > 5000) store.delete(store.keys().next().value!); return value; }
 /** One bounded metrics pass; cache is in memory and keyed by the full actual font/text. */
 export function scriptGlyphWidths(text: string, font: string, size: number): number[] {
-  const key = `${size}|${font}|${text}`, prior = cache.get(key); if (prior) return prior;
+  const key = `${fontMeasurementEpoch()}|${size}|${font}|${text}`, prior = cache.get(key); if (prior) return prior;
   if (context === undefined) context = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
   if (context) context.font = font;
   const measure = (value: string) => {
-    const key = `${size}|${font}|${value}`, prior = widths.get(key); if (prior !== undefined) return prior;
+    const key = `${fontMeasurementEpoch()}|${size}|${font}|${value}`, prior = widths.get(key); if (prior !== undefined) return prior;
     return remember(widths, key, context?.measureText(value).width ?? Array.from(value).reduce((n, c) => n + size * (isCjkGlyph(c) ? 1 : /\s/u.test(c) ? .32 : .6), 0));
   };
   const chars = Array.from(text), result = chars.map(char => measure(char));
@@ -21,7 +22,7 @@ export function scriptGlyphWidths(text: string, font: string, size: number): num
 /** Ink extents about the SVG text-anchor=middle position, including overhangs.
  * Latin advances/kerning remain owned by scriptGlyphWidths. */
 export function scriptGlyphInkExtents(text:string,font:string,size:number):Array<{left:number;right:number}>{
-  const key=`${size}|${font}|${text}`,prior=inkCache.get(key);if(prior)return prior;
+  const key=`${fontMeasurementEpoch()}|${size}|${font}|${text}`,prior=inkCache.get(key);if(prior)return prior;
   if(context===undefined)context=typeof document==='undefined'?null:document.createElement('canvas').getContext('2d');
   // Small-font Canvas ink boxes are rounded to whole pixels. Measure the
   // outline at higher resolution so fractional SVG advances aren't rejected

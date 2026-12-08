@@ -1,3 +1,4 @@
+import {isCompiledConfigRuntime} from '@/configStudio/runtime';
 import {createViewRefreshBatch,canMergeViewEndRefreshes} from '../rendering/viewRefreshBatch';
 import {buildRecordsFromJson} from '../data/buildRecordsFromJson';
 import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
@@ -75,6 +76,7 @@ import {
 } from "@/components/Rules/rendering/labelClickInteraction";
 import {
   resolveFeatureDisplayPlan,
+  createFrameDisplayPlanResolver,
   shouldRenderByDisplayPlan,
 } from "@/components/Rules/rendering/display/displayRuleResolver";
 import {
@@ -3039,6 +3041,7 @@ export default function RuleDrivenLayer(props: Props) {
       // Symbol density is a native V3.2 rule extension.  Reserve each grid
       // slot for the highest collision/display priority first, independently
       // from the later painter's z-order (which remains low-to-high).
+      const resolveFramePlan=configRuntime&&isCompiledConfigRuntime(configRuntime)?createFrameDisplayPlanResolver():resolveFeatureDisplayPlan;
       const nativeSymbolDensityAllowed = new Set<string>();
       const nativeSymbolPartBudget = new Map<string, Set<number>>();
       if (isNativeConfigRevision(configRuntime?.contractRevision)) {
@@ -3046,7 +3049,7 @@ export default function RuleDrivenLayer(props: Props) {
         for (const candidate of records) {
           const nativeRule = resolveConfigRuntimeRule(configRuntime, candidate, context, null, store);
           if (!nativeRule) continue;
-          const plan = resolveFeatureDisplayPlan(candidate, nativeRule, context, store, {
+          const plan = resolveFramePlan(candidate, nativeRule, context, store, {
             selected: selectedFeature?.uid === candidate.uid,
             searchResult: searchFocusedUid === candidate.uid || pendingOpenUidRef.current === candidate.uid,
           });
@@ -3211,7 +3214,7 @@ export default function RuleDrivenLayer(props: Props) {
         // `resolveFeatureDisplayPlan` is only the shared normalizer/layout
         // bridge.  A V3.2 rule already supplies every visual value, and must
         // never receive the V1 class-specific structure post-processing.
-        const baseDisplayPlan = resolveFeatureDisplayPlan(r, rule, context, store, {
+        const baseDisplayPlan = resolveFramePlan(r, rule, context, store, {
           selected: isSelectedFeature,
           searchResult: isSearchFocus,
           hovered: isHovered,

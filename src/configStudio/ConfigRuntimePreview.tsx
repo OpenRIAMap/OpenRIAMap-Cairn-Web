@@ -1,3 +1,4 @@
+import {usePreviewRuntime} from './usePreviewRuntime';
 import { resolveNodeFieldSettings } from './nodeFieldSettings';
 import { MAP_ZOOM_BOUNDS, TILE_ZOOM_BOUNDS } from '@/lib/mapZoom';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -7,7 +8,7 @@ import 'leaflet/dist/leaflet.css';
 import { createDynmapCRS, DynmapProjection, getWorldConfig } from '@/lib/DynmapProjection';
 import { createDynmapTileLayer } from '@/lib/DynmapTileLayer';
 import RuleDrivenLayer from '@/components/Rules/core/RuleDrivenLayer';
-import { compileConfigRuntime, resolveGeometryProfile, validateConfigPackage } from './runtime';
+import { resolveGeometryProfile } from './runtime';
 import { toLeafletZoom, toZoomLevel } from '@/components/Rules/rendering/renderPrimitives';
 import type { CategoryNode, ConfigPackageV3, GeometryKind, PreviewScenario } from './types';
 
@@ -189,13 +190,17 @@ export function previewScenarioCompatible(config: ConfigPackageV3, node: Categor
 }
 
 export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
-  const activeConfig = useMemo(() => validateConfigPackage(config).valid ? compileConfigRuntime(config, true) : undefined, [config]);
+  const preview=usePreviewRuntime(config,node.nodeId+':'+scenario),activeConfig=preview.runtime;
   const [map, setMap] = useState<L.Map | null>(null);
   const [tileError, setTileError] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const scenarioDefinition = PREVIEW_SCENARIOS.find((item) => item.id === scenario) ?? PREVIEW_SCENARIOS[0];
-  const selectedBinding = (config.contextBindings ?? []).find((candidate) => candidate.enabled && samePath(candidate.member.classification, node.path));
+  const renderConfig=activeConfig??config,renderNode=activeConfig?.nodes.find(item=>item.nodeId===node.nodeId)??node;
+  const selectedBinding = (renderConfig.contextBindings ?? []).find((candidate) => candidate.enabled && samePath(candidate.member.classification, renderNode.path));
   const dataset = useMemo(() => fixture??makeConfigPreviewFixture(config, node, scenario), [config, node, scenario,fixture]);
+  const previousFrame=useRef<{runtime:ConfigPackageV3;dataset:typeof dataset}>();
+  const renderedDataset=preview.validatedConfig===config?dataset:activeConfig&&previousFrame.current?.runtime===activeConfig?previousFrame.current.dataset:{features:[]};
+  useLayoutEffect(()=>{if(activeConfig&&preview.validatedConfig===config)previousFrame.current={runtime:activeConfig,dataset};},[activeConfig,preview.validatedConfig,config,dataset]);
   useEffect(() => { if (map) onMapReady?.(map); }, [map, onMapReady]);
   const projection = useMemo(() => new DynmapProjection(getWorldConfig('zth')), []);
   const [zoom, setZoom] = useState(scenarioDefinition.zoom);
@@ -226,10 +231,11 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
     <MapContainer center={[0, 0]} zoom={leafletZoom} minZoom={MAP_ZOOM_BOUNDS.minZoom} maxZoom={MAP_ZOOM_BOUNDS.maxZoom} zoomControl={false} attributionControl crs={createDynmapCRS(getWorldConfig('zth'))} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
       <TileLayer onError={setTileError} />
       <LockedViewport zoom={leafletZoom} onReady={setMap} onZoom={(value) => setZoom(toZoomLevel(value))} />
-      {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId="zth" visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={dataset} disableTransientSources configRuntime={activeConfig} floorPanelMode={selectedBinding||config.contractRevision>=10&&resolveNodeFieldSettings(config,node.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
+      {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId="zth" visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
     </MapContainer>
+    {preview.pending&&activeConfig?<p role="status" className="absolute bottom-3 left-3 z-[1100] rounded bg-white/95 p-2 text-xs">预览更新中，暂显示上次有效结果。</p>:null}
     {tileError ? <p role="alert" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-rose-50/95 p-2 text-xs text-rose-800">{tileError}</p> : null}
-    {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">当前草稿尚未通过核验，完善条件或引用后恢复原生预览。</p> : null}
+    {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">{preview.pending?'正在后台核验预览…':preview.error??'当前草稿尚未通过核验，完善条件或引用后恢复原生预览。'}</p> : null}
     <div className="absolute left-3 top-3 z-[1100] flex overflow-hidden rounded border border-slate-300 bg-white/95 shadow">
       <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label="缩小验证器" onClick={() => setZoom((value) => Math.max(0, value - 1))}>−</button>
       <span aria-live="polite" className="min-w-20 border-x px-2 py-1 text-center text-xs leading-6">规则 Zoom {zoom}</span>

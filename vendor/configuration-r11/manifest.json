@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
   "rulesVersion": "cairnmap-c25-production-1",
-  "sha256": "5330769857039b9993c5a3e162b153ac79d46ea4f21e620c2fa20b846cb9ca7b",
+  "sha256": "d2eed8e9252228739d6eb4331be6e881c25fc8f49ec1669497aed9f8330bb840",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -124,7 +124,7 @@
     "src/configStudio/renderRuleConditions.ts": "89dd61a8b34c6fd53d6845a72b3f34a78fb9bd689e4f74ee46b00e1ba7bc0257",
     "src/configStudio/renderScalar.ts": "52d305ab6b9e461b9b507d5b7ac784e7dd6eb953603125a39b9f819ce4286e8e",
     "src/configStudio/richText.ts": "6c63c6e50dcf991d6c1ee1f9bef96ba7527a68a17da5b9792e74db87b5fd1efb",
-    "src/configStudio/runtime.ts": "96ffc96867acb6ee8ec61cb411233243827dee8dc122ee648ed2b84851207961",
+    "src/configStudio/runtime.ts": "453c67bec01ed31cd363c600628610195e8ad97586f957eef5ab94465f2857aa",
     "src/configStudio/searchMatch.ts": "5d0966762169f59e801f5a7a5c18222bb75cedbda91082394e49b8ba12fef65f",
     "src/configStudio/standardTagFields.ts": "6868c87e08115f957ac307f272df1ca8afbc1d815ca3d0695fedaa151d92da23",
     "src/configStudio/structureCommit.ts": "7394b95dddfb8f6d951e00a82f9d351501145e9dd9e88bc5d93de14f97d9dc48",

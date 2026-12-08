@@ -6151,6 +6151,66 @@
       "timingEvidence": "Initial budget; replace with measured local/CI receipt after acceptance.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "studio-resource-performance-equivalence",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-studio-resource-performance.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-studio-resource-performance.ts",
+      "owner": "Web studio and offline resources",
+      "covers": [
+        "scoped validation equals uncached ordered diagnostics; immutable patches; complete pinned icon batches"
+      ],
+      "modules": [
+        "studio",
+        "data",
+        "render",
+        "build"
+      ],
+      "shard": "code-runtime-review-cache",
+      "baseline": false,
+      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "expectedSeconds": 10,
+      "timeoutSeconds": 120,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Local Node 24 first run 6 seconds including uncached parity; budget is estimated until CI measurement.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "browser-resource-batches",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/resource_batches_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/resource_batches_acceptance.py",
+      "owner": "Web data",
+      "covers": [
+        "full 2318 catalogue batch transfer; metadata-only writes; v1 migration; warm zero requests; corruption and cancel"
+      ],
+      "modules": [
+        "data",
+        "build"
+      ],
+      "shard": "browser-review-cache-resources",
+      "baseline": false,
+      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "expectedSeconds": 40,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Estimated bounded local 19-chunk scenario; first measured run pending.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {

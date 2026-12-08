@@ -1,3 +1,4 @@
+import {fontMeasurementEpoch} from './measurementEpoch';
 import {parallelLabelPaths,unionLabelRects} from './parallelLabelLines';
 import { scriptGlyphWidths, scriptGlyphInkExtents, scriptSpacing, usesScriptAwareGlyphs } from './lineScriptMetrics';
 import * as L from "leaflet";
@@ -328,17 +329,14 @@ function approxTextBoxCollisionRect(
 }
 
 function cacheKey(options: CjkGlyphPathBuildOptions, mode: "approx" | "plan"): string {
-  const zoom = Math.round((options.map.getZoom?.() ?? 0) * 2) / 2;
-  const pathKey = (options.pathLatLngs ?? [])
-    .slice(0, 10)
-    .map((ll) => `${Math.round(ll.lat * 1e5)},${Math.round(ll.lng * 1e5)}`)
-    .join("|");
+  const zoom=options.map.getZoom?.()??0;
+  const pathKey=(options.pathLatLngs??[]).map(ll=>{const point=options.map.latLngToContainerPoint(ll);return [ll.lat,ll.lng,point.x,point.y];});
   const a = options.anchor ?? {};
   return [
     mode,
     zoom,
     options.text,
-    pathKey,
+    JSON.stringify([pathKey,fontMeasurementEpoch()]),
     JSON.stringify(a),
     options.cacheKeyHint ?? "", options.font ?? "", options.strokeWidthPx ?? 0,
     a.cjkGlyphPathMode ?? "auto",
@@ -470,7 +468,7 @@ function buildGlyphPathBase(options: CjkGlyphPathBuildOptions, key: string): Cjk
 
 function buildCjkGlyphPathApproxOnly(options: CjkGlyphPathBuildOptions): CjkGlyphPathBuildResult {
   const key = cacheKey(options, "approx");
-  const cached = usesScriptAwareGlyphs(options.anchor) ? undefined : approxMetricsCache.get(key);
+  const cached = approxMetricsCache.get(key);
   if (cached) return cached;
   const baseOrFailure = buildGlyphPathBase(options, key);
   if ("status" in baseOrFailure) {

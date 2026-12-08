@@ -23,7 +23,7 @@ export function RulePreviewScope({ ruleId, geometry, pins, fallback, children }:
   const parent = useContext(RuleScope);
   return <RuleScope.Provider value={{ ruleId, geometry, pins: [...(parent?.pins ?? []), ...(pins ?? [])], fallback: fallback ?? parent?.fallback }}>{children}</RuleScope.Provider>;
 }
-export function RuntimePreviewProvider({ config, node, scenario, onShow, children, resetKey }: { config: ConfigPackageV3; node?: CategoryNode; scenario?: PreviewScenario; onShow: () => void; children: ReactNode; resetKey?: string }) {
+export function RuntimePreviewProvider({ config, node, scenario, onShow, children, resetKey, enabled=true }: { config: ConfigPackageV3; node?: CategoryNode; scenario?: PreviewScenario; onShow: () => void; children: ReactNode; resetKey?: string;enabled?:boolean }) {
   const [mappings, setMappings] = useState<MappingPreview[]>([]), [condition, setCondition] = useState<string>();
   const [name, setName] = useState<PreviewNameMode>('zh'), [notice, setNotice] = useState('');
   const [zoom, setZoom] = useState(4), [zoomRequest, setZoomRequest] = useState({ value: 4, token: 0 });
@@ -55,7 +55,7 @@ export function RuntimePreviewProvider({ config, node, scenario, onShow, childre
     const geometry = PREVIEW_SCENARIOS.find(item => item.id === scenario)?.geometry;
     if (!geometry || !resolveGeometryProfile(config,node.path,geometry)?.zoomPriority.rules.some(rule => rule.id === condition && rule.when?.fields)) setCondition(undefined);
   },[config,node,scenario,condition]);
-  const result = useMemo(() => node && scenario ? buildPreview(config, node, makeConfigPreviewFixture(config, node, scenario), `config-preview-${scenario}`, name, mappings, condition, zoom) : undefined, [config, node, scenario, name, mappings, condition, zoom]);
+  const result = useMemo(() => enabled && node && scenario ? buildPreview(config, node, makeConfigPreviewFixture(config, node, scenario), `config-preview-${scenario}`, name, mappings, condition, zoom) : undefined, [enabled, config, node, scenario, name, mappings, condition, zoom]);
   return <PreviewContext.Provider value={{ mappings, condition, name, zoom, notice, chooseMapping, syncMapping, removeMapping, chooseCondition, setName, result, setZoom, zoomRequest }}>{children}</PreviewContext.Provider>;
 }
 /** Stable UI-only row identities follow object moves; editing a row keeps its position identity. */

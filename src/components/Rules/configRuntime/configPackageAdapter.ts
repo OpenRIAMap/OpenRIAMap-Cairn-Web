@@ -56,6 +56,18 @@ type RuntimeBinding = {
   nativeResolved?: boolean;
 };
 const bindingCache = new WeakMap<ConfigPackageV3, WeakMap<FeatureRecord, { key: string; store?: FeatureStore; floors: RenderContext['activeBuildingFloorRefSet']; binding: RuntimeBinding }>>();
+const preparedRules=new WeakMap<ConfigPackageV3,WeakMap<ZoomPriorityRule,Map<string,ZoomPriorityRule>>>();
+function immutablePrepared<T>(value:T):T{if(value&&typeof value==='object'&&!Object.isFrozen(value)){Object.values(value).forEach(immutablePrepared);Object.freeze(value);}return value;}
+/** Materialization uses only immutable config/rule, geometry and exact zoom.
+ * Record-dependent conditions/mappings stay in runtimeBinding, outside this cache. */
+function prepareSharedRule(config:ConfigPackageV3,geometry:GeometryKind,rule:ZoomPriorityRule,zoom:number):ZoomPriorityRule{
+  if(!isCompiledConfigRuntime(config))return materializeC19Rule(config,geometry,rule,zoom);
+  let byRule=preparedRules.get(config);if(!byRule)preparedRules.set(config,byRule=new WeakMap());
+  let byZoom=byRule.get(rule);if(!byZoom)byRule.set(rule,byZoom=new Map());
+  const key=geometry+':'+zoom,prior=byZoom.get(key);if(prior)return prior;
+  const prepared=immutablePrepared(materializeC19Rule(config,geometry,rule,zoom));
+  if(byZoom.size>=32)byZoom.delete(byZoom.keys().next().value!);byZoom.set(key,prepared);return prepared;
+}
 function runtimeBinding(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderContext, store?: FeatureStore, storeIndependent = false): RuntimeBinding {
   const key = [ctx.worldId, ctx.dataVersion, ctx.zoomLevel, ctx.leafletZoom, ctx.inFloorView, ctx.activeBuildingUid, ctx.activeContextBindingId, ctx.activeFloorSelector, symbolAssetEpoch()].join('\u001f');
   const compiled = isCompiledConfigRuntime(config);
@@ -66,7 +78,7 @@ function runtimeBinding(config: ConfigPackageV3, record: FeatureRecord, ctx: Ren
   const profile = resolveGeometryProfile(config, pathFor(record), geometry);
   const resolved = profile ? activeRuleFor(profile, record, ctx,config.contractRevision) : undefined;
   const prepared = resolved ? config.contractRevision >= 19
-    ? materializeC19Rule(config, geometry, resolved, ctx.zoomLevel)
+    ? prepareSharedRule(config, geometry, resolved, ctx.zoomLevel)
     : { ...resolved, extensions: resolveRenderExtensions(config, geometry, resolved.extensions) } : undefined;
   const active = prepared?.label?.mapping ? { ...prepared, label: mappedLabel(prepared.label, field => featureValue(record, field)) } : prepared;
   const binding: RuntimeBinding = { geometry, profile, active, visuals: {} };

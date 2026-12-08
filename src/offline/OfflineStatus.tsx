@@ -3,7 +3,7 @@ import {isOfflineMode,mapModeUrl} from './mode';
 import {getOfflineSnapshot} from './context';
 import {currentShellBuild,prepareApplicationShell,registerMapServiceWorker} from './appShell';
 import {subscribeSymbolCacheStatus,refreshSymbolInventory} from '../components/Rules/rendering/symbolAssets';
-import {readStoredSymbolVersion} from '../components/Rules/rendering/symbolAssetStore';
+import {readStoredSymbolVersions} from '../components/Rules/rendering/symbolAssetStore';
 import {reportOfflineIntegrityLoss} from './recovery';
 export function OfflineStatus(){
   const [message,setMessage]=useState('');
@@ -11,13 +11,13 @@ export function OfflineStatus(){
     if(!isOfflineMode()){
       // Cache the exact code build during ordinary use too, so verified world
       // fragments can recover without installing a PWA first.
-      if(currentShellBuild())void registerMapServiceWorker().then(()=>prepareApplicationShell()).catch(error=>setMessage('应用离线代码未能缓存：'+String(error)));
+      if(currentShellBuild())void registerMapServiceWorker().then(()=>prepareApplicationShell(undefined,'core')).catch(error=>setMessage('应用离线代码未能缓存：'+String(error)));
       return;
     }
     let disposed=false,checking=false;
     const check=async()=>{
       if(checking||document.hidden)return;checking=true;
-      try{for(const ref of getOfflineSnapshot()?.symbols??[]){if(!await readStoredSymbolVersion(ref.key,ref.sha256)){if(!disposed)reportOfflineIntegrityLoss('本地地图符号缓存已被清除，请进入联网模式重新缓存。');break;}}}
+      try{const refs=getOfflineSnapshot()?.symbols??[];for(let i=0;i<refs.length;i+=64){if((await readStoredSymbolVersions(refs.slice(i,i+64))).some(row=>!row)){if(!disposed)reportOfflineIntegrityLoss('本地地图符号缓存已被清除，请进入联网模式重新缓存。');break;}}}
       finally{checking=false;}
     };
     // A storage clear in another tab must not be advertised as ready forever.
