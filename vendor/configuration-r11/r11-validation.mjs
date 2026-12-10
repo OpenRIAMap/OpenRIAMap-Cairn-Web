@@ -9762,34 +9762,10 @@ var require_lib3 = __commonJS({
   }
 });
 
-// src/configStudio/mediaPolicy.ts
-function validateMediaPolicy(config, incoming, existing) {
-  const policy = config.application?.preferences.pictureControls;
-  if (config.contractRevision < 18 || !policy) return [];
-  const errors = [];
-  for (const item of incoming) {
-    const allowed = item.url ? policy.allowExternalLink : policy.allowUpload;
-    if (allowed) continue;
-    const unchanged = existing.some((prior) => prior.worldId === item.worldId && prior.featureId === item.featureId && (item.url ? prior.url === item.url : !!item.sha256 && prior.sha256 === item.sha256 && !prior.url));
-    if (!unchanged) errors.push(`${item.worldId}/${item.featureId}\uFF1A\u5F53\u524D\u914D\u7F6E\u5DF2\u5173\u95ED\u65B0\u589E${item.url ? "\u56FE\u7247\u94FE\u63A5" : "\u4E0A\u4F20\u56FE\u7247"}\uFF0C\u4EC5\u5141\u8BB8\u643A\u5E26\u672A\u6539\u53D8\u7684\u6B63\u5F0F\u56FE\u7247\u6216\u5220\u9664\u7ED1\u5B9A\u3002`);
-  }
-  return [...new Set(errors)];
-}
-
-// src/configStudio/contract.ts
-var NATIVE_CONFIG_REVISION = 25;
-var CONTRACT_CAPABILITIES = {
-  latest: NATIVE_CONFIG_REVISION,
-  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
-  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25]] }
-};
-var supportsContract = (capability, value) => typeof value === "number" && CONTRACT_CAPABILITIES[capability].includes(value);
-function isNativeConfigRevision(value) {
-  return supportsContract("native", value);
+// src/core/project/railwayModel.ts
+function railwayModel(config) {
+  const model = config?.application?.preferences.railwayRoles?.model;
+  return model?.version === "rail-v2" ? model : void 0;
 }
 
 // src/configStudio/classificationScope.ts
@@ -9828,6 +9804,18 @@ function classificationScopeProblems(scope, config) {
     else if (config && !config.nodes.some((node) => levels.every((key2) => (node.path[key2] ?? "") === (row2.path[key2] ?? "")))) problems.push("\u5206\u7C7B\u8DEF\u5F84\u4E0D\u5B58\u5728\uFF1A" + levels.map((key2) => row2.path[key2]).filter(Boolean).join("/"));
   }
   return problems;
+}
+
+// src/core/project/navigationDefinition.ts
+var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
+function pathCovers(scope, path2) {
+  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
+}
+function pathsMatch(paths, path2) {
+  return matchesClassificationRange(paths, path2);
+}
+function rawClassification(value) {
+  return { class: String(value.Class ?? value.class ?? "").trim(), kind: value.Kind, skind: value.SKind ?? value.Skind, skind2: value.SKind2 ?? value.Skind2 };
 }
 
 // src/configStudio/workflowLayout.ts
@@ -9884,6 +9872,120 @@ function workflowLayoutProblems(step) {
   }
   for (const id2 of sections) if (!seenSections.has(id2)) errors.push("\u5206\u680F\u672A\u52A0\u5165\u5E03\u5C40\uFF1A" + id2);
   return errors;
+}
+
+// src/configStudio/c26Validation.ts
+var RAIL_RETIRED_PATHS = {
+  stationAreas: ["platforms", "Platforms", "PLFS", "PLFs", "PFBID", "STBuilding", "StBuilding", "stBuilding", "stationBuilding", "stationBuildingId"],
+  platformFootprints: ["LineID"],
+  stations: ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"]
+};
+function c26ConfigurationProblems(config) {
+  const issues = [];
+  const add = (path2, message) => issues.push({ path: "config/" + path2, message });
+  const model = config.application?.preferences.railwayRoles?.model;
+  if (config.contractRevision < 26 && model) add("application/preferences/railwayRoles/model", "\u94C1\u8DEF\u663E\u5F0F\u6A21\u578B\u7248\u672C\u6700\u4F4E\u8981\u6C42 c26\u3002");
+  for (const workflow of config.workflows ?? []) for (const step of workflow.steps) for (const control of step.controls ?? []) {
+    if (control.structuredField) {
+      const field = config.nodes.find((node) => node.nodeId === control.structuredField.nodeId)?.fields.find((field2) => field2.fieldId === control.structuredField.fieldId);
+      if (config.contractRevision < 26 || control.kind !== "json" || field?.type !== "nested" || !field.valueSchema) add("workflows/" + workflow.id + "/controls/" + control.id, "\u5D4C\u5957\u4F53\u63A7\u4EF6\u5FC5\u987B\u5728 c26 \u4E2D\u7ED1\u5B9A\u6709\u6548\u7684\u5D4C\u5957\u4F53\u5B57\u6BB5\u3002");
+    }
+    if (control.search?.excludeSourceId !== void 0 && config.contractRevision < 26) add("workflows/" + workflow.id + "/controls/" + control.id, "\u6392\u9664\u81EA\u8EAB\u641C\u7D22\u9700\u8981 c26\u3002");
+  }
+  for (const node of config.nodes) {
+    for (const field of node.fields) {
+      const at = `nodes/${node.nodeId}/fields/${field.fieldId}`;
+      const declarations = [...field.inheritanceTarget ? [{ path: field.key, target: field.inheritanceTarget }] : [], ...schemaReferenceDeclarations(field.valueSchema, field.key)];
+      if (config.contractRevision < 26 && (field.type === "nested" || field.inheritanceTarget || declarations.length)) add(at, "\u5D4C\u5957\u4F53\u548C\u7EE7\u627F\u76EE\u6807\u6700\u4F4E\u8981\u6C42 c26\u3002");
+      if (field.type === "nested" && (field.cardinality !== "single" || !field.valueSchema || !["array", "object"].includes(field.valueSchema.type ?? ""))) add(at, "\u5D4C\u5957\u4F53\u9700\u8981\u5355\u4E00 object/array \u5BB9\u5668\u53CA\u503C\u7ED3\u6784\u58F0\u660E\u3002");
+      if (field.format === "inheritanceTarget" && (!field.inheritanceTarget || !["string", "reference"].includes(field.type))) add(at, "\u7EE7\u627F\u76EE\u6807\u683C\u5F0F\u9700\u8981\u5B57\u7B26\u4E32\u548C\u660E\u786E\u7684\u7EE7\u627F\u58F0\u660E\u3002");
+      for (const { path: path2, target } of declarations) {
+        for (const message of classificationScopeProblems(target.targetScope, config)) add(at + "/" + path2, message);
+        const targets = resolveClassificationScope(config, target.targetScope);
+        if (!targets.length) add(at + "/" + path2, "\u7EE7\u627F\u76EE\u6807\u8303\u56F4\u4E0D\u80FD\u4E3A\u7A7A\u3002");
+        for (const key2 of [target.matchField, ...target.fields]) try {
+          parseFieldPath(key2);
+        } catch (error) {
+          add(at + "/" + path2, error.message);
+        }
+        if (new Set(target.fields).size !== target.fields.length) add(at + "/" + path2, "\u7EE7\u627F\u5B57\u6BB5\u91CD\u590D\u3002");
+        for (const targetPath of targets) {
+          const fs = resolveEffectiveFields(config, targetPath), match = fs.find((f) => f.key === target.matchField);
+          if (target.matchField !== "ID" && (!match || !["string", "reference", "number", "enum"].includes(match.type) || match.cardinality !== "single")) add(at + "/" + path2, "\u76EE\u6807\u5339\u914D\u5B57\u6BB5\u5FC5\u987B\u662F\u5355\u4E2A\u6807\u91CF\u3002");
+          for (const selected of target.fields) {
+            const first = selected.split(/[.[]/)[0];
+            if (!["ID", "Name", "World", "Class", "Kind", "SKind", "SKind2"].includes(first) && !fs.some((f) => f.key === first || f.key.startsWith(first + "."))) add(at + "/" + path2, "\u672A\u5B9A\u4E49\u7684\u76EE\u6807\u5B57\u6BB5\uFF1A" + selected);
+          }
+        }
+      }
+    }
+    if (node.card?.mode === "fields") for (const item of node.card.items) {
+      if ((item.renderer === "capsules" || item.capsules) && config.contractRevision < 26) add(`nodes/${node.nodeId}/card/${item.id}`, "\u901A\u7528\u96C6\u5408\u80F6\u56CA\u6700\u4F4E\u8981\u6C42 c26\u3002");
+      if (item.renderer === "capsules") {
+        const v = item.capsules;
+        if (!v?.sources.length || !v.nameField || !v.colorField) add(`nodes/${node.nodeId}/card/${item.id}`, "\u80F6\u56CA\u6765\u6E90\u3001\u540D\u79F0\u4E0E\u989C\u8272\u5B57\u6BB5\u5FC5\u987B\u660E\u786E\u3002");
+        if (v) for (const path2 of [...v.sources, v.nameField, v.colorField]) try {
+          parseFieldPath(path2);
+        } catch (error) {
+          add(`nodes/${node.nodeId}/card/${item.id}`, error.message);
+        }
+        if (v?.terminalScope) for (const message of classificationScopeProblems(v.terminalScope, config)) add(`nodes/${node.nodeId}/card/${item.id}`, message);
+        if (v?.collection === "terminalTargets" && !v.terminalScope) add(`nodes/${node.nodeId}/card/${item.id}`, "\u672B\u7AEF\u76EE\u6807\u96C6\u5408\u5FC5\u987B\u58F0\u660E\u76EE\u6807\u8303\u56F4\u3002");
+      }
+    }
+  }
+  if (config.contractRevision < 26) {
+    const inspect = (value, path2) => {
+      if (!value || typeof value !== "object") return;
+      const object2 = value;
+      if (object2.mode === "classificationLineChoice" || object2.kind === "field" && object2.fallbackField !== void 0) add(path2, "\u5206\u7C7B\u7EBF\u4F18\u5148\u663E\u793A\u4E0E\u5B57\u6BB5\u53D6\u8272\u56DE\u9000\u9700\u8981 c26\u3002");
+      for (const [key2, child] of Object.entries(object2)) inspect(child, path2 + "/" + key2);
+    };
+    inspect(config.nodes.map((node) => node.geometryProfiles), "nodes/geometryProfiles");
+    inspect(config.engine?.renderTemplates, "engine/renderTemplates");
+  }
+  if (config.contractRevision >= 26) issues.push(...staticProjectionCycles(config).map((message) => ({ path: "config/nodes", message })));
+  return issues;
+}
+function staticProjectionCycles(config) {
+  const errors = [], done = /* @__PURE__ */ new Set(), active = [];
+  let budget = 3e4;
+  const visit = (nodeIndex, path2) => {
+    const node = config.nodes[nodeIndex], key2 = node.nodeId + ":" + path2;
+    if (done.has(key2)) return;
+    if (active.includes(key2)) {
+      errors.push("\u5B57\u6BB5\u7EE7\u627F\u5C55\u5F00\u5FAA\u73AF\uFF1A" + [...active, key2].join(" \u2192 "));
+      return;
+    }
+    if (--budget < 0) {
+      if (!errors.length) errors.push("\u5B57\u6BB5\u7EE7\u627F\u9759\u6001\u5C55\u5F00\u8D85\u8FC7\u89C4\u6A21\u4FDD\u62A4\u3002");
+      return;
+    }
+    active.push(key2);
+    const fields = resolveEffectiveFields(config, node.path), specs = fields.flatMap(fieldReferenceDeclarations);
+    const spec = specs.filter((d) => path2 === d.path || path2.startsWith(d.path + ".")).sort((a, b) => b.path.length - a.path.length)[0];
+    if (spec) {
+      const suffix = path2.slice(spec.path.length).replace(/^\./, "");
+      const queries = suffix ? [suffix] : spec.target.fields;
+      for (const [index, target] of config.nodes.entries()) if (matchesClassificationRange(spec.target.targetScope, target.path)) for (const query of queries) visit(index, query);
+    }
+    active.pop();
+    done.add(key2);
+  };
+  config.nodes.forEach((node, index) => resolveEffectiveFields(config, node.path).flatMap(fieldReferenceDeclarations).filter((d) => d.target.fields.length).forEach((d) => visit(index, d.path)));
+  return [...new Set(errors)].slice(0, 20);
+}
+function c26RelationIssues(config, records, missing = "error") {
+  if (config.contractRevision < 26 || !records.length) return [];
+  const snapshot = new FeatureRelationSnapshot(config, records, "validation");
+  const issues = snapshot.validate(missing).map((d) => ({ severity: d.severity, code: "reference-" + d.code, path: "mounted/" + d.sourceId + "/" + d.path, message: d.message + (d.targetId ? " " + d.targetId : ""), targetId: d.targetId, affectedFeatures: [{ id: d.sourceId, name: d.sourceId }] }));
+  if (config.application?.preferences.railwayRoles?.model?.version === "rail-v2") {
+    const selectors = config.application.preferences.railwayRoles.selectors;
+    for (const record of records) for (const role of ["stationAreas", "stations", "platformFootprints"]) if (matchesClassificationRange(selectors[role] ?? [], rawClassification(record))) {
+      for (const path2 of RAIL_RETIRED_PATHS[role]) if (Object.prototype.hasOwnProperty.call(record, path2)) issues.push({ severity: "error", code: "rail-retired-reference", path: `mounted/${record.ID}/${path2}`, message: "\u65B0\u94C1\u8DEF\u6A21\u578B\u4E0D\u63A5\u53D7\u9000\u5F79\u5B57\u6BB5\uFF1B\u8BF7\u4F7F\u7528\u663E\u5F0F\u8FC1\u79FB\u5165\u53E3\u3002", affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
+    }
+  }
+  return issues;
 }
 
 // src/configRuntime/configurationFingerprint.ts
@@ -10203,7 +10305,8 @@ function validateValueSchema(schema) {
   const visit = (s, depth) => {
     if (--budget < 0 || depth > 12) return ["\u503C\u7ED3\u6784\u8D85\u8FC7\u6DF1\u5EA6\u6216\u89C4\u6A21\u9650\u5236\u3002"];
     if (!s || typeof s !== "object" || Array.isArray(s)) return ["\u503C\u7ED3\u6784\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002"];
-    if (Object.keys(s).some((key2) => !["type", "anyOf", "properties", "required", "items", "enum", "minItems", "maxItems", "minimum", "exclusiveMinimum"].includes(key2))) return ["\u503C\u7ED3\u6784\u5305\u542B\u4E0D\u652F\u6301\u7684\u5C5E\u6027\u3002"];
+    if (Object.keys(s).some((key2) => !["type", "anyOf", "properties", "required", "items", "enum", "minItems", "maxItems", "minimum", "exclusiveMinimum", "labels", "description", "defaultValue", "input", "inheritanceTarget"].includes(key2))) return ["\u503C\u7ED3\u6784\u5305\u542B\u4E0D\u652F\u6301\u7684\u5C5E\u6027\u3002"];
+    if (s.inheritanceTarget && (s.type !== "string" || !s.inheritanceTarget.matchField || !Array.isArray(s.inheritanceTarget.fields))) return ["\u7EE7\u627F\u76EE\u6807\u53EA\u80FD\u58F0\u660E\u5728\u5177\u6709\u660E\u786E\u76EE\u6807\u548C\u6295\u5F71\u5B57\u6BB5\u7684\u5B57\u7B26\u4E32\u69FD\u3002"];
     if (!s.type && !s.anyOf?.length) return ["\u503C\u7ED3\u6784\u5FC5\u987B\u6307\u5B9A\u7C7B\u578B\u6216\u517C\u5BB9\u5206\u652F\u3002"];
     if (s.anyOf && (!s.anyOf.length || s.anyOf.length > 16)) return ["\u503C\u7ED3\u6784\u517C\u5BB9\u5206\u652F\u6570\u91CF\u65E0\u6548\u3002"];
     if (s.required?.some((key2) => !s.properties?.[key2] || ["__proto__", "prototype", "constructor"].includes(key2))) return ["\u5FC5\u9700\u5C5E\u6027\u672A\u5B9A\u4E49\u6216\u540D\u79F0\u4E0D\u5B89\u5168\u3002"];
@@ -10573,7 +10676,7 @@ function fieldValueErrors(field, value) {
     if (values2.some((item) => typeof item !== type)) errors.push(`${field.key} \u7684\u9009\u9879\u4FDD\u5B58\u503C\u7C7B\u578B\u4E0D\u7B26\u3002`);
     if (field.options?.length && values2.some((item) => !field.options.some((option) => option.value === String(item)))) errors.push(`${field.key} \u4E0D\u662F\u6709\u6548\u9009\u9879\u503C\u3002`);
   }
-  if (field.type === "json" && !field.coordinateFormat && values2.some((item) => item === void 0 || typeof item === "function" || typeof item === "symbol" || typeof item === "bigint")) errors.push(`${field.key} \u5FC5\u987B\u4E3A\u53EF\u4FDD\u5B58\u7684 JSON \u503C\u3002`);
+  if (["json", "nested"].includes(field.type) && !field.coordinateFormat && values2.some((item) => item === void 0 || typeof item === "function" || typeof item === "symbol" || typeof item === "bigint")) errors.push(`${field.key} \u5FC5\u987B\u4E3A\u53EF\u4FDD\u5B58\u7684 JSON \u503C\u3002`);
   errors.push(...fieldFormatErrors(field, value));
   return errors;
 }
@@ -10668,7 +10771,7 @@ function schemaShape(schema) {
 function fieldShape(field) {
   if (!field) return shape("unknown");
   const type = field.type === "enum" ? field.optionValueType ?? "string" : field.type === "reference" ? "string" : field.type;
-  const result = type === "json" ? field.valueSchema ? schemaShape(field.valueSchema) : field.coordinateFormat ? shape(field.coordinateFormat === "pointObject" ? "object" : "array") : shape("unknown") : shape(type);
+  const result = type === "json" || type === "nested" ? field.valueSchema ? schemaShape(field.valueSchema) : field.coordinateFormat ? shape(field.coordinateFormat === "pointObject" ? "object" : "array") : shape("unknown") : shape(type);
   if (field.cardinality === "multiple") return { kinds: ["array"], item: result };
   return result;
 }
@@ -10833,9 +10936,9 @@ function validateWorkflowSupplies(workflow, fields, candidate) {
       }
     }
     if (node.kind === "token") {
-      const own = controls.find((item) => item.control.slot === node.name);
-      if (own) {
-        const { step, control } = own, conditions = [step.when, control.when, ...control.requiredWhen ?? []];
+      const own2 = controls.find((item) => item.control.slot === node.name);
+      if (own2) {
+        const { step, control } = own2, conditions = [step.when, control.when, ...control.requiredWhen ?? []];
         return { possible: true, token: node.name, guaranteed: control.required && conditions.every(inputConditionKnown) ? [conditions] : [], mayEmptyArray: ["group", "json"].includes(control.kind) };
       }
       for (const step of drawings) {
@@ -11021,6 +11124,40 @@ function partitionWorkflowDesignNotes(workflow, fields, candidate, issues) {
 function validDesignNotes(value) {
   if (value === void 0) return true;
   return Array.isArray(value) && value.length <= 1e5 && value.every((n) => n && typeof n === "object" && dynamicCodes.has(n.code) && n.checkStage === "output" && n.originalSeverity === "warning" && ["code", "path", "message", "sourceSlot", "outputId", "groupRoot"].every((k) => typeof n[k] === "string" && n[k].length <= 2e4) && n.classification && typeof n.classification.class === "string");
+}
+
+// src/configStudio/workflowClassificationGroup.ts
+var cache2 = /* @__PURE__ */ new WeakMap();
+var levels2 = ["class", "kind", "skind", "skind2"];
+var continuous = (path2) => Boolean(path2?.class) && levels2.every((key2, index) => !path2[key2] || levels2.slice(0, index).every((parent) => Boolean(path2[parent])));
+var same = (a, b) => classificationPathKey(a) === classificationPathKey(b);
+function workflowClassificationGroup(config, output) {
+  const prior = Object.isFrozen(config) ? cache2.get(config)?.get(output) : void 0;
+  if (prior) return prior;
+  const selectors = config.contractRevision >= 15 ? output.classificationGroup?.selectors ?? [] : output.classification ? [{ id: "legacy", mode: "leafDescendants", path: output.classification }] : [];
+  const rows = selectors.map((selector) => {
+    if (!continuous(selector.path) || !hasCategoryNode(config, selector.path)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u8DEF\u5F84\u4E0D\u5B58\u5728\u6216\u4E0D\u8FDE\u7EED\u3002" };
+    if (config.contractRevision >= 18 && (selector.mode === "self" && selector.condition !== void 0 || selector.condition !== void 0 && !["include", "exclude"].includes(selector.condition))) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6761\u4EF6\u4E0E\u6307\u5B9A\u65B9\u5F0F\u4E0D\u517C\u5BB9\u3002" };
+    if (!["self", "leafDescendants"].includes(selector.mode)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6307\u5B9A\u65B9\u5F0F\u65E0\u6548\u3002" };
+    const expanded = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
+    const paths2 = expanded.filter((path2) => resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled);
+    return { id: selector.id, paths: paths2, filtered: expanded.length - paths2.length, ...!paths2.length && selector.condition !== "exclude" ? { error: "\u6B64\u884C\u6CA1\u6709\u542F\u7528\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u7684\u53EF\u9009\u5206\u7C7B\u3002" } : {} };
+  });
+  const excluded = selectors.filter((row2) => row2.mode === "leafDescendants" && row2.condition === "exclude");
+  const paths = [...new Map(rows.flatMap((row2, index) => selectors[index].condition === "exclude" ? [] : row2.paths.filter((path2) => selectors[index].mode === "self" || !excluded.some((negative) => classificationContains(negative.path, path2)))).map((path2) => [classificationPathKey(path2), path2])).values()];
+  const result = { paths, rows };
+  if (!Object.isFrozen(config)) return result;
+  let outputs = cache2.get(config);
+  if (!outputs) {
+    outputs = /* @__PURE__ */ new WeakMap();
+    cache2.set(config, outputs);
+  }
+  outputs.set(output, result);
+  return result;
+}
+var outputAcceptsClassification = (config, output, path2) => workflowClassificationGroup(config, output).paths.some((candidate) => same(candidate, path2));
+function recordClassificationEligible(config, path2, geometry) {
+  return hasCategoryNode(config, path2) && (config.contractRevision >= 15 || !hasDescendants(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
 }
 
 // src/core/project/applicationResources.ts
@@ -11278,7 +11415,7 @@ function scalarType(field) {
   return field.type === "enum" ? field.optionValueType ?? "string" : field.type === "number" ? "number" : field.type === "boolean" ? "boolean" : "string";
 }
 function scalarValueErrors(field, value) {
-  if (field.cardinality !== "single" || field.type === "json") return [`${field.key} \u9700\u8981\u660E\u786E\u7684\u5355\u503C\u6807\u91CF\uFF0C\u4E0D\u80FD\u6BD4\u8F83\u5BF9\u8C61/\u6570\u7EC4\u3002`];
+  if (field.cardinality !== "single" || ["json", "nested"].includes(field.type)) return [`${field.key} \u9700\u8981\u660E\u786E\u7684\u5355\u503C\u6807\u91CF\uFF0C\u4E0D\u80FD\u6BD4\u8F83\u5BF9\u8C61/\u6570\u7EC4\u3002`];
   if (typeof value !== scalarType(field) || typeof value === "number" && !Number.isFinite(value)) return [`${field.key} \u7684\u6BD4\u8F83\u503C\u7C7B\u578B\u4E0D\u5339\u914D\u3002`];
   if (field.type === "enum" && !field.options?.some((option) => option.value === String(value))) return [`${field.key} \u7684\u503C\u4E0D\u5728\u5DF2\u5B9A\u4E49\u5B57\u5178\u4E2D\u3002`];
   return [];
@@ -11334,7 +11471,7 @@ function pointSymbolProblems(value, fields, config) {
   const range = (n, min, max) => finite(n) && n >= min && n <= max;
   const field = (key2, at) => {
     const definition = fields.find((f) => f.key === key2);
-    if (!definition || definition.cardinality !== "single" || definition.type === "json") fail(at, "\u6765\u6E90\u9700\u8981\u5B58\u5728\u7684\u5355\u503C\u6807\u91CF\u5B57\u6BB5\u3002");
+    if (!definition || definition.cardinality !== "single" || ["json", "nested"].includes(definition.type)) fail(at, "\u6765\u6E90\u9700\u8981\u5B58\u5728\u7684\u5355\u503C\u6807\u91CF\u5B57\u6BB5\u3002");
     return definition;
   };
   const placement = (p, at) => {
@@ -11530,7 +11667,7 @@ function labelModifierCapabilities(geometry, appearance, extensions) {
 }
 
 // src/configStudio/renderBooleanFormula.ts
-var cache2 = /* @__PURE__ */ new WeakMap();
+var cache3 = /* @__PURE__ */ new WeakMap();
 function parse(text3, known) {
   if (text3.length > 16384) throw Error("\u6761\u4EF6\u516C\u5F0F\u8D85\u8FC7 16 KiB\u3002");
   const tokens = [];
@@ -11583,7 +11720,7 @@ function parse(text3, known) {
   return result;
 }
 function compileRenderFormula(formula) {
-  if (Object.isFrozen(formula) && cache2.has(formula)) return cache2.get(formula);
+  if (Object.isFrozen(formula) && cache3.has(formula)) return cache3.get(formula);
   if (!formula.terms.length || formula.terms.length > 256) throw Error("\u6761\u4EF6\u516C\u5F0F\u9700\u8981 1\u2013256 \u4E2A\u539F\u5B50\u6761\u4EF6\u3002");
   if ((formula.groups?.length ?? 0) > 256 || formula.expression.length + (formula.groups ?? []).reduce((sum2, g) => sum2 + g.expression.length, 0) > 16384) throw Error("\u6761\u4EF6\u53CA\u547D\u540D\u7EC4\u516C\u5F0F\u603B\u957F\u5EA6\u8D85\u8FC7 16 KiB\uFF0C\u6216\u547D\u540D\u7EC4\u8D85\u8FC7 256 \u9879\u3002");
   if (formula.terms.some((t) => !/^C\d+$/.test(t.id)) || formula.groups?.some((g) => !/^G\d+$/.test(g.id))) throw Error("\u6761\u4EF6\u4F7F\u7528 C \u7F16\u53F7\uFF0C\u547D\u540D\u7EC4\u4F7F\u7528 G \u7F16\u53F7\u3002");
@@ -11606,7 +11743,7 @@ function compileRenderFormula(formula) {
   };
   for (const [id2, text3] of groups) if (!compiledGroups.has(id2)) compiledGroups.set(id2, resolve(parse(text3, known), /* @__PURE__ */ new Set([id2]), 0));
   const ast = resolve(parse(formula.expression, known), /* @__PURE__ */ new Set(), 0);
-  if (Object.isFrozen(formula)) cache2.set(formula, ast);
+  if (Object.isFrozen(formula)) cache3.set(formula, ast);
   return ast;
 }
 function evaluate(ast, read, memo = /* @__PURE__ */ new Map()) {
@@ -11707,8 +11844,8 @@ function candidateDomain(field, facts, seed, respectRequired) {
   const required = respectRequired && field?.required;
   if (!required) values2.push(void 0);
   let complete = true;
-  if (field?.cardinality === "multiple" || field?.type === "json" || field?.type === "reference") {
-    if (field.type === "reference") values2.push(...literals.filter((value) => typeof value === "string"));
+  if (field?.cardinality === "multiple" || ["json", "nested"].includes(field?.type ?? "") || field?.type === "reference") {
+    if (field?.type === "reference") values2.push(...literals.filter((value) => typeof value === "string"));
     complete = false;
   } else if (field?.type === "enum") {
     const type = scalarType(field);
@@ -11935,7 +12072,7 @@ function validateApplication(input, classCodes) {
     fail("sources", error instanceof Error ? error.message : String(error));
     return issues;
   }
-  const unique = (rows, path2) => {
+  const unique2 = (rows, path2) => {
     const ids = /* @__PURE__ */ new Set();
     for (const row2 of rows) {
       if (!/^[A-Za-z0-9_-]+$/.test(row2.id) || ids.has(row2.id)) fail(path2, `ID \u975E\u6CD5\u6216\u91CD\u590D\uFF1A${row2.id}`);
@@ -11952,7 +12089,7 @@ function validateApplication(input, classCodes) {
       fail(path2, "\u5FC5\u987B\u662F\u65E0\u51ED\u636E\u7684 HTTP(S) \u5730\u5740\u3002");
     }
   };
-  const worlds = unique(value.worlds, "worlds"), buttons = unique(value.buttons.items, "buttons/items"), sources = unique(value.sources.items, "sources/items"), modes = unique(value.sources.linkModes.items, "sources/linkModes");
+  const worlds = unique2(value.worlds, "worlds"), buttons = unique2(value.buttons.items, "buttons/items"), sources = unique2(value.sources.items, "sources/items"), modes = unique2(value.sources.linkModes.items, "sources/linkModes");
   if (value.worlds.filter((world) => world.enabled && world.default).length !== 1) fail("worlds", "\u5FC5\u987B\u6709\u4E14\u4EC5\u6709\u4E00\u4E2A\u542F\u7528\u7684\u9ED8\u8BA4\u4E16\u754C\u3002");
   const numbers = /* @__PURE__ */ new Set(), prefixes2 = /* @__PURE__ */ new Set();
   for (const world of value.worlds) {
@@ -12036,7 +12173,7 @@ function validateApplication(input, classCodes) {
   if (![value.sources.github.owner, value.sources.github.repo, value.sources.github.branch].every((part) => part && /^[A-Za-z0-9_.\/-]+$/.test(part) && !part.includes(".."))) fail("sources/github", "\u4ED3\u5E93/\u5206\u652F\u53C2\u6570\u65E0\u6548\u3002");
   if (!modes.size || value.sources.linkModes.items.filter((mode) => mode.default).length !== 1) fail("sources/linkModes", "\u5FC5\u987B\u6709\u4E00\u4E2A\u9ED8\u8BA4\u94FE\u63A5\u6A21\u5F0F\u3002");
   for (const mode of value.sources.linkModes.items) url(mode.baseUrl, `sources/linkModes/${mode.id}`);
-  const modules = unique(value.modules.items, "modules");
+  const modules = unique2(value.modules.items, "modules");
   for (const module of value.modules.items) for (const id2 of module.exclusiveWith) if (!modules.has(id2) || id2 === module.id) fail("modules", "\u6A21\u5757\u4E92\u65A5\u76EE\u6807\u4E0D\u5B58\u5728\u6216\u662F\u81EA\u8EAB\u3002");
   for (const id2 of ["mapping", "measurement", "navigation", "search", "review", "players", "settings", "publicReleases"]) if (!modules.has(id2)) fail("modules", "\u7F3A\u5C11\u6CE8\u518C\u6A21\u5757\uFF1A" + id2);
   for (const module of value.modules.items) if (!["mapping", "measurement", "review"].includes(module.id) && module.load !== "eager") fail("modules", "\u5185\u7F6E\u6A21\u5757\u4F7F\u7528 eager \u52A0\u8F7D\uFF1B\u6309\u9700/\u9884\u8F7D\u53EA\u7528\u4E8E\u6CE8\u518C\u5206\u5305\u3002");
@@ -12245,6 +12382,7 @@ function validateLookupTables(config, includeNodes = true) {
 
 // src/configStudio/externalCapabilities.ts
 var EXTERNAL_ROLES = {
+  displayLine: { label: "\u5C55\u793A\u7EBF", geometry: "LineString", fields: { Name: ["string"], color: ["string"] } },
   railLine: { label: "\u7EBF\u8DEF", geometry: "LineString", fields: { Name: ["string"], bureau: ["string"], line: ["string"], color: ["string"], direction: ["number", "enum"], startplf: ["string", "reference"], endplf: ["string", "reference"] } },
   stationArea: { label: "\u7AD9\u573A", geometry: "Point", fields: { Name: ["string"], STBuilding: ["string", "reference"], platforms: ["json"] } },
   platform: { label: "\u7AD9\u53F0", geometry: "Point", fields: { Name: ["string"], Situation: ["boolean"], Connect: ["boolean"], lines: ["json"] } },
@@ -12260,7 +12398,14 @@ var EXTERNAL_COMPONENT_ROLES = {
   tradePointWorkflow: ["tradePoint"],
   tradePointEditor: ["tradePoint"]
 };
-var RAIL_ROLE_KEYS = { RLE: "railLine", STA: "stationArea", PLF: "platform", PFB: "platformFootprint", STB: "stationBuilding", SBP: "stationBuildingPoint", STF: "stationFloor" };
+var RAIL_ROLE_KEYS = { DPL: "displayLine", RLE: "railLine", STA: "stationArea", PLF: "platform", PFB: "platformFootprint", STB: "stationBuilding", SBP: "stationBuildingPoint", STF: "stationFloor" };
+function externalComponentRoles(config, component) {
+  if (config.contractRevision >= 26 && config.application?.preferences.railwayRoles?.model?.version === "rail-v2") {
+    if (component === "railwayWorkflow") return ["railLine", "displayLine"];
+    if (component === "stationWorkflow") return ["stationArea", "platform", "platformFootprint", "stationBuilding", "stationBuildingPoint"];
+  }
+  return EXTERNAL_COMPONENT_ROLES[component] ?? [];
+}
 
 // src/configStudio/externalLegacyBindings.ts
 function legacyExternalRoleBindings(config, workflow) {
@@ -12784,8 +12929,20 @@ function standardTagTableErrors(config) {
 function workflowControlFromField(field, slot, id2, config) {
   if (!isSafeWorkflowTarget(field.key) || PROTECTED_WORKFLOW_TARGETS.has(field.key) || field.key === "ID") throw new Error("\u7CFB\u7EDF\u5B57\u6BB5\u4E0D\u80FD\u901A\u8FC7\u666E\u901A\u5B57\u6BB5\u8F93\u5165\u91CD\u65B0\u5B9A\u4E49\u3002");
   if (field.scenes?.workflow === false) throw new Error("\u6B64\u5B57\u6BB5\u672A\u5F00\u653E\u4E3A\u65B0\u5DE5\u4F5C\u6D41\u8F93\u5165\u3002");
-  const kind = field.input === "text" && field.type === "number" ? "number" : field.input;
-  const search = kind === "featureSearch" ? field.reference ? {
+  const kind = field.input === "nested" ? "json" : field.input === "text" && field.type === "number" ? "number" : field.input;
+  const search = kind === "featureSearch" ? field.inheritanceTarget ? {
+    target: field.inheritanceTarget.targetScope.rows.find((r) => r.condition === "include")?.path ?? { class: "" },
+    scope: field.inheritanceTarget.targetScope,
+    queryFields: [field.inheritanceTarget.matchField, field.inheritanceTarget.displayField ?? "Name"],
+    returnField: field.inheritanceTarget.matchField,
+    displayTemplate: `{{${field.inheritanceTarget.displayField ?? "Name"}}} ({{${field.inheritanceTarget.matchField}}})`,
+    excludeSourceId: field.inheritanceTarget.excludeSelf,
+    matcher: "contains",
+    minQueryLength: 1,
+    maxResults: 30,
+    debounceMs: 180,
+    cacheScope: "world"
+  } : field.reference ? {
     target: { class: field.reference.classCode },
     queryFields: [.../* @__PURE__ */ new Set([field.reference.matchField, field.reference.displayField ?? "Name"])],
     returnField: field.reference.matchField,
@@ -12798,6 +12955,11 @@ function workflowControlFromField(field, slot, id2, config) {
   } : void 0 : void 0;
   if (kind === "featureSearch" && !search) throw new Error("\u8981\u7D20\u641C\u7D22\u8F93\u5165\u9700\u8981\u5148\u5728\u5B57\u6BB5\u5B9A\u4E49\u4E2D\u8BBE\u7F6E\u5F15\u7528\u76EE\u6807\u3002");
   const common = { id: id2, slot, columns: 1, label: structuredClone(field.labels), required: field.required, placeholder: field.placeholder, defaultValue: structuredClone(field.defaultValue), optionValueType: field.optionValueType ?? (field.type === "number" ? "number" : field.type === "boolean" ? "boolean" : void 0), fieldFormat: field.format };
+  if (field.type === "nested") {
+    const owner = config?.nodes.find((node) => node.fields.some((f) => f.fieldId === field.fieldId));
+    if (!owner) throw Error("\u5D4C\u5957\u4F53\u8F93\u5165\u9700\u8981\u7ED1\u5B9A\u5F53\u524D\u914D\u7F6E\u4E2D\u7684\u5B57\u6BB5\u5B9A\u4E49\u3002");
+    return { ...common, kind: "json", structuredField: { nodeId: owner.nodeId, fieldId: field.fieldId } };
+  }
   if (field.input === "table") return { ...common, kind: "table", table: structuredClone(field.table) };
   if (field.type === "json" && field.cardinality === "multiple") return { ...common, kind: "json" };
   if (field.cardinality === "multiple") return { ...common, kind: "group", group: {
@@ -12810,11 +12972,11 @@ function workflowControlFromField(field, slot, id2, config) {
 }
 
 // src/configStudio/fieldReuse.ts
-var FIELD_IMPORT_PROPERTIES = ["label", "kind", "options", "optionValueType", "placeholder", "defaultValue", "required", "requiredWhen", "search", "group", "rows", "valueNormalization", "fieldFormat", "table"];
-var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+var FIELD_IMPORT_PROPERTIES = ["label", "kind", "options", "optionValueType", "placeholder", "defaultValue", "required", "requiredWhen", "search", "group", "rows", "valueNormalization", "fieldFormat", "table", "structuredField"];
+var same2 = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 function fieldSourceSnapshot(field) {
-  const { key: key2, type, cardinality, labels: labels2, options, optionValueType, format, defaultValue, required, requiredWhen, input, placeholder, reference, table } = field;
-  return structuredClone({ key: key2, type, cardinality, labels: labels2, options, optionValueType, format, defaultValue, required, requiredWhen, input, placeholder, reference, table });
+  const { key: key2, type, cardinality, labels: labels2, options, optionValueType, format, defaultValue, required, requiredWhen, input, placeholder, reference, table, valueSchema, inheritanceTarget } = field;
+  return structuredClone({ key: key2, type, cardinality, labels: labels2, options, optionValueType, format, defaultValue, required, requiredWhen, input, placeholder, reference, table, valueSchema, inheritanceTarget });
 }
 function resolveSourceField(config, source) {
   const node = config.nodes.find((item) => item.nodeId === source.nodeId);
@@ -12884,7 +13046,7 @@ function fieldImportErrors(config, workflow, control) {
   if (!field) return [`\u6765\u6E90\u5206\u7C7B/\u5B57\u6BB5 ${source.nodeId}/${source.snapshot.key} \u5DF2\u4E0D\u5B58\u5728\u6216\u4E0D\u518D\u6709\u6548\u3002`];
   const errors = [];
   const tableShape = (table) => table?.columns.map((c) => ({ key: c.key, type: c.type, required: c.required === true })).sort((a, b) => a.key.localeCompare(b.key));
-  if (field.format === "table" && !same(tableShape(field.table), tableShape(source.snapshot.table))) errors.push("\u8868\u683C\u5217\u952E\u3001\u7C7B\u578B\u6216\u5FC5\u586B\u5B9A\u4E49\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6838\u5BF9\u6570\u636E\u4E0E\u63A7\u4EF6\u5FEB\u7167\u540E\u91CD\u65B0\u5BFC\u5165\u5B57\u6BB5\u3002");
+  if (field.format === "table" && !same2(tableShape(field.table), tableShape(source.snapshot.table))) errors.push("\u8868\u683C\u5217\u952E\u3001\u7C7B\u578B\u6216\u5FC5\u586B\u5B9A\u4E49\u5DF2\u53D8\u5316\uFF0C\u8BF7\u6838\u5BF9\u6570\u636E\u4E0E\u63A7\u4EF6\u5FEB\u7167\u540E\u91CD\u65B0\u5BFC\u5165\u5B57\u6BB5\u3002");
   if (field.type === "enum" && (field.optionValueType ?? "string") !== (source.snapshot.optionValueType ?? "string")) errors.push(`\u6765\u6E90\u5B57\u6BB5 ${field.key} \u7684\u4FDD\u5B58\u503C\u7C7B\u578B\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u3002`);
   if (field.type !== source.snapshot.type || field.cardinality !== source.snapshot.cardinality) errors.push(`\u6765\u6E90\u5B57\u6BB5 ${field.key} \u7684\u7C7B\u578B\u6216\u503C\u6570\u91CF\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u540E\u786E\u8BA4\u7ED1\u5B9A\u3002`);
   if (source.overrides.some((key2) => !FIELD_IMPORT_PROPERTIES.includes(key2))) errors.push("\u5B58\u5728\u672A\u77E5\u5B57\u6BB5\u8986\u5199\u9879\u3002");
@@ -13023,127 +13185,6 @@ function omitOptionalFieldValues(config, path2, raw) {
     if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
   }
   return record;
-}
-
-// src/configStudio/nodeFieldSettings.ts
-var cache3 = /* @__PURE__ */ new WeakMap();
-function resolveNodeFieldSettings(config, path2) {
-  const key2 = classificationPathKey(path2), cached = cache3.get(config)?.get(key2);
-  if (cached) return cached;
-  if (config.contractRevision >= 18) {
-    const value2 = {}, owners2 = {};
-    let display = true, search = true;
-    for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-      if (index > 0 && (!display || node.receiveFromParent?.display === false)) {
-        delete value2.structure;
-        delete owners2.structure;
-      }
-      if (index > 0 && (!search || node.receiveFromParent?.search === false)) {
-        delete value2.search;
-        delete owners2.search;
-      }
-      if (node.displaySettings?.structure) {
-        value2.structure = node.displaySettings.structure;
-        owners2.structure = node.nodeId;
-      }
-      if (node.searchSettings) {
-        value2.search = node.searchSettings;
-        owners2.search = node.nodeId;
-      }
-      display = inheritanceControls(node).display;
-      search = inheritanceControls(node).search === true;
-    }
-    return { value: value2, owners: owners2 };
-  }
-  const value = {}, owners = {}, fixed = /* @__PURE__ */ new Set();
-  let propagate = true;
-  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-    if (index > 0) for (const module of ["structure", "search"]) {
-      if (propagate && value[module] && (module === "structure" || value.search?.inheritance === "sealed")) fixed.add(module);
-      else if (!propagate && !fixed.has(module)) {
-        delete value[module];
-        delete owners[module];
-      }
-    }
-    for (const module of ["structure", "search"]) if (!fixed.has(module) && node.fieldSettings?.[module]) {
-      Object.assign(value, { [module]: node.fieldSettings[module] });
-      owners[module] = node.nodeId;
-    }
-    propagate = inheritanceControls(node).fields;
-  }
-  const result = { value, owners };
-  if (Object.isFrozen(config)) {
-    Object.freeze(value);
-    Object.freeze(owners);
-    Object.freeze(result);
-    let entries = cache3.get(config);
-    if (!entries) {
-      entries = /* @__PURE__ */ new Map();
-      cache3.set(config, entries);
-    }
-    entries.set(key2, result);
-  }
-  return result;
-}
-function incomingNodeFieldSettings(config, node) {
-  const effective = resolveNodeFieldSettings(config, node.path);
-  return Object.fromEntries(Object.entries(effective.value).filter(([key2]) => effective.owners[key2] !== node.nodeId));
-}
-function validateNodeFieldSettings(config, resolveFields) {
-  const issues = [];
-  const error = (path2, message) => issues.push({ severity: "error", code: "field-settings-invalid", path: path2, message });
-  if (config.contractRevision < 10) {
-    if (config.nodes.some((node) => node.fieldSettings)) error("nodes", "\u901A\u7528\u5305\u542B\u5173\u7CFB\u4E0E\u641C\u7D22\u63A7\u5236\u9700\u8981 c10\u3002");
-    return issues;
-  }
-  if (config.contextBindings?.length) error("contextBindings", "r10 \u4EE5\u5206\u7C7B\u81EA\u8EAB\u89D2\u8272\u5B9A\u4E49\u5305\u542B\u5173\u7CFB\uFF0C\u4E0D\u80FD\u4FDD\u7559\u65E7\u7684\u5206\u7C7B\u5BF9\u7ED1\u5B9A\u3002");
-  for (const node of config.nodes) {
-    const path2 = `nodes/${node.nodeId}/fieldSettings`, effective = resolveNodeFieldSettings(config, node.path), incoming = incomingNodeFieldSettings(config, node);
-    for (const module of ["structure", "search"]) if (config.contractRevision < 18 && incoming[module] && node.fieldSettings?.[module] && (module === "structure" || incoming.search?.inheritance === "sealed")) error(`${path2}/${module}`, "\u8BE5\u6A21\u5757\u7531\u7956\u5148\u5B57\u6BB5\u8BBE\u8BA1\u56FA\u5B9A\u7EE7\u627F\uFF0C\u4E0D\u80FD\u7528\u672C\u5730\u526F\u672C\u8986\u76D6\u3002");
-    const fields = resolveFields(config, node.path), byKey = new Map(fields.map((field) => [field.key, field]));
-    const has = (key2) => Boolean(key2 && (["ID", "Name", "World", "Class", "Kind", "SKind", "SKind2"].includes(key2) || byKey.has(key2)));
-    const idField = (key2, reverse = false) => {
-      if (!has(key2)) return false;
-      if (key2 === "ID") return true;
-      const field = byKey.get(key2);
-      return field && (["string", "reference"].includes(field.type) || field.type === "enum" && (field.optionValueType ?? "string") === "string" || reverse && field.type === "json") && (reverse || field.cardinality === "single");
-    };
-    if (config.contractRevision >= 18) {
-      if (node.fieldSettings) error(path2, "c18 \u7684\u641C\u7D22\u4E0E\u5305\u542B\u5173\u7CFB\u5E94\u8FC1\u5165\u72EC\u7ACB\u6A21\u5757\u3002");
-      const controls = inheritanceControls(node);
-      if (!controls.fields && (controls.display || controls.card || controls.search)) error(path2, "\u5148\u542F\u7528\u5B57\u6BB5\u4F20\u64AD\uFF0C\u624D\u5141\u8BB8\u4F20\u64AD\u6E32\u67D3\u3001\u4FE1\u606F\u5361\u548C\u641C\u7D22\u3002");
-      const role2 = effective.value.structure;
-      if (role2?.role === "main" && role2.enabled && (!Number.isFinite(role2.floorViewMinZoom) || role2.floorViewMinZoom < 0 || role2.floorViewMinZoom > 8)) error(path2 + "/structure/floorViewMinZoom", "\u6700\u5C0F\u5F00\u542F\u697C\u5C42\u89C6\u89D2\u9608\u503C\u5FC5\u987B\u4E3A 0\u20138 \u7684\u6709\u9650\u6570\u5B57\u3002");
-      if (role2?.role === "member" && typeof role2.allowIndependentDisplay !== "boolean") error(path2 + "/structure/allowIndependentDisplay", "\u8BF7\u660E\u786E\u9644\u5C5E\u7ED3\u6784\u662F\u5426\u5141\u8BB8\u72EC\u7ACB\u663E\u793A\u3002");
-    }
-    const role = effective.value.structure;
-    if (role?.enabled) {
-      if (role.role === "main" && role.memberField && !idField(role.memberField, true)) error(`${path2}/structure`, "\u4E3B\u7ED3\u6784\u6307\u5411\u9644\u5C5E\u5B57\u6BB5\u5FC5\u987B\u662F\u5DF2\u5B9A\u4E49\u7684 ID/ID \u5217\u8868\u5B57\u6BB5\u3002");
-      if (role.role === "member") {
-        if (!idField(role.hostField)) error(`${path2}/structure`, "\u9644\u5C5E\u7ED3\u6784\u5FC5\u987B\u9009\u62E9\u5355\u503C\u7684\u4E3B\u7ED3\u6784 ID \u5B57\u6BB5\u3002");
-        const selector = role.selectorField ? byKey.get(role.selectorField) : void 0;
-        if (!selector || selector.cardinality !== "single" || selector.type === "json") error(`${path2}/structure`, "\u9644\u5C5E\u7ED3\u6784\u5FC5\u987B\u9009\u62E9\u5355\u503C\u6807\u91CF\u5C42\u7EA7\u5B57\u6BB5\u3002");
-      }
-      if (role.role === "main" && (role.hostField || role.selectorField) || role.role === "member" && role.memberField) error(`${path2}/structure`, "\u5305\u542B\u5173\u7CFB\u914D\u7F6E\u542B\u6709\u4E0E\u81EA\u8EAB\u8EAB\u4EFD\u4E0D\u7B26\u7684\u5B57\u6BB5\u3002");
-    }
-    const search = effective.value.search;
-    if (!search) continue;
-    if (!search.queryFields.includes("ID") || !search.queryFields.includes("Name") || new Set(search.queryFields).size !== search.queryFields.length || search.queryFields.some((key2) => !has(key2))) error(`${path2}/search`, "\u641C\u7D22\u6765\u6E90\u5FC5\u987B\u5305\u542B Name\u3001ID\uFF0C\u4E14\u4E0D\u80FD\u91CD\u590D\u6216\u5F15\u7528\u672A\u5B9A\u4E49\u5B57\u6BB5\u3002");
-    if (search.priority !== void 0 && (!Number.isFinite(search.priority) || search.priority < 0)) error(`${path2}/search`, "\u641C\u7D22\u6392\u5E8F\u4F18\u5148\u7EA7\u5FC5\u987B\u662F\u975E\u8D1F\u6570\u3002");
-    const subtitle = search.subtitle;
-    if (subtitle.mode !== "classification") {
-      if (!has(subtitle.field)) error(`${path2}/search/subtitle`, "\u526F\u6807\u9898\u5B57\u6BB5\u672A\u5B9A\u4E49\u3002");
-      if (subtitle.valueMode === "reference" && (!idField(subtitle.field) || !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/.test(subtitle.referenceDisplayField ?? "Name") || /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/.test(subtitle.referenceDisplayField ?? ""))) error(`${path2}/search/subtitle`, "\u5173\u8054\u663E\u793A\u9700\u8981\u5355\u503C ID \u5B57\u6BB5\u548C\u5B89\u5168\u7684\u76EE\u6807\u5B57\u6BB5\u8DEF\u5F84\u3002");
-      if (subtitle.valueMode === "meaning") {
-        const rows = subtitle.valueOptions ?? [], values2 = new Set(rows.map((row2) => row2.value)), field = byKey.get(subtitle.field);
-        if (!rows.length || values2.size !== rows.length || rows.some((row2) => !row2.value.trim() || !row2.label.zh.trim() || !row2.label.en.trim()) || (field?.options ?? []).some((option) => !values2.has(option.value))) error(`${path2}/search/subtitle`, "\u610F\u4E49\u663E\u793A\u9700\u975E\u7A7A\u3001\u552F\u4E00\u3001\u8986\u76D6\u5B57\u6BB5\u53EF\u9009\u503C\u4E14\u540C\u65F6\u5177\u6709 zh/en \u7684\u672C\u5730\u5BF9\u7167\u3002");
-        if (field && (field.cardinality !== "single" || field.type === "json")) error(`${path2}/search/subtitle`, "\u610F\u4E49\u663E\u793A\u9700\u8981\u5355\u503C\u6807\u91CF\u5B57\u6BB5\u3002");
-      }
-    }
-    if (search.extension.mode === "nameColorCapsule" && (!has(search.extension.nameField) || !has(search.extension.colorField))) error(`${path2}/search/extension`, "\u540D\u79F0\u4E0E\u989C\u8272\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u540D\u79F0\u5B57\u6BB5\u548C\u989C\u8272\u5B57\u6BB5\u3002");
-    if (search.extension.mode === "lineChips" && !search.extension.lineChipSource) error(`${path2}/search/extension`, "\u5173\u8054\u7EBF\u8DEF\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u5173\u8054\u5C42\u7EA7\u3002");
-  }
-  return issues;
 }
 
 // src/configStudio/workflowAnnotations.ts
@@ -13578,7 +13619,7 @@ function expandBindingGroup(config, group, geometry) {
   return [...result.values()];
 }
 function externalRolePaths(config, workflow, role) {
-  if (!EXTERNAL_COMPONENT_ROLES[workflow.external?.componentKey ?? ""]?.includes(role)) throw Error("\u6B64\u4E13\u7528\u7EC4\u4EF6\u4E0D\u652F\u6301\u89D2\u8272 " + role + "\u3002");
+  if (!externalComponentRoles(config, workflow.external?.componentKey ?? "").includes(role)) throw Error("\u6B64\u4E13\u7528\u7EC4\u4EF6\u4E0D\u652F\u6301\u89D2\u8272 " + role + "\u3002");
   const bindings = externalRoleBindings(config, workflow).filter((binding) => binding.role === role);
   if (bindings.length !== 1) throw Error(EXTERNAL_ROLES[role].label + "\u9700\u8981\u552F\u4E00\u7684\u8F93\u51FA\u89D2\u8272\u7ED1\u5B9A\u3002");
   const paths = expandBindingGroup(config, bindings[0].classificationGroup, EXTERNAL_ROLES[role].geometry);
@@ -13610,8 +13651,8 @@ function externalBindingIssues(config) {
   if (config.contractRevision < 16) return [];
   const issues = [], fail = (path2, message) => issues.push({ path: path2, message });
   for (const workflow of config.workflows.filter((row2) => row2.mode === "external")) {
-    const base = "workflows/" + workflow.id + "/external", external = workflow.external, expected = EXTERNAL_COMPONENT_ROLES[external?.componentKey ?? ""];
-    if (!expected) {
+    const base = "workflows/" + workflow.id + "/external", external = workflow.external, expected = externalComponentRoles(config, external?.componentKey ?? "");
+    if (!expected.length) {
       fail(base, "\u5916\u90E8\u7EC4\u4EF6\u672A\u767B\u8BB0\u3002");
       continue;
     }
@@ -13620,7 +13661,7 @@ function externalBindingIssues(config) {
       const paths = externalRolePaths(config, workflow, role), spec = EXTERNAL_ROLES[role];
       for (const path2 of paths) {
         const fields = resolveEffectiveFields(config, path2), at = base + "/roleBindings/" + role + "/" + classificationPathKey(path2);
-        for (const [key2, types] of Object.entries(spec.fields)) {
+        for (const [key2, types] of Object.entries(config.contractRevision >= 26 && config.application?.preferences.railwayRoles?.model?.version === "rail-v2" && role !== "tradePoint" ? {} : spec.fields)) {
           const field = fields.find((row2) => row2.key === key2);
           if (!field || !types.includes(field.type)) fail(at + "/" + key2, "\u4E13\u7528\u89D2\u8272\u6240\u9700\u5B57\u6BB5\u4E0D\u5B58\u5728\u6216\u7C7B\u578B\u4E0D\u7B26\uFF1A" + key2);
           if (field?.type === "json" && field.valueSchema && field.valueSchema.type !== "array" && !field.valueSchema.anyOf?.some((schema) => schema.type === "array")) fail(at + "/" + key2, "\u4E13\u7528\u7ED3\u6784\u5316\u5B57\u6BB5\u9700\u8981\u660E\u786E\u7684\u6570\u7EC4\u503C\u683C\u5F0F\uFF1A" + key2);
@@ -13903,6 +13944,22 @@ function testWorkflowEditConversion(config, workflow, records = []) {
   return { plan, report: [`\u4E09\u9875/\u5355\u8F93\u51FA/\u65E0\u989D\u5916\u7ED8\u5236/\u65E0\u542F\u7528\u6761\u4EF6\u901A\u8FC7`, `\u4FDD\u7559 ${plan.controls.length} \u4E2A\u6A21\u5757\uFF0C\u79FB\u9664 ${plan.removed.length} \u4E2A\u4EC5\u7528\u4E8E ID \u7684\u6A21\u5757`, `\u6837\u672C\u4E0E ${matching.length} \u6761\u73B0\u6709\u8BB0\u5F55\u5B9E\u9645\u56DE\u586B\u53CA\u65E0\u4FEE\u6539\u8F93\u51FA\u4E00\u81F4`] };
 }
 
+// src/configStudio/contract.ts
+var NATIVE_CONFIG_REVISION = 26;
+var CONTRACT_CAPABILITIES = {
+  latest: NATIVE_CONFIG_REVISION,
+  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
+  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26]] }
+};
+var supportsContract = (capability, value) => typeof value === "number" && CONTRACT_CAPABILITIES[capability].includes(value);
+function isNativeConfigRevision(value) {
+  return supportsContract("native", value);
+}
+
 // src/configStudio/cardInheritance.ts
 var identity = (origin) => `${origin.nodeId}/${origin.itemId}`;
 function mergeInheritedCard(parent, local, parentId) {
@@ -14020,18 +14077,6 @@ function readableClassification(config, raw) {
   return void 0;
 }
 
-// src/core/project/navigationDefinition.ts
-var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
-function pathCovers(scope, path2) {
-  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
-}
-function pathsMatch(paths, path2) {
-  return matchesClassificationRange(paths, path2);
-}
-function rawClassification(value) {
-  return { class: String(value.Class ?? value.class ?? "").trim(), kind: value.Kind, skind: value.SKind ?? value.Skind, skind2: value.SKind2 ?? value.Skind2 };
-}
-
 // src/configStudio/businessJsonValidation.ts
 var stationReferenceFields = ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"];
 var railLineFields = ["lines", "Lines", "LINES", "LINEs"];
@@ -14136,6 +14181,246 @@ function validateBusinessJsonRecords(config, records) {
   return result;
 }
 
+// src/core/project/navigationGeometry.ts
+function readNavigationGeometry(record, kind) {
+  const aliases = (kind === "Point" ? ["center", "Coord", "coord"] : kind === "LineString" ? ["plpoints", "points"] : ["conpoints", "flrpoints", "points", "Points"]).filter((key2) => Object.prototype.hasOwnProperty.call(record, key2));
+  const reads = [readMultipartGeometry(record, kind), ...aliases.map((key2) => readMultipartGeometry(record, kind, key2))];
+  const read = reads.find((value) => value.geometry) ?? reads[0];
+  const conflict = reads.some((value) => value.geometry && JSON.stringify(value.geometry) !== JSON.stringify(read.geometry));
+  const invalid = reads.find((value) => value.error)?.error ?? (conflict ? "geometry-field-conflict" : validateMultipartGeometry(read.geometry));
+  const fail = (reason) => {
+    throw Error(`${String(record.ID ?? record.Name ?? "\u672A\u77E5\u8981\u7D20")} \u7684\u5BFC\u822A\u51E0\u4F55\u65E0\u6CD5\u5B89\u5168\u89E3\u6790\uFF1A${reason}\u3002`);
+  };
+  if (invalid || !read.geometry) return fail(invalid ?? "\u7F3A\u5C11\u51E0\u4F55\u5750\u6807");
+  if (read.geometry.parts.length !== 1) return fail("\u4EC5\u652F\u6301\u5355\u90E8\u4EF6\u5BFC\u822A\u51E0\u4F55");
+  if (read.geometry.type === "Polygon" && read.geometry.parts[0].length !== 1) return fail("\u5BFC\u822A\u6682\u4E0D\u652F\u6301\u542B\u5185\u6D1E\u7684\u8F66\u7AD9\u5EFA\u7B51");
+  return read.geometry;
+}
+function navigationPoint(record) {
+  const geometry = readNavigationGeometry(record, "Point");
+  if (geometry.type !== "Point") throw Error("\u5BFC\u822A\u51E0\u4F55\u7C7B\u578B\u4E0D\u7B26");
+  return geometry.parts[0];
+}
+function navigationLine(record) {
+  const geometry = readNavigationGeometry(record, "LineString");
+  if (geometry.type !== "LineString") throw Error("\u5BFC\u822A\u51E0\u4F55\u7C7B\u578B\u4E0D\u7B26");
+  return geometry.parts[0];
+}
+
+// src/core/project/railTurnouts.ts
+var turnoutMetrics = { geometryLocations: 0, geometryCacheHits: 0 };
+var lineGeometries = /* @__PURE__ */ new WeakMap();
+function turnoutLineGeometry(record) {
+  const refs = ["CoordL", "PLpoints", "Linepoints", "plpoints", "points"].map((key3) => record[key3]), key2 = refs.find((value) => value && typeof value === "object");
+  const old = key2 ? lineGeometries.get(key2) : void 0;
+  if (old && refs.every((value, index) => Object.is(value, old.refs[index]))) return old.points;
+  const points = navigationLine(record);
+  if (key2) lineGeometries.set(key2, { refs, points });
+  return points;
+}
+var locations = /* @__PURE__ */ new WeakMap();
+var distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function locateTurnoutPort(point, lineId, points, mode) {
+  const key2 = JSON.stringify([point.x, point.z, mode]), cache6 = locations.get(points) ?? /* @__PURE__ */ new Map();
+  locations.set(points, cache6);
+  const old = cache6.get(key2);
+  if (old) {
+    turnoutMetrics.geometryCacheHits++;
+    return { ...old, lineId };
+  }
+  turnoutMetrics.geometryLocations++;
+  if (points.length < 2) throw Error("\u7EBF\u8DEF\u81F3\u5C11\u9700\u8981\u4E24\u4E2A\u63A7\u5236\u70B9\u3002");
+  const lengths = [0];
+  for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + distance(points[i - 1], points[i]));
+  const total = lengths[lengths.length - 1];
+  if (total <= 1e-9) throw Error("\u7EBF\u8DEF\u6CA1\u6709\u6709\u6548\u957F\u5EA6\u3002");
+  let measure = 0, nearest = points[0], best = Infinity;
+  if (mode === 1) {
+    measure = total;
+    nearest = points[points.length - 1];
+    best = distance(point, nearest);
+  } else if (mode === 2) {
+    nearest = points[0];
+    best = distance(point, nearest);
+  } else {
+    const candidates = [];
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z, len = lengths[i] - lengths[i - 1];
+      if (len <= 1e-9) continue;
+      const t = Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.z - a.z) * dz) / (len * len)));
+      const near = { x: a.x + t * dx, z: a.z + t * dz, y: (a.y ?? -64) + t * ((b.y ?? -64) - (a.y ?? -64)) };
+      candidates.push({ distance: distance(point, near), measure: lengths[i - 1] + t * len, point: near });
+    }
+    candidates.sort((a, b) => a.distance - b.distance);
+    const first = candidates[0];
+    if (!first) throw Error("\u7EBF\u8DEF\u65E0\u6CD5\u5B9A\u4F4D\u3002");
+    if (candidates.some((c) => Math.abs(c.distance - first.distance) <= 1e-7 && Math.abs(c.measure - first.measure) > 1e-6)) throw Error("\u6700\u8FD1\u70B9\u6709\u591A\u4E2A\u4E0D\u540C\u91CC\u7A0B\uFF0C\u4E0D\u80FD\u731C\u6D4B\u63A5\u5165\u53E3\u3002");
+    best = first.distance;
+    measure = first.measure;
+    nearest = first.point;
+  }
+  if (best > 3 + 1e-9) throw Error(`\u63A5\u5165\u53E3\u8DDD\u79BB ${best.toFixed(3)} \u683C\uFF0C\u8D85\u8FC7 3 \u683C\u3002`);
+  const result = { lineId, mode, measure, point: nearest, distance: best, enter: mode !== 2 && measure > 1e-9, leave: mode !== 1 && measure < total - 1e-9 };
+  cache6.set(key2, result);
+  if (cache6.size > 256) cache6.delete(cache6.keys().next().value);
+  return result;
+}
+function parseTurnout(record, config, model, records) {
+  const f = model.fields.turnouts, read = (path2) => rawFieldValue(record, path2), diagnostics = [];
+  const add = (path2, code, message) => diagnostics.push({ path: path2, code, message });
+  const id2 = String(read(f.id) ?? ""), name = String(read(f.name) ?? id2), enabled = read(f.enabled) !== false;
+  const automatic = read(f.automatic), defaultLine = read(f.defaultLine), multi = read(f.multiDirection), control = read(f.control);
+  if (typeof automatic !== "boolean") add(f.automatic, "auto-required", "Auto \u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\uFF0Cfalse \u662F\u6709\u6548\u503C\u3002");
+  if (typeof defaultLine !== "string" || !defaultLine.trim()) add(f.defaultLine, "default-required", "Default \u5FC5\u987B\u6307\u5411\u5DF2\u58F0\u660E\u7684\u6709\u6548\u51FA\u53E3\u3002");
+  if (read(f.enabled) !== void 0 && typeof read(f.enabled) !== "boolean") add(f.enabled, "enabled-invalid", "\u542F\u7528\u72B6\u6001\u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\u3002");
+  if (multi !== void 0 && typeof multi !== "boolean") add(f.multiDirection, "multidir-invalid", "MultiDir \u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\u3002");
+  if (control !== void 0 && typeof control !== "string") add(f.control, "control-invalid", "Control \u5FC5\u987B\u662F\u591A\u884C\u6587\u5B57\u3002");
+  let coordinate = { x: 0, y: -64, z: 0 };
+  try {
+    coordinate = navigationPoint(record);
+  } catch (error) {
+    add("CoordP", "geometry-invalid", error.message);
+  }
+  const ports = [], rows = read(f.lines), ids = /* @__PURE__ */ new Set();
+  if (!Array.isArray(rows) || !rows.length) add(f.lines, "lines-required", "\u9053\u5C94\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u58F0\u660E\u7684\u8FD0\u884C\u7EBF\u3002");
+  const world = normalizedRecordWorld(config, record);
+  for (const [index, row2] of (Array.isArray(rows) ? rows : []).entries()) {
+    const prefix = f.lines + "[" + index + "]", lineId = rawFieldValue(row2, f.lineId), rawMode = rawFieldValue(row2, f.ioMode), mode = rawMode === void 0 ? 0 : rawMode;
+    if (typeof lineId !== "string" || !lineId.trim()) {
+      add(prefix + "." + f.lineId, "line-id-invalid", "\u7ECF\u884C\u7EBF ID \u5FC5\u987B\u4E3A\u975E\u7A7A\u5B57\u7B26\u4E32\u3002");
+      continue;
+    }
+    if (ids.has(lineId)) {
+      add(prefix + "." + f.lineId, "line-id-duplicate", "\u540C\u4E00 RLE \u4E0D\u80FD\u91CD\u590D\u58F0\u660E\u3002");
+      continue;
+    }
+    ids.add(lineId);
+    if (typeof mode !== "number" || !Number.isInteger(mode) || ![0, 1, 2].includes(mode)) {
+      add(prefix + "." + f.ioMode, "iomode-invalid", "IOMode \u5FC5\u987B\u4E3A\u6574\u6570 0\u30011 \u6216 2\u3002");
+      continue;
+    }
+    const candidates = records.filter((r) => normalizedRecordWorld(config, r) === world && String(rawFieldValue(r, model.fields.lines.id)) === lineId && matchesClassificationRange(config.application.preferences.railwayRoles.selectors.lines, rawClassification(r)));
+    if (candidates.length !== 1) {
+      add(prefix + "." + f.lineId, "line-unresolved", "\u8FD0\u884C\u7EBF\u7F3A\u5931\u3001\u91CD\u590D\u6216\u89D2\u8272\u4E0D\u7B26\uFF1B\u4E0D\u80FD\u5F15\u7528\u5C55\u793A\u7EBF\u3002");
+      continue;
+    }
+    let port;
+    try {
+      port = locateTurnoutPort(coordinate, lineId, turnoutLineGeometry(candidates[0]), mode);
+    } catch (error) {
+      add(prefix, "port-invalid", error.message);
+      continue;
+    }
+    const available = rawFieldValue(row2, f.lineEnabled);
+    if (available !== void 0 && typeof available !== "boolean") {
+      add(prefix + "." + f.lineEnabled, "available-invalid", "\u7EBF\u8DEF\u542F\u7528\u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\u3002");
+      continue;
+    }
+    ports.push({ ...port, available: available !== false });
+  }
+  if (typeof defaultLine === "string" && !ports.some((p) => p.available !== false && p.leave && p.lineId === defaultLine)) add(f.defaultLine, "default-no-exit", "Default \u4E0D\u5728\u5DF2\u58F0\u660E\u3001\u542F\u7528\u4E14\u5177\u6709\u79BB\u5F00\u7AEF\u53E3\u7684\u7EBF\u8DEF\u4E2D\u3002");
+  return { id: id2, name, coordinate, enabled, automatic: automatic === true, defaultLine: typeof defaultLine === "string" ? defaultLine : "", multiDirection: multi === true, control: typeof control === "string" ? control : "", ports, diagnostics };
+}
+function defaultTurnoutLine(ports) {
+  const incoming = new Set(ports.filter((p) => p.available !== false && p.enter).map((p) => p.lineId)), both = [...new Set(ports.filter((p) => p.available !== false && p.leave && incoming.has(p.lineId)).map((p) => p.lineId))];
+  return both.length === 1 ? both[0] : void 0;
+}
+
+// src/configStudio/railModelValidation.ts
+function railModelConfigurationIssues(config) {
+  const model = railwayModel(config);
+  if (!model) return [];
+  const issues = [], settings = config.application.preferences.railwayRoles, shared = settings.selectors;
+  const add = (path2, message) => issues.push({ severity: "error", code: "rail-v2-configuration-invalid", path: path2, message });
+  for (const role of ["lines", "platforms", "stationAreas", "stations", "turnouts", "displayLines", "platformFootprints"]) {
+    const range = shared[role] ?? [], bindings = model.fields[role], base = "application/preferences/railwayRoles/model/fields/" + role;
+    for (const [name, path2] of Object.entries(bindings)) try {
+      parseFieldPath(path2);
+    } catch (error) {
+      add(base + "/" + name, error.message);
+    }
+    for (const path2 of resolveClassificationScope(config, range)) {
+      const fields = resolveEffectiveFields(config, path2);
+      for (const [binding, key2] of Object.entries(bindings)) {
+        const root = key2.split(/[.[]/)[0];
+        const rowBinding = role === "turnouts" && ["lineId", "lineEnabled", "ioMode"].includes(binding) || role === "platforms" && binding === "lineId" || role === "stations" && binding === "platformId";
+        if (rowBinding) {
+          const container = role === "stations" ? model.fields.stations.platforms : role === "platforms" ? model.fields.platforms.lines : model.fields.turnouts.lines;
+          const schema = fields.find((f) => f.key === container)?.valueSchema?.items;
+          if (!schema?.properties?.[root]) add(base + "/" + binding, "\u96C6\u5408\u9879\u5185\u5B57\u6BB5\u4E0D\u5B58\u5728\uFF1A" + container + "[*]." + key2);
+          continue;
+        }
+        if (!["ID", "Name", "World", "Class", "Kind", "SKind", "SKind2"].includes(root) && !fields.some((f) => f.key === root || f.key === key2)) add(base + "/" + binding, "\u7ED1\u5B9A\u5B57\u6BB5\u4E0D\u5B58\u5728\uFF1A" + key2);
+      }
+    }
+  }
+  return issues;
+}
+function railModelRecordIssues(config, records) {
+  const model = railwayModel(config);
+  if (!model) return [];
+  const issues = [], shared = config.application.preferences.railwayRoles.selectors;
+  const is = (record, role) => matchesClassificationRange(shared[role] ?? [], rawClassification(record));
+  const world = (record) => normalizedRecordWorld(config, record);
+  const add = (record, path2, message, code = "rail-v2-record-invalid", targetId) => issues.push({ severity: "error", code, path: `mounted/${record.ID}/${path2}`, message, ...targetId ? { targetId } : {}, affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
+  const target = (record, id2, role, path2) => {
+    const candidates = records.filter((r) => world(r) === world(record) && is(r, role) && rawFieldValue(r, model.fields[role].id) === id2);
+    if (typeof id2 !== "string" || !id2 || candidates.length !== 1) add(record, path2, "\u4E3B\u5F15\u7528\u7F3A\u5931\u3001\u6B67\u4E49\u6216\u76EE\u6807\u89D2\u8272\u4E0D\u7B26\u3002", "rail-v2-reference-invalid", typeof id2 === "string" ? id2 : void 0);
+    return candidates.length === 1 ? candidates[0] : void 0;
+  };
+  const owners = /* @__PURE__ */ new Map();
+  for (const record of records) {
+    if (is(record, "lines") && record.direction === 3) add(record, "direction", "\u65B0\u7248\u8FD0\u884C\u7EBF\u4E0D\u80FD\u4EE5 direction=3 \u8868\u8FBE\u5C55\u793A\u89D2\u8272\uFF0C\u8BF7\u8FC1\u79FB\u4E3A DPL\u3002");
+    if (is(record, "displayLines") && Object.prototype.hasOwnProperty.call(record, "direction")) add(record, "direction", "DPL \u4E0D\u4FDD\u5B58 direction\u3002");
+    if (is(record, "platforms")) {
+      const f = model.fields.platforms, rows = rawFieldValue(record, f.lines), sta = rawFieldValue(record, f.stationAreaId);
+      if (record.Connect === false) add(record, "Connect", "\u65E7\u8FDE\u63A5\u8282\u70B9\u987B\u663E\u5F0F\u8FC1\u79FB\u4E3A TOJ\uFF0C\u4E0D\u80FD\u7EE7\u7EED\u5145\u5F53\u4E58\u5BA2\u7AD9\u53F0\u3002");
+      if (sta !== void 0 && sta !== null && sta !== "") target(record, sta, "stationAreas", f.stationAreaId);
+      if (!Array.isArray(rows)) add(record, f.lines, "\u7ECF\u884C\u7EBF\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
+      else for (const [index, row2] of rows.entries()) {
+        if (!row2 || typeof row2 !== "object" || Array.isArray(row2)) {
+          add(record, f.lines + "[" + index + "]", "\u7ECF\u884C\u7EBF\u5FC5\u987B\u4FDD\u5B58\u4E3A\u5177\u6709 ID \u5B50\u5B57\u6BB5\u7684\u5BF9\u8C61\u3002");
+          continue;
+        }
+        target(record, rawFieldValue(row2, f.lineId), "lines", f.lines + "[" + index + "]." + f.lineId);
+      }
+    }
+    if (is(record, "stations")) {
+      const f = model.fields.stations, rows = rawFieldValue(record, f.platforms), seen = /* @__PURE__ */ new Set();
+      if (rows !== void 0 && !Array.isArray(rows)) add(record, f.platforms, "\u5EFA\u7B51\u7AD9\u53F0\u5217\u8868\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
+      for (const [index, row2] of (Array.isArray(rows) ? rows : []).entries()) {
+        const id2 = rawFieldValue(row2, f.platformId);
+        if (typeof id2 === "string" && seen.has(id2)) add(record, f.platforms + "[" + index + "]", "\u7AD9\u53F0\u91CD\u590D\u5217\u5165\u540C\u4E00\u5EFA\u7B51\u3002");
+        if (typeof id2 === "string") seen.add(id2);
+        const resolved2 = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
+        if (resolved2) {
+          const key2 = world(record) + "/" + String(id2), list = owners.get(key2) ?? [];
+          list.push(record);
+          owners.set(key2, list);
+        }
+      }
+    }
+    if (is(record, "platformFootprints")) target(record, rawFieldValue(record, model.fields.platformFootprints.stationAreaId), "stationAreas", model.fields.platformFootprints.stationAreaId);
+    if (is(record, "stationAreas")) {
+      const id2 = rawFieldValue(record, model.fields.stationAreas.displayLineId);
+      if (id2 !== void 0 && id2 !== null && id2 !== "") target(record, id2, "displayLines", model.fields.stationAreas.displayLineId);
+    }
+    if (is(record, "turnouts")) {
+      const parsed = parseTurnout(record, config, model, records);
+      for (const d of parsed.diagnostics) add(record, d.path, d.message, "rail-v2-turnout-invalid");
+      if (Object.prototype.hasOwnProperty.call(record, "Connect")) add(record, "Connect", "TOJ \u4E0D\u518D\u4FDD\u5B58 Connect\u3002");
+      const rows = rawFieldValue(record, model.fields.turnouts.lines);
+      if (Array.isArray(rows)) {
+        for (const [index, row2] of rows.entries()) if (row2 && typeof row2 === "object") {
+          for (const field of ["Overtaking", "getin", "getout", "NextOT"]) if (Object.prototype.hasOwnProperty.call(row2, field)) add(record, model.fields.turnouts.lines + "[" + index + "]." + field, "TOJ \u4E0D\u4FDD\u5B58\u4E58\u5BA2\u7AD9\u53F0\u5F00\u5173\u3002");
+        }
+      }
+    }
+  }
+  for (const [key2, list] of owners) if (new Set(list.map((r) => String(r.ID))).size > 1) for (const record of list) add(record, model.fields.stations.platforms, "\u7AD9\u53F0 " + key2 + " \u540C\u65F6\u5C5E\u4E8E\u591A\u4E2A\u5EFA\u7B51\uFF0C\u9700\u660E\u786E\u5904\u7406\uFF0C\u4E0D\u80FD\u4EA7\u751F\u514D\u8D39\u8DE8\u5EFA\u7B51\u8FDE\u63A5\u3002");
+  return issues;
+}
+
 // src/core/project/teleportAvailability.ts
 var teleportNodeAvailable = (record) => record.Situation !== false;
 
@@ -14156,6 +14441,8 @@ function validateNavigationConfiguration(config, fields) {
   }
   if (app.preferences.navigation) add(navBase, "\u65E7\u5BFC\u822A\u53C2\u6570\u4E0E r13 \u8BBE\u7F6E\u4E0D\u80FD\u5E76\u5B58\u3002", ["application/preferences/navigation"]);
   const nav = app.navigation, shared = app.preferences.railwayRoles.selectors;
+  const model = railwayModel(config);
+  issues.push(...railModelConfigurationIssues(config));
   const geometry = (path2) => {
     const nodes = config.nodes.filter((n) => pathCovers(n.path, path2) && n.geometryType).sort((a, b) => Object.values(a.path).filter(Boolean).length - Object.values(b.path).filter(Boolean).length);
     return nodes[nodes.length - 1]?.geometryType;
@@ -14175,6 +14462,7 @@ function validateNavigationConfiguration(config, fields) {
     if (!field.valueSchema || stable2(field.valueSchema) !== stable2(VALUE_SCHEMA_TEMPLATES[template].schema)) add(path2, `${field.key} \u9700\u8981\u5DF2\u6CE8\u518C\u7684\u201C${VALUE_SCHEMA_TEMPLATES[template].label}\u201D\u503C\u7ED3\u6784\u6A21\u677F\u3002`, related);
   };
   const inspect = (rows, base, role, navigation) => {
+    if (model && ["lines", "platforms", "stationAreas", "stations"].includes(role)) return;
     const nodes = [...new Map(resolveClassificationScope(config, rows).map((path2) => config.nodes.find((node) => stable2(node.path) === stable2(path2))).map((n) => [n.nodeId, n])).values()];
     for (const node of nodes) {
       const fs = fields(config, node.path), byKey = new Map(fs.map((f) => [f.key, f])), related = [`nodes/${node.nodeId}`];
@@ -14184,7 +14472,7 @@ function validateNavigationConfiguration(config, fields) {
           if (required) add(base, `${node.nodeId} \u7F3A\u5C11 ${key2} \u5B57\u6BB5\u5B9A\u4E49\u3002`, related);
           return;
         }
-        const type = f.type === "enum" ? f.optionValueType ?? "string" : f.type === "reference" ? "string" : f.type;
+        const type = f.type === "enum" ? f.optionValueType ?? "string" : f.type === "reference" ? "string" : f.type === "nested" ? "json" : f.type;
         if (type !== kind || f.cardinality !== "single") add(base, `${node.nodeId} \u7684 ${key2} \u9700\u8981\u5355\u503C ${kind}\u3002`, related);
         if (config.contractRevision < 20 && template && type === "json") shape2(f, template, base, related);
       };
@@ -14235,6 +14523,15 @@ function validateNavigationConfiguration(config, fields) {
       }
     }
   };
+  if (config.contractRevision >= 26) for (const role of ["turnouts", "displayLines", "platformFootprints"]) {
+    checkPaths(shared[role] ?? [], sharedBase + "/selectors/" + role, Boolean(model));
+    const expected = role === "turnouts" ? "Point" : role === "platformFootprints" ? "Polygon" : "LineString";
+    for (const path2 of resolveClassificationScope(config, shared[role] ?? [])) if (geometry(path2) !== expected) add(sharedBase + "/selectors/" + role, "\u89D2\u8272\u9700\u8981 " + expected + " \u51E0\u4F55\u3002");
+    if (role === "turnouts") {
+      checkPaths(nav.rail.selectors.turnouts ?? [], navBase + "/rail/selectors/turnouts", false);
+      for (const path2 of resolveClassificationScope(config, nav.rail.selectors.turnouts ?? [])) if (!pathsMatch(shared.turnouts ?? [], path2)) add(navBase + "/rail/selectors/turnouts", "\u9053\u5C94\u5BFC\u822A\u8303\u56F4\u8D85\u51FA\u5171\u4EAB\u8303\u56F4\u3002");
+    }
+  }
   const sharedUsed = nav.rail.enabled || config.nodes.some((n) => n.card?.mode === "fields" && n.card.items.some((i) => i.renderer === "lineChips") || n.fieldSettings?.search?.extension?.mode === "lineChips");
   for (const role of RAILWAY_ROLES) {
     const sPath = `${sharedBase}/selectors/${role}`, nPath = `${navBase}/rail/selectors/${role}`;
@@ -14247,7 +14544,7 @@ function validateNavigationConfiguration(config, fields) {
   const overlap = (roles) => {
     for (let a = 0; a < roles.length; a++) for (let b = a + 1; b < roles.length; b++) if (resolveClassificationScope(config, roles[a][1]).some((x) => pathsMatch(roles[b][1], x))) add(roles[a][0], "\u4E0D\u540C\u89D2\u8272\u7684\u5206\u7C7B\u8303\u56F4\u91CD\u53E0\u3002", [roles[b][0]]);
   };
-  overlap(RAILWAY_ROLES.map((role) => [`${sharedBase}/selectors/${role}`, shared[role]]));
+  overlap([...RAILWAY_ROLES, ...model ? ["turnouts", "displayLines", "platformFootprints"] : []].map((role) => [`${sharedBase}/selectors/${role}`, shared[role] ?? []]));
   for (const role of ["teleportPoints", "warpPoints"]) {
     const base = `${navBase}/teleport/selectors/${role}`;
     checkPaths(nav.teleport.selectors[role], base, nav.teleport.enabled);
@@ -14270,7 +14567,7 @@ function validateNavigationConfiguration(config, fields) {
     }
   }
   for (const node of config.nodes) for (const f of node.fields) if (f.valueSchema) {
-    if (f.type !== "json" || f.cardinality !== "single") add(`nodes/${node.nodeId}/fields/${f.fieldId}`, "\u7ED3\u6784\u58F0\u660E\u7528\u4E8E\u5355\u503C JSON \u5BB9\u5668\u3002");
+    if (!["json", "nested"].includes(f.type) || f.cardinality !== "single") add(`nodes/${node.nodeId}/fields/${f.fieldId}`, "\u7ED3\u6784\u58F0\u660E\u7528\u4E8E\u5355\u503C JSON \u5BB9\u5668\u3002");
     for (const error of validateValueSchema(f.valueSchema)) add(`nodes/${node.nodeId}/fields/${f.fieldId}/valueSchema`, error);
   }
   return issues;
@@ -14278,9 +14575,10 @@ function validateNavigationConfiguration(config, fields) {
 function validateNavigationRecords(config, records, includeIssueTargets = false) {
   const app = config.application, nav = app?.navigation, shared = app?.preferences.railwayRoles?.selectors;
   if (config.contractRevision < 13 || !nav || !shared) return [];
-  const result = [], ids = /* @__PURE__ */ new Map(), warps = /* @__PURE__ */ new Map();
+  const model = railwayModel(config);
+  const result = [...railModelRecordIssues(config, records)], ids = /* @__PURE__ */ new Map(), warps = /* @__PURE__ */ new Map();
   const world = (r) => app.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(String(r.World)))?.id ?? String(r.World ?? "");
-  const role = (r, key2) => pathsMatch(shared[key2], rawClassification(r));
+  const role = (r, key2) => pathsMatch(shared[key2] ?? [], rawClassification(r));
   const add = (r, message, path2, warning = false, metadata = {}) => result.push({ ...includeIssueTargets ? { worldId: world(r), ...metadata } : {}, severity: warning ? "warning" : "error", code: "mounted-navigation-invalid", path: path2, message, relatedPaths: [sharedBase, navBase, ...path2.startsWith(`${navBase}/road`) ? [`lookupTables/${nav.road.travelModesTableId}`] : path2.startsWith(`${navBase}/teleport`) ? [`lookupTables/${nav.teleport.hubTableId}`] : [], ...config.nodes.filter((n) => pathCovers(n.path, rawClassification(r))).map((n) => `nodes/${n.nodeId}`)], affectedFeatures: [{ id: String(r.ID ?? ""), name: String(r.Name ?? r.ID ?? "") }] });
   const insert = (map, key2, r) => {
     const rows = map.get(key2) ?? [];
@@ -14298,7 +14596,7 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
   const check = (r, id2, target) => {
     const candidates = ids.get(`${world(r)}/${id2}`) ?? [];
     if (candidates.length !== 1 || !role(candidates[0], target)) add(r, `\u94C1\u8DEF\u5173\u8054 ${id2} \u7F3A\u5931\u3001\u91CD\u590D\u6216\u89D2\u8272\u4E0D\u7B26\u3002`, sharedBase, false, { targetId: id2, businessKey: id2 });
-    else if (nav.rail.enabled && RAILWAY_ROLES.some((k) => pathsMatch(nav.rail.selectors[k], rawClassification(r))) && !pathsMatch(nav.rail.selectors[target], rawClassification(candidates[0]))) add(r, `\u5173\u8054 ${id2} \u4E0D\u5728\u5BFC\u822A\u53C2\u4E0E\u8303\u56F4\uFF1B\u4EC5\u6392\u9664\u8BE5\u5BFC\u822A\u8FB9\u3002`, `${navBase}/rail`, true);
+    else if (nav.rail.enabled && RAILWAY_ROLES.some((k) => pathsMatch(nav.rail.selectors[k], rawClassification(r))) && !pathsMatch(nav.rail.selectors[target] ?? [], rawClassification(candidates[0]))) add(r, `\u5173\u8054 ${id2} \u4E0D\u5728\u5BFC\u822A\u53C2\u4E0E\u8303\u56F4\uFF1B\u4EC5\u6392\u9664\u8BE5\u5BFC\u822A\u8FB9\u3002`, `${navBase}/rail`, true);
   };
   const finite = (v) => typeof v === "number" && Number.isFinite(v);
   const coordinate = (v) => Boolean(v && typeof v === "object" && finite(v.x) && finite(v.z));
@@ -14308,14 +14606,14 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
     if ((RAILWAY_ROLES.some((key2) => role(r, key2)) || isRoad || isWarp || isTeleport) && (ids.get(`${world(r)}/${r.ID}`)?.length ?? 0) > 1) add(r, "\u540C\u4E16\u754C ID \u91CD\u590D\uFF0C\u65E0\u6CD5\u552F\u4E00\u89E3\u6790\u3002", navBase);
     if ((isWarp || isTeleport) && r.Situation !== void 0 && typeof r.Situation !== "boolean") add(r, "Situation \u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\uFF1B\u7701\u7565\u65F6\u6309\u53EF\u7528\u5904\u7406\u3002", `${navBase}/teleport`);
     if (role(r, "stations") && (ids.get(`${world(r)}/${stationKey(r)}`)?.length ?? 0) > 1) add(r, "\u540C\u4E16\u754C\u8F66\u7AD9\u89C4\u8303\u5EFA\u7B51 ID \u91CD\u590D\u3002", sharedBase, false, { businessKey: stationKey(r) });
-    if (role(r, "platforms")) {
+    if (!model && role(r, "platforms")) {
       for (const id2 of refs(field(r, railLineFields))) if (id2) check(r, id2, "lines");
     }
-    if (role(r, "stationAreas")) {
+    if (!model && role(r, "stationAreas")) {
       for (const id2 of refs(field(r, railPlatformFields))) if (id2) check(r, id2, "platforms");
       if (r.STBuilding) check(r, String(r.STBuilding), "stations");
     }
-    if (role(r, "stations")) {
+    if (!model && role(r, "stations")) {
       for (const key2 of stationReferenceFields) for (const id2 of refs(r[key2])) if (id2) check(r, id2, "stationAreas");
     }
     if (role(r, "lines") && r.direction !== void 0 && (!finite(r.direction) || !Number.isInteger(r.direction) || Number(r.direction) < 0 || Number(r.direction) > 7)) add(r, "direction \u5FC5\u987B\u4E3A 0\u20137 \u6574\u6570\u3002", `${navBase}/rail`);
@@ -14808,6 +15106,13 @@ var native_contract_schema_generated_default = {
         },
         field: {
           type: "string"
+        },
+        fallbackField: {
+          anyOf: [
+            {
+              type: "string"
+            }
+          ]
         },
         fallbackColor: {
           anyOf: [
@@ -16900,6 +17205,25 @@ var native_contract_schema_generated_default = {
     t38: {
       type: "object",
       properties: {
+        primaryScope: {
+          ref: "t17"
+        },
+        overlayScope: {
+          ref: "t17"
+        },
+        switchZoom: {
+          type: "number"
+        }
+      },
+      required: [
+        "primaryScope",
+        "overlayScope",
+        "switchZoom"
+      ]
+    },
+    t39: {
+      type: "object",
+      properties: {
         field: {
           type: "string"
         },
@@ -16930,7 +17254,7 @@ var native_contract_schema_generated_default = {
         "switchZoom"
       ]
     },
-    t39: {
+    t40: {
       type: "object",
       properties: {
         bindingId: {
@@ -16974,6 +17298,9 @@ var native_contract_schema_generated_default = {
               const: "lineContainmentChoice"
             },
             {
+              const: "classificationLineChoice"
+            },
+            {
               const: "activeContextMember"
             }
           ]
@@ -16992,17 +17319,24 @@ var native_contract_schema_generated_default = {
             }
           ]
         },
-        lineContainmentChoice: {
+        classificationLineChoice: {
           anyOf: [
             {
               ref: "t38"
             }
           ]
         },
-        activeContextMember: {
+        lineContainmentChoice: {
           anyOf: [
             {
               ref: "t39"
+            }
+          ]
+        },
+        activeContextMember: {
+          anyOf: [
+            {
+              ref: "t40"
             }
           ]
         }
@@ -17011,7 +17345,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t41: {
+    t42: {
       type: "object",
       properties: {
         enabled: {
@@ -17126,41 +17460,41 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t40: {
+    t41: {
       type: "object",
       properties: {
         hover: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         },
         selected: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         },
         searchResult: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         },
         editing: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         },
         deletionMarked: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         }
@@ -17269,7 +17603,7 @@ var native_contract_schema_generated_default = {
         interaction: {
           anyOf: [
             {
-              ref: "t40"
+              ref: "t41"
             }
           ]
         }
@@ -17303,7 +17637,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t42: {
+    t43: {
       type: "object",
       properties: {
         Point: {
@@ -17357,7 +17691,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t45: {
+    t46: {
       type: "object",
       properties: {
         screenGate: {
@@ -17396,7 +17730,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t47: {
+    t48: {
       type: "object",
       properties: {
         adaptiveWrap: {
@@ -17473,7 +17807,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t48: {
+    t49: {
       type: "object",
       properties: {
         whenNoLabelText: {
@@ -17508,27 +17842,27 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t46: {
+    t47: {
       type: "object",
       properties: {
         labelText: {
           anyOf: [
             {
-              ref: "t47"
+              ref: "t48"
             }
           ]
         },
         fallback: {
           anyOf: [
             {
-              ref: "t48"
+              ref: "t49"
             }
           ]
         }
       },
       required: []
     },
-    t49: {
+    t50: {
       type: "object",
       properties: {
         visibility: {
@@ -17541,7 +17875,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t51: {
+    t52: {
       type: "object",
       properties: {
         strategy: {
@@ -17644,7 +17978,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t52: {
+    t53: {
       type: "object",
       properties: {
         preferViewportCenter: {
@@ -17798,27 +18132,27 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t50: {
+    t51: {
       type: "object",
       properties: {
         anchor: {
           anyOf: [
             {
-              ref: "t51"
+              ref: "t52"
             }
           ]
         },
         polygonCandidates: {
           anyOf: [
             {
-              ref: "t52"
+              ref: "t53"
             }
           ]
         }
       },
       required: []
     },
-    t53: {
+    t54: {
       type: "object",
       properties: {
         stability: {
@@ -17831,7 +18165,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t55: {
+    t56: {
       type: "object",
       properties: {
         mode: {
@@ -18550,20 +18884,20 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t54: {
+    t55: {
       type: "object",
       properties: {
         lineLabel: {
           anyOf: [
             {
-              ref: "t55"
+              ref: "t56"
             }
           ]
         }
       },
       required: []
     },
-    t57: {
+    t58: {
       type: "object",
       properties: {
         enabled: {
@@ -18632,7 +18966,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t58: {
+    t59: {
       type: "object",
       properties: {
         id: {
@@ -18647,7 +18981,7 @@ var native_contract_schema_generated_default = {
         "limit"
       ]
     },
-    t56: {
+    t57: {
       type: "object",
       properties: {
         collision: {
@@ -18667,21 +19001,21 @@ var native_contract_schema_generated_default = {
         density: {
           anyOf: [
             {
-              ref: "t57"
+              ref: "t58"
             }
           ]
         },
         screenBudget: {
           anyOf: [
             {
-              ref: "t58"
+              ref: "t59"
             }
           ]
         }
       },
       required: []
     },
-    t61: {
+    t62: {
       type: "object",
       properties: {
         kind: {
@@ -18754,7 +19088,7 @@ var native_contract_schema_generated_default = {
         "rounding"
       ]
     },
-    t60: {
+    t61: {
       type: "object",
       properties: {
         mode: {
@@ -18770,7 +19104,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t61"
+              ref: "t62"
             }
           ]
         }
@@ -18779,61 +19113,61 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t59: {
+    t60: {
       type: "object",
       properties: {
         priority: {
           anyOf: [
             {
-              ref: "t60"
+              ref: "t61"
             }
           ]
         }
       },
       required: []
     },
-    t62: {
+    t63: {
       type: "object",
       properties: {
         interaction: {
           anyOf: [
             {
-              ref: "t40"
+              ref: "t41"
             }
           ]
         }
       },
       required: []
     },
-    t44: {
+    t45: {
       type: "object",
       properties: {
         admission: {
-          ref: "t45"
-        },
-        text: {
           ref: "t46"
         },
-        visibility: {
-          ref: "t49"
+        text: {
+          ref: "t47"
         },
-        candidates: {
+        visibility: {
           ref: "t50"
         },
-        stability: {
-          ref: "t53"
+        candidates: {
+          ref: "t51"
         },
-        line: {
+        stability: {
           ref: "t54"
         },
+        line: {
+          ref: "t55"
+        },
         collision: {
-          ref: "t56"
+          ref: "t57"
         },
         priority: {
-          ref: "t59"
+          ref: "t60"
         },
         interaction: {
-          ref: "t62"
+          ref: "t63"
         }
       },
       required: [
@@ -18848,7 +19182,7 @@ var native_contract_schema_generated_default = {
         "interaction"
       ]
     },
-    t43: {
+    t44: {
       type: "object",
       properties: {
         id: {
@@ -18874,7 +19208,7 @@ var native_contract_schema_generated_default = {
           ref: "t1"
         },
         modules: {
-          ref: "t44"
+          ref: "t45"
         }
       },
       required: [
@@ -18885,7 +19219,7 @@ var native_contract_schema_generated_default = {
         "modules"
       ]
     },
-    t64: {
+    t65: {
       type: "object",
       properties: {
         gridSizePx: {
@@ -18910,7 +19244,7 @@ var native_contract_schema_generated_default = {
         "gridSizePx"
       ]
     },
-    t65: {
+    t66: {
       type: "object",
       properties: {
         minZoom: {
@@ -18920,7 +19254,7 @@ var native_contract_schema_generated_default = {
           type: "number"
         },
         grid: {
-          ref: "t64"
+          ref: "t65"
         }
       },
       required: [
@@ -18929,7 +19263,7 @@ var native_contract_schema_generated_default = {
         "grid"
       ]
     },
-    t63: {
+    t64: {
       type: "object",
       properties: {
         id: {
@@ -18942,12 +19276,12 @@ var native_contract_schema_generated_default = {
           ref: "t1"
         },
         defaultGrid: {
-          ref: "t64"
+          ref: "t65"
         },
         zoomGrids: {
           type: "array",
           items: {
-            ref: "t65"
+            ref: "t66"
           }
         }
       },
@@ -18987,7 +19321,7 @@ var native_contract_schema_generated_default = {
         missingRenderRule: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         },
@@ -18996,7 +19330,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t43"
+                ref: "t44"
               }
             }
           ]
@@ -19006,7 +19340,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t63"
+                ref: "t64"
               }
             }
           ]
@@ -19020,7 +19354,7 @@ var native_contract_schema_generated_default = {
         "paneDefaults"
       ]
     },
-    t68: {
+    t69: {
       type: "object",
       properties: {
         value: {
@@ -19035,7 +19369,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t67: {
+    t68: {
       type: "object",
       properties: {
         id: {
@@ -19047,7 +19381,7 @@ var native_contract_schema_generated_default = {
         options: {
           type: "array",
           items: {
-            ref: "t68"
+            ref: "t69"
           }
         }
       },
@@ -19057,7 +19391,7 @@ var native_contract_schema_generated_default = {
         "options"
       ]
     },
-    t70: {
+    t71: {
       type: "object",
       properties: {
         key: {
@@ -19099,7 +19433,7 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t69: {
+    t70: {
       type: "object",
       properties: {
         id: {
@@ -19123,7 +19457,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t70"
+                ref: "t71"
               }
             }
           ]
@@ -19134,7 +19468,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t66: {
+    t67: {
       type: "object",
       properties: {
         optionSets: {
@@ -19142,7 +19476,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t67"
+                ref: "t68"
               }
             }
           ]
@@ -19150,37 +19484,37 @@ var native_contract_schema_generated_default = {
         cardLayouts: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         },
         cardComponents: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         },
         displayProfiles: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         },
         specialDisplayLogic: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         },
         workflowControls: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         },
         workflowBlocks: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         }
       },
@@ -19193,7 +19527,7 @@ var native_contract_schema_generated_default = {
         "workflowBlocks"
       ]
     },
-    t74: {
+    t75: {
       type: "object",
       properties: {
         valueType: {
@@ -19212,7 +19546,7 @@ var native_contract_schema_generated_default = {
         rows: {
           type: "array",
           items: {
-            ref: "t68"
+            ref: "t69"
           }
         }
       },
@@ -19221,7 +19555,7 @@ var native_contract_schema_generated_default = {
         "rows"
       ]
     },
-    t73: {
+    t74: {
       type: "object",
       properties: {
         kind: {
@@ -19259,7 +19593,7 @@ var native_contract_schema_generated_default = {
         valueTable: {
           anyOf: [
             {
-              ref: "t74"
+              ref: "t75"
             }
           ]
         },
@@ -19283,7 +19617,7 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t75: {
+    t76: {
       type: "object",
       properties: {
         world: {
@@ -19298,7 +19632,7 @@ var native_contract_schema_generated_default = {
         "scope"
       ]
     },
-    t77: {
+    t78: {
       type: "object",
       properties: {
         id: {
@@ -19325,7 +19659,7 @@ var native_contract_schema_generated_default = {
         "z"
       ]
     },
-    t76: {
+    t77: {
       type: "object",
       properties: {
         world: {
@@ -19341,7 +19675,7 @@ var native_contract_schema_generated_default = {
         returnPoints: {
           type: "array",
           items: {
-            ref: "t77"
+            ref: "t78"
           }
         }
       },
@@ -19350,7 +19684,7 @@ var native_contract_schema_generated_default = {
         "returnPoints"
       ]
     },
-    t72: {
+    t73: {
       type: "object",
       properties: {
         value: {
@@ -19365,13 +19699,13 @@ var native_contract_schema_generated_default = {
               type: "number"
             },
             {
-              ref: "t73"
-            },
-            {
-              ref: "t75"
+              ref: "t74"
             },
             {
               ref: "t76"
+            },
+            {
+              ref: "t77"
             }
           ]
         }
@@ -19381,7 +19715,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t71: {
+    t72: {
       type: "object",
       properties: {
         id: {
@@ -19425,7 +19759,7 @@ var native_contract_schema_generated_default = {
         rows: {
           type: "array",
           items: {
-            ref: "t72"
+            ref: "t73"
           }
         }
       },
@@ -19437,7 +19771,7 @@ var native_contract_schema_generated_default = {
         "rows"
       ]
     },
-    t79: {
+    t80: {
       type: "object",
       properties: {
         mapTitle: {
@@ -19452,7 +19786,7 @@ var native_contract_schema_generated_default = {
         "tabTitle"
       ]
     },
-    t81: {
+    t82: {
       type: "object",
       properties: {
         zh: {
@@ -19467,7 +19801,7 @@ var native_contract_schema_generated_default = {
         "en"
       ]
     },
-    t82: {
+    t83: {
       type: "object",
       properties: {
         x: {
@@ -19486,7 +19820,7 @@ var native_contract_schema_generated_default = {
         "z"
       ]
     },
-    t83: {
+    t84: {
       type: "object",
       properties: {
         id: {
@@ -19527,7 +19861,7 @@ var native_contract_schema_generated_default = {
         "tilescale"
       ]
     },
-    t84: {
+    t85: {
       type: "object",
       properties: {
         baseUrl: {
@@ -19584,7 +19918,7 @@ var native_contract_schema_generated_default = {
         "retryDelay"
       ]
     },
-    t80: {
+    t81: {
       type: "object",
       properties: {
         id: {
@@ -19597,7 +19931,7 @@ var native_contract_schema_generated_default = {
           type: "number"
         },
         label: {
-          ref: "t81"
+          ref: "t82"
         },
         enabled: {
           type: "boolean"
@@ -19606,7 +19940,7 @@ var native_contract_schema_generated_default = {
           type: "boolean"
         },
         center: {
-          ref: "t82"
+          ref: "t83"
         },
         mapLink: {
           type: "string"
@@ -19628,21 +19962,21 @@ var native_contract_schema_generated_default = {
         projection: {
           anyOf: [
             {
-              ref: "t83"
+              ref: "t84"
             }
           ]
         },
         tiles: {
           anyOf: [
             {
-              ref: "t84"
+              ref: "t85"
             }
           ]
         },
         projectionOverride: {
           anyOf: [
             {
-              ref: "t83"
+              ref: "t84"
             }
           ]
         }
@@ -19658,7 +19992,7 @@ var native_contract_schema_generated_default = {
         "mapLink"
       ]
     },
-    t86: {
+    t87: {
       type: "object",
       properties: {},
       required: [],
@@ -19669,7 +20003,7 @@ var native_contract_schema_generated_default = {
         }
       }
     },
-    t89: {
+    t90: {
       type: "object",
       properties: {
         class: {
@@ -19701,7 +20035,7 @@ var native_contract_schema_generated_default = {
         "class"
       ]
     },
-    t88: {
+    t89: {
       type: "object",
       properties: {
         scope: {
@@ -19716,7 +20050,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t89"
+                ref: "t90"
               }
             }
           ]
@@ -19764,7 +20098,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t91: {
+    t92: {
       type: "object",
       properties: {
         targetId: {
@@ -19789,7 +20123,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t90: {
+    t91: {
       type: "object",
       properties: {
         exclusiveWith: {
@@ -19817,7 +20151,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t91"
+                ref: "t92"
               }
             }
           ]
@@ -19855,7 +20189,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t87: {
+    t88: {
       type: "object",
       properties: {
         id: {
@@ -19915,17 +20249,17 @@ var native_contract_schema_generated_default = {
           ]
         },
         criteria: {
-          ref: "t88"
+          ref: "t89"
         },
         behavior: {
           anyOf: [
             {
-              ref: "t90"
+              ref: "t91"
             }
           ]
         },
         names: {
-          ref: "t81"
+          ref: "t82"
         },
         size: {
           anyOf: [
@@ -19954,7 +20288,7 @@ var native_contract_schema_generated_default = {
         "group"
       ]
     },
-    t85: {
+    t86: {
       type: "object",
       properties: {
         storageKey: {
@@ -19976,12 +20310,12 @@ var native_contract_schema_generated_default = {
           }
         },
         byWorld: {
-          ref: "t86"
+          ref: "t87"
         },
         items: {
           type: "array",
           items: {
-            ref: "t87"
+            ref: "t88"
           }
         }
       },
@@ -19994,14 +20328,14 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t93: {
+    t94: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t81"
+          ref: "t82"
         },
         enabled: {
           type: "boolean"
@@ -20044,7 +20378,7 @@ var native_contract_schema_generated_default = {
         "transport"
       ]
     },
-    t94: {
+    t95: {
       type: "object",
       properties: {
         sourceIds: {
@@ -20070,14 +20404,14 @@ var native_contract_schema_generated_default = {
         "branch"
       ]
     },
-    t96: {
+    t97: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t81"
+          ref: "t82"
         },
         baseUrl: {
           type: "string"
@@ -20093,7 +20427,7 @@ var native_contract_schema_generated_default = {
         "default"
       ]
     },
-    t95: {
+    t96: {
       type: "object",
       properties: {
         storageKey: {
@@ -20108,7 +20442,7 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t96"
+            ref: "t97"
           }
         }
       },
@@ -20118,7 +20452,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t92: {
+    t93: {
       type: "object",
       properties: {
         storageKey: {
@@ -20146,14 +20480,14 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t93"
+            ref: "t94"
           }
         },
         github: {
-          ref: "t94"
+          ref: "t95"
         },
         linkModes: {
-          ref: "t95"
+          ref: "t96"
         }
       },
       required: [
@@ -20166,7 +20500,7 @@ var native_contract_schema_generated_default = {
         "linkModes"
       ]
     },
-    t100: {
+    t101: {
       type: "object",
       properties: {
         name: {
@@ -20191,7 +20525,7 @@ var native_contract_schema_generated_default = {
         "name"
       ]
     },
-    t99: {
+    t100: {
       type: "object",
       properties: {
         baseUrlTemplate: {
@@ -20263,7 +20597,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         attribution: {
-          ref: "t100"
+          ref: "t101"
         },
         maxRetries: {
           anyOf: [
@@ -20286,20 +20620,20 @@ var native_contract_schema_generated_default = {
         "attribution"
       ]
     },
-    t98: {
+    t99: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t81"
+          ref: "t82"
         },
         enabled: {
           type: "boolean"
         },
         sources: {
-          ref: "t92"
+          ref: "t93"
         },
         dataPathTemplate: {
           type: "string"
@@ -20308,7 +20642,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         tiles: {
-          ref: "t99"
+          ref: "t100"
         }
       },
       required: [
@@ -20321,7 +20655,7 @@ var native_contract_schema_generated_default = {
         "tiles"
       ]
     },
-    t101: {
+    t102: {
       type: "object",
       properties: {},
       required: [],
@@ -20329,7 +20663,7 @@ var native_contract_schema_generated_default = {
         type: "string"
       }
     },
-    t97: {
+    t98: {
       type: "object",
       properties: {
         kind: {
@@ -20348,11 +20682,11 @@ var native_contract_schema_generated_default = {
         groups: {
           type: "array",
           items: {
-            ref: "t98"
+            ref: "t99"
           }
         },
         bindings: {
-          ref: "t101"
+          ref: "t102"
         }
       },
       required: [
@@ -20362,7 +20696,7 @@ var native_contract_schema_generated_default = {
         "bindings"
       ]
     },
-    t103: {
+    t104: {
       type: "object",
       properties: {
         id: {
@@ -20448,7 +20782,7 @@ var native_contract_schema_generated_default = {
         "exclusiveWith"
       ]
     },
-    t104: {
+    t105: {
       type: "object",
       properties: {
         endpoint: {
@@ -20482,17 +20816,17 @@ var native_contract_schema_generated_default = {
         "requestTimeoutMs"
       ]
     },
-    t102: {
+    t103: {
       type: "object",
       properties: {
         items: {
           type: "array",
           items: {
-            ref: "t103"
+            ref: "t104"
           }
         },
         players: {
-          ref: "t104"
+          ref: "t105"
         }
       },
       required: [
@@ -20500,7 +20834,7 @@ var native_contract_schema_generated_default = {
         "players"
       ]
     },
-    t106: {
+    t107: {
       type: "object",
       properties: {
         start: {
@@ -20519,7 +20853,7 @@ var native_contract_schema_generated_default = {
         "logout"
       ]
     },
-    t107: {
+    t108: {
       type: "object",
       properties: {
         oauthClientId: {
@@ -20546,7 +20880,7 @@ var native_contract_schema_generated_default = {
         "brokerSecret"
       ]
     },
-    t105: {
+    t106: {
       type: "object",
       properties: {
         enabled: {
@@ -20559,7 +20893,7 @@ var native_contract_schema_generated_default = {
           const: "openriamap-review-v1"
         },
         auth: {
-          ref: "t106"
+          ref: "t107"
         },
         control: {
           type: "string"
@@ -20599,7 +20933,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         serverReferences: {
-          ref: "t107"
+          ref: "t108"
         }
       },
       required: [
@@ -20613,7 +20947,7 @@ var native_contract_schema_generated_default = {
         "serverReferences"
       ]
     },
-    t109: {
+    t110: {
       type: "object",
       properties: {
         featuresCreated: {
@@ -20636,7 +20970,7 @@ var native_contract_schema_generated_default = {
         "optionalEdited"
       ]
     },
-    t110: {
+    t111: {
       type: "object",
       properties: {
         homepageLimit: {
@@ -20655,7 +20989,7 @@ var native_contract_schema_generated_default = {
         "debounceMs"
       ]
     },
-    t111: {
+    t112: {
       type: "object",
       properties: {
         transferWalkSpeed: {
@@ -20678,7 +21012,7 @@ var native_contract_schema_generated_default = {
         "normalPlatformTransferCost"
       ]
     },
-    t113: {
+    t114: {
       type: "object",
       properties: {
         lines: {
@@ -20732,6 +21066,45 @@ var native_contract_schema_generated_default = {
               }
             }
           ]
+        },
+        turnouts: {
+          anyOf: [
+            {
+              ref: "t17"
+            },
+            {
+              type: "array",
+              items: {
+                ref: "t16"
+              }
+            }
+          ]
+        },
+        platformFootprints: {
+          anyOf: [
+            {
+              ref: "t17"
+            },
+            {
+              type: "array",
+              items: {
+                ref: "t16"
+              }
+            }
+          ]
+        },
+        displayLines: {
+          anyOf: [
+            {
+              ref: "t17"
+            },
+            {
+              type: "array",
+              items: {
+                ref: "t16"
+              }
+            }
+          ]
         }
       },
       required: [
@@ -20741,14 +21114,270 @@ var native_contract_schema_generated_default = {
         "stations"
       ]
     },
-    t112: {
+    t115: {
+      type: "object",
+      properties: {
+        version: {
+          const: "legacy-v1"
+        }
+      },
+      required: [
+        "version"
+      ]
+    },
+    t118: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        color: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "color"
+      ]
+    },
+    t119: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        color: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "color"
+      ]
+    },
+    t120: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        stationAreaId: {
+          type: "string"
+        },
+        color: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "stationAreaId",
+        "color"
+      ]
+    },
+    t121: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        lines: {
+          type: "string"
+        },
+        lineId: {
+          type: "string"
+        },
+        enabled: {
+          type: "string"
+        },
+        stationAreaId: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "lines",
+        "lineId",
+        "enabled",
+        "stationAreaId"
+      ]
+    },
+    t122: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        displayLineId: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "displayLineId"
+      ]
+    },
+    t123: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        platforms: {
+          type: "string"
+        },
+        platformId: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "platforms",
+        "platformId"
+      ]
+    },
+    t124: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
+        lines: {
+          type: "string"
+        },
+        lineId: {
+          type: "string"
+        },
+        enabled: {
+          type: "string"
+        },
+        lineEnabled: {
+          type: "string"
+        },
+        ioMode: {
+          type: "string"
+        },
+        defaultLine: {
+          type: "string"
+        },
+        automatic: {
+          type: "string"
+        },
+        multiDirection: {
+          type: "string"
+        },
+        control: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "lines",
+        "lineId",
+        "enabled",
+        "lineEnabled",
+        "ioMode",
+        "defaultLine",
+        "automatic",
+        "multiDirection",
+        "control"
+      ]
+    },
+    t117: {
+      type: "object",
+      properties: {
+        lines: {
+          ref: "t118"
+        },
+        displayLines: {
+          ref: "t119"
+        },
+        platformFootprints: {
+          ref: "t120"
+        },
+        platforms: {
+          ref: "t121"
+        },
+        stationAreas: {
+          ref: "t122"
+        },
+        stations: {
+          ref: "t123"
+        },
+        turnouts: {
+          ref: "t124"
+        }
+      },
+      required: [
+        "lines",
+        "displayLines",
+        "platformFootprints",
+        "platforms",
+        "stationAreas",
+        "stations",
+        "turnouts"
+      ]
+    },
+    t116: {
+      type: "object",
+      properties: {
+        version: {
+          const: "rail-v2"
+        },
+        fields: {
+          ref: "t117"
+        }
+      },
+      required: [
+        "version",
+        "fields"
+      ]
+    },
+    t113: {
       type: "object",
       properties: {
         schemaVersion: {
           const: "cairnmap.railway-roles.v1"
         },
         selectors: {
-          ref: "t113"
+          ref: "t114"
+        },
+        model: {
+          anyOf: [
+            {
+              ref: "t115"
+            },
+            {
+              ref: "t116"
+            }
+          ]
         }
       },
       required: [
@@ -20756,7 +21385,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t114: {
+    t125: {
       type: "object",
       properties: {
         logicalInitialZoom: {
@@ -20783,7 +21412,7 @@ var native_contract_schema_generated_default = {
         "dragging"
       ]
     },
-    t115: {
+    t126: {
       type: "object",
       properties: {
         position: {
@@ -20805,7 +21434,7 @@ var native_contract_schema_generated_default = {
         "compact"
       ]
     },
-    t116: {
+    t127: {
       type: "object",
       properties: {
         allowUpload: {
@@ -20820,7 +21449,7 @@ var native_contract_schema_generated_default = {
         "allowExternalLink"
       ]
     },
-    t108: {
+    t109: {
       type: "object",
       properties: {
         roadContinuousRendering: {
@@ -20836,7 +21465,7 @@ var native_contract_schema_generated_default = {
         auditCalculationDefaults: {
           anyOf: [
             {
-              ref: "t109"
+              ref: "t110"
             }
           ]
         },
@@ -20851,32 +21480,32 @@ var native_contract_schema_generated_default = {
           ]
         },
         search: {
-          ref: "t110"
+          ref: "t111"
         },
         navigation: {
-          anyOf: [
-            {
-              ref: "t111"
-            }
-          ]
-        },
-        railwayRoles: {
           anyOf: [
             {
               ref: "t112"
             }
           ]
         },
+        railwayRoles: {
+          anyOf: [
+            {
+              ref: "t113"
+            }
+          ]
+        },
         map: {
-          ref: "t114"
+          ref: "t125"
         },
         toolbar: {
-          ref: "t115"
+          ref: "t126"
         },
         pictureControls: {
           anyOf: [
             {
-              ref: "t116"
+              ref: "t127"
             }
           ]
         }
@@ -20888,7 +21517,7 @@ var native_contract_schema_generated_default = {
         "toolbar"
       ]
     },
-    t118: {
+    t129: {
       type: "object",
       properties: {
         enabled: {
@@ -20898,10 +21527,10 @@ var native_contract_schema_generated_default = {
           ref: "t1"
         },
         parameters: {
-          ref: "t111"
+          ref: "t112"
         },
         selectors: {
-          ref: "t113"
+          ref: "t114"
         }
       },
       required: [
@@ -20911,7 +21540,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t120: {
+    t131: {
       type: "object",
       properties: {
         teleportPoints: {
@@ -20946,7 +21575,7 @@ var native_contract_schema_generated_default = {
         "warpPoints"
       ]
     },
-    t119: {
+    t130: {
       type: "object",
       properties: {
         enabled: {
@@ -20959,7 +21588,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         selectors: {
-          ref: "t120"
+          ref: "t131"
         }
       },
       required: [
@@ -20969,7 +21598,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t122: {
+    t133: {
       type: "object",
       properties: {
         roads: {
@@ -20990,7 +21619,7 @@ var native_contract_schema_generated_default = {
         "roads"
       ]
     },
-    t121: {
+    t132: {
       type: "object",
       properties: {
         enabled: {
@@ -21003,7 +21632,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         selectors: {
-          ref: "t122"
+          ref: "t133"
         }
       },
       required: [
@@ -21013,7 +21642,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t123: {
+    t134: {
       type: "object",
       properties: {
         elytraSpeed: {
@@ -21028,23 +21657,23 @@ var native_contract_schema_generated_default = {
         "walkSpeed"
       ]
     },
-    t117: {
+    t128: {
       type: "object",
       properties: {
         schemaVersion: {
           const: "cairnmap.navigation.v1"
         },
         rail: {
-          ref: "t118"
+          ref: "t129"
         },
         teleport: {
-          ref: "t119"
+          ref: "t130"
         },
         road: {
-          ref: "t121"
+          ref: "t132"
         },
         common: {
-          ref: "t123"
+          ref: "t134"
         }
       },
       required: [
@@ -21055,7 +21684,7 @@ var native_contract_schema_generated_default = {
         "common"
       ]
     },
-    t128: {
+    t139: {
       type: "object",
       properties: {
         text: {
@@ -21117,13 +21746,13 @@ var native_contract_schema_generated_default = {
         "text"
       ]
     },
-    t127: {
+    t138: {
       type: "object",
       properties: {
         runs: {
           type: "array",
           items: {
-            ref: "t128"
+            ref: "t139"
           }
         }
       },
@@ -21131,13 +21760,13 @@ var native_contract_schema_generated_default = {
         "runs"
       ]
     },
-    t126: {
+    t137: {
       type: "object",
       properties: {
         paragraphs: {
           type: "array",
           items: {
-            ref: "t127"
+            ref: "t138"
           }
         }
       },
@@ -21145,7 +21774,7 @@ var native_contract_schema_generated_default = {
         "paragraphs"
       ]
     },
-    t125: {
+    t136: {
       type: "object",
       properties: {
         loginOnly: {
@@ -21178,7 +21807,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         content: {
-          ref: "t126"
+          ref: "t137"
         }
       },
       required: [
@@ -21189,13 +21818,13 @@ var native_contract_schema_generated_default = {
         "content"
       ]
     },
-    t124: {
+    t135: {
       type: "object",
       properties: {
         items: {
           type: "array",
           items: {
-            ref: "t125"
+            ref: "t136"
           }
         }
       },
@@ -21203,7 +21832,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t129: {
+    t140: {
       type: "object",
       properties: {
         path: {
@@ -21238,13 +21867,13 @@ var native_contract_schema_generated_default = {
         "playerTooltip"
       ]
     },
-    t78: {
+    t79: {
       type: "object",
       properties: {
         titles: {
           anyOf: [
             {
-              ref: "t79"
+              ref: "t80"
             }
           ]
         },
@@ -21254,63 +21883,63 @@ var native_contract_schema_generated_default = {
         worlds: {
           type: "array",
           items: {
-            ref: "t80"
+            ref: "t81"
           }
         },
         buttons: {
-          ref: "t85"
+          ref: "t86"
         },
         sources: {
           anyOf: [
             {
-              ref: "t92"
+              ref: "t93"
             },
             {
-              ref: "t97"
+              ref: "t98"
             }
           ]
         },
         modules: {
-          ref: "t102"
+          ref: "t103"
         },
         review: {
-          ref: "t105"
+          ref: "t106"
         },
         preferences: {
-          ref: "t108"
+          ref: "t109"
         },
         navigation: {
           anyOf: [
             {
-              ref: "t117"
+              ref: "t128"
             }
           ]
         },
         workflowAvailability: {
           anyOf: [
             {
-              ref: "t86"
+              ref: "t87"
             }
           ]
         },
         announcements: {
           anyOf: [
             {
-              ref: "t124"
+              ref: "t135"
             }
           ]
         },
         about: {
           anyOf: [
             {
-              ref: "t126"
+              ref: "t137"
             }
           ]
         },
         externalLayers: {
           anyOf: [
             {
-              ref: "t129"
+              ref: "t140"
             }
           ]
         }
@@ -21325,7 +21954,7 @@ var native_contract_schema_generated_default = {
         "preferences"
       ]
     },
-    t131: {
+    t142: {
       type: "object",
       properties: {
         library: {
@@ -21344,13 +21973,13 @@ var native_contract_schema_generated_default = {
         "manifestSha256"
       ]
     },
-    t130: {
+    t141: {
       type: "object",
       properties: {
         iconLibraries: {
           type: "array",
           items: {
-            ref: "t131"
+            ref: "t142"
           }
         }
       },
@@ -21358,7 +21987,7 @@ var native_contract_schema_generated_default = {
         "iconLibraries"
       ]
     },
-    t133: {
+    t144: {
       type: "object",
       properties: {
         class: {
@@ -21392,7 +22021,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t134: {
+    t145: {
       type: "object",
       properties: {
         fields: {
@@ -21421,7 +22050,7 @@ var native_contract_schema_generated_default = {
         "card"
       ]
     },
-    t135: {
+    t146: {
       type: "object",
       properties: {
         fields: {
@@ -21477,7 +22106,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t136: {
+    t147: {
       type: "object",
       properties: {
         fields: {
@@ -21539,7 +22168,7 @@ var native_contract_schema_generated_default = {
         "card"
       ]
     },
-    t138: {
+    t149: {
       type: "object",
       properties: {
         kind: {
@@ -21550,7 +22179,7 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t139: {
+    t150: {
       type: "object",
       properties: {
         kind: {
@@ -21575,7 +22204,7 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t140: {
+    t151: {
       type: "object",
       properties: {
         kind: {
@@ -21611,7 +22240,7 @@ var native_contract_schema_generated_default = {
         "scope"
       ]
     },
-    t141: {
+    t152: {
       type: "object",
       properties: {
         kind: {
@@ -21630,7 +22259,7 @@ var native_contract_schema_generated_default = {
         "value"
       ]
     },
-    t142: {
+    t153: {
       type: "object",
       properties: {
         kind: {
@@ -21652,7 +22281,7 @@ var native_contract_schema_generated_default = {
         "values"
       ]
     },
-    t143: {
+    t154: {
       type: "object",
       properties: {
         kind: {
@@ -21671,7 +22300,46 @@ var native_contract_schema_generated_default = {
         "present"
       ]
     },
-    t145: {
+    t155: {
+      type: "object",
+      properties: {
+        targetScope: {
+          ref: "t17"
+        },
+        matchField: {
+          type: "string"
+        },
+        displayField: {
+          anyOf: [
+            {
+              type: "string"
+            }
+          ]
+        },
+        excludeSelf: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        },
+        fields: {
+          type: "array",
+          items: {
+            type: "string"
+          }
+        }
+      },
+      required: [
+        "targetScope",
+        "matchField",
+        "fields"
+      ]
+    },
+    t157: {
       type: "object",
       properties: {
         key: {
@@ -21707,13 +22375,13 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t144: {
+    t156: {
       type: "object",
       properties: {
         columns: {
           type: "array",
           items: {
-            ref: "t145"
+            ref: "t157"
           }
         },
         maxRows: {
@@ -21735,15 +22403,15 @@ var native_contract_schema_generated_default = {
         "columns"
       ]
     },
-    t147: {
+    t159: {
       type: "object",
       properties: {},
       required: [],
       additionalProperties: {
-        ref: "t146"
+        ref: "t158"
       }
     },
-    t146: {
+    t158: {
       type: "object",
       properties: {
         type: {
@@ -21770,7 +22438,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t146"
+                ref: "t158"
               }
             }
           ]
@@ -21778,7 +22446,7 @@ var native_contract_schema_generated_default = {
         properties: {
           anyOf: [
             {
-              ref: "t147"
+              ref: "t159"
             }
           ]
         },
@@ -21795,7 +22463,7 @@ var native_contract_schema_generated_default = {
         items: {
           anyOf: [
             {
-              ref: "t146"
+              ref: "t158"
             }
           ]
         },
@@ -21849,11 +22517,52 @@ var native_contract_schema_generated_default = {
               type: "number"
             }
           ]
+        },
+        labels: {
+          anyOf: [
+            {
+              ref: "t1"
+            }
+          ]
+        },
+        description: {
+          anyOf: [
+            {
+              ref: "t1"
+            }
+          ]
+        },
+        defaultValue: {},
+        input: {
+          anyOf: [
+            {
+              const: "text"
+            },
+            {
+              const: "select"
+            },
+            {
+              const: "textarea"
+            },
+            {
+              const: "toggle"
+            },
+            {
+              const: "featureSearch"
+            }
+          ]
+        },
+        inheritanceTarget: {
+          anyOf: [
+            {
+              ref: "t155"
+            }
+          ]
         }
       },
       required: []
     },
-    t148: {
+    t160: {
       type: "object",
       properties: {
         registryKey: {
@@ -21871,7 +22580,7 @@ var native_contract_schema_generated_default = {
         "registryKey"
       ]
     },
-    t149: {
+    t161: {
       type: "object",
       properties: {
         workflow: {
@@ -21917,7 +22626,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t150: {
+    t162: {
       type: "object",
       properties: {
         classCode: {
@@ -21939,7 +22648,7 @@ var native_contract_schema_generated_default = {
         "matchField"
       ]
     },
-    t137: {
+    t148: {
       type: "object",
       properties: {
         fieldId: {
@@ -21980,6 +22689,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "reference"
+            },
+            {
+              const: "nested"
             }
           ]
         },
@@ -22003,6 +22715,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "json"
+            },
+            {
+              const: "nested"
             },
             {
               const: "textarea"
@@ -22045,22 +22760,22 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t138"
+                    ref: "t149"
                   },
                   {
-                    ref: "t139"
+                    ref: "t150"
                   },
                   {
-                    ref: "t140"
+                    ref: "t151"
                   },
                   {
-                    ref: "t141"
+                    ref: "t152"
                   },
                   {
-                    ref: "t142"
+                    ref: "t153"
                   },
                   {
-                    ref: "t143"
+                    ref: "t154"
                   }
                 ]
               }
@@ -22078,7 +22793,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -22093,7 +22808,7 @@ var native_contract_schema_generated_default = {
         optionTable: {
           anyOf: [
             {
-              ref: "t74"
+              ref: "t75"
             }
           ]
         },
@@ -22129,13 +22844,23 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "table"
+            },
+            {
+              const: "inheritanceTarget"
+            }
+          ]
+        },
+        inheritanceTarget: {
+          anyOf: [
+            {
+              ref: "t155"
             }
           ]
         },
         table: {
           anyOf: [
             {
-              ref: "t144"
+              ref: "t156"
             }
           ]
         },
@@ -22165,14 +22890,14 @@ var native_contract_schema_generated_default = {
         valueSchema: {
           anyOf: [
             {
-              ref: "t146"
+              ref: "t158"
             }
           ]
         },
         optionSource: {
           anyOf: [
             {
-              ref: "t148"
+              ref: "t160"
             }
           ]
         },
@@ -22204,14 +22929,14 @@ var native_contract_schema_generated_default = {
         scenes: {
           anyOf: [
             {
-              ref: "t149"
+              ref: "t161"
             }
           ]
         },
         reference: {
           anyOf: [
             {
-              ref: "t150"
+              ref: "t162"
             }
           ]
         },
@@ -22246,7 +22971,7 @@ var native_contract_schema_generated_default = {
         "description"
       ]
     },
-    t152: {
+    t164: {
       type: "object",
       properties: {
         enabled: {
@@ -22316,7 +23041,7 @@ var native_contract_schema_generated_default = {
         "role"
       ]
     },
-    t156: {
+    t168: {
       type: "object",
       properties: {
         path: {
@@ -22335,11 +23060,11 @@ var native_contract_schema_generated_default = {
         "key"
       ]
     },
-    t155: {
+    t167: {
       type: "object",
       properties: {
         source: {
-          ref: "t156"
+          ref: "t168"
         },
         fingerprint: {
           type: "string"
@@ -22357,7 +23082,7 @@ var native_contract_schema_generated_default = {
         "fingerprint"
       ]
     },
-    t154: {
+    t166: {
       type: "object",
       properties: {
         mode: {
@@ -22419,7 +23144,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -22427,7 +23152,7 @@ var native_contract_schema_generated_default = {
         prefillAudit: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t167"
             }
           ]
         }
@@ -22436,7 +23161,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t157: {
+    t169: {
       type: "object",
       properties: {
         mode: {
@@ -22501,7 +23226,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t153: {
+    t165: {
       type: "object",
       properties: {
         enabled: {
@@ -22531,10 +23256,10 @@ var native_contract_schema_generated_default = {
           ]
         },
         subtitle: {
-          ref: "t154"
+          ref: "t166"
         },
         extension: {
-          ref: "t157"
+          ref: "t169"
         }
       },
       required: [
@@ -22544,40 +23269,40 @@ var native_contract_schema_generated_default = {
         "extension"
       ]
     },
-    t151: {
+    t163: {
       type: "object",
       properties: {
         structure: {
           anyOf: [
             {
-              ref: "t152"
+              ref: "t164"
             }
           ]
         },
         search: {
           anyOf: [
             {
-              ref: "t153"
+              ref: "t165"
             }
           ]
         }
       },
       required: []
     },
-    t158: {
+    t170: {
       type: "object",
       properties: {
         structure: {
           anyOf: [
             {
-              ref: "t152"
+              ref: "t164"
             }
           ]
         }
       },
       required: []
     },
-    t161: {
+    t173: {
       type: "object",
       properties: {
         weight: {
@@ -22611,7 +23336,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t162: {
+    t174: {
       type: "object",
       properties: {
         zLevel: {
@@ -22636,7 +23361,7 @@ var native_contract_schema_generated_default = {
         "zLevel"
       ]
     },
-    t164: {
+    t176: {
       type: "object",
       properties: {
         role: {
@@ -22688,7 +23413,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t61"
+              ref: "t62"
             }
           ]
         },
@@ -22705,7 +23430,7 @@ var native_contract_schema_generated_default = {
         "basePriority"
       ]
     },
-    t163: {
+    t175: {
       type: "object",
       properties: {
         visible: {
@@ -22726,28 +23451,28 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t138"
+                ref: "t149"
               },
               {
-                ref: "t139"
+                ref: "t150"
               },
               {
-                ref: "t140"
+                ref: "t151"
               },
               {
-                ref: "t141"
+                ref: "t152"
               },
               {
-                ref: "t142"
+                ref: "t153"
               },
               {
-                ref: "t143"
+                ref: "t154"
               }
             ]
           }
         },
         collision: {
-          ref: "t164"
+          ref: "t176"
         }
       },
       required: [
@@ -22757,7 +23482,7 @@ var native_contract_schema_generated_default = {
         "collision"
       ]
     },
-    t168: {
+    t180: {
       type: "object",
       properties: {
         min: {
@@ -22772,7 +23497,7 @@ var native_contract_schema_generated_default = {
         "max"
       ]
     },
-    t170: {
+    t182: {
       type: "object",
       properties: {
         kind: {
@@ -22861,7 +23586,7 @@ var native_contract_schema_generated_default = {
         "operator"
       ]
     },
-    t172: {
+    t184: {
       type: "object",
       properties: {
         id: {
@@ -22883,16 +23608,16 @@ var native_contract_schema_generated_default = {
         condition: {
           anyOf: [
             {
-              ref: "t141"
+              ref: "t152"
             },
             {
-              ref: "t142"
+              ref: "t153"
             },
             {
-              ref: "t143"
+              ref: "t154"
             },
             {
-              ref: "t170"
+              ref: "t182"
             }
           ]
         }
@@ -22903,7 +23628,7 @@ var native_contract_schema_generated_default = {
         "condition"
       ]
     },
-    t173: {
+    t185: {
       type: "object",
       properties: {
         id: {
@@ -22918,7 +23643,7 @@ var native_contract_schema_generated_default = {
         "expression"
       ]
     },
-    t171: {
+    t183: {
       type: "object",
       properties: {
         expression: {
@@ -22937,7 +23662,7 @@ var native_contract_schema_generated_default = {
         terms: {
           type: "array",
           items: {
-            ref: "t172"
+            ref: "t184"
           }
         },
         groups: {
@@ -22945,7 +23670,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t173"
+                ref: "t185"
               }
             }
           ]
@@ -22956,7 +23681,7 @@ var native_contract_schema_generated_default = {
         "terms"
       ]
     },
-    t169: {
+    t181: {
       type: "object",
       properties: {
         op: {
@@ -22977,19 +23702,19 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t141"
+                ref: "t152"
               },
               {
-                ref: "t142"
+                ref: "t153"
               },
               {
-                ref: "t143"
+                ref: "t154"
               },
               {
-                ref: "t169"
+                ref: "t181"
               },
               {
-                ref: "t170"
+                ref: "t182"
               }
             ]
           }
@@ -22997,7 +23722,7 @@ var native_contract_schema_generated_default = {
         formula: {
           anyOf: [
             {
-              ref: "t171"
+              ref: "t183"
             }
           ]
         }
@@ -23007,16 +23732,16 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t167: {
+    t179: {
       type: "object",
       properties: {
         zoom: {
-          ref: "t168"
+          ref: "t180"
         },
         fields: {
           anyOf: [
             {
-              ref: "t169"
+              ref: "t181"
             }
           ]
         }
@@ -23025,7 +23750,7 @@ var native_contract_schema_generated_default = {
         "zoom"
       ]
     },
-    t175: {
+    t187: {
       type: "object",
       properties: {
         enabled: {
@@ -23060,7 +23785,7 @@ var native_contract_schema_generated_default = {
         "color"
       ]
     },
-    t176: {
+    t188: {
       type: "object",
       properties: {
         enabled: {
@@ -23099,7 +23824,7 @@ var native_contract_schema_generated_default = {
         "showInner"
       ]
     },
-    t177: {
+    t189: {
       type: "object",
       properties: {
         x: {
@@ -23114,7 +23839,7 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t181: {
+    t193: {
       type: "object",
       properties: {
         x: {
@@ -23129,11 +23854,11 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t180: {
+    t192: {
       type: "object",
       properties: {
         offsetPx: {
-          ref: "t181"
+          ref: "t193"
         },
         anchor: {
           anyOf: [
@@ -23162,20 +23887,20 @@ var native_contract_schema_generated_default = {
         "visibility"
       ]
     },
-    t179: {
+    t191: {
       type: "object",
       properties: {
         behavior: {
           anyOf: [
             {
-              ref: "t180"
+              ref: "t192"
             }
           ]
         },
         halo: {
           anyOf: [
             {
-              ref: "t175"
+              ref: "t187"
             }
           ]
         },
@@ -23290,7 +24015,7 @@ var native_contract_schema_generated_default = {
         "fillOpacity"
       ]
     },
-    t183: {
+    t195: {
       type: "object",
       properties: {
         value: {
@@ -23310,7 +24035,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t179"
+          ref: "t191"
         }
       },
       required: [
@@ -23318,7 +24043,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t182: {
+    t194: {
       type: "object",
       properties: {
         field: {
@@ -23327,7 +24052,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t183"
+            ref: "t195"
           }
         }
       },
@@ -23336,7 +24061,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t178: {
+    t190: {
       type: "object",
       properties: {
         kind: {
@@ -23353,12 +24078,12 @@ var native_contract_schema_generated_default = {
           ]
         },
         shape: {
-          ref: "t179"
+          ref: "t191"
         },
         mapping: {
           anyOf: [
             {
-              ref: "t182"
+              ref: "t194"
             }
           ]
         }
@@ -23368,7 +24093,7 @@ var native_contract_schema_generated_default = {
         "shape"
       ]
     },
-    t187: {
+    t199: {
       type: "object",
       properties: {
         shape: {
@@ -23455,7 +24180,7 @@ var native_contract_schema_generated_default = {
         "strokeOpacity"
       ]
     },
-    t189: {
+    t201: {
       type: "object",
       properties: {
         mode: {
@@ -23511,7 +24236,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t190: {
+    t202: {
       type: "object",
       properties: {
         x: {
@@ -23526,14 +24251,14 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t188: {
+    t200: {
       type: "object",
       properties: {
         anchor: {
-          ref: "t189"
+          ref: "t201"
         },
         offsetPx: {
-          ref: "t190"
+          ref: "t202"
         }
       },
       required: [
@@ -23541,20 +24266,20 @@ var native_contract_schema_generated_default = {
         "offsetPx"
       ]
     },
-    t186: {
+    t198: {
       type: "object",
       properties: {
         behavior: {
           anyOf: [
             {
-              ref: "t180"
+              ref: "t192"
             }
           ]
         },
         halo: {
           anyOf: [
             {
-              ref: "t175"
+              ref: "t187"
             }
           ]
         },
@@ -23592,12 +24317,12 @@ var native_contract_schema_generated_default = {
         plate: {
           anyOf: [
             {
-              ref: "t187"
+              ref: "t199"
             }
           ]
         },
         placement: {
-          ref: "t188"
+          ref: "t200"
         }
       },
       required: [
@@ -23609,14 +24334,14 @@ var native_contract_schema_generated_default = {
         "placement"
       ]
     },
-    t185: {
+    t197: {
       type: "object",
       properties: {
         mode: {
           const: "single"
         },
         item: {
-          ref: "t186"
+          ref: "t198"
         }
       },
       required: [
@@ -23624,7 +24349,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t192: {
+    t204: {
       type: "object",
       properties: {
         value: {
@@ -23644,7 +24369,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t186"
+          ref: "t198"
         }
       },
       required: [
@@ -23652,7 +24377,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t191: {
+    t203: {
       type: "object",
       properties: {
         mode: {
@@ -23664,7 +24389,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t192"
+            ref: "t204"
           }
         }
       },
@@ -23674,7 +24399,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t184: {
+    t196: {
       type: "object",
       properties: {
         kind: {
@@ -23683,15 +24408,15 @@ var native_contract_schema_generated_default = {
         icon: {
           anyOf: [
             {
-              ref: "t185"
+              ref: "t197"
             },
             {
-              ref: "t191"
+              ref: "t203"
             }
           ]
         },
         fallback: {
-          ref: "t179"
+          ref: "t191"
         }
       },
       required: [
@@ -23700,7 +24425,7 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t196: {
+    t208: {
       type: "object",
       properties: {
         width: {
@@ -23715,26 +24440,26 @@ var native_contract_schema_generated_default = {
         "height"
       ]
     },
-    t195: {
+    t207: {
       type: "object",
       properties: {
         sizePx: {
-          ref: "t196"
+          ref: "t208"
         },
         placement: {
-          ref: "t188"
+          ref: "t200"
         },
         halo: {
           anyOf: [
             {
-              ref: "t175"
+              ref: "t187"
             }
           ]
         },
         behavior: {
           anyOf: [
             {
-              ref: "t180"
+              ref: "t192"
             }
           ]
         }
@@ -23744,14 +24469,14 @@ var native_contract_schema_generated_default = {
         "placement"
       ]
     },
-    t194: {
+    t206: {
       type: "object",
       properties: {
         mode: {
           const: "fixed"
         },
         presentation: {
-          ref: "t195"
+          ref: "t207"
         },
         url: {
           type: "string"
@@ -23773,7 +24498,7 @@ var native_contract_schema_generated_default = {
         "url"
       ]
     },
-    t197: {
+    t209: {
       type: "object",
       properties: {
         mode: {
@@ -23783,7 +24508,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         presentation: {
-          ref: "t195"
+          ref: "t207"
         }
       },
       required: [
@@ -23792,7 +24517,7 @@ var native_contract_schema_generated_default = {
         "presentation"
       ]
     },
-    t198: {
+    t210: {
       type: "object",
       properties: {
         mode: {
@@ -23805,7 +24530,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         presentation: {
-          ref: "t195"
+          ref: "t207"
         }
       },
       required: [
@@ -23815,7 +24540,7 @@ var native_contract_schema_generated_default = {
         "presentation"
       ]
     },
-    t200: {
+    t212: {
       type: "object",
       properties: {
         value: {
@@ -23835,7 +24560,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         presentation: {
-          ref: "t195"
+          ref: "t207"
         },
         url: {
           type: "string"
@@ -23857,7 +24582,7 @@ var native_contract_schema_generated_default = {
         "url"
       ]
     },
-    t199: {
+    t211: {
       type: "object",
       properties: {
         mode: {
@@ -23869,7 +24594,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t200"
+            ref: "t212"
           }
         }
       },
@@ -23879,7 +24604,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t193: {
+    t205: {
       type: "object",
       properties: {
         kind: {
@@ -23888,21 +24613,21 @@ var native_contract_schema_generated_default = {
         image: {
           anyOf: [
             {
-              ref: "t194"
+              ref: "t206"
             },
             {
-              ref: "t197"
+              ref: "t209"
             },
             {
-              ref: "t198"
+              ref: "t210"
             },
             {
-              ref: "t199"
+              ref: "t211"
             }
           ]
         },
         fallback: {
-          ref: "t179"
+          ref: "t191"
         }
       },
       required: [
@@ -23911,19 +24636,19 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t201: {
+    t213: {
       type: "object",
       properties: {
         pointSymbol: {
           anyOf: [
             {
-              ref: "t178"
+              ref: "t190"
             },
             {
-              ref: "t184"
+              ref: "t196"
             },
             {
-              ref: "t193"
+              ref: "t205"
             }
           ]
         }
@@ -23932,7 +24657,7 @@ var native_contract_schema_generated_default = {
         "pointSymbol"
       ]
     },
-    t202: {
+    t214: {
       type: "object",
       properties: {
         source: {
@@ -23978,23 +24703,23 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t174: {
+    t186: {
       type: "object",
       properties: {
         halo: {
           anyOf: [
             {
-              ref: "t175"
+              ref: "t187"
             },
             {
-              ref: "t176"
+              ref: "t188"
             }
           ]
         },
         symbolOffsetPx: {
           anyOf: [
             {
-              ref: "t177"
+              ref: "t189"
             }
           ]
         },
@@ -24043,27 +24768,27 @@ var native_contract_schema_generated_default = {
         pointSymbol: {
           anyOf: [
             {
-              ref: "t178"
+              ref: "t190"
             },
             {
-              ref: "t184"
+              ref: "t196"
             },
             {
-              ref: "t193"
+              ref: "t205"
             }
           ]
         },
         midpoint: {
           anyOf: [
             {
-              ref: "t201"
+              ref: "t213"
             }
           ]
         },
         icon: {
           anyOf: [
             {
-              ref: "t202"
+              ref: "t214"
             }
           ]
         },
@@ -24178,7 +24903,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t205: {
+    t217: {
       type: "object",
       properties: {
         italic: {
@@ -24214,7 +24939,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t206: {
+    t218: {
       type: "object",
       properties: {
         lineHeightRatio: {
@@ -24301,7 +25026,7 @@ var native_contract_schema_generated_default = {
         "strokeWidth"
       ]
     },
-    t204: {
+    t216: {
       type: "object",
       properties: {
         family: {
@@ -24338,7 +25063,7 @@ var native_contract_schema_generated_default = {
         modifiers: {
           anyOf: [
             {
-              ref: "t205"
+              ref: "t217"
             }
           ]
         },
@@ -24364,7 +25089,7 @@ var native_contract_schema_generated_default = {
         pill: {
           anyOf: [
             {
-              ref: "t206"
+              ref: "t218"
             }
           ]
         }
@@ -24374,7 +25099,7 @@ var native_contract_schema_generated_default = {
         "size"
       ]
     },
-    t207: {
+    t219: {
       type: "object",
       properties: {},
       required: [],
@@ -24389,7 +25114,7 @@ var native_contract_schema_generated_default = {
         ]
       }
     },
-    t210: {
+    t222: {
       type: "object",
       properties: {
         visible: {
@@ -24398,7 +25123,7 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t204"
+              ref: "t216"
             }
           ]
         },
@@ -24489,7 +25214,7 @@ var native_contract_schema_generated_default = {
         fallbackValueFormats: {
           anyOf: [
             {
-              ref: "t207"
+              ref: "t219"
             }
           ]
         },
@@ -24582,7 +25307,7 @@ var native_contract_schema_generated_default = {
         "visible"
       ]
     },
-    t209: {
+    t221: {
       type: "object",
       properties: {
         value: {
@@ -24602,7 +25327,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t210"
+          ref: "t222"
         }
       },
       required: [
@@ -24610,7 +25335,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t208: {
+    t220: {
       type: "object",
       properties: {
         field: {
@@ -24619,7 +25344,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t209"
+            ref: "t221"
           }
         }
       },
@@ -24628,7 +25353,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t203: {
+    t215: {
       type: "object",
       properties: {
         visible: {
@@ -24637,7 +25362,7 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t204"
+              ref: "t216"
             }
           ]
         },
@@ -24728,7 +25453,7 @@ var native_contract_schema_generated_default = {
         fallbackValueFormats: {
           anyOf: [
             {
-              ref: "t207"
+              ref: "t219"
             }
           ]
         },
@@ -24817,7 +25542,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         collision: {
-          ref: "t164"
+          ref: "t176"
         },
         mode: {
           anyOf: [
@@ -24832,7 +25557,7 @@ var native_contract_schema_generated_default = {
         mapping: {
           anyOf: [
             {
-              ref: "t208"
+              ref: "t220"
             }
           ]
         }
@@ -24842,7 +25567,7 @@ var native_contract_schema_generated_default = {
         "collision"
       ]
     },
-    t212: {
+    t224: {
       type: "object",
       properties: {
         point: {
@@ -24898,94 +25623,94 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t211: {
+    t223: {
       type: "object",
       properties: {
         triggers: {
-          ref: "t212"
+          ref: "t224"
         }
       },
       required: [
         "triggers"
       ]
     },
-    t214: {
+    t226: {
       type: "object",
       properties: {
         admission: {
-          anyOf: [
-            {
-              ref: "t45"
-            }
-          ]
-        },
-        text: {
           anyOf: [
             {
               ref: "t46"
             }
           ]
         },
-        visibility: {
+        text: {
           anyOf: [
             {
-              ref: "t49"
+              ref: "t47"
             }
           ]
         },
-        candidates: {
+        visibility: {
           anyOf: [
             {
               ref: "t50"
             }
           ]
         },
-        stability: {
+        candidates: {
           anyOf: [
             {
-              ref: "t53"
+              ref: "t51"
             }
           ]
         },
-        line: {
+        stability: {
           anyOf: [
             {
               ref: "t54"
             }
           ]
         },
+        line: {
+          anyOf: [
+            {
+              ref: "t55"
+            }
+          ]
+        },
         collision: {
           anyOf: [
             {
-              ref: "t56"
+              ref: "t57"
             }
           ]
         },
         priority: {
           anyOf: [
             {
-              ref: "t59"
+              ref: "t60"
             }
           ]
         },
         interaction: {
           anyOf: [
             {
-              ref: "t62"
+              ref: "t63"
             }
           ]
         }
       },
       required: []
     },
-    t213: {
+    t225: {
       type: "object",
       properties: {
         templateId: {
           type: "string"
         },
         overrides: {
-          ref: "t214"
+          ref: "t226"
         }
       },
       required: [
@@ -24993,7 +25718,7 @@ var native_contract_schema_generated_default = {
         "overrides"
       ]
     },
-    t216: {
+    t228: {
       type: "object",
       properties: {
         mode: {
@@ -25016,7 +25741,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t61"
+              ref: "t62"
             }
           ]
         }
@@ -25025,7 +25750,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t215: {
+    t227: {
       type: "object",
       properties: {
         id: {
@@ -25036,22 +25761,22 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t138"
+                ref: "t149"
               },
               {
-                ref: "t139"
+                ref: "t150"
               },
               {
-                ref: "t140"
+                ref: "t151"
               },
               {
-                ref: "t141"
+                ref: "t152"
               },
               {
-                ref: "t142"
+                ref: "t153"
               },
               {
-                ref: "t143"
+                ref: "t154"
               }
             ]
           }
@@ -25078,28 +25803,28 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t174"
+              ref: "t186"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t203"
+              ref: "t215"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t162"
+              ref: "t174"
             }
           ]
         },
         priority: {
           anyOf: [
             {
-              ref: "t216"
+              ref: "t228"
             }
           ]
         },
@@ -25116,13 +25841,13 @@ var native_contract_schema_generated_default = {
         "when"
       ]
     },
-    t218: {
+    t230: {
       type: "object",
       properties: {},
       required: [],
       additionalProperties: {}
     },
-    t219: {
+    t231: {
       type: "object",
       properties: {
         preserveFallback: {
@@ -25145,55 +25870,55 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t217: {
+    t229: {
       type: "object",
       properties: {
         predicates: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         visibility: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         geometry: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         symbol: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         collision: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         selection: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
@@ -25210,14 +25935,14 @@ var native_contract_schema_generated_default = {
         legacyRuntime: {
           anyOf: [
             {
-              ref: "t219"
+              ref: "t231"
             }
           ]
         }
       },
       required: []
     },
-    t166: {
+    t178: {
       type: "object",
       properties: {
         id: {
@@ -25236,7 +25961,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t167"
+              ref: "t179"
             }
           ]
         },
@@ -25276,28 +26001,28 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t174"
+              ref: "t186"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t203"
+              ref: "t215"
             }
           ]
         },
         interaction: {
           anyOf: [
             {
-              ref: "t211"
+              ref: "t223"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t162"
+              ref: "t174"
             }
           ]
         },
@@ -25311,7 +26036,7 @@ var native_contract_schema_generated_default = {
         logic: {
           anyOf: [
             {
-              ref: "t213"
+              ref: "t225"
             }
           ]
         },
@@ -25320,7 +26045,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t215"
+                ref: "t227"
               }
             }
           ]
@@ -25328,7 +26053,7 @@ var native_contract_schema_generated_default = {
         advanced: {
           anyOf: [
             {
-              ref: "t217"
+              ref: "t229"
             }
           ]
         },
@@ -25368,7 +26093,7 @@ var native_contract_schema_generated_default = {
         priority: {
           anyOf: [
             {
-              ref: "t216"
+              ref: "t228"
             }
           ]
         }
@@ -25377,13 +26102,13 @@ var native_contract_schema_generated_default = {
         "id"
       ]
     },
-    t165: {
+    t177: {
       type: "object",
       properties: {
         rules: {
           type: "array",
           items: {
-            ref: "t166"
+            ref: "t178"
           }
         }
       },
@@ -25391,18 +26116,18 @@ var native_contract_schema_generated_default = {
         "rules"
       ]
     },
-    t220: {
+    t232: {
       type: "object",
       properties: {
         triggers: {
-          ref: "t212"
+          ref: "t224"
         }
       },
       required: [
         "triggers"
       ]
     },
-    t221: {
+    t233: {
       type: "object",
       properties: {
         ruleIds: {
@@ -25430,7 +26155,7 @@ var native_contract_schema_generated_default = {
         "specialLogicKeys"
       ]
     },
-    t160: {
+    t172: {
       type: "object",
       properties: {
         renderState: {
@@ -25469,38 +26194,38 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t161"
+              ref: "t173"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t162"
+              ref: "t174"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t163"
+              ref: "t175"
             }
           ]
         },
         zoomPriority: {
-          ref: "t165"
+          ref: "t177"
         },
         interaction: {
           anyOf: [
             {
-              ref: "t220"
+              ref: "t232"
             }
           ]
         },
         legacyDisplay: {
           anyOf: [
             {
-              ref: "t221"
+              ref: "t233"
             }
           ]
         }
@@ -25511,34 +26236,34 @@ var native_contract_schema_generated_default = {
         "zoomPriority"
       ]
     },
-    t159: {
+    t171: {
       type: "object",
       properties: {
         Point: {
           anyOf: [
             {
-              ref: "t160"
+              ref: "t172"
             }
           ]
         },
         LineString: {
           anyOf: [
             {
-              ref: "t160"
+              ref: "t172"
             }
           ]
         },
         Polygon: {
           anyOf: [
             {
-              ref: "t160"
+              ref: "t172"
             }
           ]
         }
       },
       required: []
     },
-    t222: {
+    t234: {
       type: "object",
       properties: {
         enabled: {
@@ -25573,7 +26298,7 @@ var native_contract_schema_generated_default = {
         "enabled"
       ]
     },
-    t225: {
+    t237: {
       type: "object",
       properties: {
         token: {
@@ -25639,7 +26364,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t225"
+                ref: "t237"
               }
             }
           ]
@@ -25649,7 +26374,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t225"
+                ref: "t237"
               }
             }
           ]
@@ -25660,7 +26385,7 @@ var native_contract_schema_generated_default = {
         "operator"
       ]
     },
-    t226: {
+    t238: {
       type: "object",
       properties: {
         nodeId: {
@@ -25675,7 +26400,7 @@ var native_contract_schema_generated_default = {
         "fieldId"
       ]
     },
-    t227: {
+    t239: {
       type: "object",
       properties: {
         nodeId: {
@@ -25690,7 +26415,7 @@ var native_contract_schema_generated_default = {
         "itemId"
       ]
     },
-    t228: {
+    t240: {
       type: "object",
       properties: {
         colorSource: {
@@ -25768,6 +26493,9 @@ var native_contract_schema_generated_default = {
               const: "table"
             },
             {
+              const: "inheritanceTarget"
+            },
+            {
               const: "classification"
             },
             {
@@ -25788,7 +26516,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t229: {
+    t241: {
       type: "object",
       properties: {
         targetRole: {
@@ -25866,13 +26594,113 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t224: {
+    t242: {
+      type: "object",
+      properties: {
+        sourceMode: {
+          anyOf: [
+            {
+              const: "raw"
+            },
+            {
+              const: "inherited"
+            }
+          ]
+        },
+        sources: {
+          type: "array",
+          items: {
+            type: "string"
+          }
+        },
+        collection: {
+          anyOf: [
+            {
+              const: "values"
+            },
+            {
+              const: "terminalTargets"
+            }
+          ]
+        },
+        terminalScope: {
+          anyOf: [
+            {
+              ref: "t17"
+            }
+          ]
+        },
+        nameField: {
+          type: "string"
+        },
+        colorField: {
+          type: "string"
+        },
+        deduplicate: {
+          anyOf: [
+            {
+              const: "none"
+            },
+            {
+              const: "first"
+            },
+            {
+              const: "last"
+            }
+          ]
+        },
+        missing: {
+          anyOf: [
+            {
+              const: "hide"
+            },
+            {
+              const: "fallback"
+            }
+          ]
+        },
+        fallbackText: {
+          anyOf: [
+            {
+              type: "string"
+            }
+          ]
+        },
+        fallbackColor: {
+          anyOf: [
+            {
+              type: "string"
+            }
+          ]
+        },
+        clickable: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        }
+      },
+      required: [
+        "sourceMode",
+        "sources",
+        "collection",
+        "nameField",
+        "colorField",
+        "deduplicate",
+        "missing"
+      ]
+    },
+    t236: {
       type: "object",
       properties: {
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         },
@@ -25882,14 +26710,14 @@ var native_contract_schema_generated_default = {
         fieldBinding: {
           anyOf: [
             {
-              ref: "t226"
+              ref: "t238"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t226"
+              ref: "t238"
             }
           ]
         },
@@ -25903,7 +26731,7 @@ var native_contract_schema_generated_default = {
         optionTable: {
           anyOf: [
             {
-              ref: "t74"
+              ref: "t75"
             }
           ]
         },
@@ -25923,14 +26751,14 @@ var native_contract_schema_generated_default = {
         inheritFrom: {
           anyOf: [
             {
-              ref: "t227"
+              ref: "t239"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t167"
             }
           ]
         },
@@ -25979,6 +26807,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "relationLink"
+            },
+            {
+              const: "capsules"
             },
             {
               const: "media"
@@ -26037,7 +26868,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -26045,14 +26876,21 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t228"
+              ref: "t240"
             }
           ]
         },
         relation: {
           anyOf: [
             {
-              ref: "t229"
+              ref: "t241"
+            }
+          ]
+        },
+        capsules: {
+          anyOf: [
+            {
+              ref: "t242"
             }
           ]
         }
@@ -26064,7 +26902,7 @@ var native_contract_schema_generated_default = {
         "renderer"
       ]
     },
-    t230: {
+    t243: {
       type: "object",
       properties: {
         enabled: {
@@ -26134,7 +26972,7 @@ var native_contract_schema_generated_default = {
         "includeSystem"
       ]
     },
-    t223: {
+    t235: {
       type: "object",
       properties: {
         mode: {
@@ -26143,13 +26981,13 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t224"
+            ref: "t236"
           }
         },
         remaining: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t243"
             }
           ]
         }
@@ -26159,7 +26997,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t231: {
+    t244: {
       type: "object",
       properties: {
         mode: {
@@ -26171,7 +27009,7 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
@@ -26181,7 +27019,7 @@ var native_contract_schema_generated_default = {
         "layoutId"
       ]
     },
-    t232: {
+    t245: {
       type: "object",
       properties: {
         mode: {
@@ -26193,7 +27031,7 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
@@ -26203,7 +27041,7 @@ var native_contract_schema_generated_default = {
         "componentKey"
       ]
     },
-    t233: {
+    t246: {
       type: "object",
       properties: {
         classCode: {
@@ -26232,7 +27070,7 @@ var native_contract_schema_generated_default = {
         source: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
@@ -26242,7 +27080,7 @@ var native_contract_schema_generated_default = {
         "displayRuleIds"
       ]
     },
-    t132: {
+    t143: {
       type: "object",
       properties: {
         nodeId: {
@@ -26254,7 +27092,7 @@ var native_contract_schema_generated_default = {
         classificationLabels: {
           anyOf: [
             {
-              ref: "t133"
+              ref: "t144"
             }
           ]
         },
@@ -26267,48 +27105,48 @@ var native_contract_schema_generated_default = {
         inheritDown: {
           anyOf: [
             {
-              ref: "t134"
+              ref: "t145"
             }
           ]
         },
         receiveFromParent: {
           anyOf: [
             {
-              ref: "t135"
+              ref: "t146"
             }
           ]
         },
         policies: {
           anyOf: [
             {
-              ref: "t136"
+              ref: "t147"
             }
           ]
         },
         fields: {
           type: "array",
           items: {
-            ref: "t137"
+            ref: "t148"
           }
         },
         fieldSettings: {
           anyOf: [
             {
-              ref: "t151"
+              ref: "t163"
             }
           ]
         },
         displaySettings: {
           anyOf: [
             {
-              ref: "t158"
+              ref: "t170"
             }
           ]
         },
         searchSettings: {
           anyOf: [
             {
-              ref: "t153"
+              ref: "t165"
             }
           ]
         },
@@ -26326,32 +27164,32 @@ var native_contract_schema_generated_default = {
           ]
         },
         geometryProfiles: {
-          ref: "t159"
+          ref: "t171"
         },
         containment: {
           anyOf: [
             {
-              ref: "t222"
+              ref: "t234"
             }
           ]
         },
         card: {
           anyOf: [
             {
-              ref: "t223"
+              ref: "t235"
             },
             {
-              ref: "t231"
+              ref: "t244"
             },
             {
-              ref: "t232"
+              ref: "t245"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t233"
+              ref: "t246"
             }
           ]
         }
@@ -26364,7 +27202,7 @@ var native_contract_schema_generated_default = {
         "geometryProfiles"
       ]
     },
-    t235: {
+    t248: {
       type: "object",
       properties: {
         classification: {
@@ -26379,7 +27217,7 @@ var native_contract_schema_generated_default = {
         "referenceField"
       ]
     },
-    t234: {
+    t247: {
       type: "object",
       properties: {
         id: {
@@ -26389,10 +27227,10 @@ var native_contract_schema_generated_default = {
           ref: "t1"
         },
         host: {
-          ref: "t235"
+          ref: "t248"
         },
         member: {
-          ref: "t235"
+          ref: "t248"
         },
         memberSelectorField: {
           anyOf: [
@@ -26427,7 +27265,7 @@ var native_contract_schema_generated_default = {
         "profile"
       ]
     },
-    t238: {
+    t251: {
       type: "object",
       properties: {
         slot: {
@@ -26442,7 +27280,7 @@ var native_contract_schema_generated_default = {
         "target"
       ]
     },
-    t237: {
+    t250: {
       type: "object",
       properties: {
         enabled: {
@@ -26477,7 +27315,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t238"
+                ref: "t251"
               }
             }
           ]
@@ -26487,7 +27325,7 @@ var native_contract_schema_generated_default = {
         "enabled"
       ]
     },
-    t239: {
+    t252: {
       type: "object",
       properties: {
         required: {
@@ -26498,7 +27336,7 @@ var native_contract_schema_generated_default = {
         "required"
       ]
     },
-    t241: {
+    t254: {
       type: "object",
       properties: {
         kind: {
@@ -26513,7 +27351,7 @@ var native_contract_schema_generated_default = {
         "controlId"
       ]
     },
-    t242: {
+    t255: {
       type: "object",
       properties: {
         kind: {
@@ -26525,7 +27363,7 @@ var native_contract_schema_generated_default = {
         children: {
           type: "array",
           items: {
-            ref: "t241"
+            ref: "t254"
           }
         }
       },
@@ -26535,7 +27373,7 @@ var native_contract_schema_generated_default = {
         "children"
       ]
     },
-    t243: {
+    t256: {
       type: "object",
       properties: {
         id: {
@@ -26560,7 +27398,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t246: {
+    t259: {
       type: "object",
       properties: {
         placeholder: {
@@ -26583,14 +27421,21 @@ var native_contract_schema_generated_default = {
         reference: {
           anyOf: [
             {
-              ref: "t150"
+              ref: "t162"
             }
           ]
         },
         table: {
           anyOf: [
             {
-              ref: "t144"
+              ref: "t156"
+            }
+          ]
+        },
+        inheritanceTarget: {
+          anyOf: [
+            {
+              ref: "t155"
             }
           ]
         },
@@ -26616,6 +27461,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "reference"
+            },
+            {
+              const: "nested"
             }
           ]
         },
@@ -26637,7 +27485,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -26674,6 +27522,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "table"
+            },
+            {
+              const: "inheritanceTarget"
             }
           ]
         },
@@ -26685,22 +27536,22 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t138"
+                    ref: "t149"
                   },
                   {
-                    ref: "t139"
+                    ref: "t150"
                   },
                   {
-                    ref: "t140"
+                    ref: "t151"
                   },
                   {
-                    ref: "t141"
+                    ref: "t152"
                   },
                   {
-                    ref: "t142"
+                    ref: "t153"
                   },
                   {
-                    ref: "t143"
+                    ref: "t154"
                   }
                 ]
               }
@@ -26719,6 +27570,9 @@ var native_contract_schema_generated_default = {
               const: "json"
             },
             {
+              const: "nested"
+            },
+            {
               const: "textarea"
             },
             {
@@ -26731,6 +27585,13 @@ var native_contract_schema_generated_default = {
               const: "table"
             }
           ]
+        },
+        valueSchema: {
+          anyOf: [
+            {
+              ref: "t158"
+            }
+          ]
         }
       },
       required: [
@@ -26741,7 +27602,7 @@ var native_contract_schema_generated_default = {
         "input"
       ]
     },
-    t245: {
+    t258: {
       type: "object",
       properties: {
         nodeId: {
@@ -26751,7 +27612,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         snapshot: {
-          ref: "t246"
+          ref: "t259"
         },
         overrides: {
           type: "array",
@@ -26767,7 +27628,7 @@ var native_contract_schema_generated_default = {
         "overrides"
       ]
     },
-    t247: {
+    t260: {
       type: "object",
       properties: {
         registryKey: {
@@ -26778,7 +27639,7 @@ var native_contract_schema_generated_default = {
         "registryKey"
       ]
     },
-    t249: {
+    t262: {
       type: "object",
       properties: {
         matcher: {
@@ -26817,9 +27678,19 @@ var native_contract_schema_generated_default = {
         "maxResults"
       ]
     },
-    t248: {
+    t261: {
       type: "object",
       properties: {
+        excludeSourceId: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        },
         target: {
           ref: "t16"
         },
@@ -26951,7 +27822,7 @@ var native_contract_schema_generated_default = {
         coarse: {
           anyOf: [
             {
-              ref: "t249"
+              ref: "t262"
             }
           ]
         }
@@ -26961,27 +27832,27 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t251: {
+    t264: {
       type: "object",
       properties: {
         optionTable: {
           anyOf: [
             {
-              ref: "t74"
+              ref: "t75"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t226"
+              ref: "t238"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t167"
             }
           ]
         },
@@ -27047,7 +27918,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -27077,7 +27948,7 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t248"
+              ref: "t261"
             }
           ]
         },
@@ -27113,13 +27984,16 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "table"
+            },
+            {
+              const: "inheritanceTarget"
             }
           ]
         },
         fieldSource: {
           anyOf: [
             {
-              ref: "t245"
+              ref: "t258"
             }
           ]
         },
@@ -27128,7 +28002,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t225"
+                ref: "t237"
               }
             }
           ]
@@ -27156,13 +28030,13 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t250: {
+    t263: {
       type: "object",
       properties: {
         itemFields: {
           type: "array",
           items: {
-            ref: "t251"
+            ref: "t264"
           }
         },
         storage: {
@@ -27204,7 +28078,7 @@ var native_contract_schema_generated_default = {
         "itemFields"
       ]
     },
-    t252: {
+    t265: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -27219,9 +28093,16 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t244: {
+    t257: {
       type: "object",
       properties: {
+        structuredField: {
+          anyOf: [
+            {
+              ref: "t238"
+            }
+          ]
+        },
         sectionId: {
           anyOf: [
             {
@@ -27232,28 +28113,28 @@ var native_contract_schema_generated_default = {
         table: {
           anyOf: [
             {
-              ref: "t144"
+              ref: "t156"
             }
           ]
         },
         optionTable: {
           anyOf: [
             {
-              ref: "t74"
+              ref: "t75"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t226"
+              ref: "t238"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t167"
             }
           ]
         },
@@ -27361,7 +28242,7 @@ var native_contract_schema_generated_default = {
         fieldSource: {
           anyOf: [
             {
-              ref: "t245"
+              ref: "t258"
             }
           ]
         },
@@ -27384,6 +28265,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "table"
+            },
+            {
+              const: "inheritanceTarget"
             }
           ]
         },
@@ -27405,7 +28289,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t225"
+                ref: "t237"
               }
             }
           ]
@@ -27415,7 +28299,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -27430,7 +28314,7 @@ var native_contract_schema_generated_default = {
         optionSource: {
           anyOf: [
             {
-              ref: "t247"
+              ref: "t260"
             }
           ]
         },
@@ -27452,7 +28336,7 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t248"
+              ref: "t261"
             }
           ]
         },
@@ -27483,7 +28367,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         },
@@ -27500,14 +28384,14 @@ var native_contract_schema_generated_default = {
         group: {
           anyOf: [
             {
-              ref: "t250"
+              ref: "t263"
             }
           ]
         },
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t252"
+              ref: "t265"
             }
           ]
         },
@@ -27521,7 +28405,7 @@ var native_contract_schema_generated_default = {
         legacyBlock: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
@@ -27533,7 +28417,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t253: {
+    t266: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -27548,7 +28432,7 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t255: {
+    t268: {
       type: "object",
       properties: {
         id: {
@@ -27573,7 +28457,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         }
@@ -27584,7 +28468,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t256: {
+    t269: {
       type: "object",
       properties: {
         outputId: {
@@ -27610,7 +28494,7 @@ var native_contract_schema_generated_default = {
         "value"
       ]
     },
-    t254: {
+    t267: {
       type: "object",
       properties: {
         enabledFromThisPage: {
@@ -27662,7 +28546,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t255"
+                ref: "t268"
               }
             }
           ]
@@ -27712,7 +28596,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t256"
+                ref: "t269"
               }
             }
           ]
@@ -27720,7 +28604,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t240: {
+    t253: {
       type: "object",
       properties: {
         layout: {
@@ -27730,10 +28614,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t241"
+                    ref: "t254"
                   },
                   {
-                    ref: "t242"
+                    ref: "t255"
                   }
                 ]
               }
@@ -27745,7 +28629,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t243"
+                ref: "t256"
               }
             }
           ]
@@ -27787,7 +28671,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t244"
+                ref: "t257"
               }
             }
           ]
@@ -27832,7 +28716,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         },
@@ -27846,21 +28730,21 @@ var native_contract_schema_generated_default = {
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t253"
+              ref: "t266"
             }
           ]
         },
         drawing: {
           anyOf: [
             {
-              ref: "t254"
+              ref: "t267"
             }
           ]
         },
         legacyPage: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
@@ -27871,7 +28755,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t259: {
+    t272: {
       type: "object",
       properties: {
         id: {
@@ -27907,13 +28791,13 @@ var native_contract_schema_generated_default = {
         "path"
       ]
     },
-    t258: {
+    t271: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t259"
+            ref: "t272"
           }
         }
       },
@@ -27921,7 +28805,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t260: {
+    t273: {
       type: "object",
       properties: {
         id: {
@@ -27936,7 +28820,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         }
@@ -27947,7 +28831,7 @@ var native_contract_schema_generated_default = {
         "expression"
       ]
     },
-    t261: {
+    t274: {
       type: "object",
       properties: {
         selected: {
@@ -27988,7 +28872,7 @@ var native_contract_schema_generated_default = {
         "selected"
       ]
     },
-    t257: {
+    t270: {
       type: "object",
       properties: {
         id: {
@@ -28011,25 +28895,25 @@ var native_contract_schema_generated_default = {
         classificationGroup: {
           anyOf: [
             {
-              ref: "t258"
+              ref: "t271"
             }
           ]
         },
         assignments: {
           type: "array",
           items: {
-            ref: "t260"
+            ref: "t273"
           }
         },
         when: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t237"
             }
           ]
         },
         geometry: {
-          ref: "t261"
+          ref: "t274"
         }
       },
       required: [
@@ -28038,13 +28922,13 @@ var native_contract_schema_generated_default = {
         "geometry"
       ]
     },
-    t264: {
+    t277: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t259"
+            ref: "t272"
           }
         }
       },
@@ -28052,7 +28936,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t263: {
+    t276: {
       type: "object",
       properties: {
         role: {
@@ -28062,6 +28946,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "stationBuilding"
+            },
+            {
+              const: "displayLine"
             },
             {
               const: "railLine"
@@ -28091,7 +28978,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         classificationGroup: {
-          ref: "t264"
+          ref: "t277"
         }
       },
       required: [
@@ -28099,7 +28986,7 @@ var native_contract_schema_generated_default = {
         "classificationGroup"
       ]
     },
-    t266: {
+    t279: {
       type: "object",
       properties: {
         workflowId: {
@@ -28114,14 +29001,14 @@ var native_contract_schema_generated_default = {
         "bindingId"
       ]
     },
-    t265: {
+    t278: {
       type: "object",
       properties: {
         bindingId: {
           type: "string"
         },
         source: {
-          ref: "t266"
+          ref: "t279"
         },
         classificationGroup: {
           type: "undefined"
@@ -28135,13 +29022,13 @@ var native_contract_schema_generated_default = {
         "source"
       ]
     },
-    t268: {
+    t281: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t259"
+            ref: "t272"
           }
         }
       },
@@ -28149,9 +29036,19 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t269: {
+    t282: {
       type: "object",
       properties: {
+        excludeSourceId: {
+          anyOf: [
+            {
+              const: false
+            },
+            {
+              const: true
+            }
+          ]
+        },
         scope: {
           anyOf: [
             {
@@ -28235,7 +29132,7 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t267: {
+    t280: {
       type: "object",
       properties: {
         bindingId: {
@@ -28245,10 +29142,10 @@ var native_contract_schema_generated_default = {
           type: "undefined"
         },
         classificationGroup: {
-          ref: "t268"
+          ref: "t281"
         },
         search: {
-          ref: "t269"
+          ref: "t282"
         }
       },
       required: [
@@ -28257,7 +29154,7 @@ var native_contract_schema_generated_default = {
         "search"
       ]
     },
-    t262: {
+    t275: {
       type: "object",
       properties: {
         componentKey: {
@@ -28308,7 +29205,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t263"
+                ref: "t276"
               }
             }
           ]
@@ -28320,10 +29217,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t265"
+                    ref: "t278"
                   },
                   {
-                    ref: "t267"
+                    ref: "t280"
                   }
                 ]
               }
@@ -28336,7 +29233,7 @@ var native_contract_schema_generated_default = {
         "reason"
       ]
     },
-    t270: {
+    t283: {
       type: "object",
       properties: {
         runtimeMode: {
@@ -28356,21 +29253,21 @@ var native_contract_schema_generated_default = {
         output: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         },
         source: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t230"
             }
           ]
         }
       },
       required: []
     },
-    t236: {
+    t249: {
       type: "object",
       properties: {
         id: {
@@ -28402,14 +29299,14 @@ var native_contract_schema_generated_default = {
         editor: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t250"
             }
           ]
         },
         actor: {
           anyOf: [
             {
-              ref: "t239"
+              ref: "t252"
             }
           ]
         },
@@ -28423,13 +29320,13 @@ var native_contract_schema_generated_default = {
         steps: {
           type: "array",
           items: {
-            ref: "t240"
+            ref: "t253"
           }
         },
         outputs: {
           type: "array",
           items: {
-            ref: "t257"
+            ref: "t270"
           }
         },
         assignments: {
@@ -28437,7 +29334,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t260"
+                ref: "t273"
               }
             }
           ]
@@ -28445,14 +29342,14 @@ var native_contract_schema_generated_default = {
         external: {
           anyOf: [
             {
-              ref: "t262"
+              ref: "t275"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t270"
+              ref: "t283"
             }
           ]
         }
@@ -28465,7 +29362,7 @@ var native_contract_schema_generated_default = {
         "outputs"
       ]
     },
-    t272: {
+    t285: {
       type: "object",
       properties: {
         kind: {
@@ -28522,7 +29419,7 @@ var native_contract_schema_generated_default = {
         "status"
       ]
     },
-    t271: {
+    t284: {
       type: "object",
       properties: {
         schemaVersion: {
@@ -28538,7 +29435,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t272"
+            ref: "t285"
           }
         },
         generatedAt: {
@@ -28566,7 +29463,7 @@ var native_contract_schema_generated_default = {
               const: 4
             },
             {
-              const: 25
+              const: 26
             },
             {
               const: 5
@@ -28627,6 +29524,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: 24
+            },
+            {
+              const: 25
             }
           ]
         },
@@ -28657,14 +29557,14 @@ var native_contract_schema_generated_default = {
           ]
         },
         registries: {
-          ref: "t66"
+          ref: "t67"
         },
         lookupTables: {
           anyOf: [
             {
               type: "array",
               items: {
-                ref: "t71"
+                ref: "t72"
               }
             }
           ]
@@ -28672,21 +29572,21 @@ var native_contract_schema_generated_default = {
         application: {
           anyOf: [
             {
-              ref: "t78"
+              ref: "t79"
             }
           ]
         },
         resources: {
           anyOf: [
             {
-              ref: "t130"
+              ref: "t141"
             }
           ]
         },
         nodes: {
           type: "array",
           items: {
-            ref: "t132"
+            ref: "t143"
           }
         },
         contextBindings: {
@@ -28694,7 +29594,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t234"
+                ref: "t247"
               }
             }
           ]
@@ -28702,13 +29602,13 @@ var native_contract_schema_generated_default = {
         workflows: {
           type: "array",
           items: {
-            ref: "t236"
+            ref: "t249"
           }
         },
         parity: {
           anyOf: [
             {
-              ref: "t271"
+              ref: "t284"
             }
           ]
         }
@@ -28892,7 +29792,7 @@ function visitC20RetiredSettings(source, visit) {
     const path2 = "nodes/" + node.nodeId;
     for (const field of node.fields) {
       const at = path2 + "/fields/" + field.fieldId;
-      if (field.valueSchema !== void 0) {
+      if (field.valueSchema !== void 0 && !(source.contractRevision !== void 0 && source.contractRevision >= 26 && field.type === "nested")) {
         const key2 = Object.prototype.hasOwnProperty.call(businessJsonTemplateByField, field.key) ? businessJsonTemplateByField[field.key] : void 0;
         const schema = key2 ? VALUE_SCHEMA_TEMPLATES[key2].schema : void 0;
         const equivalent = schema !== void 0 && stableConfigText(field.valueSchema) === stableConfigText(schema);
@@ -28985,6 +29885,7 @@ function validateNativeStructure(value) {
   issues.push(...c21ConfigurationProblems(config), ...c22ConfigurationProblems(config));
   if (config.contractRevision < 24 && config.application?.preferences.roadContinuousRendering !== void 0) issues.push({ path: "config/application/preferences/roadContinuousRendering", message: "\u9053\u8DEF\u8FDE\u7EED\u663E\u793A\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c24\u3002" });
   issues.push(...c25TextProblems(config));
+  issues.push(...c26ConfigurationProblems(config));
   const c15 = config.contractRevision >= 15;
   if (config.contractRevision >= 20) visitC20RetiredSettings(config, (item) => {
     issues.push({ path: "config/" + item.path, message: "\u6B64\u914D\u7F6E\u952E\u5DF2\u5728 c20 \u9000\u5F79\uFF0C\u8BF7\u901A\u8FC7\u65E7\u5951\u7EA6\u8FC1\u79FB\u5BFC\u5165\u3002" });
@@ -29087,7 +29988,7 @@ var SYSTEM_FIELD_KEYS = /* @__PURE__ */ new Set([
 ]);
 var PROTECTED_FIELD_KEYS = new Set([...SYSTEM_FIELD_KEYS].filter((key2) => key2 !== "Name"));
 var EXTERNAL_WORKFLOW_REASONS = /* @__PURE__ */ new Set(["railway-integrated", "station-integrated", "trp-integrated"]);
-var CARD_RENDERERS = /* @__PURE__ */ new Set(["text", "tag", "colorCapsule", "nameColorCapsule", "relationLink", "lineChips", "media"]);
+var CARD_RENDERERS = /* @__PURE__ */ new Set(["text", "tag", "colorCapsule", "nameColorCapsule", "relationLink", "lineChips", "capsules", "media"]);
 var compiledConfigs = /* @__PURE__ */ new WeakMap();
 var validationIndexes = /* @__PURE__ */ new WeakMap();
 var compiledPathKey = (path2) => JSON.stringify([path2.class, path2.kind ?? "", path2.skind ?? "", path2.skind2 ?? ""]);
@@ -29126,6 +30027,7 @@ function normalizeSearchProfile(search) {
   return {
     target: search.target,
     ...search.scope ? { scope: search.scope } : {},
+    ...search.excludeSourceId !== void 0 ? { excludeSourceId: search.excludeSourceId } : {},
     ...search.targetRole ? { targetRole: search.targetRole } : {},
     queryFields,
     displayTemplate,
@@ -29264,7 +30166,8 @@ function resolveSelectableFields(config, scope, options = {}) {
   const candidates = concrete.length ? concrete : config.nodes.filter((node) => pathMatchesScope(node.path, scope));
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
-  const common = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
+  const rawCommon = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
+  const common = config.contractRevision >= 26 ? [...rawCommon, ...inheritedFieldDefinitions(config, rawCommon)] : rawCommon;
   if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, validationIndexes.has(config) ? common : freezeData(common)) : common;
   const custom = new Set(common.map((field) => field.key));
   const result = [...systemKeys.filter((key2) => !custom.has(key2)).map(systemFieldDefinition), ...common];
@@ -29410,7 +30313,7 @@ function validateRenderColorBinding(binding, config, sourcePath, path2, issues) 
   const value = binding;
   const fallback = binding.fallbackColor;
   if (fallback !== void 0 && !validCssColor(fallback)) issue(issues, "error", "render-color-fallback-invalid", path2, "\u56DE\u9000\u989C\u8272\u9700\u8981\u6709\u6548\u7684\u5341\u516D\u8FDB\u5236\u3001RGB/HSL\u3001\u547D\u540D\u8272\u6216 transparent\u3002");
-  const sourceFields = new Set(resolveEffectiveFields(config, sourcePath).map((field) => field.key));
+  const sourceFields = new Set(resolveSelectableFields(config, sourcePath).map((field) => field.key));
   if (value.mode === "valueMap") {
     const mapping = binding, field = resolveSelectableFields(config, sourcePath).find((f) => f.key === mapping.field);
     if (config.contractRevision < 9) issue(issues, "error", "render-color-r9-required", path2, "\u6309\u503C\u8BBE\u8272\u9700\u8981 c9\u3002");
@@ -29434,6 +30337,8 @@ function validateRenderColorBinding(binding, config, sourcePath, path2, issues) 
     return;
   }
   if (value.mode === "field") {
+    const fallbackField = binding.fallbackField;
+    if (fallbackField && (config.contractRevision < 26 || !sourceFields.has(fallbackField))) issue(issues, "error", "render-color-fallback-field-invalid", path2, "\u989C\u8272\u56DE\u9000\u5B57\u6BB5\u9700\u8981 c26 \u4E14\u4E3A\u5F53\u524D\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u3002");
     if (!value.field || !sourceFields.has(value.field)) issue(issues, "error", "render-color-field-invalid", path2, "\u7ED1\u5B9A\u989C\u8272\u5B57\u6BB5\u5FC5\u987B\u662F\u5F53\u524D\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u3002", { field: value.field });
     return;
   }
@@ -29498,7 +30403,7 @@ function validateRuleLabel(rule, rulePath, config, sourcePath, issues) {
     })() : label.source ? [label.source] : [];
     for (const path2 of referenced) {
       const field = resolveEffectiveFields(config, sourcePath).find((field2) => field2.key === path2);
-      if (field && (field.type === "json" || field.cardinality !== "single")) issue(issues, "error", "label-complex-source-format", rulePath, "Label \u6765\u6E90\u9700\u8981\u6807\u91CF\u5B57\u6BB5\uFF1B\u6570\u7EC4/\u5BF9\u8C61\u5FC5\u987B\u5148\u6CE8\u518C\u660E\u786E\u7684\u663E\u793A\u683C\u5F0F\u3002", { field: path2 });
+      if (field && (["json", "nested"].includes(field.type) || field.cardinality !== "single")) issue(issues, "error", "label-complex-source-format", rulePath, "Label \u6765\u6E90\u9700\u8981\u6807\u91CF\u5B57\u6BB5\uFF1B\u6570\u7EC4/\u5BF9\u8C61\u5FC5\u987B\u5148\u6CE8\u518C\u660E\u786E\u7684\u663E\u793A\u683C\u5F0F\u3002", { field: path2 });
     }
   }
   for (const fallback of label.fallbackSources ?? []) if (!sourceExists(fallback, fields)) issue(issues, "error", "render-label-fallback-source-invalid", rulePath, "Label \u56DE\u9000\u6765\u6E90\u5FC5\u987B\u662F\u5F53\u524D\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u3001tags.xxx \u6216 extensions.xxx\u3002", { field: fallback });
@@ -29605,7 +30510,7 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
   if (line && line.minLengthPx !== void 0 && (!Number.isFinite(line.minLengthPx) || line.minLengthPx < 0)) issue(issues, "error", "line-label-min-length-invalid", rulePath, "\u6700\u5C0F\u7EBF\u957F\u5FC5\u987B\u662F\u975E\u8D1F\u50CF\u7D20\u503C\u3002");
   const visibility = extensions.visibility;
   if (visibility) {
-    if (!["inherit", "always", "sameId", "coincidentPoint", "lineContainmentChoice", "activeContextMember"].includes(visibility.mode)) issue(issues, "error", "visibility-extension-mode-invalid", rulePath, "\u53EF\u89C1\u6027\u6269\u5C55\u6A21\u5F0F\u65E0\u6548\u3002");
+    if (!["inherit", "always", "sameId", "coincidentPoint", "lineContainmentChoice", "classificationLineChoice", "activeContextMember"].includes(visibility.mode)) issue(issues, "error", "visibility-extension-mode-invalid", rulePath, "\u53EF\u89C1\u6027\u6269\u5C55\u6A21\u5F0F\u65E0\u6548\u3002");
     if (visibility.mode === "sameId") {
       const spec = visibility.sameId;
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-same-id-target-invalid", rulePath, "\u540C ID \u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
@@ -29618,6 +30523,10 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
       if (geometry !== "Point") issue(issues, "error", "visibility-coincident-geometry-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u53EA\u80FD\u7528\u4E8E\u70B9\u8981\u7D20\u3002");
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
       if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
+    }
+    if (visibility.mode === "classificationLineChoice") {
+      const spec = visibility.classificationLineChoice;
+      if (config.contractRevision < 26 || geometry !== "LineString" || !spec || !Number.isFinite(spec.switchZoom) || classificationScopeProblems(spec.primaryScope, config).length || classificationScopeProblems(spec.overlayScope, config).length || !resolveClassificationScope(config, spec.primaryScope).length || !resolveClassificationScope(config, spec.overlayScope).length) issue(issues, "error", "visibility-classification-line-choice-invalid", rulePath, "\u6309\u5206\u7C7B\u8D34\u7EBF\u4E92\u65A5\u9700\u8981 c26\u3001\u7EBF\u51E0\u4F55\u3001\u4E3B/\u8986\u76D6\u8303\u56F4\u4E0E\u5207\u6362 Zoom\u3002");
     }
     if (visibility.mode === "lineContainmentChoice") {
       const spec = visibility.lineContainmentChoice;
@@ -29846,12 +30755,12 @@ function validateCard(node, config, issues) {
     const itemPath = `${path2}/items/${item.id}`;
     if (!CARD_RENDERERS.has(item.renderer)) issue(issues, "error", "card-renderer-invalid", itemPath, `\u672A\u77E5\u7684\u4FE1\u606F\u5361\u663E\u793A\u5668 ${String(item.renderer)}\u3002`);
     if (item.section !== void 0 && item.section !== "main" && item.section !== "other") issue(issues, "error", "card-section-invalid", itemPath, "\u4FE1\u606F\u5361\u533A\u57DF\u53EA\u80FD\u4E3A\u4E3B\u8981\u4FE1\u606F\u6216\u5176\u4ED6\u4FE1\u606F\u3002");
-    if (!sourceExists(item.source, fields)) issue(issues, "error", "card-field-missing", itemPath, `\u4FE1\u606F\u5361\u5B57\u6BB5 ${item.source} \u672A\u5B9A\u4E49\u3002`, { field: item.source });
+    if (item.renderer !== "capsules" && !sourceExists(item.source, fields)) issue(issues, "error", "card-field-missing", itemPath, `\u4FE1\u606F\u5361\u5B57\u6BB5 ${item.source} \u672A\u5B9A\u4E49\u3002`, { field: item.source });
     const mapped = item.valueOptions ?? [];
     if (mapped.some((option) => !option.value.trim()) || new Set(mapped.map((option) => option.value)).size !== mapped.length) issue(issues, "error", "card-value-map-invalid", itemPath, "\u4FE1\u606F\u5361\u8986\u5199\u5BF9\u7167\u5FC5\u987B\u6709\u552F\u4E00\u975E\u7A7A\u7684\u5B58\u50A8\u503C\u3002");
     const definition = resolveEffectiveFields(config, node.path).find((field) => field.key === item.source);
     if (config.contractRevision >= 8 && item.valueMode === "override" && definition?.type === "enum" && mapped.some((option) => !definition.options?.some((value) => value.value === option.value))) issue(issues, "error", "card-field-map-conflict", itemPath, `\u4FE1\u606F\u5361 ${item.source} \u8986\u5199\u5BF9\u7167\u4F7F\u7528\u4E86\u6765\u6E90\u5B57\u6BB5\u5DF2\u5220\u9664\u7684\u9009\u9879\uFF0C\u8BF7\u8C03\u6574\u8986\u5199\u6216\u6062\u590D\u8DDF\u968F\u3002`);
-    if (item.options?.format && !["plain", "externalLink", "boolean", "json", "classification", "enum", "date", "world", "table"].includes(item.options.format)) issue(issues, "error", "card-format-invalid", itemPath, "\u672A\u77E5\u7684\u4FE1\u606F\u5361\u683C\u5F0F\u3002");
+    if (item.options?.format && !["plain", "externalLink", "boolean", "json", "classification", "enum", "date", "world", "table", "inheritanceTarget"].includes(item.options.format)) issue(issues, "error", "card-format-invalid", itemPath, "\u672A\u77E5\u7684\u4FE1\u606F\u5361\u683C\u5F0F\u3002");
     if (config.contractRevision === 5 && item.options?.format && ["classification", "enum", "date", "world"].includes(item.options.format)) issue(issues, "error", "card-format-revision-invalid", itemPath, "\u8BE5\u4FE1\u606F\u5361\u683C\u5F0F\u8981\u6C42\u539F\u751F c6\u3002");
     if (item.renderer === "lineChips" && !item.options?.lineChipSource) issue(issues, "error", "card-line-chips-source-required", itemPath, "\u5173\u8054\u7EBF\u8DEF\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u5E73\u53F0\u3001\u8F66\u7AD9\u6216\u8F66\u7AD9\u5EFA\u7B51\u6765\u6E90\u3002");
     if (item.renderer !== "relationLink") continue;
@@ -29893,7 +30802,7 @@ function validateSearch(control, config, path2, issues) {
   const queryKeys = new Set(workflowQueryFieldKeys(config, search));
   for (const field of search.queryFields ?? []) if (!queryKeys.has(field)) issue(issues, "error", "workflow-search-field-invalid", path2, `\u641C\u7D22\u5B57\u6BB5 ${field} \u4E0D\u5728\u76EE\u6807\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u96C6\u4E2D\u3002`, { field });
   if (!search.returnField || !selectable.has(search.returnField)) issue(issues, "error", "workflow-search-return-field-invalid", path2, "\u641C\u7D22\u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u4E00\u4E2A\u6709\u6548\u7684\u5355\u4E00\u8FD4\u56DE\u5B57\u6BB5\u3002", { field: search.returnField });
-  const templateFields = [...String(search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
+  const templateFields = [...String(search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.\[\]*]*)\s*}}/g)].map((match) => match[1]);
   if (!templateFields.length) issue(issues, "error", "workflow-search-display-template-invalid", path2, "\u5C55\u793A\u683C\u5F0F\u5FC5\u987B\u81F3\u5C11\u5F15\u7528\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u4F8B\u5982 {{ID}} ({{Name}})\u3002");
   for (const field of templateFields) if (!selectable.has(field)) issue(issues, "error", "workflow-search-display-field-invalid", path2, `\u5C55\u793A\u683C\u5F0F\u5B57\u6BB5 ${field} \u4E0D\u5728\u76EE\u6807\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u96C6\u4E2D\u3002`, { field });
   if (!["contains", "prefix", "token", "fuzzy"].includes(search.matcher ?? "")) issue(issues, "error", "workflow-search-matcher-invalid", path2, "\u641C\u7D22\u5339\u914D\u65B9\u5F0F\u65E0\u6548\u3002");
@@ -29947,7 +30856,7 @@ function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, i
       const returned = leaf && (leaf.kind === "featureSearch" || leaf.kind === "coarseSearch") && leaf.search ? workflowSearchFields(config, leaf.search).find((field2) => field2.key === leaf.search.returnField) : void 0;
       const actualType = control.kind === "group" && control.group?.storage === "object" ? "json" : leaf?.kind === "select" ? leaf.optionValueType ?? "string" : leaf?.kind === "json" ? "json" : leaf?.valueNormalization === "trim" || leaf?.valueNormalization === "abbr" ? "string" : leaf?.kind === "number" || leaf?.valueNormalization === "number" ? "number" : leaf?.kind === "toggle" ? "boolean" : returned ? returned.type === "enum" ? returned.optionValueType ?? "string" : returned.type === "reference" ? "string" : returned.type : "string";
       const actualMultiple = control.kind === "group" || returned?.cardinality === "multiple";
-      const expectedType = field.type === "enum" ? field.optionValueType ?? "string" : field.type === "reference" ? "string" : field.type;
+      const expectedType = field.type === "enum" ? field.optionValueType ?? "string" : field.type === "reference" ? "string" : field.type === "nested" ? "json" : field.type;
       const dynamicJson = !(control.kind === "group" && control.group?.storage !== "scalar") && (leaf?.kind === "json" || returned?.type === "json" && !returned.coordinateFormat);
       const unknownMultiplicity = dynamicJson && control.kind !== "group" && returned?.cardinality !== "multiple";
       if (field.type !== "json" && (!unknownMultiplicity && field.cardinality === "multiple" !== Boolean(actualMultiple) || !dynamicJson && actualType !== expectedType)) issue(issues, "error", "field-import-target-conflict", assignmentPath, "\u8F93\u5165\u63A7\u4EF6\u4E0E\u8F93\u51FA\u76EE\u6807\u7684\u4FDD\u5B58\u503C\u7C7B\u578B\u6216\u503C\u6570\u91CF\u4E0D\u517C\u5BB9\u3002");
@@ -30218,9 +31127,9 @@ function aggregateMountedIssues(records, config) {
     }
   });
   return [...grouped.values()].map((entry) => {
-    const unique = /* @__PURE__ */ new Map();
-    entry.affectedFeatures?.forEach((feature) => unique.set(feature.id, feature));
-    return { ...entry, affectedFeatures: [...unique.values()].sort((a, b) => a.id.localeCompare(b.id)) };
+    const unique2 = /* @__PURE__ */ new Map();
+    entry.affectedFeatures?.forEach((feature) => unique2.set(feature.id, feature));
+    return { ...entry, affectedFeatures: [...unique2.values()].sort((a, b) => a.id.localeCompare(b.id)) };
   });
 }
 function validateInteractionShape(visual, path2, issues) {
@@ -30567,6 +31476,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     if (value !== void 0 && value !== null) for (const message of validateStructuredValue(value, field.valueSchema, field.key)) mounted.push({ severity: "error", code: "mounted-field-structure-invalid", path: "mounted/" + String(record.ID ?? "") + "/" + field.key, message, relatedPaths: config.nodes.filter((n) => n.fields.some((f) => f.key === field.key)).map((n) => "nodes/" + n.nodeId), affectedFeatures: [{ id: String(record.ID ?? ""), name: String(record.Name ?? record.ID ?? "") }] });
   }
   mounted.push(...validateBusinessJsonRecords(config, mountedRecords), ...validateNavigationRecords(config, mountedRecords));
+  mounted.push(...c26RelationIssues(config, mountedRecords));
   mounted.push(...validateMountedStructureRoles(config, mountedRecords));
   issues.push(...mounted);
   const configuration = issues.filter((item) => !item.code.startsWith("mounted-") && !item.code.startsWith("v1-parity")).length;
@@ -30574,38 +31484,656 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
   return { schemaVersion: "cairnmap.config-validation-report.v3", valid: !issues.some((item) => item.severity === "error"), createdAt: (/* @__PURE__ */ new Date()).toISOString(), issues, ...designNotes.length ? { designNotes } : {}, summary: { configuration, parity, mountedData: mounted.length, affectedFeatures: mounted.reduce((total, item) => total + (item.affectedFeatures?.length ?? 0), 0) } };
 }
 
-// src/configStudio/workflowClassificationGroup.ts
+// src/configStudio/nodeFieldSettings.ts
 var cache5 = /* @__PURE__ */ new WeakMap();
-var levels2 = ["class", "kind", "skind", "skind2"];
-var continuous = (path2) => Boolean(path2?.class) && levels2.every((key2, index) => !path2[key2] || levels2.slice(0, index).every((parent) => Boolean(path2[parent])));
-var same2 = (a, b) => classificationPathKey(a) === classificationPathKey(b);
-function workflowClassificationGroup(config, output) {
-  const prior = Object.isFrozen(config) ? cache5.get(config)?.get(output) : void 0;
-  if (prior) return prior;
-  const selectors = config.contractRevision >= 15 ? output.classificationGroup?.selectors ?? [] : output.classification ? [{ id: "legacy", mode: "leafDescendants", path: output.classification }] : [];
-  const rows = selectors.map((selector) => {
-    if (!continuous(selector.path) || !hasCategoryNode(config, selector.path)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u8DEF\u5F84\u4E0D\u5B58\u5728\u6216\u4E0D\u8FDE\u7EED\u3002" };
-    if (config.contractRevision >= 18 && (selector.mode === "self" && selector.condition !== void 0 || selector.condition !== void 0 && !["include", "exclude"].includes(selector.condition))) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6761\u4EF6\u4E0E\u6307\u5B9A\u65B9\u5F0F\u4E0D\u517C\u5BB9\u3002" };
-    if (!["self", "leafDescendants"].includes(selector.mode)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6307\u5B9A\u65B9\u5F0F\u65E0\u6548\u3002" };
-    const expanded = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
-    const paths2 = expanded.filter((path2) => resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled);
-    return { id: selector.id, paths: paths2, filtered: expanded.length - paths2.length, ...!paths2.length && selector.condition !== "exclude" ? { error: "\u6B64\u884C\u6CA1\u6709\u542F\u7528\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u7684\u53EF\u9009\u5206\u7C7B\u3002" } : {} };
-  });
-  const excluded = selectors.filter((row2) => row2.mode === "leafDescendants" && row2.condition === "exclude");
-  const paths = [...new Map(rows.flatMap((row2, index) => selectors[index].condition === "exclude" ? [] : row2.paths.filter((path2) => selectors[index].mode === "self" || !excluded.some((negative) => classificationContains(negative.path, path2)))).map((path2) => [classificationPathKey(path2), path2])).values()];
-  const result = { paths, rows };
-  if (!Object.isFrozen(config)) return result;
-  let outputs = cache5.get(config);
-  if (!outputs) {
-    outputs = /* @__PURE__ */ new WeakMap();
-    cache5.set(config, outputs);
+function resolveNodeFieldSettings(config, path2) {
+  const key2 = classificationPathKey(path2), cached = cache5.get(config)?.get(key2);
+  if (cached) return cached;
+  if (config.contractRevision >= 18) {
+    const value2 = {}, owners2 = {};
+    let display = true, search = true;
+    for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
+      if (index > 0 && (!display || node.receiveFromParent?.display === false)) {
+        delete value2.structure;
+        delete owners2.structure;
+      }
+      if (index > 0 && (!search || node.receiveFromParent?.search === false)) {
+        delete value2.search;
+        delete owners2.search;
+      }
+      if (node.displaySettings?.structure) {
+        value2.structure = node.displaySettings.structure;
+        owners2.structure = node.nodeId;
+      }
+      if (node.searchSettings) {
+        value2.search = node.searchSettings;
+        owners2.search = node.nodeId;
+      }
+      display = inheritanceControls(node).display;
+      search = inheritanceControls(node).search === true;
+    }
+    return { value: value2, owners: owners2 };
   }
-  outputs.set(output, result);
+  const value = {}, owners = {}, fixed = /* @__PURE__ */ new Set();
+  let propagate = true;
+  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
+    if (index > 0) for (const module of ["structure", "search"]) {
+      if (propagate && value[module] && (module === "structure" || value.search?.inheritance === "sealed")) fixed.add(module);
+      else if (!propagate && !fixed.has(module)) {
+        delete value[module];
+        delete owners[module];
+      }
+    }
+    for (const module of ["structure", "search"]) if (!fixed.has(module) && node.fieldSettings?.[module]) {
+      Object.assign(value, { [module]: node.fieldSettings[module] });
+      owners[module] = node.nodeId;
+    }
+    propagate = inheritanceControls(node).fields;
+  }
+  const result = { value, owners };
+  if (Object.isFrozen(config)) {
+    Object.freeze(value);
+    Object.freeze(owners);
+    Object.freeze(result);
+    let entries = cache5.get(config);
+    if (!entries) {
+      entries = /* @__PURE__ */ new Map();
+      cache5.set(config, entries);
+    }
+    entries.set(key2, result);
+  }
   return result;
 }
-var outputAcceptsClassification = (config, output, path2) => workflowClassificationGroup(config, output).paths.some((candidate) => same2(candidate, path2));
-function recordClassificationEligible(config, path2, geometry) {
-  return hasCategoryNode(config, path2) && (config.contractRevision >= 15 || !hasDescendants(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
+function incomingNodeFieldSettings(config, node) {
+  const effective = resolveNodeFieldSettings(config, node.path);
+  return Object.fromEntries(Object.entries(effective.value).filter(([key2]) => effective.owners[key2] !== node.nodeId));
+}
+function validateNodeFieldSettings(config, resolveFields) {
+  const issues = [];
+  const error = (path2, message) => issues.push({ severity: "error", code: "field-settings-invalid", path: path2, message });
+  if (config.contractRevision < 10) {
+    if (config.nodes.some((node) => node.fieldSettings)) error("nodes", "\u901A\u7528\u5305\u542B\u5173\u7CFB\u4E0E\u641C\u7D22\u63A7\u5236\u9700\u8981 c10\u3002");
+    return issues;
+  }
+  if (config.contextBindings?.length) error("contextBindings", "r10 \u4EE5\u5206\u7C7B\u81EA\u8EAB\u89D2\u8272\u5B9A\u4E49\u5305\u542B\u5173\u7CFB\uFF0C\u4E0D\u80FD\u4FDD\u7559\u65E7\u7684\u5206\u7C7B\u5BF9\u7ED1\u5B9A\u3002");
+  for (const node of config.nodes) {
+    const path2 = `nodes/${node.nodeId}/fieldSettings`, effective = resolveNodeFieldSettings(config, node.path), incoming = incomingNodeFieldSettings(config, node);
+    for (const module of ["structure", "search"]) if (config.contractRevision < 18 && incoming[module] && node.fieldSettings?.[module] && (module === "structure" || incoming.search?.inheritance === "sealed")) error(`${path2}/${module}`, "\u8BE5\u6A21\u5757\u7531\u7956\u5148\u5B57\u6BB5\u8BBE\u8BA1\u56FA\u5B9A\u7EE7\u627F\uFF0C\u4E0D\u80FD\u7528\u672C\u5730\u526F\u672C\u8986\u76D6\u3002");
+    const fields = resolveFields(config, node.path), byKey = new Map(fields.map((field) => [field.key, field]));
+    const has = (key2) => Boolean(key2 && (["ID", "Name", "World", "Class", "Kind", "SKind", "SKind2"].includes(key2) || byKey.has(key2)));
+    const idField = (key2, reverse = false) => {
+      if (!has(key2)) return false;
+      if (key2 === "ID") return true;
+      const field = byKey.get(key2);
+      return field && (["string", "reference"].includes(field.type) || field.type === "enum" && (field.optionValueType ?? "string") === "string" || reverse && ["json", "nested"].includes(field.type)) && (reverse || field.cardinality === "single");
+    };
+    if (config.contractRevision >= 18) {
+      if (node.fieldSettings) error(path2, "c18 \u7684\u641C\u7D22\u4E0E\u5305\u542B\u5173\u7CFB\u5E94\u8FC1\u5165\u72EC\u7ACB\u6A21\u5757\u3002");
+      const controls = inheritanceControls(node);
+      if (!controls.fields && (controls.display || controls.card || controls.search)) error(path2, "\u5148\u542F\u7528\u5B57\u6BB5\u4F20\u64AD\uFF0C\u624D\u5141\u8BB8\u4F20\u64AD\u6E32\u67D3\u3001\u4FE1\u606F\u5361\u548C\u641C\u7D22\u3002");
+      const role2 = effective.value.structure;
+      if (role2?.role === "main" && role2.enabled && (!Number.isFinite(role2.floorViewMinZoom) || role2.floorViewMinZoom < 0 || role2.floorViewMinZoom > 8)) error(path2 + "/structure/floorViewMinZoom", "\u6700\u5C0F\u5F00\u542F\u697C\u5C42\u89C6\u89D2\u9608\u503C\u5FC5\u987B\u4E3A 0\u20138 \u7684\u6709\u9650\u6570\u5B57\u3002");
+      if (role2?.role === "member" && typeof role2.allowIndependentDisplay !== "boolean") error(path2 + "/structure/allowIndependentDisplay", "\u8BF7\u660E\u786E\u9644\u5C5E\u7ED3\u6784\u662F\u5426\u5141\u8BB8\u72EC\u7ACB\u663E\u793A\u3002");
+    }
+    const role = effective.value.structure;
+    if (role?.enabled) {
+      if (role.role === "main" && role.memberField && !idField(role.memberField, true)) error(`${path2}/structure`, "\u4E3B\u7ED3\u6784\u6307\u5411\u9644\u5C5E\u5B57\u6BB5\u5FC5\u987B\u662F\u5DF2\u5B9A\u4E49\u7684 ID/ID \u5217\u8868\u5B57\u6BB5\u3002");
+      if (role.role === "member") {
+        if (!idField(role.hostField)) error(`${path2}/structure`, "\u9644\u5C5E\u7ED3\u6784\u5FC5\u987B\u9009\u62E9\u5355\u503C\u7684\u4E3B\u7ED3\u6784 ID \u5B57\u6BB5\u3002");
+        const selector = role.selectorField ? byKey.get(role.selectorField) : void 0;
+        if (!selector || selector.cardinality !== "single" || ["json", "nested"].includes(selector.type)) error(`${path2}/structure`, "\u9644\u5C5E\u7ED3\u6784\u5FC5\u987B\u9009\u62E9\u5355\u503C\u6807\u91CF\u5C42\u7EA7\u5B57\u6BB5\u3002");
+      }
+      if (role.role === "main" && (role.hostField || role.selectorField) || role.role === "member" && role.memberField) error(`${path2}/structure`, "\u5305\u542B\u5173\u7CFB\u914D\u7F6E\u542B\u6709\u4E0E\u81EA\u8EAB\u8EAB\u4EFD\u4E0D\u7B26\u7684\u5B57\u6BB5\u3002");
+    }
+    const search = effective.value.search;
+    if (!search) continue;
+    if (!search.queryFields.includes("ID") || !search.queryFields.includes("Name") || new Set(search.queryFields).size !== search.queryFields.length || search.queryFields.some((key2) => !has(key2))) error(`${path2}/search`, "\u641C\u7D22\u6765\u6E90\u5FC5\u987B\u5305\u542B Name\u3001ID\uFF0C\u4E14\u4E0D\u80FD\u91CD\u590D\u6216\u5F15\u7528\u672A\u5B9A\u4E49\u5B57\u6BB5\u3002");
+    if (search.priority !== void 0 && (!Number.isFinite(search.priority) || search.priority < 0)) error(`${path2}/search`, "\u641C\u7D22\u6392\u5E8F\u4F18\u5148\u7EA7\u5FC5\u987B\u662F\u975E\u8D1F\u6570\u3002");
+    const subtitle = search.subtitle;
+    if (subtitle.mode !== "classification") {
+      if (!has(subtitle.field)) error(`${path2}/search/subtitle`, "\u526F\u6807\u9898\u5B57\u6BB5\u672A\u5B9A\u4E49\u3002");
+      if (subtitle.valueMode === "reference" && (!idField(subtitle.field) || !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/.test(subtitle.referenceDisplayField ?? "Name") || /(?:^|\.)(?:__proto__|constructor|prototype)(?:\.|$)/.test(subtitle.referenceDisplayField ?? ""))) error(`${path2}/search/subtitle`, "\u5173\u8054\u663E\u793A\u9700\u8981\u5355\u503C ID \u5B57\u6BB5\u548C\u5B89\u5168\u7684\u76EE\u6807\u5B57\u6BB5\u8DEF\u5F84\u3002");
+      if (subtitle.valueMode === "meaning") {
+        const rows = subtitle.valueOptions ?? [], values2 = new Set(rows.map((row2) => row2.value)), field = byKey.get(subtitle.field);
+        if (!rows.length || values2.size !== rows.length || rows.some((row2) => !row2.value.trim() || !row2.label.zh.trim() || !row2.label.en.trim()) || (field?.options ?? []).some((option) => !values2.has(option.value))) error(`${path2}/search/subtitle`, "\u610F\u4E49\u663E\u793A\u9700\u975E\u7A7A\u3001\u552F\u4E00\u3001\u8986\u76D6\u5B57\u6BB5\u53EF\u9009\u503C\u4E14\u540C\u65F6\u5177\u6709 zh/en \u7684\u672C\u5730\u5BF9\u7167\u3002");
+        if (field && (field.cardinality !== "single" || ["json", "nested"].includes(field.type))) error(`${path2}/search/subtitle`, "\u610F\u4E49\u663E\u793A\u9700\u8981\u5355\u503C\u6807\u91CF\u5B57\u6BB5\u3002");
+      }
+    }
+    if (search.extension.mode === "nameColorCapsule" && (!has(search.extension.nameField) || !has(search.extension.colorField))) error(`${path2}/search/extension`, "\u540D\u79F0\u4E0E\u989C\u8272\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u540D\u79F0\u5B57\u6BB5\u548C\u989C\u8272\u5B57\u6BB5\u3002");
+    if (search.extension.mode === "lineChips" && !search.extension.lineChipSource) error(`${path2}/search/extension`, "\u5173\u8054\u7EBF\u8DEF\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u5173\u8054\u5C42\u7EA7\u3002");
+  }
+  return issues;
+}
+
+// src/configStudio/featureRelations.ts
+var mainRoleTargets = /* @__PURE__ */ new WeakSet();
+var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
+function parseFieldPath(path2) {
+  if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
+  const parts = path2.replace(/\[(\*|\d+)\]/g, ".$1").split(".");
+  if (parts.some((p) => !p || unsafe.has(p) || p !== "*" && !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(p) && !/^\d+$/.test(p))) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E0D\u5B89\u5168\u6216\u683C\u5F0F\u65E0\u6548\uFF1A" + path2);
+  return parts.map((p) => /^\d+$/.test(p) ? Number(p) : p);
+}
+var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
+var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
+function rawFieldValue(record, path2) {
+  const tokens = parseFieldPath(path2);
+  const walk = (value, at) => {
+    if (at === tokens.length) return value;
+    const token = tokens[at];
+    if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
+    return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
+  };
+  return walk(record, 0);
+}
+function schemaReferenceDeclarations(schema, path2) {
+  if (!schema) return [];
+  return [
+    ...schema.inheritanceTarget ? [{ path: path2, target: schema.inheritanceTarget }] : [],
+    ...Object.entries(schema.properties ?? {}).flatMap(([key2, child]) => schemaReferenceDeclarations(child, path2 + "." + key2)),
+    ...schema.items ? schemaReferenceDeclarations(schema.items, path2 + "[*]") : [],
+    ...(schema.anyOf ?? []).flatMap((child) => schemaReferenceDeclarations(child, path2))
+  ];
+}
+function fieldReferenceDeclarations(field) {
+  const path2 = field.key + (field.cardinality === "multiple" ? "[*]" : "");
+  const target = field.inheritanceTarget ?? (field.reference ? { targetScope: { rows: [{ id: "reference", condition: "include", path: { class: field.reference.classCode } }] }, matchField: field.reference.matchField, displayField: field.reference.displayField, fields: [] } : void 0);
+  return [...target ? [{ path: path2, target }] : [], ...schemaReferenceDeclarations(field.valueSchema, field.key)];
+}
+var plans = /* @__PURE__ */ new WeakMap();
+var relationMetrics = { compiledPlans: 0, snapshots: 0, reads: 0, cacheHits: 0 };
+function declarationsFor(config, record) {
+  let cache6 = plans.get(config);
+  if (!cache6) {
+    cache6 = /* @__PURE__ */ new Map();
+    plans.set(config, cache6);
+    relationMetrics.compiledPlans++;
+  }
+  const path2 = rawClassification(record), key2 = [path2.class, path2.kind, path2.skind, path2.skind2].join("/");
+  let rows = cache6.get(key2);
+  if (!rows) {
+    rows = resolveEffectiveFields(config, path2).flatMap(fieldReferenceDeclarations);
+    cache6.set(key2, rows);
+  }
+  return rows;
+}
+function normalizedRecordWorld(config, record, hint = "") {
+  const raw = String(record.World ?? hint);
+  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
+}
+function slotsAt(record, declaration) {
+  const out = [];
+  const tokens = parseFieldPath(declaration.path);
+  const visit = (value, at, path2) => {
+    if (at === tokens.length) {
+      if (typeof value === "string" && value.trim()) out.push({ source: record, path: path2, declaration: declaration.target, value });
+      return;
+    }
+    const token = tokens[at];
+    if (token === "*") {
+      if (Array.isArray(value)) value.forEach((row2, index) => visit(row2, at + 1, [...path2, index]));
+    } else if (value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, token)) visit(value[token], at + 1, [...path2, token]);
+  };
+  visit(record, 0, []);
+  return out;
+}
+function businessSlots(config, record) {
+  const shared = config.application?.preferences.railwayRoles?.selectors;
+  const nav = config.application?.navigation;
+  const path2 = rawClassification(record), out = [];
+  const range = (scope) => !!scope && matchesClassificationRange(scope, path2);
+  const add = (field, target, keys = ["ID"]) => {
+    if (!target) return;
+    const declaration = { targetScope: { rows: scopeRows(target) }, matchField: "ID", fields: [] };
+    const v = record[field];
+    if (typeof v === "string" && v.trim()) out.push({ source: record, path: [field], value: v, declaration });
+    else if (Array.isArray(v)) v.forEach((row2, index) => {
+      if (typeof row2 === "string" && row2.trim()) out.push({ source: record, path: [field, index], value: row2, declaration });
+      else if (Array.isArray(row2) && typeof row2[0] === "string") out.push({ source: record, path: [field, index, 0], value: row2[0], declaration });
+      else if (row2 && typeof row2 === "object") {
+        const k = keys.find((k2) => typeof row2[k2] === "string");
+        if (k) out.push({ source: record, path: [field, index, k], value: row2[k], declaration });
+      }
+    });
+  };
+  if (shared) {
+    const model = config.application?.preferences.railwayRoles?.model;
+    if (model?.version === "rail-v2") {
+      const bind = (field, target, matchField, rowId) => {
+        if (!target) return;
+        const targetSpec = { targetScope: { rows: scopeRows(target) }, matchField, fields: [] };
+        const declaredPath = field + (rowId ? "[*]." + rowId : "");
+        out.push(...slotsAt(record, { path: declaredPath, target: targetSpec }));
+      };
+      if (range(shared.platforms)) {
+        bind(model.fields.platforms.lines, shared.lines, model.fields.lines.id, model.fields.platforms.lineId);
+        bind(model.fields.platforms.stationAreaId, shared.stationAreas, model.fields.stationAreas.id);
+      }
+      if (range(shared.stations)) bind(model.fields.stations.platforms, shared.platforms, model.fields.platforms.id, model.fields.stations.platformId);
+      if (range(shared.platformFootprints)) bind(model.fields.platformFootprints.stationAreaId, shared.stationAreas, model.fields.stationAreas.id);
+      if (range(shared.stationAreas)) bind(model.fields.stationAreas.displayLineId, shared.displayLines, model.fields.displayLines.id);
+      if (range(shared.turnouts)) {
+        bind(model.fields.turnouts.lines, shared.lines, model.fields.lines.id, model.fields.turnouts.lineId);
+        bind(model.fields.turnouts.defaultLine, shared.lines, model.fields.lines.id);
+      }
+    } else {
+      if (range(shared.platforms)) for (const key2 of ["lines", "Lines", "LINES", "LINEs"]) add(key2, shared.lines);
+      if (range(shared.stationAreas)) {
+        for (const key2 of ["platforms", "Platforms", "PLFS", "PLFs"]) add(key2, shared.platforms);
+        for (const key2 of ["STBuilding", "StBuilding", "stBuilding", "stationBuilding", "stationBuildingId"]) add(key2, shared.stations);
+      }
+      if (range(shared.stations)) for (const key2 of ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"]) add(key2, shared.stationAreas);
+    }
+  }
+  const structure = resolveNodeFieldSettings(config, path2).value.structure;
+  if (structure?.enabled && structure.role === "member" && structure.hostField) {
+    const declaration = { targetScope: { rows: [...new Set(config.nodes.map((node) => node.path.class))].map((classCode) => ({ id: "structure-main-" + classCode, condition: "include", path: { class: classCode } })) }, matchField: "ID", fields: [] };
+    mainRoleTargets.add(declaration);
+    out.push(...slotsAt(record, { path: structure.hostField, target: declaration }));
+  }
+  if (nav && range(nav.road.selectors.roads)) for (const key2 of ["ConnectL", "connectL", "Blacklist", "blacklist"]) add(key2, nav.road.selectors.roads, ["tgt", "Tgt", "ID", "id"]);
+  return out;
+}
+var FeatureRelationSnapshot = class {
+  constructor(config, records, identity2, worldHint = "") {
+    this.config = config;
+    this.records = records;
+    this.identity = identity2;
+    this.worldHint = worldHint;
+    relationMetrics.snapshots++;
+    records.forEach((record, index) => {
+      this.ordinal.set(record, index);
+      const declarations = declarationsFor(config, record);
+      this.declarations.set(record, new Map(declarations.map((d) => [d.path, d.target])));
+      const exact = /* @__PURE__ */ new Map();
+      for (const slot of [...businessSlots(config, record), ...declarations.flatMap((d) => slotsAt(record, d))]) exact.set(formatDataPath(slot.path), slot);
+      for (const slot of exact.values()) {
+        this.slots.push(slot);
+        const key2 = this.key(record, slot.value, slot.declaration.matchField);
+        const previous = this.reverse.get(key2) ?? [];
+        previous.push(slot);
+        this.reverse.set(key2, previous);
+      }
+    });
+  }
+  config;
+  records;
+  identity;
+  worldHint;
+  slots = [];
+  diagnostics = [];
+  reverse = /* @__PURE__ */ new Map();
+  indexes = /* @__PURE__ */ new Map();
+  declarations = /* @__PURE__ */ new WeakMap();
+  ordinal = /* @__PURE__ */ new WeakMap();
+  reads = /* @__PURE__ */ new Map();
+  origins = /* @__PURE__ */ new WeakMap();
+  originOf(value) {
+    return this.origins.get(value);
+  }
+  key(record, value, field = "ID") {
+    return normalizedRecordWorld(this.config, record, this.worldHint) + "\0" + field + "\0" + value;
+  }
+  index(field) {
+    let index = this.indexes.get(field);
+    if (!index) {
+      index = /* @__PURE__ */ new Map();
+      for (const record of this.records) {
+        const value = rawFieldValue(record, field);
+        if (typeof value !== "string" && typeof value !== "number") continue;
+        const key2 = this.key(record, String(value), field), rows = index.get(key2) ?? [];
+        rows.push(record);
+        index.set(key2, rows);
+      }
+      this.indexes.set(field, index);
+    }
+    return index;
+  }
+  targets(source, value, declaration) {
+    return (this.index(declaration.matchField).get(this.key(source, value, declaration.matchField)) ?? []).filter((r) => matchesClassificationRange(declaration.targetScope, rawClassification(r)) && (!mainRoleTargets.has(declaration) || (() => {
+      const role = resolveNodeFieldSettings(this.config, rawClassification(r)).value.structure;
+      return role?.enabled && role.role === "main";
+    })()) && (!declaration.excludeSelf || this.key(source, String(source.ID)) !== this.key(r, String(r.ID))));
+  }
+  incoming(target) {
+    return this.slots.filter((slot) => this.targets(slot.source, slot.value, slot.declaration).includes(target));
+  }
+  validate(missing = "error") {
+    const issues = [];
+    for (const slot of this.slots) {
+      const candidates = this.targets(slot.source, slot.value, slot.declaration);
+      if (candidates.length !== 1) issues.push({ severity: !candidates.length ? missing : "error", code: !candidates.length ? "missing" : "ambiguous", sourceId: String(slot.source.ID), path: formatDataPath(slot.path), targetId: slot.value, message: !candidates.length ? "\u5F15\u7528\u76EE\u6807\u4E0D\u5B58\u5728\u3002" : "\u5F15\u7528\u76EE\u6807\u4E0D\u552F\u4E00\u3002" });
+    }
+    for (const record of this.records) for (const d of declarationsFor(this.config, record)) if (d.target.fields.length) this.read(record, d.path, "inherited");
+    for (const d of this.diagnostics) if (["cycle", "budget", "invalid"].includes(d.code)) issues.push({ ...d, severity: "error" });
+    return issues;
+  }
+  read(record, path2, mode = "inherited") {
+    if (mode === "raw") return rawFieldValue(record, path2);
+    const cacheKey = this.ordinal.get(record) + "\0" + mode + "\0" + path2;
+    if (this.reads.has(cacheKey)) {
+      relationMetrics.cacheHits++;
+      return this.reads.get(cacheKey).value;
+    }
+    relationMetrics.reads++;
+    const diagnostics = [], stack = [];
+    let budget = 5e4;
+    const issue2 = (source, p, code, targetId) => {
+      diagnostics.push({ sourceId: String(source.ID ?? ""), path: p, code, targetId, message: code === "cycle" ? "\u7EE7\u627F\u5C55\u5F00\u5FAA\u73AF\uFF1A" + stack.join(" \u2192 ") : code === "budget" ? "\u7EE7\u627F\u89E3\u6790\u8D85\u8FC7\u89C4\u6A21\u4FDD\u62A4\uFF0C\u672A\u751F\u6210\u4E0D\u5B8C\u6574\u7684\u6210\u529F\u7ED3\u679C\u3002" : code === "missing" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u5B58\u5728\u3002" : code === "ambiguous" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u552F\u4E00\u3002" : "\u8BFB\u53D6\u4E86\u672A\u58F0\u660E\u7684\u7EE7\u627F\u5B57\u6BB5\u3002" });
+    };
+    const read = (source, tokens) => {
+      const visit = (value2, at, prefix) => {
+        if (--budget < 0) {
+          issue2(source, formatDataPath(prefix), "budget");
+          return void 0;
+        }
+        const spec = this.declarations.get(source)?.get(wildcardPath(prefix));
+        if (spec && typeof value2 === "string" && value2.trim() && (at < tokens.length || mode === "inherited" && spec.fields.length)) {
+          const p = formatDataPath(prefix), key2 = this.ordinal.get(source) + "/" + p;
+          if (stack.includes(key2)) {
+            issue2(source, p, "cycle", value2);
+            return void 0;
+          }
+          const targets = this.targets(source, value2, spec);
+          if (targets.length !== 1) {
+            issue2(source, p, targets.length ? "ambiguous" : "missing", value2);
+            return void 0;
+          }
+          const remaining = tokens.slice(at), remainingPath = remaining.map((v, i) => v === "*" ? "[*]" : typeof v === "number" ? `[${v}]` : (i ? "." : "") + v).join("");
+          stack.push(key2);
+          try {
+            if (remaining.length) {
+              if (!spec.fields.some((f) => f === remainingPath || f.startsWith(remainingPath + ".") || f.startsWith(remainingPath + "[*]") || remainingPath.startsWith(f + ".") || remainingPath.startsWith(f + "["))) {
+                issue2(source, p + "." + remainingPath, "invalid", value2);
+                return void 0;
+              }
+              if (spec.fields.some((f) => f === remainingPath || remainingPath.startsWith(f + ".") || remainingPath.startsWith(f + "["))) return read(targets[0], remaining);
+              const restricted = {};
+              for (const selected of spec.fields.filter((f) => f.startsWith(remainingPath + ".") || f.startsWith(remainingPath + "[*]"))) assignProjection(restricted, parseFieldPath(selected), read(targets[0], parseFieldPath(selected)));
+              return rawFieldValue(restricted, remainingPath);
+            }
+            const projected = {};
+            for (const field of spec.fields) {
+              const parts = parseFieldPath(field);
+              const child = read(targets[0], parts);
+              assignProjection(projected, parts, child);
+            }
+            this.origins.set(projected, targets[0]);
+            return projected;
+          } finally {
+            stack.pop();
+          }
+        }
+        if (at === tokens.length) return value2;
+        const token = tokens[at];
+        if (token === "*") return Array.isArray(value2) ? value2.map((v, i) => visit(v, at + 1, [...prefix, i])) : void 0;
+        return value2 && typeof value2 === "object" && Object.prototype.hasOwnProperty.call(value2, token) ? visit(value2[token], at + 1, [...prefix, token]) : void 0;
+      };
+      return visit(source, 0, []);
+    };
+    let value = read(record, parseFieldPath(path2));
+    if (diagnostics.some((d) => ["cycle", "invalid", "budget"].includes(d.code))) value = void 0;
+    this.diagnostics.push(...diagnostics);
+    this.reads.set(cacheKey, { value, diagnostics });
+    return value;
+  }
+};
+function assignProjection(target, parts, value) {
+  const first = parts[0];
+  if (typeof first !== "string" || first === "*") return;
+  if (parts.length === 1) {
+    target[first] = value;
+    return;
+  }
+  if (parts[1] === "*") {
+    if (!Array.isArray(value)) return;
+    const list = Array.isArray(target[first]) ? target[first] : [];
+    value.forEach((v, i) => {
+      if (parts.length === 2) list[i] = v;
+      else {
+        const row2 = list[i] && typeof list[i] === "object" ? list[i] : {};
+        assignProjection(row2, parts.slice(2), v);
+        list[i] = row2;
+      }
+    });
+    target[first] = list;
+  } else {
+    const child = target[first] && typeof target[first] === "object" ? target[first] : {};
+    assignProjection(child, parts.slice(1), value);
+    target[first] = child;
+  }
+}
+function inheritedFieldDefinitions(config, fields) {
+  const out = [];
+  for (const field of fields) for (const d of fieldReferenceDeclarations(field)) for (const projected of d.target.fields) {
+    const key2 = d.path + "." + projected;
+    const inferred = inferProjectedType(config, d.target.targetScope, projected);
+    out.push({ ...field, fieldId: field.fieldId + "::" + key2, key: key2, type: inferred ?? "json", cardinality: key2.includes("[*]") ? "multiple" : "single", input: "text", required: false, reference: void 0, inheritanceTarget: void 0, valueSchema: void 0, format: "plain", labels: { zh: field.labels.zh + " \u2192 " + projected, en: field.labels.en + " \u2192 " + projected }, description: { zh: "\u53EA\u8BFB\u7EE7\u627F\u8DEF\u5F84\uFF0C\u6765\u81EA " + d.path, en: "Read-only inherited field" } });
+  }
+  return out;
+}
+function inferProjectedType(config, scope, path2, depth = 0) {
+  if (depth > 16) return void 0;
+  const types = /* @__PURE__ */ new Set();
+  for (const node of config.nodes.filter((n) => matchesClassificationRange(scope, n.path))) {
+    const fields = resolveEffectiveFields(config, node.path);
+    const root = fields.filter((f) => path2 === f.key || path2.startsWith(f.key + ".") || path2.startsWith(f.key + "[")).sort((a, b) => b.key.length - a.key.length)[0];
+    if (!root) {
+      if (["ID", "Name", "World", "Class", "Kind", "SKind", "SKind2"].includes(path2)) types.add("string");
+      continue;
+    }
+    let rest = path2.slice(root.key.length).replace(/^\./, "");
+    if (root.inheritanceTarget && rest) {
+      const found = inferProjectedType(config, root.inheritanceTarget.targetScope, rest, depth + 1);
+      if (found) types.add(found);
+      continue;
+    }
+    if (!rest) {
+      types.add(root.type === "nested" ? "json" : root.type === "reference" ? "string" : root.type);
+      continue;
+    }
+    let schema = root.valueSchema;
+    const tokens = rest.startsWith("[") ? parseFieldPath("root" + rest).slice(1) : parseFieldPath(rest);
+    for (let i = 0; schema && i < tokens.length; i++) {
+      if (schema.inheritanceTarget) {
+        const p = tokens.slice(i).map((t, j) => t === "*" ? "[*]" : typeof t === "number" ? `[${t}]` : (j ? "." : "") + t).join("");
+        const found = inferProjectedType(config, schema.inheritanceTarget.targetScope, p, depth + 1);
+        if (found) types.add(found);
+        schema = void 0;
+        break;
+      }
+      const token = tokens[i];
+      schema = token === "*" || typeof token === "number" ? schema.items : schema.properties?.[token];
+    }
+    if (schema) types.add(schema.inheritanceTarget || schema.type === "array" || schema.type === "object" ? "json" : schema.type === "number" ? "number" : schema.type === "boolean" ? "boolean" : "string");
+  }
+  return types.size === 1 ? [...types][0] : types.size ? "json" : void 0;
+}
+
+// src/configStudio/turnoutDraft.ts
+function confirmTurnoutLocation(config, raw, geometry, records) {
+  const model = railwayModel(config);
+  if (!model) throw Error("\u5F53\u524D\u914D\u7F6E\u672A\u58F0\u660E\u65B0\u7248\u94C1\u8DEF\u6A21\u578B\u3002");
+  if (geometry.type !== "Point" || geometry.parts.length !== 1) throw Error("\u9053\u5C94\u53EA\u5141\u8BB8\u4E00\u4E2A\u70B9\u3002");
+  const node = parseTurnout(withCanonicalMultipartGeometry(raw, geometry), config, model, records);
+  const problems = node.diagnostics.filter((d) => d.path !== model.fields.turnouts.defaultLine);
+  if (problems.length) throw Error(problems.map((d) => d.message).join("\n"));
+  const exits = node.ports.filter((port) => port.available !== false && port.leave).map((port) => port.lineId);
+  if (!exits.length) throw Error("\u5F53\u524D\u58F0\u660E\u53CA\u4F4D\u7F6E\u6CA1\u6709\u6709\u6548\u51FA\u53E3\uFF0C\u8BF7\u8FD4\u56DE\u4FEE\u6539\u3002");
+  return { exits, defaultLine: defaultTurnoutLine(node.ports) };
+}
+
+// src/configStudio/railwayMigration.ts
+var own = (value, key2) => Object.prototype.hasOwnProperty.call(value, key2);
+var unique = (values2) => [...new Set(values2.filter(Boolean))];
+var idList = (value) => Array.isArray(value) ? value.flatMap((row2) => typeof row2 === "string" ? [row2] : row2 && typeof row2 === "object" && typeof row2.ID === "string" ? [row2.ID] : []) : [];
+function planRailwayMigration(sourceConfig, targetConfig, input, world, mappings = {}) {
+  const model = railwayModel(targetConfig);
+  if (!model) throw Error("rail-migration-target-model-required");
+  const old = sourceConfig.application?.preferences.railwayRoles?.selectors, next = targetConfig.application.preferences.railwayRoles.selectors;
+  if (!old) throw Error("rail-migration-source-roles-required");
+  const records = structuredClone(input), issues = [], changes = [], mappingTemplate = { platformStationAreas: {}, buildingPlatforms: {}, footprintStationAreas: {}, stationDisplayLines: {}, turnouts: {} };
+  const sameWorld = (r) => normalizedRecordWorld(targetConfig, r, world) === normalizedRecordWorld(targetConfig, { World: world });
+  const role = (r, key2) => sameWorld(r) && r.Class === "RIL" && matchesClassificationRange(old[key2] ?? [], rawClassification(r));
+  const fail = (r, field, code, message, candidates) => issues.push({ id: String(r.ID), field, code, message, ...candidates ? { candidates: unique(candidates) } : {} });
+  const choose = (r, field, values2, override, required = false) => {
+    const ids2 = unique(values2);
+    if (override) return override;
+    if (ids2.length === 1) return ids2[0];
+    if (ids2.length > 1 || required) fail(r, field, "mapping-required", "\u4E0D\u80FD\u552F\u4E00\u786E\u5B9A\u4E3B\u5173\u7CFB\uFF0C\u8BF7\u586B\u5199\u6620\u5C04\u540E\u91CD\u65B0\u9884\u68C0\u3002", ids2);
+    return void 0;
+  };
+  const set = (r, path2, value) => {
+    const parts = parseFieldPath(path2);
+    if (parts.some((p) => typeof p !== "string" || p === "*")) throw Error("rail-migration-write-path-invalid");
+    let node = r;
+    for (const part of parts.slice(0, -1)) {
+      const key2 = part;
+      if (!node[key2] || typeof node[key2] !== "object" || Array.isArray(node[key2])) node[key2] = {};
+      node = node[key2];
+    }
+    if (value !== void 0) node[parts[parts.length - 1]] = value;
+  };
+  const targetPath = (key2) => {
+    const paths = resolveClassificationScope(targetConfig, next[key2] ?? []);
+    if (paths.length !== 1 || paths[0].class !== "RIL") throw Error("rail-migration-target-role-not-unique:" + key2);
+    return paths[0];
+  };
+  const reclassify = (r, key2) => {
+    const path2 = targetPath(key2);
+    for (const k of ["Kind", "SKind", "SKind2", "Skind", "Skind2"]) delete r[k];
+    r.Class = path2.class;
+    if (path2.kind) r.Kind = path2.kind;
+    if (path2.skind) r.SKind = path2.skind;
+    if (path2.skind2) r.SKind2 = path2.skind2;
+  };
+  if (records.some((r) => !sameWorld(r))) throw Error("rail-migration-single-world-snapshot-required");
+  const ids = /* @__PURE__ */ new Set();
+  for (const r of records.filter(sameWorld)) {
+    if (typeof r.ID !== "string" || !r.ID || ids.has(r.ID)) fail(r, "ID", "duplicate-id", "ID \u4E3A\u7A7A\u6216\u91CD\u590D\u3002");
+    ids.add(String(r.ID));
+  }
+  const areas = input.filter((r) => role(r, "stationAreas")), platforms = input.filter((r) => role(r, "platforms")), buildings = input.filter((r) => role(r, "stations"));
+  const areaPlatforms = new Map(areas.map((r) => [String(r.ID), unique(RAIL_RETIRED_PATHS.stationAreas.filter((key2) => ["platforms", "Platforms", "PLFS", "PLFs"].includes(key2)).flatMap((key2) => idList(r[key2])))]));
+  const platformArea = /* @__PURE__ */ new Map();
+  for (const p of platforms.filter((r) => r.Connect !== false)) {
+    const direct = rawFieldValue(p, model.fields.platforms.stationAreaId), fromReverse = areas.filter((area) => (areaPlatforms.get(String(area.ID)) ?? []).includes(String(p.ID))).map((a) => String(a.ID)), override = mappings.platformStationAreas?.[String(p.ID)];
+    if (typeof direct === "string" && direct && fromReverse.some((id2) => id2 !== direct) && !override) fail(p, model.fields.platforms.stationAreaId, "primary-reverse-conflict", "\u73B0\u6709\u4E3B\u5F15\u7528\u4E0E\u517C\u5BB9\u53CD\u5411\u58F0\u660E\u51B2\u7A81\uFF0C\u987B\u663E\u5F0F\u786E\u8BA4\u4E3B\u5173\u7CFB\u3002", [direct, ...fromReverse]);
+    const selected = choose(p, model.fields.platforms.stationAreaId, [...typeof direct === "string" && direct ? [direct] : [], ...fromReverse], override);
+    if (selected) platformArea.set(String(p.ID), selected);
+    else if (fromReverse.length > 1) mappingTemplate.platformStationAreas[String(p.ID)] = "";
+  }
+  const buildingLists = /* @__PURE__ */ new Map();
+  for (const b of buildings) {
+    const aid = unique([...RAIL_RETIRED_PATHS.stations.flatMap((key2) => idList(b[key2])), ...areas.filter((a) => RAIL_RETIRED_PATHS.stationAreas.filter((key2) => !["platforms", "Platforms", "PLFS", "PLFs", "PFBID"].includes(key2)).some((key2) => a[key2] === b.ID)).map((a) => String(a.ID))]);
+    const inferred = unique([...idList(rawFieldValue(b, model.fields.stations.platforms)), ...platforms.filter((p) => p.Connect !== false && aid.includes(platformArea.get(String(p.ID)) ?? "")).map((p) => String(p.ID))]);
+    buildingLists.set(String(b.ID), mappings.buildingPlatforms?.[String(b.ID)] ?? inferred);
+  }
+  const ownership = /* @__PURE__ */ new Map();
+  for (const [bid, pids] of buildingLists) for (const pid of pids) ownership.set(pid, [...ownership.get(pid) ?? [], bid]);
+  for (const [pid, bids] of ownership) if (bids.length > 1) {
+    const p = platforms.find((p2) => p2.ID === pid);
+    fail(p, "platforms", "multiple-buildings", "\u540C\u4E00\u4E58\u5BA2\u7AD9\u53F0\u4E0D\u80FD\u5C5E\u4E8E\u591A\u4E2A\u8F66\u7AD9\u5EFA\u7B51\u3002", bids);
+    for (const bid of bids) mappingTemplate.buildingPlatforms[bid] = buildingLists.get(bid);
+  }
+  const footprintScope = next.platformFootprints ?? [], footprints = input.filter((r) => sameWorld(r) && matchesClassificationRange(footprintScope, rawClassification(r))), footprintArea = /* @__PURE__ */ new Map();
+  for (const p of footprints) {
+    const direct = rawFieldValue(p, model.fields.platformFootprints.stationAreaId), reverse = areas.filter((a) => a.PFBID === p.ID).map((a) => String(a.ID));
+    const selected = choose(p, model.fields.platformFootprints.stationAreaId, [...typeof direct === "string" && direct ? [direct] : [], ...reverse], mappings.footprintStationAreas?.[String(p.ID)], true);
+    if (selected) footprintArea.set(String(p.ID), selected);
+    else mappingTemplate.footprintStationAreas[String(p.ID)] = "";
+  }
+  const areaDisplay = /* @__PURE__ */ new Map();
+  for (const area of areas) {
+    const direct = rawFieldValue(area, model.fields.stationAreas.displayLineId), derived = footprints.filter((p) => footprintArea.get(String(p.ID)) === String(area.ID) && typeof p.LineID === "string").map((p) => String(p.LineID));
+    const selected = choose(area, model.fields.stationAreas.displayLineId, [...typeof direct === "string" && direct ? [direct] : [], ...derived], mappings.stationDisplayLines?.[String(area.ID)]);
+    if (selected) areaDisplay.set(String(area.ID), selected);
+  }
+  for (const r of records.filter(sameWorld)) {
+    const before = input.find((item) => sameWorld(item) && item.ID === r.ID), from = String(before.Kind ?? before.Class);
+    if (role(before, "lines") && before.direction === 3) {
+      reclassify(r, "displayLines");
+      delete r.direction;
+    }
+    if (role(before, "platforms")) {
+      if (before.Connect === false) {
+        reclassify(r, "turnouts");
+        delete r.Connect;
+        const f = model.fields.turnouts, rows = rawFieldValue(r, f.lines), definition = mappings.turnouts?.[String(r.ID)];
+        if (Array.isArray(rows)) for (const row2 of rows) {
+          if (!row2 || typeof row2 !== "object") continue;
+          for (const key2 of ["Overtaking", "getin", "getout", "NextOT"]) delete row2[key2];
+          const lineId = String(rawFieldValue(row2, f.lineId));
+          if (definition?.IOModes?.[lineId] !== void 0) set(row2, f.ioMode, definition.IOModes[lineId]);
+        }
+        if (!definition || typeof definition.Auto !== "boolean") {
+          fail(r, f.automatic, "turnout-policy-required", "\u65E7\u8FDE\u63A5\u8282\u70B9\u6CA1\u6709\u53EF\u9760\u7684 Auto/Default \u610F\u56FE\uFF0C\u8BF7\u663E\u5F0F\u786E\u8BA4\u3002");
+          mappingTemplate.turnouts[String(r.ID)] = { Auto: false, Default: "" };
+        } else {
+          set(r, f.automatic, definition.Auto);
+          set(r, f.multiDirection, definition.MultiDir ?? false);
+          if (definition.Control !== void 0) set(r, f.control, definition.Control);
+          if (definition.Default) set(r, f.defaultLine, definition.Default);
+        }
+      } else if (platformArea.has(String(r.ID))) set(r, model.fields.platforms.stationAreaId, platformArea.get(String(r.ID)));
+    }
+    if (role(before, "stations")) {
+      set(r, model.fields.stations.platforms, (buildingLists.get(String(r.ID)) ?? []).map((ID) => {
+        const old2 = rawFieldValue(before, model.fields.stations.platforms);
+        const row2 = Array.isArray(old2) ? old2.find((item) => rawFieldValue(item, model.fields.stations.platformId) === ID) : void 0;
+        return { ...row2 && typeof row2 === "object" ? structuredClone(row2) : {}, [model.fields.stations.platformId]: ID };
+      }));
+      for (const key2 of RAIL_RETIRED_PATHS.stations) delete r[key2];
+    }
+    if (role(before, "stationAreas")) {
+      const f = model.fields.stationAreas, id2 = areaDisplay.get(String(r.ID));
+      if (id2) set(r, f.displayLineId, id2);
+      for (const key2 of RAIL_RETIRED_PATHS.stationAreas) delete r[key2];
+    }
+    if (matchesClassificationRange(footprintScope, rawClassification(r))) {
+      const aid = footprintArea.get(String(r.ID));
+      if (aid) set(r, model.fields.platformFootprints.stationAreaId, aid);
+      const desired = areaDisplay.get(aid ?? "");
+      if (own(r, "LineID")) {
+        if (typeof desired === "string" && desired === r.LineID) delete r.LineID;
+        else fail(r, "LineID", "footprint-replacement-unproven", "\u65E7 LineID \u4E0E\u65B0\u7AD9\u573A\u5C55\u793A\u7EBF\u5C1A\u4E0D\u80FD\u8BC1\u660E\u7B49\u4EF7\uFF0C\u4FDD\u7559\u539F\u503C\u5E76\u963B\u6B62\u51C6\u5907\u3002", typeof r.LineID === "string" ? [r.LineID] : []);
+      }
+    }
+    const fields = unique([...Object.keys(before), ...Object.keys(r)].filter((key2) => JSON.stringify(before[key2]) !== JSON.stringify(r[key2])));
+    if (fields.length) changes.push({ id: String(r.ID), fields, ...from !== String(r.Kind ?? r.Class) ? { from, to: String(r.Kind ?? r.Class) } : {} });
+  }
+  for (const r of records.filter((r2) => sameWorld(r2) && matchesClassificationRange(next.turnouts ?? [], rawClassification(r2)))) {
+    try {
+      const geometry = readMultipartGeometry(r, "Point").geometry;
+      if (!geometry) throw Error("\u7F3A\u5C11\u5355\u70B9\u51E0\u4F55\u3002");
+      const result = confirmTurnoutLocation(targetConfig, r, geometry, records), f = model.fields.turnouts;
+      if (!rawFieldValue(r, f.defaultLine) && mappings.turnouts?.[String(r.ID)] && result.defaultLine) set(r, f.defaultLine, result.defaultLine);
+    } catch (e) {
+      fail(r, "lines", "turnout-port-invalid", e.message);
+    }
+  }
+  for (const issue2 of [...railModelRecordIssues(targetConfig, records), ...c26RelationIssues(targetConfig, records)]) if (issue2.severity === "error") for (const feature of issue2.affectedFeatures ?? []) fail({ ID: feature.id }, issue2.path, issue2.code, issue2.message);
+  changes.splice(0);
+  for (const r of records) {
+    const before = input.find((item) => item.ID === r.ID);
+    const fields = unique([...Object.keys(before), ...Object.keys(r)].filter((key2) => JSON.stringify(before[key2]) !== JSON.stringify(r[key2])));
+    if (fields.length) changes.push({ id: String(r.ID), fields, ...before.Kind !== r.Kind ? { from: String(before.Kind), to: String(r.Kind) } : {} });
+  }
+  return { schemaVersion: "openriamap.railway-migration-plan.v1", world, ready: !issues.length, sourceModel: "legacy-v1", targetModel: "rail-v2", records, changes, issues, mappingTemplate };
+}
+
+// src/configStudio/mediaPolicy.ts
+function validateMediaPolicy(config, incoming, existing) {
+  const policy = config.application?.preferences.pictureControls;
+  if (config.contractRevision < 18 || !policy) return [];
+  const errors = [];
+  for (const item of incoming) {
+    const allowed = item.url ? policy.allowExternalLink : policy.allowUpload;
+    if (allowed) continue;
+    const unchanged = existing.some((prior) => prior.worldId === item.worldId && prior.featureId === item.featureId && (item.url ? prior.url === item.url : !!item.sha256 && prior.sha256 === item.sha256 && !prior.url));
+    if (!unchanged) errors.push(`${item.worldId}/${item.featureId}\uFF1A\u5F53\u524D\u914D\u7F6E\u5DF2\u5173\u95ED\u65B0\u589E${item.url ? "\u56FE\u7247\u94FE\u63A5" : "\u4E0A\u4F20\u56FE\u7247"}\uFF0C\u4EC5\u5141\u8BB8\u643A\u5E26\u672A\u6539\u53D8\u7684\u6B63\u5F0F\u56FE\u7247\u6216\u5220\u9664\u7ED1\u5B9A\u3002`);
+  }
+  return [...new Set(errors)];
 }
 
 // scripts/config-tools/server-validation-entry.ts
@@ -30712,7 +32240,7 @@ async function readRawNativePackage(file, options = {}) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c25-production-1";
+var rulesVersion = "cairnmap-c26-production-1";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
@@ -30769,6 +32297,8 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
     return !update;
   });
   const final = [...surviving, ...created];
+  const relations = c26RelationIssues(config, final, "error");
+  if (relations.some((issue2) => issue2.severity === "error")) throw Object.assign(Error("configuration-inheritance-relations-invalid"), { issues: relations });
   const demotedHosts = /* @__PURE__ */ new Set();
   for (const record of created) {
     const category = recordCategory(record), key2 = identity2(record);
@@ -30811,6 +32341,7 @@ export {
   CONTRACT_CAPABILITIES,
   stableConfigText as configurationSnapshotText,
   describeAuditFields,
+  planRailwayMigration,
   rulesVersion,
   validateBusinessJsonRecords,
   validateConfiguration,

@@ -7,10 +7,10 @@ const small={...actual,rollout:'auto',tests:[{id:'safe',shard:'baseline',baselin
 test('real registry has complete immutable baseline coverage and distinct canonical mode',()=>{
  validate(actual);
  if(actual.repository==='Web'){
-  // Original 36 browser / 163 code paths plus one snapshot-sync scenario of
-  // each kind. Keep exact counts and the original coverage assertions.
-  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,37);
-  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,164);
+  // Keep the original coverage plus registered snapshot, resource-performance
+  // and c26 railway suites. Distinct browser engines share one source path.
+  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,38);
+  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,167);
   for(const id of ['data-snapshot-sync-contract','data-snapshot-sync-browser'])assert(actual.tests.some(t=>t.id===id));
   const modes=actual.tests.filter(x=>x.sourcePath==='scripts/config-tools/test-navigation-runtime-r13.ts');assert.equal(modes.length,2);assert(modes.some(x=>x.command.includes('--canonical-only')));
  }

@@ -1,3 +1,5 @@
+import {NestedValueInput} from './NestedValueInput';
+import {FeatureSearchInput} from './FeatureSearchInput';
 import {prefillUser,rememberSessionUser} from '@/store/userPrefill';
 import {RequiredFieldsHint} from './RequiredFieldsHint';
 import {outputAcceptsClassification,workflowClassificationGroup} from './workflowClassificationGroup';
@@ -6,7 +8,6 @@ import {WorkflowFormLayout} from './WorkflowFormLayout';
 import {datasetOptions,workflowConditionContext} from './c21Workflow';
 import {workflowClassificationCaption} from './workflowCategoryOptions';
 import {WorkflowGroupCategoryInput} from './WorkflowGroupCategoryInput';
-import {findCompatibleSearchCandidates} from '../configRuntime/classificationReadScopes';
 import {drawingAllowsParts} from './multipartPolicy';
 
 
@@ -18,8 +19,8 @@ import { WorkflowAnnotationsInput } from './WorkflowAnnotationsInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, CSSProperties } from 'react';
 
-import type { ClassificationPath, GeometryKind, ConfigPackageV3, MountedFeatureRecord, SearchProfile, WorkflowControl, WorkflowDefinition, WorkflowGroupField, WorkflowStep } from './types';
-import { normalizeSearchProfile, optionLabel, readRecordPath, resolveWorkflowSelectOptions } from './runtime';
+import type { ClassificationPath, GeometryKind, ConfigPackageV3, MountedFeatureRecord, WorkflowControl, WorkflowDefinition, WorkflowGroupField, WorkflowStep } from './types';
+import { optionLabel, resolveWorkflowSelectOptions } from './runtime';
 
 import { enabledDrawing, drawingKey, captureDrawingSnapshot, serializeDrawingCapture, type WorkflowDrawingCapture, type WorkflowDrawingTarget } from './workflowDrawing';
 import {migrateWorkflowDrawings} from './workflowDrawingMigration';
@@ -30,37 +31,23 @@ import { workflowConditionMatches } from './workflowExpression';
 
 export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3WorkflowSlots,workflowOutputSystem,evaluateV3WorkflowOutputs,findV3SearchCandidates,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';
 export type {V3WorkflowValueMap,V3WorkflowRunResult,V3WorkflowInputIssue,V3SearchCandidate,V3GeometryCapture} from './workflowKernel';
-import { normalizeV3WorldId, normalizeV3WorkflowSlots, evaluateV3WorkflowOutputs, validateV3WorkflowInputs, validateV3WorkflowRecords, decodePath, displaySearchTemplate, type V3WorkflowValueMap, type V3WorkflowRunResult, type V3SearchCandidate, type V3GeometryCapture, type V3WorkflowInputIssue } from './workflowKernel';
+import { normalizeV3WorldId, normalizeV3WorkflowSlots, evaluateV3WorkflowOutputs, validateV3WorkflowInputs, validateV3WorkflowRecords, decodePath, type V3WorkflowValueMap, type V3WorkflowRunResult, type V3GeometryCapture, type V3WorkflowInputIssue } from './workflowKernel';
 
 function ToggleInput({ value, onChange,options=[] }: { value: unknown; onChange: (value: boolean | undefined) => void;options?:import('./types').SelectOption[] }) {
   return <span className="grid w-full grid-cols-2 self-start overflow-hidden rounded border text-sm" role="group" aria-label="是否选择">{([true,false] as const).map(choice => <button type="button" key={String(choice)} aria-pressed={value===choice} className={`min-w-0 px-3 py-1 ${!choice?'border-l ':''}${value===choice?'bg-blue-600 text-white':'bg-white'}`} onClick={()=>onChange(value===choice?undefined:choice)}>{options.find(o=>o.value===String(choice))?.label.zh??(choice?'是':'否')}</button>)}</span>;
 }
 
-function FeatureSearchInput({ config, profile, records, value, onChange, placeholder, world }: { config?:ConfigPackageV3; profile?: SearchProfile; records: MountedFeatureRecord[]; value: unknown; onChange: (value: unknown) => void; placeholder?: string; world?: string }) {
-  const [query, setQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  useEffect(() => { const timer = window.setTimeout(() => setSettledQuery(query), profile?.debounceMs ?? 180); return () => window.clearTimeout(timer); }, [query, profile?.debounceMs]);
-  const candidates = useMemo(() => findCompatibleSearchCandidates(records, profile, settledQuery, world ?? String((records[0] as MountedFeatureRecord | undefined)?.World ?? ''),config), [records, profile, settledQuery, world,config]);
-  const search = normalizeSearchProfile(profile);
-  useEffect(()=>{if(open)return;const selected=search?records.find(record=>Object.is(readRecordPath(record,search.returnField??'ID'),value)):undefined;setQuery(selected?displaySearchTemplate(search?.displayTemplate??'{{ID}} ({{Name}})',selected):String(value??''));},[records,value,profile,open]);
-  const choose=(candidate:V3SearchCandidate)=>{onChange(candidate.returned);setQuery(candidate.display);setOpen(false);};
-  return <div ref={container} className="min-w-0 space-y-1" onBlur={event=>{if(!container.current?.contains(event.relatedTarget as Node|null))setOpen(false);}}><input role="combobox" aria-label="搜索要素" aria-expanded={open&&Boolean(query)} className="w-full rounded border px-2 py-1 text-sm" value={query} onChange={event=>{setQuery(event.target.value);setOpen(true);onChange(undefined);}} onKeyDown={event=>{if(event.key==='Escape')setOpen(false);if(event.key==='Enter'&&open&&settledQuery===query&&candidates[0]){event.preventDefault();choose(candidates[0]);}}} placeholder={placeholder ?? '输入 ID 或 Name 搜索'} />
-    {open && query && search ? <div role="listbox" className="max-h-32 min-w-0 overflow-y-auto overflow-x-hidden rounded border bg-white text-xs shadow-sm">{candidates.length ? candidates.map(candidate=><button role="option" aria-selected={false} type="button" key={`${candidate.id}-${String(candidate.returned)}`} className="block w-full whitespace-normal px-2 py-1 text-left [overflow-wrap:anywhere] hover:bg-blue-50" onClick={()=>choose(candidate)}>{candidate.display}</button>) : <p className="px-2 py-1 text-slate-500">无匹配要素</p>}</div> : null}
-    <small className="block text-slate-500 [overflow-wrap:anywhere]">返回：{String(value ?? '') || '（尚未选择）'} · 范围：{search?.targetRole==='main'?'全部启用的主结构':search ? `${search.target.class}${search.target.kind ? `/${search.target.kind}` : ''}` : '未配置'}</small></div>;
-}
 
-function fieldInput(field: WorkflowGroupField, value: unknown, onChange: (value: unknown) => void, records: MountedFeatureRecord[], world?: string,config?:ConfigPackageV3) {
+function fieldInput(field: WorkflowGroupField, value: unknown, onChange: (value: unknown) => void, records: MountedFeatureRecord[], world?: string,config?:ConfigPackageV3,sourceId?:string) {
   const common = { className: 'w-full rounded border px-2 py-1 text-sm', value: field.kind === 'json' && value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''), placeholder: field.placeholder, onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange(event.target.value) };
   if (field.kind === 'textarea' || field.kind === 'json') return <textarea {...common} rows={field.rows ?? (field.kind === 'json' ? 4 : 3)} />;
   if (field.kind === 'toggle') return <ToggleInput value={value} onChange={onChange} />;
   if (field.kind === 'select') return <select {...common}><option value="">请选择</option>{(field.options ?? []).map((item) => <option key={item.value} value={item.value}>{optionLabel(item)}</option>)}</select>;
-  if (field.kind === 'featureSearch' || field.kind === 'coarseSearch') return <FeatureSearchInput config={config} profile={field.search} records={records} value={value} onChange={onChange} placeholder={field.placeholder} world={world} />;
+  if (field.kind === 'featureSearch' || field.kind === 'coarseSearch') return <FeatureSearchInput config={config} profile={field.search} records={records} value={value} onChange={onChange} placeholder={field.placeholder} world={world} sourceId={sourceId} />;
   return <input {...common} type={field.kind === 'number' ? 'number' : 'text'} />;
 }
 
-function GroupControlInput({ config, control, value, onChange, records, world }: { config:ConfigPackageV3; control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; records: MountedFeatureRecord[]; world?: string }) {
+function GroupControlInput({ config, control, value, onChange, records, world, sourceId }: { config:ConfigPackageV3; control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; records: MountedFeatureRecord[]; world?: string;sourceId?:string }) {
   const rowIds=useRef<string[]>([]);
   const group = control.group;
   if (!group) return <div className="rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">此重复字段组缺少字段定义。</div>;
@@ -71,13 +58,18 @@ function GroupControlInput({ config, control, value, onChange, records, world }:
   const makeRow = () => Object.fromEntries(group.itemFields.map(field=>[field.key,field.defaultValue===undefined?field.kind==='toggle'?undefined:'':structuredClone(field.defaultValue)]));
   const serialize = (next: Array<Record<string, unknown>>) => scalar ? next.map((row) => row['']) : next;
   const updateRow = (index: number, key: string, nextValue: unknown) => onChange(serialize(rows.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: nextValue } : row)));
-  return <div className="min-w-0 space-y-3 rounded border border-slate-200 bg-slate-50 p-2">{rows.map((row,index)=><fieldset key={rowIds.current[index]} className="min-w-0 rounded border bg-white p-3"><legend className="px-1 text-xs text-slate-500">第 {index+1} 项</legend><div className="cm-flex-grid">{group.itemFields.map(field=><label key={field.key} className="grid min-w-0 content-start items-start gap-1 self-start text-xs"><span>{field.label.zh}{field.required?' *':''}</span>{fieldInput(field,row[field.key],nextValue=>updateRow(index,field.key,nextValue),records,world,config)}</label>)}</div><button type="button" className="mt-2 text-xs text-rose-700" onClick={()=>{rowIds.current.splice(index,1);onChange(serialize(rows.filter((_,i)=>i!==index)));}}>删除此项</button></fieldset>)}<button type="button" className="rounded border bg-white px-2 py-1 text-xs" onClick={()=>{rowIds.current.push(crypto.randomUUID());onChange(serialize([...rows,makeRow()]));}}>{group.addLabel?.zh??`添加${control.label.zh}`}</button></div>;
+  return <div className="min-w-0 space-y-3 rounded border border-slate-200 bg-slate-50 p-2">{rows.map((row,index)=><fieldset key={rowIds.current[index]} className="min-w-0 rounded border bg-white p-3"><legend className="px-1 text-xs text-slate-500">第 {index+1} 项</legend><div className="cm-flex-grid">{group.itemFields.map(field=><label key={field.key} className="grid min-w-0 content-start items-start gap-1 self-start text-xs"><span>{field.label.zh}{field.required?' *':''}</span>{fieldInput(field,row[field.key],nextValue=>updateRow(index,field.key,nextValue),records,world,config,sourceId)}</label>)}</div><button type="button" className="mt-2 text-xs text-rose-700" onClick={()=>{rowIds.current.splice(index,1);onChange(serialize(rows.filter((_,i)=>i!==index)));}}>删除此项</button></fieldset>)}<button type="button" className="rounded border bg-white px-2 py-1 text-xs" onClick={()=>{rowIds.current.push(crypto.randomUUID());onChange(serialize([...rows,makeRow()]));}}>{group.addLabel?.zh??`添加${control.label.zh}`}</button></div>;
 }
 
-export function ControlInput({ control, value, onChange, config, records, world, fixedGeometry, output, classificationPaths, allowedClassificationPaths }: { control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; config: ConfigPackageV3; records: MountedFeatureRecord[]; world?: string; output?:import('./types').WorkflowOutput;classificationPaths?:ClassificationPath[];allowedClassificationPaths?:ClassificationPath[];fixedGeometry?: GeometryKind }) {
-  if (control.kind === 'group') return <GroupControlInput config={config} control={control} value={value} onChange={onChange} records={records} world={world} />;
+export function ControlInput({ control, value, onChange, config, records, world, fixedGeometry, output, classificationPaths, allowedClassificationPaths, sourceId }: { control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; config: ConfigPackageV3; records: MountedFeatureRecord[]; world?: string; output?:import('./types').WorkflowOutput;classificationPaths?:ClassificationPath[];allowedClassificationPaths?:ClassificationPath[];fixedGeometry?: GeometryKind;sourceId?:string }) {
+  if (control.kind === 'group') return <GroupControlInput config={config} control={control} value={value} onChange={onChange} records={records} world={world} sourceId={sourceId} />;
   if(control.kind==='table')return control.table?<OrdinaryTableInput table={control.table} value={value} onChange={onChange}/>:<p role="alert">表格列配置缺失</p>;
   if(control.kind==='dataset'){const options=datasetOptions(config,world??'',classificationPaths?.[0]);return <select aria-label="所属数据集" className="w-full rounded border px-2 py-1 text-sm" value={String(value??'')} onChange={e=>onChange(e.target.value||undefined)}><option value="">无</option>{value&&!options.some(o=>o.value===value)?<option value={String(value)}>历史引用：{String(value)}（请核对）</option>:null}{options.map(o=><option key={o.value} value={o.value}>{optionLabel(o)}</option>)}</select>;}
+  if(control.structuredField){
+    const field=config.nodes.find(n=>n.nodeId===control.structuredField!.nodeId)?.fields.find(f=>f.fieldId===control.structuredField!.fieldId);
+    if(!field?.valueSchema)return <p role="alert">嵌套体字段绑定失效，请在工作台修复。</p>;
+    return <NestedValueInput config={config} schema={field.valueSchema} value={value} onChange={onChange} records={records} world={world} path={field.key} sourceId={sourceId}/>;
+  }
   const common = { className: 'w-full rounded border px-2 py-1 text-sm', value: control.kind === 'json' && value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''), placeholder: control.placeholder??(control.fieldFormat==='externalLink'?'https://…':control.fieldFormat==='date'?'YYYY-MM-DD':undefined), onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange(event.target.value) };
   if (control.kind === 'textarea' || control.kind === 'json') return <textarea {...common} rows={control.rows ?? (control.kind === 'json' ? 4 : 3)} placeholder={control.kind === 'json' ? '{ }' : control.placeholder} />;
   if (control.kind === 'toggle') return <ToggleInput value={value} onChange={onChange} options={resolveWorkflowSelectOptions(config,control)} />;
@@ -86,7 +78,7 @@ export function ControlInput({ control, value, onChange, config, records, world,
     if(config.contractRevision>=15&&output)return <WorkflowGroupCategoryInput config={config} output={output} allowedPaths={allowedClassificationPaths} value={String(value??'')} onChange={onChange}/>;
     return <WorkflowCategoryInput config={config} scope={control.classificationScope??{class:''}} value={String(value??'')} onChange={onChange} geometry={fixedGeometry}/>;
   }
-  if (control.kind === 'featureSearch' || control.kind === 'coarseSearch') return <FeatureSearchInput config={config} profile={control.search} records={records} value={value} onChange={onChange} placeholder={control.placeholder} world={world} />;
+  if (control.kind === 'featureSearch' || control.kind === 'coarseSearch') return <FeatureSearchInput config={config} profile={control.search} records={records} value={value} onChange={onChange} placeholder={control.placeholder} world={world} sourceId={sourceId} />;
   return <input {...common} type={control.kind === 'number' ? 'number' : control.fieldFormat==='externalLink'?'url':'text'} />;
 }
 

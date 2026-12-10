@@ -1,3 +1,4 @@
+import {snapshotForRecords,type FeatureRelationSnapshot} from './featureRelations';
 import {workflowControlsInOrder} from './workflowLayout';
 import {matchesClassificationRange} from './classificationScope';
 import {activeWorkflowSlots,workflowConditionContext,datasetOptions} from './c21Workflow';
@@ -161,13 +162,15 @@ export function recordPath(record: MountedFeatureRecord): ClassificationPath {
   return { class: String(record.Class ?? ''), ...(record.Kind ? { kind: String(record.Kind) } : {}), ...(record.Skind ?? record.SKind ? { skind: String(record.Skind ?? record.SKind) } : {}), ...(record.Skind2 ?? record.SKind2 ? { skind2: String(record.Skind2 ?? record.SKind2) } : {}) };
 }
 
-export function displaySearchTemplate(template: string, record: MountedFeatureRecord): string {
-  return template.replace(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g, (_all, field: string) => String(readRecordPath(record, field) ?? 'Null'));
+export function displaySearchTemplate(template: string, record: MountedFeatureRecord,read:(record:MountedFeatureRecord,path:string)=>unknown=readRecordPath): string {
+  return template.replace(/{{\s*([A-Za-z][A-Za-z0-9_.*\[\]-]*)\s*}}/g, (_all, field: string) => String(read(record, field) ?? 'Null'));
 }
 
 /** Query actual mounted records. The returned value is deliberately one field,
  * while ID/Name are only the human-facing choice label. */
-export function findV3SearchCandidates(records: MountedFeatureRecord[], profile: SearchProfile | undefined, query: string, world?: string,config?:ConfigPackageV3): V3SearchCandidate[] {
+export function findV3SearchCandidates(records: MountedFeatureRecord[], profile: SearchProfile | undefined, query: string, world?: string,config?:ConfigPackageV3,relations?:FeatureRelationSnapshot): V3SearchCandidate[] {
+  const snapshot=relations??(config&&config.contractRevision>=26?snapshotForRecords(config,records,world??''):undefined);
+  const read=(record:MountedFeatureRecord,path:string)=>snapshot?snapshot.read(record,path,'auto'):readRecordPath(record,path);
   const search = normalizeSearchProfile(profile);
   const needle = query.trim().toLocaleLowerCase();
   if (!search || needle.length < (search.minQueryLength ?? 1)) return [];
@@ -176,8 +179,8 @@ export function findV3SearchCandidates(records: MountedFeatureRecord[], profile:
     if (search.cacheScope !== 'loadedWorlds' && world && String(record.World ?? '').trim() && normalizeV3WorldId(record.World) !== normalizeV3WorldId(world)) return false;
     if(search.targetRole==='main'){const role=config?resolveNodeFieldSettings(config,recordPath(record)).value.structure:undefined;if(!role?.enabled||role.role!=='main')return false;}
     else if(search.scope?!matchesClassificationRange(search.scope,recordPath(record)):!pathMatchesScope(recordPath(record),search.target))return false;
-    return (search.queryFields ?? []).some((field) => matches(String(readRecordPath(record, field) ?? '')));
-  }).slice(0, search.maxResults ?? 30).map((record, index) => ({ id: String(record.ID ?? index), display: displaySearchTemplate(search.displayTemplate ?? '{{ID}} ({{Name}})', record), returned: readRecordPath(record, search.returnField ?? 'ID'), record }));
+    return (search.queryFields ?? []).some((field) => matches(String(read(record, field) ?? '')));
+  }).slice(0, search.maxResults ?? 30).map((record, index) => ({ id: String(record.ID ?? index), display: displaySearchTemplate(search.displayTemplate ?? '{{ID}} ({{Name}})', record,read), returned: read(record, search.returnField ?? 'ID'), record }));
 }
 
 export function validateV3WorkflowInputs(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, steps = workflow.steps, config?: ConfigPackageV3, unchangedTables?:Record<string,unknown>): V3WorkflowInputIssue[] {

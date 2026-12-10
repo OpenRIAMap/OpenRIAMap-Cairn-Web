@@ -1,3 +1,6 @@
+import {collectCapsules} from './capsuleCollection';
+import {registeredRelationSnapshot} from './featureRelations';
+import {readConfiguredField} from './featureRelations';
 import {capsuleColor} from './cssColor';
 import { normalizeRuleSourceWorldId } from '../core/project/worldIdentity';
 import {workflowConditionMatches} from './workflowExpression';
@@ -26,9 +29,7 @@ import {
  */
 function valueAt(record: FeatureRecord, source: string): unknown {
   if (source === 'ID') return record.meta?.idValue ?? record.featureInfo?.ID;
-  return source.split('.').reduce<unknown>((value, key) => value && typeof value === 'object'
-    ? (value as Record<string, unknown>)[key]
-    : undefined, record.featureInfo as Record<string, unknown>);
+  return readConfiguredField(record,source,'auto',record.featureInfo);
 }
 
 function valueWithin(value: unknown, path?: string): unknown {
@@ -102,6 +103,7 @@ function rowFor(item: CardItem, record: FeatureRecord, config: ConfigPackageV3, 
   const language=config.application?.preferences.language??'zh';
   const defined = config.contractRevision<9?resolveEffectiveFields(config,classificationFor(record)).find(field=>field.key===item.source):undefined;
   if(item.valueMode==='field'&&item.options?.format===undefined&&defined?.format)item={...item,options:{...item.options,format:defined.format}};
+  if(item.renderer==='capsules'){if(!item.capsules)return undefined;const value=collectCapsules(record.featureInfo,item.capsules,registeredRelationSnapshot(record)??registeredRelationSnapshot(record.featureInfo));return value.groups.length||item.hideWhenEmpty===false?{label:labelFor(item,config,record),value}:undefined;}
   if (item.renderer === 'lineChips') return lineChipsRow(item, record, config, railIndex);
 
   const raw = [item.source, ...(item.fallbackSources ?? [])].map(source => valueAt(record, source)).find(value => !isEmpty(value));

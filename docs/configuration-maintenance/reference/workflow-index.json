@@ -1,0 +1,2157 @@
+[
+  {
+    "id": "external-railway-integrated",
+    "label": {
+      "en": "railway-integrated",
+      "zh": "铁路一体工作流"
+    },
+    "mode": "external",
+    "external": {
+      "componentKey": "railwayWorkflow",
+      "purpose": "capture",
+      "reason": "railway-integrated",
+      "roleBindings": [
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-railLine",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "RLE"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "线路"
+          },
+          "role": "railLine"
+        },
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "c26-display",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "DPL"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "展示线"
+          },
+          "role": "displayLine"
+        }
+      ]
+    },
+    "outputs": []
+  },
+  {
+    "id": "external-station-integrated",
+    "label": {
+      "en": "station-integrated",
+      "zh": "车站一体工作流"
+    },
+    "mode": "external",
+    "external": {
+      "componentKey": "stationWorkflow",
+      "purpose": "capture",
+      "reason": "station-integrated",
+      "referenceBindings": [
+        {
+          "bindingId": "line",
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "8efd0715-537b-4266-bbc3-9b5948630237",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "RIL",
+                  "kind": "RLE"
+                }
+              }
+            ]
+          },
+          "search": {
+            "cacheScope": "world",
+            "displayTemplate": "{{ID}}（{{Name}}）",
+            "queryFields": [
+              "ID",
+              "Name"
+            ],
+            "returnField": "ID"
+          }
+        },
+        {
+          "bindingId": "stationBuilding",
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "98dae90d-a8c2-42e0-85a0-15ba02b94bc0",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "RIL",
+                  "kind": "STB"
+                }
+              },
+              {
+                "condition": "include",
+                "id": "40361fd1-b457-4626-8c60-38e13cdbb99e",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "RIL",
+                  "kind": "SBP"
+                }
+              }
+            ]
+          },
+          "search": {
+            "cacheScope": "world",
+            "displayTemplate": "{{ID}}（{{Name}}）",
+            "queryFields": [
+              "ID",
+              "Name"
+            ],
+            "returnField": "ID"
+          }
+        }
+      ],
+      "roleBindings": [
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-stationArea",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "STA"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "站场"
+          },
+          "role": "stationArea"
+        },
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-platform",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "PLF"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "站台"
+          },
+          "role": "platform"
+        },
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-platformFootprint",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "PFB"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "站台轮廓"
+          },
+          "role": "platformFootprint"
+        },
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-stationBuilding",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "STB"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "车站建筑"
+          },
+          "role": "stationBuilding"
+        },
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "id": "migrated-stationBuildingPoint",
+                "mode": "self",
+                "path": {
+                  "class": "RIL",
+                  "kind": "SBP"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "车站建筑点"
+          },
+          "role": "stationBuildingPoint"
+        }
+      ]
+    },
+    "outputs": []
+  },
+  {
+    "id": "external-trp-integrated",
+    "label": {
+      "en": "trp-integrated",
+      "zh": "交易点一体工作流"
+    },
+    "mode": "external",
+    "external": {
+      "componentKey": "tradePointWorkflow",
+      "purpose": "capture",
+      "reason": "trp-integrated",
+      "referenceBindings": [
+        {
+          "bindingId": "landUnit",
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "landUnit-0",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "NGF",
+                  "kind": "LAD"
+                }
+              },
+              {
+                "condition": "include",
+                "id": "landUnit-1",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "NGF",
+                  "kind": "WTR",
+                  "skind": "LWB"
+                }
+              },
+              {
+                "condition": "include",
+                "id": "landUnit-2",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "NGF",
+                  "kind": "LIS",
+                  "skind": "LAG",
+                  "skind2": "PEN"
+                }
+              },
+              {
+                "condition": "include",
+                "id": "landUnit-3",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "NGF",
+                  "kind": "LIS",
+                  "skind": "LAG",
+                  "skind2": "IST"
+                }
+              }
+            ]
+          },
+          "search": {
+            "cacheScope": "world",
+            "displayTemplate": "{{Name}}（{{ID}}）",
+            "matcher": "contains",
+            "maxResults": 30,
+            "queryFields": [
+              "Name",
+              "ID"
+            ],
+            "returnField": "ID"
+          }
+        },
+        {
+          "bindingId": "settlementPoint",
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "settlementPoint-0",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "ADM",
+                  "kind": "DBP",
+                  "skind": "SHR"
+                }
+              }
+            ]
+          },
+          "search": {
+            "cacheScope": "world",
+            "displayTemplate": "{{Name}}（{{ID}}）",
+            "matcher": "contains",
+            "maxResults": 30,
+            "queryFields": [
+              "Name",
+              "ID"
+            ],
+            "returnField": "ID"
+          }
+        },
+        {
+          "bindingId": "settlementArea",
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "settlementArea-0",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "ADM",
+                  "kind": "DBZ"
+                }
+              }
+            ]
+          },
+          "search": {
+            "cacheScope": "world",
+            "displayTemplate": "{{Name}}（{{ID}}）",
+            "matcher": "contains",
+            "maxResults": 30,
+            "queryFields": [
+              "Name",
+              "ID"
+            ],
+            "returnField": "ID"
+          }
+        }
+      ],
+      "roleBindings": [
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "migrated-tradePoint",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "TRP"
+                }
+              }
+            ]
+          },
+          "label": {
+            "en": "",
+            "zh": "交易点"
+          },
+          "role": "tradePoint"
+        }
+      ]
+    },
+    "outputs": []
+  },
+  {
+    "id": "v3-rod_road",
+    "label": {
+      "en": "",
+      "zh": "道路"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "ROD"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "rod_road-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "rod_road-output-1-classification-1",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "ROD"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-tpp_teleport",
+    "label": {
+      "en": "",
+      "zh": "传送点"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "tpp_teleport-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "NOM",
+                "skind2": "NOM"
+              }
+            },
+            {
+              "id": "tpp_teleport-output-1-classification-2",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "SPE",
+                "skind2": "SPE"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-wrp_warp",
+    "label": {
+      "en": "",
+      "zh": "Warp点"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "wrp_warp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "NOM",
+                "skind2": "NOM"
+              }
+            },
+            {
+              "id": "wrp_warp-output-1-selector-4302f5ce-3f4d-4923-9b7f-69c8270c04fb",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "SPE",
+                "skind2": "SPE"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-stf",
+    "label": {
+      "en": "",
+      "zh": "车站建筑楼层（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "RIL",
+              "kind": "STF"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "edit-STF-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "edit-STF-output-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "STF"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-trp-external",
+    "label": {
+      "en": "",
+      "zh": "交易点（专供编辑）"
+    },
+    "mode": "external",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TRP"
+            }
+          }
+        ]
+      }
+    },
+    "external": {
+      "componentKey": "tradePointEditor",
+      "purpose": "edit",
+      "reason": "trp-integrated",
+      "referenceBindings": [
+        {
+          "bindingId": "landUnit",
+          "source": {
+            "bindingId": "landUnit",
+            "workflowId": "external-trp-integrated"
+          }
+        },
+        {
+          "bindingId": "settlementPoint",
+          "source": {
+            "bindingId": "settlementPoint",
+            "workflowId": "external-trp-integrated"
+          }
+        },
+        {
+          "bindingId": "settlementArea",
+          "source": {
+            "bindingId": "settlementArea",
+            "workflowId": "external-trp-integrated"
+          }
+        }
+      ],
+      "roleBindings": [
+        {
+          "classificationGroup": {
+            "selectors": [
+              {
+                "condition": "include",
+                "id": "migrated-tradePoint",
+                "mode": "leafDescendants",
+                "path": {
+                  "class": "TRP"
+                }
+              }
+            ]
+          },
+          "role": "tradePoint"
+        }
+      ],
+      "version": 1
+    },
+    "outputs": []
+  },
+  {
+    "id": "v3-editor-tpp",
+    "label": {
+      "en": "",
+      "zh": "传送点（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "tpp_teleport-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "NOM",
+                "skind2": "NOM"
+              }
+            },
+            {
+              "id": "tpp_teleport-output-1-classification-2",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "SPE",
+                "skind2": "SPE"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-landmark-standard",
+    "label": {
+      "en": "",
+      "zh": "标准地标"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP",
+              "skind": "ZTH"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "wrp_warp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "LAKz"
+              }
+            },
+            {
+              "id": "wrp_warp-output-1-selector-49d16f36-845d-49c3-848c-a591f5ff2725",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "LAKh"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-landmark-fst",
+    "label": {
+      "en": "",
+      "zh": "FST地标"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP",
+              "skind": "FST",
+              "skind2": "LAKe"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "wrp_warp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "FST",
+                "skind2": "LAKe"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-naraku-portal",
+    "label": {
+      "en": "",
+      "zh": "奈落传送"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP",
+              "skind": "ZTH",
+              "skind2": "DTP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "wrp_warp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "DTP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-houtu-post",
+    "label": {
+      "en": "",
+      "zh": "后土驿站"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP",
+              "skind": "ZTH",
+              "skind2": "PST"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "wrp_warp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "PST"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-tpp-sbp",
+    "label": {
+      "en": "",
+      "zh": "传送触发点（SBP）"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-tpp-sbp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "SBP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-tpp-cmi",
+    "label": {
+      "en": "",
+      "zh": "传送触发点（CMI）"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-tpp-cmi-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "CMI"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-tpp-sbp",
+    "label": {
+      "en": "",
+      "zh": "传送触发点（SBP，专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-editor-tpp-sbp-scope",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP",
+              "skind": "SBP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-tpp-sbp-target",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "SBP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-tpp-cmi",
+    "label": {
+      "en": "",
+      "zh": "传送触发点（CMI，专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-editor-tpp-cmi-scope",
+            "path": {
+              "class": "TPT",
+              "kind": "TPP",
+              "skind": "CMI"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "tpp_teleport-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-tpp-cmi-target",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "TPP",
+                "skind": "CMI"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-bud-standard",
+    "label": {
+      "en": "",
+      "zh": "标准建筑"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-bud-standard-range",
+            "path": {
+              "class": "BUD",
+              "kind": "NOM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-bud-standard-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-bud-standard-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "NOM"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-bud-complex",
+    "label": {
+      "en": "",
+      "zh": "建筑群/建筑组团"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-bud-complex-range",
+            "path": {
+              "class": "BUD",
+              "kind": "LAR"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-bud-complex-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-bud-complex-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "LAR"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-bud-sub-area",
+    "label": {
+      "en": "",
+      "zh": "附属建筑面（仅从属于建筑群）"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-bud-sub-area-range",
+            "path": {
+              "class": "BUD",
+              "kind": "SUB",
+              "skind": "BUM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-bud-sub-area-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-bud-sub-area-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "SUB",
+                "skind": "BUM"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-bud-sub-point",
+    "label": {
+      "en": "",
+      "zh": "附属设施点（仅从属于建筑群）"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-bud-sub-point-range",
+            "path": {
+              "class": "BUD",
+              "kind": "SUB",
+              "skind": "BUP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-bud-sub-point-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-bud-sub-point-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "SUB",
+                "skind": "BUP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-flr-standard",
+    "label": {
+      "en": "",
+      "zh": "标准楼内单元"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": false,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-flr-standard-range",
+            "path": {
+              "class": "FLR",
+              "kind": "NOM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-flr-standard-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-flr-standard-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "FLR",
+                "kind": "NOM"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-flr-standard",
+    "label": {
+      "en": "",
+      "zh": "标准楼内单元（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-editor-flr-standard-range",
+            "path": {
+              "class": "FLR",
+              "kind": "NOM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-flr-standard-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-flr-standard-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "FLR",
+                "kind": "NOM"
+              }
+            },
+            {
+              "id": "v3-editor-flr-standard-historical-parent",
+              "mode": "self",
+              "path": {
+                "class": "FLR",
+                "kind": "NOM"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-bud-area",
+    "label": {
+      "en": "",
+      "zh": "建筑面综合编辑"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "v3-editor-bud-standard-range",
+            "path": {
+              "class": "BUD"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-bud-standard-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-bud-standard-leaves",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "NOM"
+              }
+            },
+            {
+              "id": "v3-editor-bud-standard-historical-parent",
+              "mode": "self",
+              "path": {
+                "class": "BUD",
+                "kind": "NOM"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "v3-editor-bud-standard-output-selector-41631439-ba8a-49e8-b1bc-225c4f61b721",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "LAR"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "v3-editor-bud-standard-output-selector-399657e8-29fa-4b4d-bc87-508ce79c7cb7",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "BUD",
+                "kind": "SUB",
+                "skind": "BUM"
+              }
+            },
+            {
+              "id": "v3-editor-bud-standard-output-selector-93412708-bbda-4ee6-9af9-fbb7cc053a3c",
+              "mode": "self",
+              "path": {
+                "class": "BUD",
+                "kind": "PLB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-natural-area",
+    "label": {
+      "en": "",
+      "zh": "自然要素-面"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "NGF"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isg_ngf_lis-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-01652e0f-442b-424d-aa67-673e2d6f2932",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "LAD"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-62034586-dba7-443a-93d0-53398bc3aef2",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "LIS",
+                "skind": "LAG"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-a1957c17-5264-4dce-bcd6-ddac4041cccd",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "WTR",
+                "skind": "LWB"
+              }
+            },
+            {
+              "id": "isg_ngf_lis-output-1-selector-683323a5-d383-4431-9fe4-b59c476bdd06",
+              "mode": "self",
+              "path": {
+                "class": "NGF",
+                "kind": "WTR",
+                "skind": "SWB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-natural-line",
+    "label": {
+      "en": "",
+      "zh": "自然要素-线"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "NGF"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isg_ngf_lis-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-03e286c0-764a-41ef-a897-bbea8e21b6fa",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "LIS",
+                "skind": "LAL"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-f2bf923e-926a-4a44-bdd2-31325cb59be9",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "WTR",
+                "skind": "WTL"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-natural-point",
+    "label": {
+      "en": "",
+      "zh": "自然要素-点"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "NGF"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isg_ngf_lis-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isg_ngf_lis-output-1-selector-8e98dcef-7f05-491b-bd73-d80998a8ee99",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "NGF",
+                "kind": "LIS",
+                "skind": "LAP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-settlement-area",
+    "label": {
+      "en": "",
+      "zh": "聚落范围"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "ADM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isg_adm_plz-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isg_adm_plz-output-1-selector-e345adda-0f77-4738-a5fd-73847f57c684",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "ADM",
+                "kind": "DBZ"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-settlement-boundary",
+    "label": {
+      "en": "",
+      "zh": "聚落边界线"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "ADM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isl_adm_dbl-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isl_adm_dbl-output-1-selector-054d8b94-d032-4001-8cf9-71c600f64220",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "ADM",
+                "kind": "DBL"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-human-point",
+    "label": {
+      "en": "",
+      "zh": "其他人文点"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "ADM"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "isp_adm_dbp-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "condition": "include",
+              "id": "isp_adm_dbp-output-1-selector-d76d8078-8615-48a2-bc08-06c592d94090",
+              "mode": "leafDescendants",
+              "path": {
+                "class": "ADM",
+                "kind": "DBP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-airport-port",
+    "label": {
+      "en": "",
+      "zh": "机场和港口"
+    },
+    "mode": "composed",
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "PTA"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "bud_building-output-1",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "bud_building-output-1-selector-c3517c25-7ceb-4453-84ee-086ee041e9dc",
+              "mode": "self",
+              "path": {
+                "class": "PTA",
+                "kind": "AIR",
+                "skind": "NOM"
+              }
+            },
+            {
+              "id": "bud_building-output-1-selector-6ec019eb-9f6b-4ed0-8571-cc2fb0a21ef4",
+              "mode": "self",
+              "path": {
+                "class": "PTA",
+                "kind": "POT",
+                "skind": "NOM"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-rle",
+    "label": {
+      "en": "",
+      "zh": "铁路（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-RLE",
+            "path": {
+              "class": "RIL",
+              "kind": "RLE"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-rle-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-rle-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "RLE"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-dpl",
+    "label": {
+      "en": "",
+      "zh": "铁路展示线（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-DPL",
+            "path": {
+              "class": "RIL",
+              "kind": "DPL"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-dpl-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-dpl-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "DPL"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-toj",
+    "label": {
+      "en": "",
+      "zh": "铁路道岔（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-TOJ",
+            "path": {
+              "class": "RIL",
+              "kind": "TOJ"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-toj-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-toj-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "TOJ"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-plf",
+    "label": {
+      "en": "",
+      "zh": "站台（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-PLF",
+            "path": {
+              "class": "RIL",
+              "kind": "PLF"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-plf-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-plf-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "PLF"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-sta",
+    "label": {
+      "en": "",
+      "zh": "站场（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-STA",
+            "path": {
+              "class": "RIL",
+              "kind": "STA"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-sta-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-sta-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "STA"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-pfb",
+    "label": {
+      "en": "",
+      "zh": "站台轮廓（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-PFB",
+            "path": {
+              "class": "RIL",
+              "kind": "PFB"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-pfb-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-pfb-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "PFB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-stb",
+    "label": {
+      "en": "",
+      "zh": "车站建筑（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-STB",
+            "path": {
+              "class": "RIL",
+              "kind": "STB"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-stb-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-stb-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "STB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "v3-editor-sbp",
+    "label": {
+      "en": "",
+      "zh": "车站建筑点（专供编辑）"
+    },
+    "mode": "composed",
+    "editor": {
+      "dedicated": true,
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "c26-SBP",
+            "path": {
+              "class": "RIL",
+              "kind": "SBP"
+            }
+          }
+        ]
+      }
+    },
+    "outputs": [
+      {
+        "id": "v3-editor-sbp-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "v3-editor-sbp-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "SBP"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c26-create-toj",
+    "label": {
+      "en": "",
+      "zh": "铁路道岔采集"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c26-create-toj-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c26-create-toj-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "TOJ"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  }
+]

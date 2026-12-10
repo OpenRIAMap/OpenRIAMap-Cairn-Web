@@ -20,7 +20,8 @@ export function validateValueSchema(schema: ValueSchema): string[] {
   const visit = (s: ValueSchema, depth: number): string[] => {
     if (--budget < 0 || depth > 12) return ['值结构超过深度或规模限制。'];
     if (!s || typeof s !== 'object' || Array.isArray(s)) return ['值结构必须为对象。'];
-    if (Object.keys(s).some(key => !['type','anyOf','properties','required','items','enum','minItems','maxItems','minimum','exclusiveMinimum'].includes(key))) return ['值结构包含不支持的属性。'];
+    if (Object.keys(s).some(key => !['type','anyOf','properties','required','items','enum','minItems','maxItems','minimum','exclusiveMinimum','labels','description','defaultValue','input','inheritanceTarget'].includes(key))) return ['值结构包含不支持的属性。'];
+    if(s.inheritanceTarget&&(s.type!=='string'||!s.inheritanceTarget.matchField||!Array.isArray(s.inheritanceTarget.fields)))return ['继承目标只能声明在具有明确目标和投影字段的字符串槽。'];
     if (!s.type && !s.anyOf?.length) return ['值结构必须指定类型或兼容分支。'];
     if (s.anyOf && (!s.anyOf.length || s.anyOf.length > 16)) return ['值结构兼容分支数量无效。'];
     if (s.required?.some(key => !s.properties?.[key] || ['__proto__','prototype','constructor'].includes(key))) return ['必需属性未定义或名称不安全。'];

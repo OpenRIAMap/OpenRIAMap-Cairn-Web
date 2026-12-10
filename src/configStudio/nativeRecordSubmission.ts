@@ -1,3 +1,5 @@
+import {c26RelationIssues} from './c26Validation';
+import type {MountedFeatureRecord} from './types';
 import type {ClassificationPath,ConfigPackageV3,WorkflowDefinition,WorkflowOutput} from './types';
 import {classificationPathKey,resolveEffectiveFields,resolveGeometryProfile} from './runtime';
 import {finalizeV3WorkflowRecord} from './workflowRecord';
@@ -26,6 +28,7 @@ export function prepareNativeRecordCreate(config:ConfigPackageV3,path:Classifica
  const record=finalizeV3WorkflowRecord(config,{...output,classification:path},{...cleanRaw,ID:id,World:world,Class:path.class,...(path.kind?{Kind:path.kind}:{}),...(path.skind?{SKind:path.skind}:{}),...(path.skind2?{SKind2:path.skind2}:{}),Creator:actor.trim()},{coords:[],geometry,now});
  const issues=validateV3WorkflowRecords(config,workflow,[{outputId:output.id,classification:path,geometry:geometry.type,record}]);
  if(issues.length)throw Error(issues.map(issue=>issue.message).join('\n'));
+ const relations=c26RelationIssues(config,[...others,record] as MountedFeatureRecord[],'warning').filter(issue=>issue.severity==='error'&&issue.affectedFeatures?.some(feature=>feature.id===String(record.ID)));if(relations.length)throw Error(relations.map(issue=>issue.message).join('\n'));
  return record;
 }
 export function assembleDraftGroups(config:ConfigPackageV3,path:ClassificationPath,groups:Record<string,unknown[]>){

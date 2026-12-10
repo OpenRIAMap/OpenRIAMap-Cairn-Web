@@ -2,7 +2,7 @@ import {classificationScopeProblems,matchesClassificationRange} from './classifi
 import {effectiveOptions} from './lookupTables';
 import type {ClassificationPath,ConfigPackageV3,ExternalReferenceBinding,ExternalReferenceSource,ExternalRole,ExternalRoleBinding,GeometryKind,MountedFeatureRecord,WorkflowDefinition} from './types';
 import {classificationPathKey,hasCategoryNode,hasDescendants,pathMatchesScope,resolveEffectiveFields,resolveGeometryProfile} from './runtime';
-import {EXTERNAL_COMPONENT_ROLES,EXTERNAL_ROLES} from './externalCapabilities';
+import {externalComponentRoles,EXTERNAL_ROLES} from './externalCapabilities';
 import {legacyExternalRoleBindings} from './externalLegacyBindings';
 import {findV3SearchCandidates} from './workflowKernel';
 import {recordCategory} from './multipartPolicy';
@@ -23,7 +23,7 @@ export function expandBindingGroup(config:ConfigPackageV3,group:ExternalRoleBind
  return [...result.values()];
 }
 export function externalRolePaths(config:ConfigPackageV3,workflow:WorkflowDefinition,role:ExternalRole):ClassificationPath[]{
- if(!EXTERNAL_COMPONENT_ROLES[workflow.external?.componentKey??'']?.includes(role))throw Error('此专用组件不支持角色 '+role+'。');
+ if(!externalComponentRoles(config,workflow.external?.componentKey??'').includes(role))throw Error('此专用组件不支持角色 '+role+'。');
  const bindings=externalRoleBindings(config,workflow).filter(binding=>binding.role===role);
  if(bindings.length!==1)throw Error(EXTERNAL_ROLES[role].label+'需要唯一的输出角色绑定。');
  const paths=expandBindingGroup(config,bindings[0].classificationGroup,EXTERNAL_ROLES[role].geometry);
@@ -65,14 +65,14 @@ export function externalBindingIssues(config:ConfigPackageV3):ExternalBindingIss
  if(config.contractRevision<16)return [];
  const issues:ExternalBindingIssue[]=[],fail=(path:string,message:string)=>issues.push({path,message});
  for(const workflow of config.workflows.filter(row=>row.mode==='external')){
-  const base='workflows/'+workflow.id+'/external',external=workflow.external,expected=EXTERNAL_COMPONENT_ROLES[external?.componentKey??''];
-  if(!expected){fail(base,'外部组件未登记。');continue;}
+  const base='workflows/'+workflow.id+'/external',external=workflow.external,expected=externalComponentRoles(config,external?.componentKey??'');
+  if(!expected.length){fail(base,'外部组件未登记。');continue;}
   if(external?.coveredClassifications!==undefined)fail(base+'/coveredClassifications','c16 必须使用角色绑定，不能保留旧范围副本。');
   for(const role of expected)try{
    const paths=externalRolePaths(config,workflow,role),spec=EXTERNAL_ROLES[role];
    for(const path of paths){
     const fields=resolveEffectiveFields(config,path),at=base+'/roleBindings/'+role+'/'+classificationPathKey(path);
-    for(const [key,types]of Object.entries(spec.fields)){
+    for(const [key,types]of Object.entries(config.contractRevision>=26&&config.application?.preferences.railwayRoles?.model?.version==='rail-v2'&&role!=='tradePoint'?{}:spec.fields)){
      const field=fields.find(row=>row.key===key);
      if(!field||!types.includes(field.type))fail(at+'/'+key,'专用角色所需字段不存在或类型不符：'+key);
      if(field?.type==='json'&&field.valueSchema&&field.valueSchema.type!=='array'&&!field.valueSchema.anyOf?.some(schema=>schema.type==='array'))fail(at+'/'+key,'专用结构化字段需要明确的数组值格式：'+key);

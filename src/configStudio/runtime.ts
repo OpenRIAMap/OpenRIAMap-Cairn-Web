@@ -1,4 +1,6 @@
 import {workflowControlsInOrder,workflowLayoutProblems} from './workflowLayout';
+import {inheritedFieldDefinitions} from './featureRelations';
+import {c26RelationIssues} from './c26Validation';
 import {stableConfigText} from '../configRuntime/configurationFingerprint';
 import {classificationScopeProblems,resolveClassificationScope,matchesClassificationRange,scopeRows} from './classificationScope';
 import {validateWorkflowSupplies} from './workflowSupplyValidation';
@@ -73,7 +75,7 @@ const SYSTEM_FIELD_KEYS = new Set([
 /** Name is a V1-configured field in several classes, even though it is also universally selectable. */
 const PROTECTED_FIELD_KEYS = new Set([...SYSTEM_FIELD_KEYS].filter((key) => key !== 'Name'));
 const EXTERNAL_WORKFLOW_REASONS = new Set(['railway-integrated', 'station-integrated', 'trp-integrated']);
-const CARD_RENDERERS = new Set(['text', 'tag', 'colorCapsule', 'nameColorCapsule', 'relationLink', 'lineChips', 'media']);
+const CARD_RENDERERS = new Set(['text', 'tag', 'colorCapsule', 'nameColorCapsule', 'relationLink', 'lineChips', 'capsules', 'media']);
 
 type CompiledConfig = {
   epoch: number;
@@ -210,6 +212,7 @@ export function normalizeSearchProfile(search: SearchProfile | undefined): Searc
   return {
     target: search.target,
     ...(search.scope?{scope:search.scope}:{}),
+    ...(search.excludeSourceId!==undefined?{excludeSourceId:search.excludeSourceId}:{}),
     ...(search.targetRole?{targetRole:search.targetRole}:{}),
     queryFields,
     displayTemplate,
@@ -356,7 +359,8 @@ export function resolveSelectableFields(config: ConfigPackageV3, scope: Classifi
   const candidates = concrete.length ? concrete : config.nodes.filter((node) => pathMatchesScope(node.path, scope));
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
-  const common = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
+  const rawCommon = [...fieldSets[0].values()].filter((field) => fieldSets.every((set) => set.has(field.key)));
+  const common = config.contractRevision>=26?[...rawCommon,...inheritedFieldDefinitions(config,rawCommon)]:rawCommon;
   if (options.includeSystem === false) return compiled ? cachedPathValue(compiled.selectable, cacheKey, (validationIndexes.has(config)?common:freezeData(common))) : common;
   const custom = new Set(common.map((field) => field.key));
   const result = [...systemKeys.filter((key) => !custom.has(key)).map(systemFieldDefinition), ...common];
@@ -512,7 +516,7 @@ export function validateRenderColorBinding(binding: unknown, config: ConfigPacka
   const value = binding as { mode?: string; color?: string; field?: string; target?: ClassificationPath; targetScope?:import('./classificationScope').ClassificationScope; targetIdField?: string; targetColorField?: string; strategy?: string };
   const fallback = (binding as {fallbackColor?:string}).fallbackColor;
   if (fallback !== undefined && !validCssColor(fallback)) issue(issues,'error','render-color-fallback-invalid',path,'回退颜色需要有效的十六进制、RGB/HSL、命名色或 transparent。');
-  const sourceFields = new Set(resolveEffectiveFields(config, sourcePath).map((field) => field.key));
+  const sourceFields = new Set(resolveSelectableFields(config, sourcePath).map((field) => field.key));
   if(value.mode==='valueMap') {
     const mapping=binding as Extract<import('./types').RenderColorBinding,{mode:'valueMap'}>, field=resolveSelectableFields(config,sourcePath).find(f=>f.key===mapping.field);
     if(config.contractRevision<9)issue(issues,'error','render-color-r9-required',path,'按值设色需要 c9。');
@@ -532,6 +536,8 @@ export function validateRenderColorBinding(binding: unknown, config: ConfigPacka
     return;
   }
   if (value.mode === 'field') {
+    const fallbackField=(binding as {fallbackField?:string}).fallbackField;
+    if(fallbackField&&(config.contractRevision<26||!sourceFields.has(fallbackField)))issue(issues,'error','render-color-fallback-field-invalid',path,'颜色回退字段需要 c26 且为当前分类的有效字段。');
     if (!value.field || !sourceFields.has(value.field)) issue(issues, 'error', 'render-color-field-invalid', path, '绑定颜色字段必须是当前分类的有效字段。', { field: value.field });
     return;
   }
@@ -593,7 +599,7 @@ function validateRuleLabel(
     catch (error) { issue(issues, 'error', 'label-template-invalid', rulePath, (error as Error).message); }
   }
   if (label.sourceMode !== 'combined' && label.source && !sourceExists(label.source, fields)) issue(issues, 'error', 'render-label-source-invalid', rulePath, 'Label 来源必须是当前分类的有效字段、tags.xxx 或 extensions.xxx。', { field: label.source });
-  if(config.contractRevision>=10){const referenced=label.sourceMode==='combined'?(()=>{try{return parseLabelTemplate(label.template??'').filter(token=>token.kind==='field').map(token=>token.value);}catch{return [];}})():label.source?[label.source]:[];for(const path of referenced){const field=resolveEffectiveFields(config,sourcePath).find(field=>field.key===path);if(field&&(field.type==='json'||field.cardinality!=='single'))issue(issues,'error','label-complex-source-format',rulePath,'Label 来源需要标量字段；数组/对象必须先注册明确的显示格式。',{field:path});}}
+  if(config.contractRevision>=10){const referenced=label.sourceMode==='combined'?(()=>{try{return parseLabelTemplate(label.template??'').filter(token=>token.kind==='field').map(token=>token.value);}catch{return [];}})():label.source?[label.source]:[];for(const path of referenced){const field=resolveEffectiveFields(config,sourcePath).find(field=>field.key===path);if(field&&(['json','nested'].includes(field.type)||field.cardinality!=='single'))issue(issues,'error','label-complex-source-format',rulePath,'Label 来源需要标量字段；数组/对象必须先注册明确的显示格式。',{field:path});}}
   for (const fallback of label.fallbackSources ?? []) if (!sourceExists(fallback, fields)) issue(issues, 'error', 'render-label-fallback-source-invalid', rulePath, 'Label 回退来源必须是当前分类的有效字段、tags.xxx 或 extensions.xxx。', { field: fallback });
   if (label.valueFormat && !['plain', 'floorLabel'].includes(label.valueFormat)) issue(issues, 'error', 'render-label-value-format-invalid', rulePath, 'Label 值格式无效。');
   for (const [source, format] of Object.entries(label.fallbackValueFormats ?? {})) {
@@ -700,7 +706,7 @@ function validateRuleExtensions(rule: ZoomPriorityRule, geometry: GeometryKind, 
   if (line && line.minLengthPx !== undefined && (!Number.isFinite(line.minLengthPx) || line.minLengthPx < 0)) issue(issues, 'error', 'line-label-min-length-invalid', rulePath, '最小线长必须是非负像素值。');
   const visibility = extensions.visibility;
   if (visibility) {
-    if (!['inherit', 'always', 'sameId', 'coincidentPoint', 'lineContainmentChoice', 'activeContextMember'].includes(visibility.mode)) issue(issues, 'error', 'visibility-extension-mode-invalid', rulePath, '可见性扩展模式无效。');
+    if (!['inherit', 'always', 'sameId', 'coincidentPoint', 'lineContainmentChoice','classificationLineChoice', 'activeContextMember'].includes(visibility.mode)) issue(issues, 'error', 'visibility-extension-mode-invalid', rulePath, '可见性扩展模式无效。');
     if (visibility.mode === 'sameId') {
       const spec = visibility.sameId;
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, 'error', 'visibility-same-id-target-invalid', rulePath, '同 ID 可见性规则必须选择有效目标分类。');
@@ -713,6 +719,10 @@ function validateRuleExtensions(rule: ZoomPriorityRule, geometry: GeometryKind, 
       if (geometry !== 'Point') issue(issues, 'error', 'visibility-coincident-geometry-invalid', rulePath, '重合点可见性规则只能用于点要素。');
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, 'error', 'visibility-coincident-target-invalid', rulePath, '重合点可见性规则必须选择有效目标分类。');
       if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, 'error', 'visibility-coincident-target-field-invalid', rulePath, '重合点目标字段无效。', { field: spec.targetField });
+    }
+    if(visibility.mode==='classificationLineChoice'){
+      const spec=visibility.classificationLineChoice;
+      if(config.contractRevision<26||geometry!=='LineString'||!spec||!Number.isFinite(spec.switchZoom)||classificationScopeProblems(spec.primaryScope,config).length||classificationScopeProblems(spec.overlayScope,config).length||!resolveClassificationScope(config,spec.primaryScope).length||!resolveClassificationScope(config,spec.overlayScope).length)issue(issues,'error','visibility-classification-line-choice-invalid',rulePath,'按分类贴线互斥需要 c26、线几何、主/覆盖范围与切换 Zoom。');
     }
     if (visibility.mode === 'lineContainmentChoice') {
       const spec = visibility.lineContainmentChoice;
@@ -942,12 +952,12 @@ function validateCard(node: CategoryNode, config: ConfigPackageV3, issues: Confi
     const itemPath = `${path}/items/${item.id}`;
     if (!CARD_RENDERERS.has(item.renderer)) issue(issues, 'error', 'card-renderer-invalid', itemPath, `未知的信息卡显示器 ${String(item.renderer)}。`);
     if (item.section !== undefined && item.section !== 'main' && item.section !== 'other') issue(issues, 'error', 'card-section-invalid', itemPath, '信息卡区域只能为主要信息或其他信息。');
-    if (!sourceExists(item.source, fields)) issue(issues, 'error', 'card-field-missing', itemPath, `信息卡字段 ${item.source} 未定义。`, { field: item.source });
+    if (item.renderer!=='capsules'&&!sourceExists(item.source, fields)) issue(issues, 'error', 'card-field-missing', itemPath, `信息卡字段 ${item.source} 未定义。`, { field: item.source });
     const mapped = item.valueOptions ?? [];
     if (mapped.some(option=>!option.value.trim()) || new Set(mapped.map(option=>option.value)).size!==mapped.length) issue(issues,'error','card-value-map-invalid',itemPath,'信息卡覆写对照必须有唯一非空的存储值。');
     const definition=resolveEffectiveFields(config,node.path).find(field=>field.key===item.source);
     if(config.contractRevision>=8&&item.valueMode==='override'&&definition?.type==='enum'&&mapped.some(option=>!definition.options?.some(value=>value.value===option.value)))issue(issues,'error','card-field-map-conflict',itemPath,`信息卡 ${item.source} 覆写对照使用了来源字段已删除的选项，请调整覆写或恢复跟随。`);
-    if (item.options?.format && !['plain','externalLink','boolean','json','classification','enum','date','world','table'].includes(item.options.format)) issue(issues, 'error', 'card-format-invalid', itemPath, '未知的信息卡格式。');
+    if (item.options?.format && !['plain','externalLink','boolean','json','classification','enum','date','world','table','inheritanceTarget'].includes(item.options.format)) issue(issues, 'error', 'card-format-invalid', itemPath, '未知的信息卡格式。');
     if (config.contractRevision === 5 && item.options?.format && ['classification','enum','date','world'].includes(item.options.format)) issue(issues, 'error', 'card-format-revision-invalid', itemPath, '该信息卡格式要求原生 c6。');
     if (item.renderer === 'lineChips' && !item.options?.lineChipSource) issue(issues, 'error', 'card-line-chips-source-required', itemPath, '关联线路胶囊必须选择平台、车站或车站建筑来源。');
     if (item.renderer !== 'relationLink') continue;
@@ -985,7 +995,7 @@ function validateSearch(control: Pick<WorkflowControl, 'kind' | 'search'>, confi
   const queryKeys=new Set(workflowQueryFieldKeys(config,search));
   for (const field of search.queryFields ?? []) if (!queryKeys.has(field)) issue(issues, 'error', 'workflow-search-field-invalid', path, `搜索字段 ${field} 不在目标分类的有效字段集中。`, { field });
   if (!search.returnField || !selectable.has(search.returnField)) issue(issues, 'error', 'workflow-search-return-field-invalid', path, '搜索控件必须选择一个有效的单一返回字段。', { field: search.returnField });
-  const templateFields = [...String(search.displayTemplate ?? '').matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
+  const templateFields = [...String(search.displayTemplate ?? '').matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.\[\]*]*)\s*}}/g)].map((match) => match[1]);
   if (!templateFields.length) issue(issues, 'error', 'workflow-search-display-template-invalid', path, '展示格式必须至少引用一个字段，例如 {{ID}} ({{Name}})。');
   for (const field of templateFields) if (!selectable.has(field)) issue(issues, 'error', 'workflow-search-display-field-invalid', path, `展示格式字段 ${field} 不在目标分类的有效字段集中。`, { field });
   if (!['contains', 'prefix', 'token', 'fuzzy'].includes(search.matcher ?? '')) issue(issues, 'error', 'workflow-search-matcher-invalid', path, '搜索匹配方式无效。');
@@ -1034,7 +1044,7 @@ export function validateWorkflowOutput(output: WorkflowOutput, _outputIndex: num
       const returned=leaf&&(leaf.kind==='featureSearch'||leaf.kind==='coarseSearch')&&leaf.search?workflowSearchFields(config,leaf.search).find(field=>field.key===leaf.search!.returnField):undefined;
       const actualType=control.kind==='group'&&control.group?.storage==='object'?'json':leaf?.kind==='select'?leaf.optionValueType??'string':leaf?.kind==='json'?'json':leaf?.valueNormalization==='trim'||leaf?.valueNormalization==='abbr'?'string':leaf?.kind==='number'||leaf?.valueNormalization==='number'?'number':leaf?.kind==='toggle'?'boolean':returned?returned.type==='enum'?returned.optionValueType??'string':returned.type==='reference'?'string':returned.type:'string';
       const actualMultiple=control.kind==='group'||returned?.cardinality==='multiple';
-      const expectedType=field.type==='enum'?field.optionValueType??'string':field.type==='reference'?'string':field.type;
+      const expectedType=field.type==='enum'?field.optionValueType??'string':field.type==='reference'?'string':field.type==='nested'?'json':field.type;
       const dynamicJson=!(control.kind==='group'&&control.group?.storage!=='scalar')&&(leaf?.kind==='json'||returned?.type==='json'&&!returned.coordinateFormat);
       const unknownMultiplicity=dynamicJson&&control.kind!=='group'&&returned?.cardinality!=='multiple';
       if (field.type!=='json' && (!unknownMultiplicity&&(field.cardinality==='multiple')!==Boolean(actualMultiple)||!dynamicJson&&actualType!==expectedType))issue(issues,'error','field-import-target-conflict',assignmentPath,'输入控件与输出目标的保存值类型或值数量不兼容。');
@@ -1622,6 +1632,7 @@ function validateConfigPackageIndexed(config: ConfigPackageV3, mountedRecords: M
   const mounted = aggregateMountedIssues(mountedRecords, config);
   for(const record of mountedRecords)for(const field of resolveEffectiveFields(config,{class:String(record.Class??''),kind:record.Kind as string|undefined,skind:(record.SKind??record.Skind) as string|undefined,skind2:(record.SKind2??record.Skind2) as string|undefined}))if(field.valueSchema){const value=readRecordPath(record,field.key);if(value!==undefined&&value!==null)for(const message of validateStructuredValue(value,field.valueSchema,field.key))mounted.push({severity:'error',code:'mounted-field-structure-invalid',path:'mounted/'+String(record.ID??'')+'/'+field.key,message,relatedPaths:config.nodes.filter(n=>n.fields.some(f=>f.key===field.key)).map(n=>'nodes/'+n.nodeId),affectedFeatures:[{id:String(record.ID??''),name:String(record.Name??record.ID??'')}]});}
   mounted.push(...validateBusinessJsonRecords(config,mountedRecords),...validateNavigationRecords(config,mountedRecords));
+  mounted.push(...c26RelationIssues(config,mountedRecords));
   mounted.push(...validateMountedStructureRoles(config,mountedRecords));
   issues.push(...mounted);
   const configuration = issues.filter((item) => !item.code.startsWith('mounted-') && !item.code.startsWith('v1-parity')).length;

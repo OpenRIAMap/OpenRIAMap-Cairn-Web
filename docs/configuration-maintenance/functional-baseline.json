@@ -1,0 +1,19 @@
+{
+  "status": "local-functional-candidate",
+  "verifiedAt": "2026-12-10",
+  "webBase": "6e196c1924265652c6a49a6b76e1b49fc81bf315",
+  "pipelineBase": "c5d43a99d5603df521a3c0754ac879bc7f6119a1",
+  "capabilities": {
+    "schemaVersion": "openriamap.web-runtime-capabilities.v1",
+    "configurationContracts": [
+      26
+    ],
+    "readerProtocol": "openriamap.formal-release-reader.v4",
+    "railwayModel": "rail-v2",
+    "implementationSha256": "3f2b8484654f2224fb1f9e08d9c1a53aa70fed7287589395d306b345ad9d9e7f"
+  },
+  "capabilitiesSha256": "df681895a57b806929eb5d34b90259f826683ffed17829d10e8c1b034760240c",
+  "contractRevision": 26,
+  "model": "rail-v2",
+  "productionMutations": false
+}

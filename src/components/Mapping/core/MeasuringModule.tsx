@@ -1,3 +1,8 @@
+import {railModelRecordIssues} from '@/configStudio/railModelValidation';
+import {c26RelationIssues} from '@/configStudio/c26Validation';
+import {IdBatchPanel} from '../Editor/IdBatchPanel';
+import {assertIdBatchCurrent,type IdBatchPlan} from '@/configStudio/idBatchTransaction';
+import type {MountedFeatureRecord} from '@/configStudio/types';
 import { relayPackageFilename } from './relayPackageFilename';
 import {FeatureEditActions} from '../Editor/FeatureEditActions';
 import {prefillUser,rememberSessionUser,subscribeUserPrefill} from '@/store/userPrefill';
@@ -38,7 +43,7 @@ import {classificationPathKey,workflowPathLabel,resolveEffectiveFields} from '@/
 import {fullEditorWorkflow,initializeFullEditor,prepareFullEditorCreate} from '@/configStudio/fullEditor';
 import {specializedFormView} from '../Workflow/specialized/registration';
 import {externalRolePaths} from '@/configStudio/externalBindings';
-import {EXTERNAL_COMPONENT_ROLES} from '@/configStudio/externalCapabilities';
+import {externalComponentRoles} from '@/configStudio/externalCapabilities';
 import type {ExternalRole} from '@/configStudio/types';
 import {prepareNativeRecordCreate} from '@/configStudio/nativeRecordSubmission';
 import {prepareMergeDraft,type DraftBundle} from '../Special/NativeMergeForm';
@@ -73,6 +78,7 @@ import DeleteFeaturePickPanel from '@/components/Mapping/panels/DeleteFeaturePic
 import FeaturePictureBindingPanel from '@/components/Mapping/panels/FeaturePictureBindingPanel';
 import { pickIdFieldValue, type FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 import {
+  geometryTypeFromFeatureType,
   multipartGeometryFromSinglePath,
   firstMultipartCoordinate,
   readMultipartGeometry,
@@ -130,6 +136,8 @@ import WorkflowHost, {
   type WorkflowBridge,
   type WorkflowDrawingDraft,
   type WorkflowCommitArgs,
+  type WorkflowBatchArgs,
+  type WorkflowBatchResult,
   type WorkflowKey,
   type WorkflowPreviewKind,
   type WorkflowPreviewStyle,
@@ -868,6 +876,7 @@ const [groupInfo, setGroupInfo] = useState<Record<string, any[]>>({});
 // Full creation and editing share the native editing plan.
 const [editUiMode, setEditUiMode] = useState<'full-fallback' | 'native-workflow' | 'external-workflow'>('full-fallback');
 
+const [idBatchAction,setIdBatchAction]=useState<'inspect'|'batch'|null>(null);
 const [nativeEdit,setNativeEdit]=useState<{config:ConfigPackageV3;plan:WorkflowEditPlan;draft:WorkflowEditDraft;original?:Record<string,unknown>;world:string}|null>(null);
 const [externalEdit,setExternalEdit]=useState<{config:ConfigPackageV3;workflow:WorkflowDefinition;session:TrpExternalEditSession;world:string}|null>(null);
 const externalEditingPath=(session:TrpExternalEditSession):ClassificationPath=>{const original=recordCategory(session.original),value=session.values.__workflowEditorClassification;if(value===undefined)return original;const [kind,skind,skind2]=String(value).split('||');return {class:original.class,...(kind?{kind}:{}),...(skind?{skind}:{}),...(skind2?{skind2}:{})};};
@@ -3665,14 +3674,14 @@ const renderFullForm=()=>{
   const config=nativeEdit?.config??externalEdit?.config??fullExternalCreate?.config??configRuntime;
   if(!config)return null;
   const roles=new Set<ExternalRole>();
-  for(const workflow of config.workflows.filter(workflow=>workflow.mode==='external'))for(const role of EXTERNAL_COMPONENT_ROLES[workflow.external?.componentKey??'']??[])try{if(externalRolePaths(config,workflow,role).some(path=>classificationPathKey(path)===classificationPathKey(fullCategory)))roles.add(role);}catch{/* The binding validator reports this declaration. */}
+  for(const workflow of config.workflows.filter(workflow=>workflow.mode==='external'))for(const role of externalComponentRoles(config,workflow.external?.componentKey??''))try{if(externalRolePaths(config,workflow,role).some(path=>classificationPathKey(path)===classificationPathKey(fullCategory)))roles.add(role);}catch{/* The binding validator reports this declaration. */}
   const mergeProps={config,world:normalizeV3WorldId(currentWorldId),editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},records:nativeEditSearchRecords};
   return <section className="mb-2 border-t pt-2"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">附加信息{nativeEdit?' · '+nativeEdit.plan.workflow.label.zh:externalEdit?' · '+externalEdit.workflow.label.zh:fullExternalCreate?' · '+fullExternalCreate.workflow.label.zh:''}</strong>
     <div className="flex gap-2">{editingLayerId===null&&drawMode==='point'&&roles.has('platform')?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-point-platform-station'?'none':'merge-point-platform-station'))}>多点合一</AppButton>:null}
     {editingLayerId===null&&drawMode==='polygon'&&(roles.has('platformFootprint')||roles.has('stationBuilding'))?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-polygon-outline-building'?'none':'merge-polygon-outline-building'))}>多面合一</AppButton>:null}
     {drawMode==='polyline'&&roles.has('railLine')?<RailwayDirectionReverseButton enabled={tempPoints.length>=2&&!drawClickSuppressed&&!showMultipartPartLabels} onReverse={()=>{if(showMultipartPartLabelsRef.current)return;const reversed=[...tempPoints].reverse();if(multipartEnabledRef.current)persistActiveEditorCoords(reversed);setTempPoints(reversed);drawDraftGeometry(reversed,'polyline',drawColor);setNativeEdit(current=>current?{...current,draft:reverseWorkflowEditEndpoints(current.plan,current.draft)}:current);}}/>:null}</div>
    </div>
-   {specialDraftMode==='merge-point-platform-station'?<MergePointPlatformStation {...mergeProps} draft={mergePointPSDraft} onChange={setMergePointPSDraft}/>:specialDraftMode==='merge-polygon-outline-building'?<MergePolygonOutlineBuilding {...mergeProps} draft={mergePolygonOBDraft} onChange={setMergePolygonOBDraft}/>:externalEdit?<fieldset disabled={externalEditWorldMismatch}><ExternalFeatureEditHost onClassificationChange={selectFullCategory} config={externalEdit.config} workflow={externalEdit.workflow} session={externalEdit.session} bridge={workflowBridge} context={{initialRecord:externalEdit.session.original,featureIdentity:{layerId:editingLayerId!,originalId:String(externalEdit.session.original.ID)},activeWorld:externalEdit.world,originalGeometry:externalEdit.session.originalGeometry,currentGeometry:multipartDraftRef.current??undefined,editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},onUpdate:finishLayer,onCancel:clearTemporaryForVariantSwitch,saveDisabled:isTempMountReadonly||externalEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}} onDraftChange={session=>!toolWriteBlocked()&&setExternalEdit(current=>current?{...current,session}:current)}/></fieldset>:nativeEdit?<fieldset disabled={nativeEditWorldMismatch}>{nativeEditWorldMismatch?<p role="alert">请返回 {nativeEdit.world} 后继续。</p>:null}<NativeWorkflowEditPanel config={nativeEdit.config} plan={nativeEdit.plan} draft={nativeEdit.draft} records={nativeEditSearchRecords} world={nativeEdit.world} editor={editorIdInput} onEditorChange={value=>{if(!writeBlocked())setEditorIdInput(value);}} onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} onChange={draft=>!toolWriteBlocked()&&setNativeEdit(current=>current?{...current,draft}:current)} mode={nativeEdit.original?'edit':'create'} hideClassification={!nativeEdit.original} onClassificationChange={selectFullCategory}/></fieldset>:fullExternalCreate?<fieldset disabled={fullExternalWorldMismatch}>{fullExternalWorldMismatch?<p role="alert">请返回 {fullExternalCreate.world} 后继续此新建。</p>:null}<WorkflowStyleEditPanel editorIdentityLast footer={<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>} view={fullExternalCreate.view} values={fullExternalCreate.values} unparsedEntries={fullExternalCreate.unparsed} bridge={{...workflowBridge,getCaptureContext:()=>({config:fullExternalCreate.config,workflow:fullExternalCreate.workflow})}} idFirst classificationContent={<p className="text-xs">分类由上方四级选择树指定；本次保存为新要素。</p>} onChangeValue={(key,value)=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,values:{...current.values,[key]:value}}:current)} onChangeUnparsedEntries={unparsed=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,unparsed}:current)} editorId={editorIdInput} onChangeEditorId={value=>{if(!writeBlocked())setEditorIdInput(value);}}/></fieldset>:<p className="text-xs text-slate-500">未分类几何草稿。选择分类后使用对应编辑方案填写新要素。</p>}
+   {specialDraftMode==='merge-point-platform-station'?<MergePointPlatformStation {...mergeProps} draft={mergePointPSDraft} onChange={setMergePointPSDraft}/>:specialDraftMode==='merge-polygon-outline-building'?<MergePolygonOutlineBuilding {...mergeProps} draft={mergePolygonOBDraft} onChange={setMergePolygonOBDraft}/>:externalEdit?<fieldset disabled={externalEditWorldMismatch}><ExternalFeatureEditHost onClassificationChange={selectFullCategory} config={externalEdit.config} workflow={externalEdit.workflow} session={externalEdit.session} bridge={workflowBridge} context={{initialRecord:externalEdit.session.original,featureIdentity:{layerId:editingLayerId!,originalId:String(externalEdit.session.original.ID)},activeWorld:externalEdit.world,originalGeometry:externalEdit.session.originalGeometry,currentGeometry:multipartDraftRef.current??undefined,editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},onUpdate:finishLayer,onCancel:clearTemporaryForVariantSwitch,saveDisabled:isTempMountReadonly||externalEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}} onDraftChange={session=>!toolWriteBlocked()&&setExternalEdit(current=>current?{...current,session}:current)}/></fieldset>:nativeEdit?<fieldset disabled={nativeEditWorldMismatch}>{nativeEditWorldMismatch?<p role="alert">请返回 {nativeEdit.world} 后继续。</p>:null}<NativeWorkflowEditPanel turnoutDrawing={{enable:enabled=>setDrawing(enabled),clear:()=>{setTempPoints([]);clearDraftOverlays();},read:()=>buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current)}} idActions={nativeEdit.original&&nativeEdit.config.contractRevision>=26?{inspect:()=>setIdBatchAction('inspect'),batch:()=>setIdBatchAction('batch')}:undefined} config={nativeEdit.config} plan={nativeEdit.plan} draft={nativeEdit.draft} records={nativeEditSearchRecords} world={nativeEdit.world} editor={editorIdInput} onEditorChange={value=>{if(!writeBlocked())setEditorIdInput(value);}} onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} onChange={draft=>!toolWriteBlocked()&&setNativeEdit(current=>current?{...current,draft}:current)} mode={nativeEdit.original?'edit':'create'} hideClassification={!nativeEdit.original} onClassificationChange={selectFullCategory}/></fieldset>:fullExternalCreate?<fieldset disabled={fullExternalWorldMismatch}>{fullExternalWorldMismatch?<p role="alert">请返回 {fullExternalCreate.world} 后继续此新建。</p>:null}<WorkflowStyleEditPanel editorIdentityLast footer={<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>} view={fullExternalCreate.view} values={fullExternalCreate.values} unparsedEntries={fullExternalCreate.unparsed} bridge={{...workflowBridge,getCaptureContext:()=>({config:fullExternalCreate.config,workflow:fullExternalCreate.workflow})}} idFirst classificationContent={<p className="text-xs">分类由上方四级选择树指定；本次保存为新要素。</p>} onChangeValue={(key,value)=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,values:{...current.values,[key]:value}}:current)} onChangeUnparsedEntries={unparsed=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,unparsed}:current)} editorId={editorIdInput} onChangeEditorId={value=>{if(!writeBlocked())setEditorIdInput(value);}}/></fieldset>:<p className="text-xs text-slate-500">未分类几何草稿。选择分类后使用对应编辑方案填写新要素。</p>}
    {specialDraftMode!=='none'?<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>:null}
   </section>;
 };
@@ -3890,7 +3899,78 @@ const rollbackWorkflowWrites=(writes:ReadonlyArray<{layerId:number;before:unknow
   setTempMountUiVersion(version=>version+1);requestTempMountNavigationRebuild(currentWorldId);
 };
 
+const idBatchSnapshot=()=>{
+  if(!nativeEdit?.original||!configRuntime)throw Error('没有可修改 ID 的编辑记录。');
+  return {config:configRuntime,records:getEffectiveRecords() as MountedFeatureRecord[],world:currentWorldId,revision:JSON.stringify([relayPackageDraft.deleteMarks,readTempRuleSources(),nativeEdit.draft,buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current)])};
+};
+const idBatchEditedSource=()=>{
+  if(!nativeEdit?.original)throw Error('请先加载要素编辑。');
+  const geometry=buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current);
+  return prepareNativeWorkflowEdit(nativeEdit.config,nativeEdit.plan.workflow,nativeEdit.original,nativeEdit.draft,geometry,currentWorldId,editorIdInput,getEffectiveRecords(editingLayerId)) as MountedFeatureRecord;
+};
+const applyIdBatch=(plan:IdBatchPlan)=>{
+  if(writeBlocked()||!nativeEdit?.original)throw Error('当前工作区不可写。');
+  assertIdBatchCurrent(plan,idBatchSnapshot());
+  const beforeLayers=layersRef.current,beforePackage=relayPackageDraft,beforeTemp=readTempRuleSources(),nextTemp=structuredClone(beforeTemp);
+  const beforeNextId=nextLayerId.current;let next=[...beforeLayers],nextId=beforeNextId;
+  // Prepare every geometry and before-image before changing any public state.
+  for(const write of plan.writes){
+    const kind=geometryTypeFromFeatureType(write.after.Type);if(!kind)throw Error('批量修改中存在未知几何类型。');
+    const read=readMultipartGeometry(write.after,kind);if(read.error||!read.geometry||validateMultipartGeometry(read.geometry))throw Error('批量修改几何无效：'+String(write.after.ID));
+    const geometry=read.geometry,mode:DrawMode=kind==='Point'?'point':kind==='LineString'?'polyline':'polygon',coords=geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0];
+    const old=next.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(write.before.ID)&&normalizeV3WorldId(String(layer.jsonInfo?.featureInfo?.World??currentWorldId))===normalizeV3WorldId(currentWorldId));
+    const id=old?.id??nextId++,color=old?.color??(typeof write.after.color==='string'?write.after.color:drawColor);
+    const layer:LayerType={id,mode,color,coords,visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(write.after)),featureInfo:write.after}};
+    next=old?next.map(value=>value.id===old.id?layer:value):[...next,layer];
+    if(old){const uid=getLayerTempUid(old.id);nextTemp[currentWorldId]=(nextTemp[currentWorldId]??[]).map(source=>source.uid===uid?{...source,items:[write.after]}:source);}
+  }
+  const nextPackage={...beforePackage,deleteMarks:[...beforePackage.deleteMarks.filter(mark=>!(mark.ID===plan.oldId&&normalizeV3WorldId(mark.worldId??currentWorldId)===normalizeV3WorldId(currentWorldId))),plan.deleteOriginal],meta:{...beforePackage.meta,updatedAt:new Date().toISOString()}};
+  try{
+    writeTemporaryRuleSources(nextTemp);layersRef.current=next;setLayers(next);setRelayPackageDraft(nextPackage);nextLayerId.current=nextId;syncFixedRoot(next,null);
+  }catch(error){
+    writeTemporaryRuleSources(beforeTemp);layersRef.current=beforeLayers;setLayers(beforeLayers);setRelayPackageDraft(beforePackage);nextLayerId.current=beforeNextId;syncFixedRoot(beforeLayers,editingLayerId);throw error;
+  }
+  clearTemporaryForVariantSwitch();setTempMountUiVersion(value=>value+1);window.dispatchEvent(new CustomEvent('ria-temp-rule-sources-changed',{detail:{worldId:currentWorldId}}));requestTempMountNavigationRebuild(currentWorldId);
+};
+
+const commitWorkflowBatch=(args:WorkflowBatchArgs):WorkflowBatchResult=>{
+  try{
+    if(writeBlocked()||!configRuntime)throw Error('请先结束当前编辑事务。');
+    if(args.world!==currentWorldId||args.input!==JSON.stringify(getEffectiveRecords()))throw Error('世界或有效数据已变化，请重新确认本轮输出。');
+    if(JSON.stringify(args.configuration)!==JSON.stringify(configRuntime))throw Error('配置已变化，请重新进入工作流。');
+    const before=layersRef.current,records=getEffectiveRecords(),priorIds=new Set<string>(),writeIds=new Set<string>();
+    for(const item of args.writes){
+      const paths=externalRolePaths(args.configuration,args.workflow,item.role),path=recordCategory(item.record);
+      if(!paths.some(candidate=>classificationPathKey(candidate)===classificationPathKey(path)))throw Error('输出不在登记的角色范围内。');
+      const id=String(item.record.ID??'');if(!id||writeIds.has(id))throw Error('批量输出 ID 为空或重复。');writeIds.add(id);
+      if(item.before){if(String(item.before.ID)!==id)throw Error('关联补丁不能变更既有 ID。');const current=records.filter(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId));if(current.length!==1||JSON.stringify(current[0])!==JSON.stringify(item.before))throw Error('关联目标已变化，请重新选择。');priorIds.add(id);}
+      else if(records.some(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId)))throw Error('输出 ID 已存在：'+id);
+      const geometryError=validateMultipartGeometry(item.geometry);if(geometryError)throw Error(geometryError);
+    }
+    const final=records.filter(r=>!(normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId)&&priorIds.has(String(r.ID)))).concat(args.writes.map(w=>w.record));
+    const issues=[...c26RelationIssues(configRuntime,final as MountedFeatureRecord[],'error'),...railModelRecordIssues(configRuntime,final as MountedFeatureRecord[])].filter(issue=>issue.severity==='error'&&issue.affectedFeatures?.some(feature=>writeIds.has(feature.id)));
+    if(issues.length)throw Error(issues.slice(0,5).map(issue=>issue.message).join('\n'));
+    let nextId=nextLayerId.current;
+    const replacements=args.writes.map(item=>{
+      const old=item.before?before.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(item.before!.ID)):undefined,geometry=item.geometry;
+      const color=item.color??old?.color??(typeof item.record.color==='string'?item.record.color:drawColor),mode:DrawMode=geometry.type==='Point'?'point':geometry.type==='LineString'?'polyline':'polygon';
+      const layer:LayerType={id:old?.id??nextId++,mode,color,coords:geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0],visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(item.record)),featureInfo:item.record}};
+      return layer;
+    });
+    const ids=new Set(replacements.map(layer=>layer.id)),next=[...before.filter(layer=>!ids.has(layer.id)),...replacements];
+    // Leaflet allocation and all data validation are complete. This synchronous
+    // owner commit exposes the whole batch, never an intermediate output.
+    const beforeTemp=readTempRuleSources(),nextTemp=structuredClone(beforeTemp);
+    for(const layer of replacements){const uid=getLayerTempUid(layer.id);nextTemp[currentWorldId]=(nextTemp[currentWorldId]??[]).map(source=>source.uid===uid?{...source,items:[layer.jsonInfo!.featureInfo]}:source);}
+    try{writeTemporaryRuleSources(nextTemp);syncFixedRoot(next,null);}catch(error){writeTemporaryRuleSources(beforeTemp);syncFixedRoot(before,null);throw error;}
+    layersRef.current=next;setLayers(next);nextLayerId.current=nextId;setTempMountUiVersion(value=>value+1);window.dispatchEvent(new CustomEvent('ria-temp-rule-sources-changed',{detail:{worldId:currentWorldId}}));requestTempMountNavigationRebuild(currentWorldId);
+    return {ok:true,layerIds:replacements.map(layer=>layer.id)};
+  }catch(error){return {ok:false,error:(error as Error).message};}
+};
+
 const workflowBridge: WorkflowBridge = {
+  getEffectiveRecords:()=>getEffectiveRecords(),
+  commitBatch:commitWorkflowBatch,
   captureCommittedState:captureWorkflowCommittedState,
   rollbackWorkflowWrites,
   getCurrentWorldId: () => currentWorldId,
@@ -5794,6 +5874,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 )}
 
 
+      {idBatchAction&&nativeEdit?.original?<IdBatchPanel action={idBatchAction} oldId={String(nativeEdit.original.ID)} getSnapshot={idBatchSnapshot} getEditedSource={idBatchEditedSource} onApply={applyIdBatch} onClose={()=>setIdBatchAction(null)}/>:null}
       <RelayPackageExportPanel
         open={relayPackageExportOpen}
         draft={relayPackageDraft}

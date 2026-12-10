@@ -1,3 +1,5 @@
+import {railModelConfigurationIssues,railModelRecordIssues} from './railModelValidation';
+import {railwayModel} from '../core/project/railwayModel';
 import {scopeRows,resolveClassificationScope,classificationScopeProblems,type ClassificationRange} from './classificationScope';
 import type { ClassificationPath, ConfigPackageV3, ConfigValidationIssue, FieldDefinition, MountedFeatureRecord } from './types';
 import { RAILWAY_ROLES, pathCovers, pathsMatch, rawClassification } from '../core/project/navigationDefinition';
@@ -18,6 +20,8 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
   if (!app?.navigation || !app.preferences.railwayRoles) { add(navBase, 'c13 必须包含路径规划设置和共享铁路角色定义。', [sharedBase]); return issues; }
   if (app.preferences.navigation) add(navBase, '旧导航参数与 r13 设置不能并存。', ['application/preferences/navigation']);
   const nav = app.navigation, shared = app.preferences.railwayRoles.selectors;
+  const model=railwayModel(config);
+  issues.push(...railModelConfigurationIssues(config));
   const geometry = (path: ClassificationPath) => { const nodes=config.nodes.filter(n => pathCovers(n.path, path) && n.geometryType).sort((a,b) => Object.values(a.path).filter(Boolean).length - Object.values(b.path).filter(Boolean).length);return nodes[nodes.length-1]?.geometryType; };
   const checkPaths = (range: ClassificationRange, base: string, required: boolean) => {
     if(config.contractRevision>=18&&Array.isArray(range))add(base,'c18 导航和共享角色必须使用显式分类加减范围。');
@@ -34,13 +38,14 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
     if (!field.valueSchema || stable(field.valueSchema) !== stable(VALUE_SCHEMA_TEMPLATES[template].schema)) add(path, `${field.key} 需要已注册的“${VALUE_SCHEMA_TEMPLATES[template].label}”值结构模板。`, related);
   };
   const inspect = (rows: ClassificationRange, base: string, role: RailwayRole | 'teleportPoints' | 'warpPoints' | 'roads', navigation: boolean) => {
+    if(model&&['lines','platforms','stationAreas','stations'].includes(role))return;
     const nodes = [...new Map(resolveClassificationScope(config,rows).map(path=>config.nodes.find(node=>stable(node.path)===stable(path))!).map(n => [n.nodeId,n])).values()];
     for (const node of nodes) {
       const fs = fields(config, node.path), byKey = new Map(fs.map(f => [f.key, f])), related = [`nodes/${node.nodeId}`];
       const field = (key: string, kind: string, required = false, template?: string) => {
         const f = byKey.get(key);
         if (!f) { if (required) add(base, `${node.nodeId} 缺少 ${key} 字段定义。`, related); return; }
-        const type = f.type === 'enum' ? f.optionValueType ?? 'string' : f.type === 'reference' ? 'string' : f.type;
+        const type = f.type === 'enum' ? f.optionValueType ?? 'string' : f.type === 'reference' ? 'string' : f.type==='nested'?'json':f.type;
         if (type !== kind || f.cardinality !== 'single') add(base, `${node.nodeId} 的 ${key} 需要单值 ${kind}。`, related);
         if (config.contractRevision < 20 && template && type === 'json') shape(f, template, base, related);
       };
@@ -72,6 +77,15 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
       }
     }
   };
+  if(config.contractRevision>=26)for(const role of ['turnouts','displayLines','platformFootprints'] as const){
+    checkPaths(shared[role]??[],sharedBase+'/selectors/'+role,Boolean(model));
+    const expected=role==='turnouts'?'Point':role==='platformFootprints'?'Polygon':'LineString';
+    for(const path of resolveClassificationScope(config,shared[role]??[]))if(geometry(path)!==expected)add(sharedBase+'/selectors/'+role,'角色需要 '+expected+' 几何。');
+    if(role==='turnouts'){
+      checkPaths(nav.rail.selectors.turnouts??[],navBase+'/rail/selectors/turnouts',false);
+      for(const path of resolveClassificationScope(config,nav.rail.selectors.turnouts??[]))if(!pathsMatch(shared.turnouts??[],path))add(navBase+'/rail/selectors/turnouts','道岔导航范围超出共享范围。');
+    }
+  }
   const sharedUsed = nav.rail.enabled || config.nodes.some(n => n.card?.mode === 'fields' && n.card.items.some(i => i.renderer === 'lineChips') || n.fieldSettings?.search?.extension?.mode === 'lineChips');
   for (const role of RAILWAY_ROLES) {
     const sPath = `${sharedBase}/selectors/${role}`, nPath = `${navBase}/rail/selectors/${role}`;
@@ -83,7 +97,7 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
   const overlap = (roles: Array<[string,ClassificationRange]>) => {
     for (let a=0;a<roles.length;a++) for (let b=a+1;b<roles.length;b++) if (resolveClassificationScope(config,roles[a][1]).some(x => pathsMatch(roles[b][1],x))) add(roles[a][0], '不同角色的分类范围重叠。', [roles[b][0]]);
   };
-  overlap(RAILWAY_ROLES.map(role => [`${sharedBase}/selectors/${role}`, shared[role]]));
+  overlap([...RAILWAY_ROLES,...(model?['turnouts','displayLines','platformFootprints'] as const:[])].map(role => [`${sharedBase}/selectors/${role}`, shared[role]??[]]));
   for (const role of ['teleportPoints','warpPoints'] as const) { const base=`${navBase}/teleport/selectors/${role}`; checkPaths(nav.teleport.selectors[role],base,nav.teleport.enabled); if(nav.teleport.enabled)inspect(nav.teleport.selectors[role],base,role,true); }
   overlap(['teleportPoints','warpPoints'].map(role => [`${navBase}/teleport/selectors/${role}`,nav.teleport.selectors[role as 'teleportPoints'|'warpPoints']]));
   checkPaths(nav.road.selectors.roads,`${navBase}/road/selectors/roads`,nav.road.enabled);
@@ -96,7 +110,7 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
     for(const row of table.rows){const value=row.functionValue;if(kind==='teleportHub' && value && typeof value==='object' && 'world' in value && !app.worlds.some(w=>[w.id,w.prefix,String(w.numericCode),w.label.zh,w.label.en].includes(value.world))) add(path,'枢纽指定的世界不存在。',[`lookupTables/${id}`,'application/worlds']);}
   }
   for (const node of config.nodes) for (const f of node.fields) if (f.valueSchema) {
-    if (f.type !== 'json' || f.cardinality !== 'single') add(`nodes/${node.nodeId}/fields/${f.fieldId}`,'结构声明用于单值 JSON 容器。');
+    if (!['json','nested'].includes(f.type) || f.cardinality !== 'single') add(`nodes/${node.nodeId}/fields/${f.fieldId}`,'结构声明用于单值 JSON 容器。');
     for (const error of validateValueSchema(f.valueSchema)) add(`nodes/${node.nodeId}/fields/${f.fieldId}/valueSchema`,error);
   }
   return issues;
@@ -106,9 +120,10 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
 export function validateNavigationRecords(config: ConfigPackageV3, records: MountedFeatureRecord[], includeIssueTargets=false): ConfigValidationIssue[] {
   const app = config.application, nav = app?.navigation, shared = app?.preferences.railwayRoles?.selectors;
   if (config.contractRevision < 13 || !nav || !shared) return [];
-  const result: ConfigValidationIssue[] = [], ids = new Map<string, MountedFeatureRecord[]>(), warps = new Map<string, MountedFeatureRecord[]>();
+  const model=railwayModel(config);
+  const result: ConfigValidationIssue[] = [...railModelRecordIssues(config,records)], ids = new Map<string, MountedFeatureRecord[]>(), warps = new Map<string, MountedFeatureRecord[]>();
   const world = (r: MountedFeatureRecord) => app!.worlds.find(w => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(String(r.World)))?.id ?? String(r.World ?? '');
-  const role = (r: MountedFeatureRecord, key: RailwayRole) => pathsMatch(shared[key], rawClassification(r));
+  const role = (r: MountedFeatureRecord, key: RailwayRole) => pathsMatch(shared[key]??[], rawClassification(r));
   const add = (r: MountedFeatureRecord, message: string, path: string, warning = false, metadata: Pick<ConfigValidationIssue,'targetId'|'businessKey'> = {}) => result.push({ ...(includeIssueTargets?{worldId:world(r),...metadata}:{}),severity: warning ? 'warning' : 'error', code: 'mounted-navigation-invalid', path, message, relatedPaths: [sharedBase, navBase,...(path.startsWith(`${navBase}/road`)?[`lookupTables/${nav.road.travelModesTableId}`]:path.startsWith(`${navBase}/teleport`)?[`lookupTables/${nav.teleport.hubTableId}`]:[]),...config.nodes.filter(n=>pathCovers(n.path,rawClassification(r))).map(n=>`nodes/${n.nodeId}`)], affectedFeatures: [{ id: String(r.ID ?? ''), name: String(r.Name ?? r.ID ?? '') }] } as ConfigValidationIssue);
   const insert = (map: Map<string, MountedFeatureRecord[]>, key: string, r: MountedFeatureRecord) => { const rows = map.get(key) ?? []; rows.push(r); map.set(key, rows); };
   const stationKey = (r: MountedFeatureRecord) => String(r.staBuildingID ?? (r.Type === 'Points' || r.Class === 'SBP' ? r.staBuildingPointId ?? r.ID : r.staBuildingId ?? r.buildingID ?? r.BuildingID ?? r.buildingId ?? r.ID) ?? '');
@@ -122,7 +137,7 @@ export function validateNavigationRecords(config: ConfigPackageV3, records: Moun
   const check = (r: MountedFeatureRecord, id: string, target: RailwayRole) => {
     const candidates = ids.get(`${world(r)}/${id}`) ?? [];
     if (candidates.length !== 1 || !role(candidates[0], target)) add(r, `铁路关联 ${id} 缺失、重复或角色不符。`, sharedBase, false, {targetId:id,businessKey:id});
-    else if (nav.rail.enabled && RAILWAY_ROLES.some(k => pathsMatch(nav.rail.selectors[k], rawClassification(r))) && !pathsMatch(nav.rail.selectors[target], rawClassification(candidates[0]))) add(r, `关联 ${id} 不在导航参与范围；仅排除该导航边。`, `${navBase}/rail`, true);
+    else if (nav.rail.enabled && RAILWAY_ROLES.some(k => pathsMatch(nav.rail.selectors[k], rawClassification(r))) && !pathsMatch(nav.rail.selectors[target]??[], rawClassification(candidates[0]))) add(r, `关联 ${id} 不在导航参与范围；仅排除该导航边。`, `${navBase}/rail`, true);
   };
   const finite = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   const coordinate = (v: unknown) => Boolean(v && typeof v === 'object' && finite((v as Record<string, unknown>).x) && finite((v as Record<string, unknown>).z));
@@ -132,9 +147,9 @@ export function validateNavigationRecords(config: ConfigPackageV3, records: Moun
     if ((RAILWAY_ROLES.some(key => role(r, key)) || isRoad || isWarp || isTeleport) && (ids.get(`${world(r)}/${r.ID}`)?.length ?? 0) > 1) add(r, '同世界 ID 重复，无法唯一解析。', navBase);
     if((isWarp||isTeleport)&&r.Situation!==undefined&&typeof r.Situation!=='boolean')add(r,'Situation 必须为布尔值；省略时按可用处理。',`${navBase}/teleport`);
     if(role(r,'stations')&&(ids.get(`${world(r)}/${stationKey(r)}`)?.length??0)>1)add(r,'同世界车站规范建筑 ID 重复。',sharedBase,false,{businessKey:stationKey(r)});
-    if (role(r, 'platforms')) for (const id of refs(field(r, railLineFields))) if (id) check(r, id, 'lines');
-    if (role(r, 'stationAreas')) { for (const id of refs(field(r, railPlatformFields))) if (id) check(r, id, 'platforms'); if (r.STBuilding) check(r, String(r.STBuilding), 'stations'); }
-    if (role(r, 'stations')) for (const key of stationReferenceFields) for (const id of refs(r[key])) if (id) check(r, id, 'stationAreas');
+    if (!model&&role(r, 'platforms')) for (const id of refs(field(r, railLineFields))) if (id) check(r, id, 'lines');
+    if (!model&&role(r, 'stationAreas')) { for (const id of refs(field(r, railPlatformFields))) if (id) check(r, id, 'platforms'); if (r.STBuilding) check(r, String(r.STBuilding), 'stations'); }
+    if (!model&&role(r, 'stations')) for (const key of stationReferenceFields) for (const id of refs(r[key])) if (id) check(r, id, 'stationAreas');
     if (role(r, 'lines') && r.direction !== undefined && (!finite(r.direction) || !Number.isInteger(r.direction) || Number(r.direction) < 0 || Number(r.direction) > 7)) add(r, 'direction 必须为 0–7 整数。', `${navBase}/rail`);
     if (isRoad) {
       if (r.Speed !== undefined && (!finite(r.Speed) || Number(r.Speed) <= 0)) add(r, '道路 Speed 必须为正有限数。', `${navBase}/road`);

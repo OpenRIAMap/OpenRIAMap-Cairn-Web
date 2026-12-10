@@ -21,7 +21,7 @@ for(const workflow of eligible) {
   const name=plan.bindings.find(b=>b.target==='Name');if(name){draft.slots[name.slot]='修改名称';const changed=prepareNativeWorkflowEdit(config,workflow,original,draft,geometry,'zth','edit-user',[]);assert.equal(changed.Name,'修改名称');assert.equal(changed.ID,original.ID);assert.deepEqual(changed.unknown,original.unknown);}
   assert.throws(()=>prepareNativeWorkflowEdit(config,workflow,original,draft,geometry,'eden','edit-user',[]),/世界/);
   draft.slots.EDIT_ID='occupied';assert.throws(()=>prepareNativeWorkflowEdit(config,workflow,original,draft,geometry,'zth','edit-user',[{ID:'occupied',World:'zth'}]),/占用/);
-  draft.slots.EDIT_ID='renamed';assert.throws(()=>prepareNativeWorkflowEdit(config,workflow,original,draft,geometry,'zth','edit-user',[{ID:'ref',World:'zth',link:original.ID}]),/引用/);records++;
+  draft.slots.EDIT_ID='renamed';assert.doesNotThrow(()=>prepareNativeWorkflowEdit(config,workflow,original,draft,geometry,'zth','edit-user',[{ID:'ref',World:'zth',link:original.ID}]),'Local single-record ID editing must not guess references from arbitrary text; c26 batch transactions index explicit reference slots separately');records++;
  }
 }
 assert.equal(records,32);assert(validateConfigPackage(config).valid);

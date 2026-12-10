@@ -83,6 +83,9 @@ export type WorkflowCommitResult =
   | { ok: true; layerId: number }
   | { ok: false; error: string };
 
+export type WorkflowBatchArgs={configuration:ConfigPackageV3;workflow:WorkflowDefinition;world:string;input:string;writes:Array<{role:ExternalRole;record:Record<string,unknown>;geometry:MultipartGeometry;color?:string;before?:Record<string,unknown>}>};
+export type WorkflowBatchResult={ok:true;layerIds:number[]}|{ok:false;error:string};
+
 export type WorkflowBridge = {
   getCaptureContext?: () => {config:ConfigPackageV3;workflow:WorkflowDefinition};
   /** 当前世界（用于 LineID world 字母转换） */
@@ -134,6 +137,10 @@ export type WorkflowBridge = {
 
   /** 写入固定测绘图层 */
   commitFeature: (args: WorkflowCommitArgs) => WorkflowCommitResult;
+  /** One complete effective snapshot, including saved local edits and deletes. */
+  getEffectiveRecords?:()=>Record<string,unknown>[];
+  /** Validates and stages all writes before one public layer-state change. */
+  commitBatch?:(args:WorkflowBatchArgs)=>WorkflowBatchResult;
   /** Opaque, owner-maintained before images; never persisted into records. */
   captureCommittedState?: () => unknown;
   rollbackWorkflowWrites?: (writes:ReadonlyArray<{layerId:number;before:unknown}>) => void;

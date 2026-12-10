@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>c26 railway component acceptance</title><div id="root"></div>
+<script type="module">
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import '/src/styles/index.css';
+import {buildC26RailConfiguration} from '/src/configStudio/c26RailConfiguration.ts';
+import {NestedValueInput} from '/src/configStudio/NestedValueInput.tsx';
+import {NativeRecordForm} from '/src/components/Mapping/Workflow/NativeRecordForm.tsx';
+import {IntegratedRailWorkflowV2} from '/src/components/Mapping/Workflow/IntegratedRailWorkflowV2.tsx';
+import {compileWorkflowEditPlan,hydrateWorkflowEdit,buildWorkflowEditRecord} from '/src/configStudio/workflowEditing.ts';
+const source=await(await fetch('/configuration/releases/b745d7e4567b97eacb2c493309985f76954e11350cdc6259e5ea4211962d38a4/config.json')).json(),{config}=buildC26RailConfiguration(source),h=React.createElement;
+const line=(ID,CoordL)=>({ID,Name:ID,Class:'RIL',Kind:'RLE',World:'zth',direction:0,color:'#123456',Type:'Polyline',CoordL:[CoordL]});
+const records=[line('A',[[0,-64,0],[100,-64,0]]),line('B',[[50,-64,0],[50,-64,100]])];
+const turnout={ID:'T',Name:'道岔测试',Class:'RIL',Kind:'TOJ',World:'zth',Type:'Points',CoordP:[[50,-64,0]],Situation:true,Auto:false,Default:'B',Control:'先解锁\n再扳动',lines:[{ID:'A',IOMode:0},{ID:'B',IOMode:2}]};
+const plan=compileWorkflowEditPlan(config.workflows.find(w=>w.id==='v3-editor-toj'),config);
+let geometry=null,drawMode='none',actor='tester',commits=[],failNext=false;
+const bridge={getCurrentWorldId:()=> 'zth',getEditorId:()=>actor,setEditorId:v=>actor=v,getEffectiveRecords:()=>records,setDrawingTarget:()=>{},setDrawMode:v=>drawMode=v,suspendDrawMode:()=>{drawMode='none';geometry=null;},clearTempPoints:()=>geometry=null,getDrawingGeometry:()=>geometry,setDrawingGeometry:v=>geometry=structuredClone(v),prepareDrawingTransition:()=>true,
+getDrawingDraft:()=>geometry?{geometry:structuredClone(geometry),coordinates:geometry.type==='Point'?geometry.parts:geometry.parts[0],editor:{multipart:false,part:0,innerSpace:false,editingHole:false,hole:0,panelOpen:false,showingPartNumbers:false},redo:[]}:null,restoreDrawingDraft:d=>geometry=structuredClone(d.geometry),commitFeature:()=>{throw Error('Premature public output');},commitBatch:args=>{if(failNext){failNext=false;return {ok:false,error:'Injected batch failure'};}commits.push(args);return {ok:true,layerIds:args.writes.map((_,i)=>i+1)};}};
+function App(){const [tab,setTab]=useState('nested'),[value,setValue]=useState([{ID:'A',Avaliable:false,IOMode:0,unknown:'keep'}]),[draft,setDraft]=useState(()=>hydrateWorkflowEdit(plan,turnout)),[saved,setSaved]=useState(false),[exited,setExited]=useState(false),[tick,setTick]=useState(0);
+window.railAcceptance={value,draft,saved,exited,commits,get geometry(){return geometry;},get drawMode(){return drawMode;}};
+return h('main',{className:'config-editor cm-editor-design p-4',style:{maxWidth:850}},h('nav',{},...['nested','turnout','railway','station'].map(id=>h('button',{key:id,onClick:()=>{geometry=null;setTab(id);}},id))),
+tab==='nested'?h(NestedValueInput,{config,schema:config.nodes.find(n=>n.path.kind==='TOJ').fields.find(f=>f.key==='lines').valueSchema,value,onChange:setValue,records,world:'zth'}):null,
+tab==='turnout'?h(NativeRecordForm,{config,plan,draft,onChange:setDraft,records,world:'zth',editor:actor,onEditorChange:v=>actor=v,onCancel:()=>{},onSave:()=>setSaved(true),turnoutDrawing:{enable:v=>{drawMode=v?'point':'none';setTick(tick+1);},clear:()=>geometry=null,read:()=>geometry}}):null,
+['railway','station'].includes(tab)?h(IntegratedRailWorkflowV2,{key:tab,config,workflow:config.workflows.find(w=>w.external?.componentKey===(tab==='railway'?'railwayWorkflow':'stationWorkflow')),bridge,onExit:()=>setExited(true)}):null,
+h('button',{onClick:()=>{geometry=drawMode==='point'?{type:'Point',parts:[{x:50,y:-64,z:0}]}:{type:'LineString',parts:[[{x:0,y:-64,z:0},{x:100,y:-64,z:0}]]};setTick(tick+1);}},'输入测试几何'),h('button',{onClick:()=>{failNext=true;}},'下一次批量提交失败'),h('pre',{'data-testid':'state'},JSON.stringify({value,saved,exited,commits:commits.length,geometry,drawMode},null,2)));
+}
+createRoot(document.getElementById('root')).render(h(App));
+</script>

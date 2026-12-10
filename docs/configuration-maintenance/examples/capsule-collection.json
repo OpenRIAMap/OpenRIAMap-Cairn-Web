@@ -1,0 +1,24 @@
+{
+  "clickable": true,
+  "collection": "terminalTargets",
+  "colorField": "color",
+  "deduplicate": "first",
+  "missing": "hide",
+  "nameField": "Name",
+  "sourceMode": "inherited",
+  "sources": [
+    "platforms[*].ID"
+  ],
+  "terminalScope": {
+    "rows": [
+      {
+        "condition": "include",
+        "id": "c26-RLE",
+        "path": {
+          "class": "RIL",
+          "kind": "RLE"
+        }
+      }
+    ]
+  }
+}

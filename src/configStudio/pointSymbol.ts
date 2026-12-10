@@ -51,7 +51,7 @@ export function pointSymbolProblems(value: PointSymbol, fields: FieldDefinition[
   const range = (n: unknown, min: number, max: number) => finite(n) && n >= min && n <= max;
   const field = (key: string, at: string) => {
     const definition = fields.find(f => f.key === key);
-    if (!definition || definition.cardinality !== 'single' || definition.type === 'json') fail(at, '来源需要存在的单值标量字段。');
+    if (!definition || definition.cardinality !== 'single' || ['json','nested'].includes(definition.type)) fail(at, '来源需要存在的单值标量字段。');
     return definition;
   };
   const placement = (p: SymbolPlacement | undefined, at: string) => {

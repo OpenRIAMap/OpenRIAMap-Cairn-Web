@@ -1,3 +1,6 @@
+import {railwayModel} from '@/core/project/railwayModel';
+import {rawFieldValue} from '@/configStudio/featureRelations';
+import {parseTurnout,turnoutTransitions,type ParsedTurnout,type TurnoutPort,type TurnoutOperation} from '@/core/project/railTurnouts';
 import { navigationPoint, navigationLine, navigationPolygon } from '@/core/project/navigationGeometry';
 import { assertNavigationInput, captureNavigationContext, navigationRailMatches, isRailStationPoint, type NavigationContext } from '../../core/project/navigationRuntime';
 /**
@@ -7,32 +10,10 @@ import { assertNavigationInput, captureNavigationContext, navigationRailMatches,
  * - 仅负责：在“已确定的起始/终点车站建筑（STB/SBP）”之间计算铁路最优方案（最短时间/最少换乘/最短距离）。
  * - 不负责：起终点“从输入点/玩家/地标”到最近车站建筑的查找（这由 Navigation_Start.ts 完成）。
  *
- * 关键约束（按你最新口径已固化）：
- * 1) 节点识别规则：仅 `PLF.Connect === false` 视为连接节点（junction）。
- *    - 连接节点：可用于线路并入/引出/直通，但默认不显示换乘说明、不计换乘。
- * 2) SBP 与 STB 一致：Stations group（车站ID，对照 STA.stationID）；Rail 内部也会做“字段兼容兜底”，避免过渡期字段名导致全失效。
- * 3) 线路严格单向：所有 RLE 都只允许沿 PLpoints 点集“从前到后”运行，不做任何反向补边。
- *
- * 输出（供 NavigationPanel 截图式 UI + RouteHighlightLayer 分段高亮使用）：
- * - segments: rail/transfer（每个 rail 段右侧可折叠 viaStations）
- * - overlay: 分段 polyline（rail 按 line.color；transfer 虚线；后续 access 段由 Panel 追加）
- *
- * 可调接口（你要求新增的 4 个）：
- * - transferWalkSpeed：站内换乘步行速度（blocks/s）
- * - railSpeed：铁路乘坐速度（blocks/s，用于时间估算）
- * - stationTransferCostDivisor：站内换乘成本阈值（对站内步行 cost 进行折扣；默认 10 等价于你之前的 /10）
- * - normalSamePlatformTransferCost：正常站台“同台换乘”成本（秒；用于让 Connect=false 的零成本切线更优）
- *
- * 换乘方式输出（你要求的 5 类）：
- * - 站内换乘：同 STB/SBP 内、不同 STA 的 PLF 之间
- * - 同台换乘：同一 PLF 上不同线路（非直通）
- * - 直通运行：同台且 bureau+line 组合一致（不计换乘、成本 0）
- * - 并入主线：direction=4 -> 0/1
- * - 离开主线：direction=0/1 -> 4
- *
- * 重要说明：
- * - 本模块不依赖你的 UI/React；为纯 TS 计算模块。
- * - 若你的项目路径别名不是 "@/..."，只需把下面 import 改为相对路径即可。
+ * 显式 rail-v2 模型以 TOJ 有向进出端口连接 RLE；DPL 不进入运行图。
+ * STB/SBP.platforms 是主包含关系，PLF.staID 为主站场关系。
+ * 未迁移的 legacy-v1 仍使用旧 PLF.Connect/STA 兼容路径。
+ * 所有运行段遵循原始点序；人工道岔操作独立输出，不改变成本或换乘数。
  */
 
 import type { Coordinate } from '@/types';
@@ -75,7 +56,8 @@ export type TransferType =
   | 'mergeMainline'
   | 'leaveMainline'
   | 'enterConnector'
-  | 'interComponentFly';
+  | 'interComponentFly'
+  | 'turnoutOperation';
 
 export type RailNewStaBuildingSearchItem = {
   id: string;
@@ -138,6 +120,8 @@ export type NavRailSegmentRail = {
 };
 
 export type NavRailSegmentTransfer = {
+  turnoutOperation?:TurnoutOperation;
+  sameStationArea?:boolean;
   kind: 'transfer';
   transferType: TransferType;
 
@@ -176,6 +160,7 @@ export type NavRailPlan = {
 // ------------------------------
 
 export type NavigationRailComputeOptions = {
+  allowManualTurnouts?:boolean;
   navigationContext?: NavigationContext;
   worldId: string;
 
@@ -304,12 +289,15 @@ type PlfLineRef = {
   getin?: boolean;
   getout?: boolean;
   NextOT?: boolean;
+  IOMode?:0|1|2;
   stationDistance?: number; // 仅人工记录，不参与任何计算
   bureau?: string;
   line?: string;
 };
 
 type Plf = {
+  stationAreaId?:string;
+  turnout?:ParsedTurnout;
   platformID: string;
   platformName?: string;
   coordinate: Coordinate;
@@ -324,7 +312,8 @@ type Building = {
   kind: 'STB' | 'SBP';
   representativePoint: Coordinate; // STB 取 centroid；SBP 取 coordinate
   polygon?: Coordinate[]; // STB 的 Conpoints（用于“点在面内=>距离=0”与更准确的最近站体判定）
-  stationIds: string[]; // stationsgroup
+  stationIds: string[]; // legacy stationsgroup
+  platformIds?:string[];
 };
 
 type Rle = {
@@ -654,6 +643,16 @@ async function loadRuleParsed(worldId: string, opt: RuleLoadOptions): Promise<Ru
 
 function parseSta(all: RawItem[], context: NavigationContext): Map<string, Sta> {
   const out = new Map<string, Sta>();
+  const model=railwayModel(context.configuration);
+  if(model){
+    const f=model.fields.stationAreas;
+    for(const it of all)if(navigationRailMatches('stationAreas',it,context)){
+      const id=str(rawFieldValue(it,f.id)),name=str(rawFieldValue(it,f.name)??id);if(!id)continue;
+      out.set(id,{ID:id,Name:name,stationID:id,stationName:name,coordinate:navigationPoint(it),platformIds:[]});
+    }
+    return out;
+  }
+
   for (const it of all) {
     if (!navigationRailMatches('stationAreas',it,context)) continue;
     const stationID = str(it.ID);
@@ -698,6 +697,22 @@ function parseSta(all: RawItem[], context: NavigationContext): Map<string, Sta> 
 
 function parsePlf(all: RawItem[], context: NavigationContext): Map<string, Plf> {
   const out = new Map<string, Plf>();
+  const model=railwayModel(context.configuration);
+  if(model){
+    const f=model.fields.platforms;
+    for(const it of all)if(navigationRailMatches('platforms',it,context)){
+      const id=str(rawFieldValue(it,f.id));if(!id)continue;
+      const raw=rawFieldValue(it,f.lines),lines:PlfLineRef[]=Array.isArray(raw)?raw.filter(row=>row&&typeof row==='object').map(row=>({...row,ID:str(rawFieldValue(row,f.lineId)),getin:asBool(row.getin,true),getout:asBool(row.getout,true),Overtaking:asBool(row.Overtaking,false),NextOT:asBool(row.NextOT,false)})):[];
+      out.set(id,{platformID:id,platformName:str(rawFieldValue(it,f.name)),coordinate:navigationPoint(it),Situation:rawFieldValue(it,f.enabled)!==false,Connect:true,lines,stationAreaId:str(rawFieldValue(it,f.stationAreaId))||undefined});
+    }
+    for(const it of all)if(navigationRailMatches('turnouts',it,context)){
+      const turnout=parseTurnout(it,context.configuration!,model,all);
+      const lines:PlfLineRef[]=turnout.ports.map(port=>({ID:port.lineId,Avaliable:port.available!==false,IOMode:port.mode}));
+      out.set(turnout.id,{platformID:turnout.id,platformName:turnout.name,coordinate:turnout.coordinate,Situation:turnout.enabled,Connect:false,lines,turnout});
+    }
+    return out;
+  }
+
   for (const it of all) {
     if (!navigationRailMatches('platforms',it,context)) continue;
     const platformID = str(it.ID);
@@ -764,12 +779,13 @@ function normalizeCssColor(input: string | undefined, fallback = '#3b82f6'): str
 
 function parseRle(all: RawItem[], context: NavigationContext): Map<string, Rle> {
   const out = new Map<string, Rle>();
+  const fields=railwayModel(context.configuration)?.fields.lines;
   for (const it of all) {
     if (!navigationRailMatches('lines',it,context)) continue;
-    const lineId = str(it.ID);
+    const lineId = str(fields?rawFieldValue(it,fields.id):it.ID);
     if (!lineId) continue;
-    const lineName = str(it.Name ?? lineId);
-    const color = normalizeCssColor(str(it.color), '#3b82f6');
+    const lineName = str(fields?rawFieldValue(it,fields.name)??lineId:it.Name??lineId);
+    const color = normalizeCssColor(str(fields?rawFieldValue(it,fields.color):it.color), '#3b82f6');
     const direction = Number.isFinite(Number(it.direction)) ? Number(it.direction) : 0;
     const bureau = it.bureau ? str(it.bureau) : undefined;
     const line = it.line ? str(it.line) : undefined;
@@ -786,6 +802,18 @@ function parseRle(all: RawItem[], context: NavigationContext): Map<string, Rle> 
 
 function parseBuildings(all: RawItem[], context: NavigationContext): Map<string, Building> {
   const out = new Map<string, Building>();
+  const model=railwayModel(context.configuration);
+  if(model){
+    const f=model.fields.stations;
+    for(const it of all)if(navigationRailMatches('stations',it,context)){
+      const id=str(rawFieldValue(it,f.id));if(!id)continue;
+      const kind=isRailStationPoint(it)?'SBP':'STB',polygon=kind==='STB'?navigationPolygon(it):undefined;
+      const refs=rawFieldValue(it,f.platforms),platformIds=Array.isArray(refs)?refs.map(row=>str(rawFieldValue(row,f.platformId))).filter(Boolean):[];
+      out.set(id,{id,name:str(rawFieldValue(it,f.name)??id),kind,representativePoint:polygon?centroidPolygonXZ(polygon):navigationPoint(it),polygon,stationIds:[],platformIds});
+    }
+    return out;
+  }
+
 
   const parseStationsGroup = (it: any): string[] => {
     // 兼容：Stations / stations / stationsgroup / stationsGroup / StationsGroup
@@ -884,6 +912,8 @@ type NodeKey = string;
 type EdgeKind = 'ride' | 'walk' | 'switch' | 'board' | 'alight';
 
 type Edge = {
+  turnoutOperation?:TurnoutOperation;
+  sameStationArea?:boolean;
   from: NodeKey;
   to: NodeKey;
   kind: EdgeKind;
@@ -962,8 +992,15 @@ function platformNode(pid: string): NodeKey {
 function rideNode(pid: string, lineId: string): NodeKey {
   return `R:${pid}@@${lineId}`;
 }
+function occurrenceNode(occ:Occ,side:'in'|'out'):NodeKey|undefined {
+  if(!occ.platform.turnout)return rideNode(occ.platformId,occ.lineId);
+  if(side==='in'&&!occ.port?.enter||side==='out'&&!occ.port?.leave)return undefined;
+  return rideNode(occ.platformId,occ.lineId)+'::'+side;
+}
+
 
 type Occ = {
+  port?:TurnoutPort;
   platformId: string;
   stationId?: string; // 从 STA 反查
   platform: Plf;
@@ -1021,14 +1058,18 @@ function computeScalarWeight(mode: RailSearchMode, transferCount: number, timeSe
 // 生成 rail/transfer edges
 // ------------------------------
 
+const OCCURRENCE_CACHE=new WeakMap<Map<string,Plf>,{occsByLine:Map<string,Occ[]>;platformToStation:Map<string,string>}>();
 function makeOccs(
   plfs: Map<string, Plf>,
   stas: Map<string, Sta>,
-  rles: Map<string, Rle>
+  rles: Map<string, Rle>,
+  modelV2=false
 ): { occsByLine: Map<string, Occ[]>; platformToStation: Map<string, string> } {
-  // platform -> station（按 STA.platforms 反查）
+  const cached=OCCURRENCE_CACHE.get(plfs);if(cached)return cached;
   const platformToStation = new Map<string, string>();
-  for (const sta of stas.values()) {
+  if(modelV2)for(const plf of plfs.values()){if(plf.stationAreaId&&stas.has(plf.stationAreaId))platformToStation.set(plf.platformID,plf.stationAreaId);}
+
+  if(!modelV2)for (const sta of stas.values()) {
     for (const pid of sta.platformIds) {
       if (!platformToStation.has(pid)) platformToStation.set(pid, sta.stationID);
     }
@@ -1054,13 +1095,14 @@ function makeOccs(
           ? asBool(ref.Avaliable, true)
           : true;
       const notAvail = asBool(ref.NotAvaliable, false);
-      if (!avail || notAvail) continue;
+      if ((!avail || notAvail)&&!plf.turnout) continue;
 
       // 站台整体启用开关
-      if (!plf.Situation) continue;
+      if (!plf.Situation&&!plf.turnout) continue;
 
       // 投影里程：严格按“无 stationDistance 时”的方式计算（仅基于平台坐标对线路 polyline 投影）
-      const proj = projectPointToPolylineMeasure(plf.coordinate, line);
+      const port=plf.turnout?.ports.find(p=>p.lineId===lineId);
+      const proj = port?{m:port.measure,nearest:port.point}:projectPointToPolylineMeasure(plf.coordinate, line);
       const m = proj.m;
 
       const isJunction = plf.Connect === false;
@@ -1069,6 +1111,7 @@ function makeOccs(
       // stopAllowed 需结合 NextOT：在“按里程排序后”才能最终决定
       // 这里先占位，后续 per-line 再计算
       const occ: Occ = {
+        port,
         platformId: plf.platformID,
         stationId,
         platform: plf,
@@ -1114,7 +1157,7 @@ function makeOccs(
     occsByLine.set(lineId, dedup);
   }
 
-  return { occsByLine, platformToStation };
+  const result={occsByLine,platformToStation};OCCURRENCE_CACHE.set(plfs,result);return result;
 }
 
 // ------------------------------
@@ -1202,7 +1245,7 @@ function buildGraph(
   options: Required<Pick<
     NavigationRailComputeOptions,
     'transferWalkSpeed' | 'railSpeed' | 'stationTransferCostDivisor' | 'normalSamePlatformTransferCost'
-  >>
+  >> & {modelV2?:boolean;allowManualTurnouts?:boolean}
 ): {
   graph: Graph;
   rideInfo: Map<NodeKey, RideNodeInfo>;
@@ -1213,14 +1256,18 @@ function buildGraph(
   const rideInfo = new Map<NodeKey, RideNodeInfo>();
 
   // 车站归属：优先 STA.STBuilding（向上索引），再用 STB/SBP.Stations(stations) 向下补全
-  const idx = buildStationBuildingIndex(stas, buildings);
+  const idx:StationBuildingIndex = options.modelV2?{stationToBuildings:new Map(),buildingToStations:new Map(),unknownBuildingIds:new Set()}:buildStationBuildingIndex(stas, buildings);
   const stationToBuildings = idx.stationToBuildings;
   const buildingToStations = idx.buildingToStations;
 
   const platformBuildings = new Map<string, Set<string>>();
   const buildingPlatforms = new Map<string, string[]>();
 
-  for (const [pid, sid] of platformToStation.entries()) {
+  if(options.modelV2)for(const b of buildings.values())for(const pid of b.platformIds??[]){
+    const plf=plfs.get(pid);if(!plf||!plf.Situation||plf.turnout)continue;
+    const owners=platformBuildings.get(pid)??new Set<string>();owners.add(b.id);platformBuildings.set(pid,owners);
+  }
+  if(!options.modelV2)for (const [pid, sid] of platformToStation.entries()) {
     const bs = stationToBuildings.get(sid);
     if (!bs) continue;
     for (const bid of bs) {
@@ -1232,6 +1279,8 @@ function buildGraph(
   // 为每个 building 聚合其包含的 Connect=true 平台（用于起终点候选与 walk edges）
   for (const b of buildings.values()) {
     const pids: string[] = [];
+    if(options.modelV2){buildingPlatforms.set(b.id,[...new Set((b.platformIds??[]).filter(pid=>{const p=plfs.get(pid);return p?.Situation&&!p.turnout;}))]);continue;}
+
     const stationSet = buildingToStations.get(b.id);
     if (!stationSet || stationSet.size === 0) {
       buildingPlatforms.set(b.id, []);
@@ -1253,72 +1302,17 @@ function buildGraph(
     buildingPlatforms.set(b.id, Array.from(new Set(pids)));
   }
 
-  // 1) 生成 ride nodes + ride edges（按线前向）
-  for (const occs of occsByLine.values()) {
-    // event 节点：stopAllowed 或 junction
-    const event = occs.filter(o => o.stopAllowed || o.isJunction);
-    if (event.length < 2) {
-      // 仍然要注册 ride node（某些线只有一个 junction 用于并入/引出）
-      for (const o of event) {
-        const rk = rideNode(o.platformId, o.lineId);
-        rideInfo.set(rk, {
-          platformId: o.platformId,
-          stationId: o.stationId,
-          platform: o.platform,
-          line: o.line,
-          ref: o.ref,
-          m: o.m,
-          stopAllowed: o.stopAllowed,
-          isJunction: o.isJunction,
-        });
-        g.nodes.add(rk);
-      }
-      continue;
+  // Each TOJ has distinct incoming/outgoing port nodes; no implicit straight edge.
+  for(const occs of occsByLine.values()){
+    const event=occs.filter(o=>o.stopAllowed||o.isJunction);
+    for(const o of event)for(const side of ['in','out'] as const){
+      const key=occurrenceNode(o,side);if(!key)continue;
+      rideInfo.set(key,{platformId:o.platformId,stationId:o.stationId,platform:o.platform,line:o.line,ref:o.ref,m:o.m,stopAllowed:o.stopAllowed,isJunction:o.isJunction});g.nodes.add(key);
     }
-
-    // 注册 ride nodes
-    for (const o of event) {
-      const rk = rideNode(o.platformId, o.lineId);
-      rideInfo.set(rk, {
-        platformId: o.platformId,
-        stationId: o.stationId,
-        platform: o.platform,
-        line: o.line,
-        ref: o.ref,
-        m: o.m,
-        stopAllowed: o.stopAllowed,
-        isJunction: o.isJunction,
-      });
-      g.nodes.add(rk);
-    }
-
-    // 前向 ride edges
-    for (let i = 0; i < event.length - 1; i++) {
-      const a = event[i];
-      const b = event[i + 1];
-      const from = rideNode(a.platformId, a.lineId);
-      const to = rideNode(b.platformId, b.lineId);
-
-      const dist = Math.max(0, b.m - a.m); // 单向：m 必须递增（若数据异常则 clamp）
-      const physicalTime = dist / Math.max(1e-6, options.railSpeed);
-      const coords = slicePolylineByMeasure(a.line, a.m, b.m);
-
-      addEdge(g, {
-        from,
-        to,
-        kind: 'ride',
-        distance: dist,
-        timeSeconds: physicalTime,
-        physicalTimeSeconds: physicalTime,
-        transferInc: 0,
-        lineId: a.line.lineId,
-        lineName: a.line.lineName,
-        color: a.line.color,
-        direction: a.line.direction,
-        bureau: a.line.bureau,
-        line: a.line.line,
-        overlayCoords: coords,
-      });
+    for(let i=0;i<event.length-1;i++){
+      const a=event[i],b=event[i+1],from=occurrenceNode(a,'out'),to=occurrenceNode(b,'in');if(!from||!to)continue;
+      const dist=Math.max(0,b.m-a.m),time=dist/Math.max(1e-6,options.railSpeed);
+      addEdge(g,{from,to,kind:'ride',distance:dist,timeSeconds:time,physicalTimeSeconds:time,transferInc:0,lineId:a.line.lineId,lineName:a.line.lineName,color:a.line.color,direction:a.line.direction,bureau:a.line.bureau,line:a.line.line,overlayCoords:slicePolylineByMeasure(a.line,a.m,b.m)});
     }
   }
 
@@ -1417,6 +1411,7 @@ function buildGraph(
             physicalTimeSeconds: 0,
             transferInc: 0,
             transferType: 'stationTransfer',
+            sameStationArea: true,
             hidden: true,
             overlayCoords: [plfs.get(a)!.coordinate, plfs.get(b)!.coordinate],
           });
@@ -1467,6 +1462,17 @@ function buildGraph(
 
   for (const [pid, nodes] of rideByPlatform.entries()) {
     if (nodes.length < 2) continue;
+    const turnout=plfs.get(pid)?.turnout;
+    if(turnout){
+      for(const transfer of turnoutTransitions(turnout,options.allowManualTurnouts??false)){
+        const from=rideNode(pid,transfer.incoming.lineId)+'::in',to=rideNode(pid,transfer.outgoing.lineId)+'::out';
+        if(!rideInfo.has(from)||!rideInfo.has(to))continue;
+        const target=rideInfo.get(to)!;
+        addEdge(g,{from,to,kind:'switch',distance:0,timeSeconds:0,physicalTimeSeconds:0,transferInc:0,transferType:'turnoutOperation',hidden:!transfer.operation,turnoutOperation:transfer.operation,lineId:target.line.lineId,lineName:target.line.lineName,color:target.line.color});
+      }
+      continue;
+    }
+
 
     for (let i = 0; i < nodes.length; i++) {
       for (let j = 0; j < nodes.length; j++) {
@@ -1849,6 +1855,8 @@ function buildRailPlanOutput(args: {
         distance: e.distance,
         timeSeconds: e.physicalTimeSeconds,
         countsAsTransfer,
+        turnoutOperation:e.turnoutOperation,
+        sameStationArea:e.sameStationArea,
       });
 
       i++;
@@ -2330,6 +2338,15 @@ async function computeRailPlanWithinGraph(args: {
 }
 
 // ------------------------------
+// Build from an explicit immutable snapshot for route previews and diagnostics.
+// The same directed graph builder is used by the normal loaded-world entrypoints.
+export function compileRailSnapshot(records:Record<string,unknown>[],context:NavigationContext,allowManualTurnouts=false){
+  assertNavigationInput(context,records,'rail');
+  const stas=parseSta(records,context),plfs=parsePlf(records,context),rles=parseRle(records,context),buildings=parseBuildings(records,context);
+  const modelV2=!!railwayModel(context.configuration),{occsByLine,platformToStation}=makeOccs(plfs,stas,rles,modelV2),p=context.settings.rail.parameters;
+  return {...buildGraph(occsByLine,plfs,stas,buildings,platformToStation,{transferWalkSpeed:p.transferWalkSpeed,railSpeed:p.railRideSpeed,stationTransferCostDivisor:p.transferCostFactor,normalSamePlatformTransferCost:p.normalPlatformTransferCost,modelV2,allowManualTurnouts}),buildings,stas,plfs,rles,platformToStation};
+}
+
 // 主入口：计算两车站建筑之间铁路方案
 // ------------------------------
 
@@ -2365,7 +2382,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
     };
   }
 
-  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles);
+  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
 
   const { graph, rideInfo, buildingPlatforms } = buildGraph(
     occsByLine,
@@ -2373,7 +2390,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
     stas,
     buildings,
     platformToStation,
-    { transferWalkSpeed, railSpeed, stationTransferCostDivisor, normalSamePlatformTransferCost }
+    { transferWalkSpeed, railSpeed, stationTransferCostDivisor, normalSamePlatformTransferCost,modelV2:!!railwayModel(context.configuration),allowManualTurnouts:opt.allowManualTurnouts??false }
   );
 
   const startPlatforms = buildingPlatforms.get(startBuilding.id) ?? [];
@@ -2384,7 +2401,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
       ok: false,
       reason:
         `起点或终点车站建筑下未找到可用站台（请检查：` +
-        `STA.STBuilding（优先）/ STB|SBP.Stations(stations)（兜底） -> STA.platforms -> PLF.Situation/Connect）`,
+        `建筑 platforms -> PLF.Situation；旧模型另核对 STA 关系）`,
       mode,
       totalDistance: 0,
       totalTimeSeconds: 0,
@@ -2682,7 +2699,7 @@ export async function computeRailPlanFromCoords(opt: NavigationRailNewIntegrated
 
   // ---- 以下核心逻辑与 computeRailPlanBetweenBuildings 保持一致 ----
 
-  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles);
+  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
 
   const { graph, rideInfo, buildingPlatforms } = buildGraph(
     occsByLine,
@@ -2690,7 +2707,7 @@ export async function computeRailPlanFromCoords(opt: NavigationRailNewIntegrated
     stas,
     buildings,
     platformToStation,
-    { transferWalkSpeed, railSpeed, stationTransferCostDivisor, normalSamePlatformTransferCost }
+    { transferWalkSpeed, railSpeed, stationTransferCostDivisor, normalSamePlatformTransferCost,modelV2:!!railwayModel(context.configuration),allowManualTurnouts:opt.allowManualTurnouts??false }
   );
 
   const startPlatforms = buildingPlatforms.get(startBuilding.id) ?? [];
@@ -2700,7 +2717,7 @@ export async function computeRailPlanFromCoords(opt: NavigationRailNewIntegrated
     return {
       ok: false,
       reason:
-        '起点或终点车站建筑下未找到可用站台（请检查：STA.STBuilding（优先）/ STB|SBP.Stations(stations)（兜底） -> STA.platforms -> PLF.Situation/Connect）。',
+        '起点或终点车站建筑下未找到可用站台（请检查：建筑 platforms -> PLF.Situation；旧模型另核对 STA 关系）。',
       mode,
       totalDistance: 0,
       totalTimeSeconds: 0,

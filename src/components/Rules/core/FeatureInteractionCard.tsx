@@ -95,7 +95,7 @@ function formatValue(v: any): string {
   }
 }
 
-function renderRichValue(v: any) {
+function renderRichValue(v: any,onLink?: (id:string,target?:import('../cardrules/cardInteractions').CardFeatureLinkTarget)=>void) {
   if (!v || typeof v !== 'object') return null;
   if(v.kind==='ordinaryTable')return <table className="cm-ordinary-table"><thead><tr>{v.columns.map((c:import('@/configStudio/types').TableColumn)=><th key={c.key}>{c.label.zh}</th>)}</tr></thead><tbody>{v.rows.map((row:Record<string,unknown>,i:number)=><tr key={i}>{v.columns.map((c:import('@/configStudio/types').TableColumn)=><td key={c.key}>{String(row?.[c.key]??'')}</td>)}</tr>)}</tbody></table>;
 
@@ -118,6 +118,10 @@ function renderRichValue(v: any) {
     );
   }
 
+  if(v.kind==='capsuleGroups')return <div className="flex flex-wrap justify-end gap-2">{v.groups.map((group:any,index:number)=><span key={group.key+'-'+index} className="inline-flex flex-wrap gap-2" data-capsule-group={group.key}>{group.items.map((item:any,i:number)=>{
+    const content=<span className="block rounded-md px-2 py-1 text-[11px] font-semibold" style={{backgroundColor:item.color,color:'#ffffff',maxWidth:220}}>{item.name}</span>;
+    return item.targetId?<button type="button" key={i} disabled={!onLink} onClick={e=>{e.stopPropagation();onLink?.(item.targetId,item.linkTarget);}} title={item.name}>{content}</button>:<span key={i} title={item.name}>{content}</span>;
+  })}</span>)}</div>;
   if (v.kind === 'lineChips') {
     const items = Array.isArray(v.items) ? v.items : [];
     return (
@@ -292,6 +296,7 @@ export default function FeatureInteractionCard(props: Props) {
         if (kind === 'externalLink') return !String((v as any).href ?? '').trim();
         if (kind === 'featureLink') return !String((v as any).targetId ?? '').trim();
         if (kind === 'colorChip') return !String((v as any).color ?? '').trim();
+        if(kind==='capsuleGroups')return !(v as any).groups?.some((g:any)=>g.items?.length);
         if (kind === 'lineChips') return !Array.isArray((v as any).items) || (v as any).items.length === 0;
       }
       return false;
@@ -562,7 +567,7 @@ export default function FeatureInteractionCard(props: Props) {
                 const v = r.value;
 
                 // ===== 交互型 value：外部链接 / 要素跳转 =====
-                let rich = renderRichValue(v);
+                let rich = renderRichValue(v,onTryTriggerLabelClickById);
                 let textNode: any = null;
 
                 // ===== 自动识别纯字符串 URL（用于未定义规则时的 extensions.link.* 等） =====
@@ -718,7 +723,7 @@ export default function FeatureInteractionCard(props: Props) {
                   <div className="border-t border-black/10">
                     {otherRows.map((r, i) => {
                       const v = r.value;
-                      let rich = renderRichValue(v);
+                      let rich = renderRichValue(v,onTryTriggerLabelClickById);
                       let textNode: any = null;
 
                       if (!rich && isExternalLinkValue(v)) {

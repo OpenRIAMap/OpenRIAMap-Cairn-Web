@@ -130,8 +130,9 @@ export function findEditingWorkflow(config:ConfigPackageV3,record:Record<string,
 export function assertEditIdentity(record:Record<string,unknown>,original:Record<string,unknown>,world:string,others:Record<string,unknown>[]) {
  const normalized=normalizeRuleSourceWorldId(world);if(normalizeRuleSourceWorldId(String(original.World??world))!==normalized||normalizeRuleSourceWorldId(String(record.World??world))!==normalized)throw Error('编辑世界已切换，请返回原世界继续或放弃草稿。');
  if(String(record.ID)!==String(original.ID)&&others.some(r=>normalizeRuleSourceWorldId(String(r.World??world))===normalized&&String(r.ID)===String(record.ID)))throw Error(`ID ${record.ID} 已被其他要素占用。`);
- // Rewriting arbitrary navigation/reference paths cannot be inferred safely.
- if(String(record.ID)!==String(original.ID)&&others.some(r=>JSON.stringify(r,(key,value)=>key==='ID'?undefined:value).includes(JSON.stringify(String(original.ID)))))throw Error('其他记录引用原 ID，无法安全自动改写所有引用；请保留 ID 或先调整引用。');
+ // Ordinary local edits may leave missing references, which are reported by
+ // the relation checker and remain blocking at strict publication validation.
+ // Only the explicit ID-batch transaction rewrites declared ID slots.
 }
 export function reverseWorkflowEditEndpoints(plan:WorkflowEditPlan,draft:WorkflowEditDraft):WorkflowEditDraft {
  const start=plan.bindings.find(b=>b.target==='startplf'),end=plan.bindings.find(b=>b.target==='endplf');if(!start||!end)return draft;

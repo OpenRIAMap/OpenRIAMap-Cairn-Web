@@ -3,12 +3,12 @@ import { resolveEffectiveFields } from './runtime';
 import { workflowControlFromField } from './workflowFieldControl';
 import { effectiveOptionsOwner } from './lookupTables';
 
-export const FIELD_IMPORT_PROPERTIES = ['label','kind','options','optionValueType','placeholder','defaultValue','required','requiredWhen','search','group','rows','valueNormalization','fieldFormat','table'] as const;
+export const FIELD_IMPORT_PROPERTIES = ['label','kind','options','optionValueType','placeholder','defaultValue','required','requiredWhen','search','group','rows','valueNormalization','fieldFormat','table','structuredField'] as const;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 export function fieldSourceSnapshot(field: FieldDefinition): WorkflowFieldSource['snapshot'] {
-  const { key,type,cardinality,labels,options,optionValueType,format,defaultValue,required,requiredWhen,input,placeholder,reference,table } = field;
-  return structuredClone({ key,type,cardinality,labels,options,optionValueType,format,defaultValue,required,requiredWhen,input,placeholder,reference,table });
+  const { key,type,cardinality,labels,options,optionValueType,format,defaultValue,required,requiredWhen,input,placeholder,reference,table,valueSchema,inheritanceTarget } = field;
+  return structuredClone({ key,type,cardinality,labels,options,optionValueType,format,defaultValue,required,requiredWhen,input,placeholder,reference,table,valueSchema,inheritanceTarget });
 }
 export function resolveSourceField(config: ConfigPackageV3, source: WorkflowFieldSource): FieldDefinition | undefined {
   const node = config.nodes.find(item => item.nodeId === source.nodeId);

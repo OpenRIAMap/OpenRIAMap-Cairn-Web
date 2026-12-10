@@ -1,0 +1,32 @@
+import {useId,useRef} from 'react';
+import type {ConfigPackageV3,ValueSchema,MountedFeatureRecord,SearchProfile} from './types';
+import {FeatureSearchInput} from './FeatureSearchInput';
+
+const seed=(schema:ValueSchema):unknown=>schema.defaultValue!==undefined?structuredClone(schema.defaultValue):schema.type==='array'?[]:schema.type==='object'?{}:undefined;
+export function NestedValueInput({config,schema,value,onChange,records,world,path='value',depth=0,sourceId}:{config:ConfigPackageV3;schema:ValueSchema;value:unknown;onChange:(v:unknown)=>void;records:MountedFeatureRecord[];world?:string;path?:string;depth?:number;sourceId?:string}) {
+  const id=useId(),counter=useRef(0),keys=useRef<string[]>([]);
+  if(depth>24)return <p role="alert">嵌套数据超过编辑深度，请核对结构。</p>;
+  if(schema.type==='array') {
+    const list=Array.isArray(value)?value:[],item=schema.items??{type:'string'};
+    while(keys.current.length<list.length)keys.current.push(id+'-'+counter.current++);
+    return <div className="space-y-2" aria-label={schema.labels?.zh||path}>
+      {list.map((v,index)=><div key={keys.current[index]} className="rounded border p-2"><NestedValueInput config={config} schema={item} value={v} onChange={next=>onChange(list.map((r,i)=>i===index?next:r))} records={records} world={world} path={`${path}[${index}]`} depth={depth+1} sourceId={sourceId}/><button type="button" disabled={list.length<=(schema.minItems??0)} onClick={()=>{keys.current.splice(index,1);onChange(list.filter((_,i)=>i!==index));}}>删除第 {index+1} 项</button></div>)}
+      <button type="button" disabled={schema.maxItems!==undefined&&list.length>=schema.maxItems} onClick={()=>{keys.current.push(id+'-'+counter.current++);onChange([...list,seed(item)]);}}>添加一项</button>
+      <small className="block">{list.length} 项{schema.minItems!==undefined?` · 至少 ${schema.minItems}`:''}{schema.maxItems!==undefined?` · 最多 ${schema.maxItems}`:''}</small>
+    </div>;
+  }
+  if(schema.type==='object') {
+    const row=value&&typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:{};
+    return <div className="grid gap-2" aria-label={schema.labels?.zh||path}>{Object.entries(schema.properties??{}).map(([key,child])=><div key={key} className="block text-sm"><span>{child.labels?.zh||key}{schema.required?.includes(key)?' *':''}</span><NestedValueInput config={config} schema={child} value={row[key]} onChange={next=>{const result={...row};if(next===undefined)delete result[key];else result[key]=next;onChange(result);}} records={records} world={world} path={path+'.'+key} depth={depth+1} sourceId={sourceId}/></div>)}</div>;
+  }
+  if(schema.inheritanceTarget) {
+    const target=schema.inheritanceTarget;
+    const first=target.targetScope.rows.find(r=>r.condition==='include')?.path??{class:''};
+    const profile:SearchProfile={target:first,scope:target.targetScope,excludeSourceId:target.excludeSelf,queryFields:[...new Set([target.matchField,target.displayField??'Name'])],returnField:target.matchField,displayTemplate:`{{${target.displayField??'Name'}}} ({{${target.matchField}}})`,matcher:'contains',minQueryLength:1,maxResults:30,debounceMs:180,cacheScope:'world'};
+    return <FeatureSearchInput config={config} profile={profile} records={records} value={value} onChange={onChange} world={world} sourceId={sourceId}/>;
+  }
+  if(schema.type==='boolean')return <select aria-label={path} value={value===true?'true':value===false?'false':''} onChange={e=>onChange(e.target.value===''?undefined:e.target.value==='true')}><option value="">未设置</option><option value="true">是</option><option value="false">否</option></select>;
+  if(schema.enum)return <select aria-label={path} value={value===undefined?'':String(value)} onChange={e=>onChange(e.target.value===''?undefined:schema.type==='number'?Number(e.target.value):e.target.value)}><option value="">请选择</option>{schema.enum.map(v=><option key={String(v)} value={String(v)}>{String(v)}</option>)}</select>;
+  const common={className:'w-full rounded border px-2 py-1 text-sm','aria-label':path,value:value===undefined?'':String(value),onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>onChange(schema.type==='number'?e.target.value===''?undefined:Number(e.target.value):e.target.value)};
+  return schema.input==='textarea'?<textarea {...common} rows={3}/>:<input {...common} type={schema.type==='number'?'number':'text'}/>;
+}
