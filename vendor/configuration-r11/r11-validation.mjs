@@ -14524,12 +14524,12 @@ function validateNavigationConfiguration(config, fields) {
     }
   };
   if (config.contractRevision >= 26) for (const role of ["turnouts", "displayLines", "platformFootprints"]) {
-    checkPaths(shared[role] ?? [], sharedBase + "/selectors/" + role, Boolean(model));
+    checkPaths(shared[role] ?? { rows: [] }, sharedBase + "/selectors/" + role, Boolean(model));
     const expected = role === "turnouts" ? "Point" : role === "platformFootprints" ? "Polygon" : "LineString";
-    for (const path2 of resolveClassificationScope(config, shared[role] ?? [])) if (geometry(path2) !== expected) add(sharedBase + "/selectors/" + role, "\u89D2\u8272\u9700\u8981 " + expected + " \u51E0\u4F55\u3002");
+    for (const path2 of resolveClassificationScope(config, shared[role] ?? { rows: [] })) if (geometry(path2) !== expected) add(sharedBase + "/selectors/" + role, "\u89D2\u8272\u9700\u8981 " + expected + " \u51E0\u4F55\u3002");
     if (role === "turnouts") {
-      checkPaths(nav.rail.selectors.turnouts ?? [], navBase + "/rail/selectors/turnouts", false);
-      for (const path2 of resolveClassificationScope(config, nav.rail.selectors.turnouts ?? [])) if (!pathsMatch(shared.turnouts ?? [], path2)) add(navBase + "/rail/selectors/turnouts", "\u9053\u5C94\u5BFC\u822A\u8303\u56F4\u8D85\u51FA\u5171\u4EAB\u8303\u56F4\u3002");
+      checkPaths(nav.rail.selectors.turnouts ?? { rows: [] }, navBase + "/rail/selectors/turnouts", false);
+      for (const path2 of resolveClassificationScope(config, nav.rail.selectors.turnouts ?? { rows: [] })) if (!pathsMatch(shared.turnouts ?? [], path2)) add(navBase + "/rail/selectors/turnouts", "\u9053\u5C94\u5BFC\u822A\u8303\u56F4\u8D85\u51FA\u5171\u4EAB\u8303\u56F4\u3002");
     }
   }
   const sharedUsed = nav.rail.enabled || config.nodes.some((n) => n.card?.mode === "fields" && n.card.items.some((i) => i.renderer === "lineChips") || n.fieldSettings?.search?.extension?.mode === "lineChips");
@@ -14544,7 +14544,7 @@ function validateNavigationConfiguration(config, fields) {
   const overlap = (roles) => {
     for (let a = 0; a < roles.length; a++) for (let b = a + 1; b < roles.length; b++) if (resolveClassificationScope(config, roles[a][1]).some((x) => pathsMatch(roles[b][1], x))) add(roles[a][0], "\u4E0D\u540C\u89D2\u8272\u7684\u5206\u7C7B\u8303\u56F4\u91CD\u53E0\u3002", [roles[b][0]]);
   };
-  overlap([...RAILWAY_ROLES, ...model ? ["turnouts", "displayLines", "platformFootprints"] : []].map((role) => [`${sharedBase}/selectors/${role}`, shared[role] ?? []]));
+  overlap([...RAILWAY_ROLES, ...model ? ["turnouts", "displayLines", "platformFootprints"] : []].map((role) => [`${sharedBase}/selectors/${role}`, shared[role] ?? { rows: [] }]));
   for (const role of ["teleportPoints", "warpPoints"]) {
     const base = `${navBase}/teleport/selectors/${role}`;
     checkPaths(nav.teleport.selectors[role], base, nav.teleport.enabled);

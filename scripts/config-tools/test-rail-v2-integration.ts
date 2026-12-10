@@ -13,7 +13,7 @@ import {c26RelationIssues} from '../../src/configStudio/c26Validation';
 import type {MountedFeatureRecord} from '../../src/configStudio/types';
 const source=JSON.parse(fs.readFileSync('public/configuration/releases/b745d7e4567b97eacb2c493309985f76954e11350cdc6259e5ea4211962d38a4/config.json','utf8'));
 const {config}=buildC26RailConfiguration(source),report=validateConfigPackage(config);assert.equal(report.valid,true,JSON.stringify(report.issues.filter(i=>i.severity==='error')));
-const generic=migratePackageToContract(source,26).config;
+const generic=migratePackageToContract(source,26).config;assert.equal(validateConfigPackage(generic).valid,true,'General c26 upgrade with legacy railway model must remain valid without optional v2 scopes');
 assert.deepEqual(config.nodes.filter(n=>n.path.class!=='RIL'),generic.nodes.filter(n=>n.path.class!=='RIL'),'Rail candidate must not change unrelated categories beyond declared contract migration');
 for(const w of source.workflows.filter(w=>!w.id.startsWith('v3-editor-')&&!w.external))assert.deepEqual(config.workflows.find(c=>c.id===w.id),generic.workflows.find(c=>c.id===w.id));
 const line=(id:string,points:number[][])=>({World:'zth',Class:'RIL',Kind:'RLE',ID:id,Name:id,Type:'Polyline',direction:0,color:'#123456',startplf:'起点',endplf:'终点',CoordL:[points]});

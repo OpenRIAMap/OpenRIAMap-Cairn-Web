@@ -10,9 +10,9 @@
     ],
     "readerProtocol": "openriamap.formal-release-reader.v4",
     "railwayModel": "rail-v2",
-    "implementationSha256": "3f2b8484654f2224fb1f9e08d9c1a53aa70fed7287589395d306b345ad9d9e7f"
+    "implementationSha256": "3b7cb6969bc662f5246d8dbefa51af2b1f4c31a9d8f0181a42cde4b4c10f7f64"
   },
-  "capabilitiesSha256": "df681895a57b806929eb5d34b90259f826683ffed17829d10e8c1b034760240c",
+  "capabilitiesSha256": "8021a103ee74edd24762e851634086b1c4fd9cfe070eb4875aee94bf5d7b143d",
   "contractRevision": 26,
   "model": "rail-v2",
   "productionMutations": false

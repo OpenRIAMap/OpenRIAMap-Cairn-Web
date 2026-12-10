@@ -78,12 +78,12 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
     }
   };
   if(config.contractRevision>=26)for(const role of ['turnouts','displayLines','platformFootprints'] as const){
-    checkPaths(shared[role]??[],sharedBase+'/selectors/'+role,Boolean(model));
+    checkPaths(shared[role]??{rows:[]},sharedBase+'/selectors/'+role,Boolean(model));
     const expected=role==='turnouts'?'Point':role==='platformFootprints'?'Polygon':'LineString';
-    for(const path of resolveClassificationScope(config,shared[role]??[]))if(geometry(path)!==expected)add(sharedBase+'/selectors/'+role,'角色需要 '+expected+' 几何。');
+    for(const path of resolveClassificationScope(config,shared[role]??{rows:[]}))if(geometry(path)!==expected)add(sharedBase+'/selectors/'+role,'角色需要 '+expected+' 几何。');
     if(role==='turnouts'){
-      checkPaths(nav.rail.selectors.turnouts??[],navBase+'/rail/selectors/turnouts',false);
-      for(const path of resolveClassificationScope(config,nav.rail.selectors.turnouts??[]))if(!pathsMatch(shared.turnouts??[],path))add(navBase+'/rail/selectors/turnouts','道岔导航范围超出共享范围。');
+      checkPaths(nav.rail.selectors.turnouts??{rows:[]},navBase+'/rail/selectors/turnouts',false);
+      for(const path of resolveClassificationScope(config,nav.rail.selectors.turnouts??{rows:[]}))if(!pathsMatch(shared.turnouts??[],path))add(navBase+'/rail/selectors/turnouts','道岔导航范围超出共享范围。');
     }
   }
   const sharedUsed = nav.rail.enabled || config.nodes.some(n => n.card?.mode === 'fields' && n.card.items.some(i => i.renderer === 'lineChips') || n.fieldSettings?.search?.extension?.mode === 'lineChips');
@@ -97,7 +97,7 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
   const overlap = (roles: Array<[string,ClassificationRange]>) => {
     for (let a=0;a<roles.length;a++) for (let b=a+1;b<roles.length;b++) if (resolveClassificationScope(config,roles[a][1]).some(x => pathsMatch(roles[b][1],x))) add(roles[a][0], '不同角色的分类范围重叠。', [roles[b][0]]);
   };
-  overlap([...RAILWAY_ROLES,...(model?['turnouts','displayLines','platformFootprints'] as const:[])].map(role => [`${sharedBase}/selectors/${role}`, shared[role]??[]]));
+  overlap([...RAILWAY_ROLES,...(model?['turnouts','displayLines','platformFootprints'] as const:[])].map(role => [`${sharedBase}/selectors/${role}`, shared[role]??{rows:[]}]));
   for (const role of ['teleportPoints','warpPoints'] as const) { const base=`${navBase}/teleport/selectors/${role}`; checkPaths(nav.teleport.selectors[role],base,nav.teleport.enabled); if(nav.teleport.enabled)inspect(nav.teleport.selectors[role],base,role,true); }
   overlap(['teleportPoints','warpPoints'].map(role => [`${navBase}/teleport/selectors/${role}`,nav.teleport.selectors[role as 'teleportPoints'|'warpPoints']]));
   checkPaths(nav.road.selectors.roads,`${navBase}/road/selectors/roads`,nav.road.enabled);

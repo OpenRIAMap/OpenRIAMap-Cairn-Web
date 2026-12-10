@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
   "rulesVersion": "cairnmap-c26-production-1",
-  "sha256": "527da9f56019234c26ef4bf92b1b520f695af649c14ab4feb182041feb47e3dc",
+  "sha256": "248f129813ff635955ecd35ba6d51397817a5aaefae13037c1ce5430b5962df3",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -115,7 +115,7 @@
     "src/configStudio/native-contract-schema.generated.json": "e75f8d38599369001cf434d9763f545858995d95978f77c6d0fbfee9c049e473",
     "src/configStudio/nativeArchive.ts": "a5f2ce63d756d8dd44ae465ae6b3d34b80811c5afa3c0edbf0857ced897dc8be",
     "src/configStudio/nativeContractValidation.ts": "d3209f05ca7df153b21cb4dc8b0b0e625be1c1d9aacd3a2eccc2f8dc296b454c",
-    "src/configStudio/navigationValidation.ts": "0daede63ab192f40d220d2d3d296a2db008d7e503fa2b4d3c731f976707d9fa3",
+    "src/configStudio/navigationValidation.ts": "cc50613e44160ed319aca6aceaf70ca6b5e9e1b0aa5226d19fdad31bd2c681c4",
     "src/configStudio/nodeFieldSettings.ts": "1868cbcd599dfaf57c16a474bcf972d95e6975627450f2afa556841c95931c56",
     "src/configStudio/optionalFieldValues.ts": "86e0fdb7d6d31c400f983bc535ca87a0789a08c8616f0cccd0f16a73cc32d997",
     "src/configStudio/ordinaryTable.ts": "8bbae1ab67241285823f4f02d7dd45c7977248b4112c6c4f80c18f35d5f60005",
