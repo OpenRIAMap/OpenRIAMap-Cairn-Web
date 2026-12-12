@@ -3399,9 +3399,10 @@
             "properties": {
               "Avaliable": {
                 "defaultValue": true,
+                "input": "toggle",
                 "labels": {
                   "en": "",
-                  "zh": "Avaliable"
+                  "zh": "可使用性"
                 },
                 "type": "boolean"
               },
@@ -3430,38 +3431,42 @@
                 "input": "featureSearch",
                 "labels": {
                   "en": "",
-                  "zh": "要素 ID"
+                  "zh": "运行线 ID"
                 },
                 "type": "string"
               },
               "NextOT": {
+                "input": "toggle",
                 "labels": {
                   "en": "",
-                  "zh": "NextOT"
+                  "zh": "下一站越行"
                 },
                 "type": "boolean"
               },
               "Overtaking": {
                 "defaultValue": false,
+                "input": "toggle",
                 "labels": {
                   "en": "",
-                  "zh": "Overtaking"
+                  "zh": "越行"
                 },
                 "type": "boolean"
               },
               "getin": {
                 "defaultValue": true,
+                "input": "toggle",
                 "labels": {
                   "en": "",
-                  "zh": "getin"
+                  "zh": "可上车"
                 },
                 "type": "boolean"
               },
               "getout": {
                 "defaultValue": true,
+                "input": "toggle",
                 "labels": {
                   "en": "",
-                  "zh": "getout"
+                  "zh": "可下车"
                 },
                 "type": "boolean"
               },

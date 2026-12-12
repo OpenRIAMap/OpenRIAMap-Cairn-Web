@@ -13,3 +13,5 @@ c26 的继承目标由 targetScope、matchField、displayField、fields 和可�
 本轮 RIL 主关系为 STB/SBP.platforms→PLF、PLF.staID→STA、PLF.lines[*].ID→RLE、PFB.staID→STA、STA.DPLID→DPL及STA.DPLALL[*].ID→DPL。DPLID只选主线取色，DPLALL保留有序的全部展示线列表；两者独立，不自动互相覆盖。已有数据只有明确有效DPLID时可提出单项DPLALL维护差异，不能凭名称、色号或空间猜全接入线。PFB 经 STA.DPLID 取色，自身颜色只有显式回退用途。DPL 不保存 direction，RLE 不再用 direction=3 表达展示。新模型退役 STA.platforms／PFBID／旧站体回指、STB/SBP 的 Stations 等兼容回指及已证明替代的 PFB.LineID；历史文件不改写。
 
 STB.VirtualTransfer 可指向另一个 STB 或 SBP，粗搜索排除自身；本轮仅字段、卡片／继承声明和再编辑接入，不产生换乘边，也不加入一体采集表单。具体结构示例见 [examples](examples/README.md)。
+
+单要素JSON的“查看缓存”是只读切换：从当前要素已绑定的继承快照，按声明选择的字段逐级展开，不输出目标全部未声明字段，也不重新下载全世界数据。缓存模式（含正在读取或失败）禁用复制与下载；再次关闭恢复原导出文本。原ID字符串、坐标精度、false、0和未知字段保持；快照失效或缺少目标时明确提示，不能把缓存投影作为标准包导出。

@@ -1,3 +1,5 @@
+import {featureJsonCacheContext,type FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
+import {useFeatureJsonView} from '@/components/Common/useFeatureJsonView';
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import { captureNavigationContext, sharedRailMatches } from '@/core/project/navigationRuntime';
 import { subscribeRuntimeConfiguration } from '@/configRuntime/runtimeDataView';
@@ -57,7 +59,7 @@ type Props = {
   configRuntimeCard?: ConfigPackageV3;
   /** 渲染模式：floating=桌面悬浮，embedded=嵌入容器（移动端底部抽屉） */
   variant?: 'floating' | 'embedded';
-  onOpenJsonPanel?: (payload: { title: string; jsonText: string; filename: string }) => void;
+  onOpenJsonPanel?: (payload: FeatureJsonPayload) => void;
   onOpenSharePanel?: (payload: FeatureSharePayload) => void;
 };
 
@@ -336,6 +338,10 @@ export default function FeatureInteractionCard(props: Props) {
     }
   }, [feature]);
 
+  const cacheContext=useMemo(()=>feature?featureJsonCacheContext(feature):undefined,[feature,configRuntimeCard]);
+  const jsonView=useFeatureJsonView(featureJsonText,cacheContext);
+  useEffect(()=>{if(!jsonOpen)jsonView.reset();},[jsonOpen]);
+
   const downloadTextFile = (filename: string, content: string) => {
     try {
       const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
@@ -431,6 +437,7 @@ export default function FeatureInteractionCard(props: Props) {
         title: title || '当前要素 JSON',
         jsonText: featureJsonText,
         filename: featureJsonFilename,
+        cacheContext,
       });
       return;
     }
@@ -904,11 +911,13 @@ export default function FeatureInteractionCard(props: Props) {
             </div>
 
             <div className="p-3 flex flex-col gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <AppButton
                   type="button"
                   className="px-2 py-1 text-xs border border-gray-300 bg-white hover:bg-gray-50"
+                  disabled={jsonView.enabled}
                   onClick={async () => {
+                    if(jsonView.enabled)return;
                     try {
                       await navigator.clipboard.writeText(featureJsonText);
                     } catch {
@@ -921,17 +930,20 @@ export default function FeatureInteractionCard(props: Props) {
                 <AppButton
                   type="button"
                   className="px-2 py-1 text-xs border border-gray-300 bg-white hover:bg-gray-50"
+                  disabled={jsonView.enabled}
                   onClick={() => {
+                    if(jsonView.enabled)return;
                     downloadTextFile(featureJsonFilename, featureJsonText);
                   }}
                 >
                   下载
                 </AppButton>
-                <div className="text-[11px] text-gray-500">可复制/下载后在“导入数据”中重新导入编辑</div>
+                <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-2 py-1 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white hover:bg-gray-50'}`} onClick={jsonView.toggle}>查看缓存</AppButton>
+                <div className="text-[11px] text-gray-500" role="status">{jsonView.hint||'可复制/下载后在“导入数据”中重新导入编辑'}</div>
               </div>
               <textarea
                 className="w-full flex-1 min-h-[360px] text-xs font-mono border border-gray-200 rounded p-2 bg-white"
-                value={featureJsonText}
+                value={jsonView.text}
                 readOnly
               />
             </div>

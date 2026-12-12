@@ -1,3 +1,4 @@
+import {WorkflowToggleInput as ToggleInput} from './WorkflowToggleInput';
 import {NestedValueInput} from './NestedValueInput';
 import {FeatureSearchInput} from './FeatureSearchInput';
 import {prefillUser,rememberSessionUser} from '@/store/userPrefill';
@@ -33,9 +34,7 @@ export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3
 export type {V3WorkflowValueMap,V3WorkflowRunResult,V3WorkflowInputIssue,V3SearchCandidate,V3GeometryCapture} from './workflowKernel';
 import { normalizeV3WorldId, normalizeV3WorkflowSlots, evaluateV3WorkflowOutputs, validateV3WorkflowInputs, validateV3WorkflowRecords, decodePath, type V3WorkflowValueMap, type V3WorkflowRunResult, type V3GeometryCapture, type V3WorkflowInputIssue } from './workflowKernel';
 
-function ToggleInput({ value, onChange,options=[] }: { value: unknown; onChange: (value: boolean | undefined) => void;options?:import('./types').SelectOption[] }) {
-  return <span className="grid w-full grid-cols-2 self-start overflow-hidden rounded border text-sm" role="group" aria-label="是否选择">{([true,false] as const).map(choice => <button type="button" key={String(choice)} aria-pressed={value===choice} className={`min-w-0 px-3 py-1 ${!choice?'border-l ':''}${value===choice?'bg-blue-600 text-white':'bg-white'}`} onClick={()=>onChange(value===choice?undefined:choice)}>{options.find(o=>o.value===String(choice))?.label.zh??(choice?'是':'否')}</button>)}</span>;
-}
+
 
 
 function fieldInput(field: WorkflowGroupField, value: unknown, onChange: (value: unknown) => void, records: MountedFeatureRecord[], world?: string,config?:ConfigPackageV3,sourceId?:string) {

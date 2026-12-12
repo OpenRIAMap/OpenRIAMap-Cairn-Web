@@ -6483,6 +6483,107 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "rail-usability",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-rail-usability.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-rail-usability.ts",
+      "owner": "Web railway workflow",
+      "covers": [
+        "minimal c27 patch retains STA/PFB, ordinary editing and seven creation definitions",
+        "manual PLF suffix validation and standard ID prefix",
+        "drawing color boundary, complete multipart focus and immutable declared cache expansion"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "capture",
+        "render"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "tracked immutable c26 converted to c27 and isolated inheritance records",
+      "expectedSeconds": 4,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Local Node 24: 2.06s before final additions; four-second cold-start allowance.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-usability-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-usability-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-usability-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "real selected states, direct review edit/cancel and distinct geometry retention",
+        "manual suffix clear/retype and Chinese RLE boolean persistence",
+        "desktop/mobile read-only cache toggle, locked export and raw restoration",
+        "real layer-row complete-geometry focus without zoom or data mutations"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "isolated local integrated workflow, actual feature cards and MeasuringModule; no production writes",
+      "expectedSeconds": 45,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 45-second budget for both engines; final receipts include measured scenario duration.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "rail-usability-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-usability-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-usability-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "real selected states, direct review edit/cancel and distinct geometry retention",
+        "manual suffix clear/retype and Chinese RLE boolean persistence",
+        "desktop/mobile read-only cache toggle, locked export and raw restoration",
+        "real layer-row complete-geometry focus without zoom or data mutations"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "isolated local integrated workflow, actual feature cards and MeasuringModule; no production writes",
+      "expectedSeconds": 45,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 45-second budget for both engines; final receipts include measured scenario duration.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -8118,6 +8219,14 @@
       "path": "scripts/config-tools/browser/rail-c27-acceptance.py",
       "testId": "rail-c27-browser-cdp",
       "legacyInvocations": 1
+    },
+    {
+      "path": "scripts/config-tools/test-rail-usability.ts",
+      "testId": "rail-usability"
+    },
+    {
+      "path": "scripts/config-tools/browser/rail-usability-acceptance.py",
+      "testId": "rail-usability-browser-cdp"
     }
   ],
   "exclusions": {

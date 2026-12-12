@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Read-only feature cache UI acceptance</title><div id="root"></div>
+<script type="module">
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import '/src/styles/index.css';
+import FeatureInteractionCard from '/src/components/Rules/core/FeatureInteractionCard.tsx';
+import MobileFeatureJsonPanel from '/src/components/Mobile/MobileFeatureJsonPanel.tsx';
+import {featureJsonCacheContext} from '/src/components/Common/featureJsonCacheView.ts';
+import {FeatureRelationSnapshot,bindRelationReader} from '/src/configStudio/featureRelations.ts';
+import {buildC27RailConfiguration} from '/src/configStudio/c27RailConfiguration.ts';
+import {setRuntimeConfiguration} from '/src/configRuntime/runtimeDataView.ts';
+const source=await(await fetch('/configuration/releases/2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a/config.json')).json(),{config}=buildC27RailConfiguration(source),h=React.createElement;
+setRuntimeConfiguration(config);
+const records=[{World:'zth',Class:'RIL',Kind:'RLE',ID:'R',Name:'缓存测试线',color:'12ab34',Type:'Polyline',CoordL:[[[0,-64,0],[100,-64,0]]]},{World:'zth',Class:'RIL',Kind:'PLF',ID:'P',Name:'缓存测试站台',Type:'Points',CoordP:[[0.123456789,-64,0]],lines:[{ID:'R',Avaliable:false,stationDistance:0}]}];
+const snapshot=new FeatureRelationSnapshot(config,records,'json-browser','zth');
+const feature={uid:'cache-platform',featureInfo:records[1],type:'Points',p3:{x:0.123456789,y:-64,z:0},coords3:[],meta:{Class:'RIL',idValue:'P',signatureKey:'P',sig:{Class:'RIL',Kind:'PLF'},groups:{}}};
+bindRelationReader(feature,records[1],snapshot);bindRelationReader(records[1],records[1],snapshot);
+const context=featureJsonCacheContext(feature),raw=JSON.stringify([records[1]],null,2);
+window.jsonCacheAcceptance={records,source:JSON.stringify(records),context};
+function App(){const [mode,setMode]=useState('desktop'),[invalid,setInvalid]=useState(false),[generation,setGeneration]=useState(0);return h('main',{},h('nav',{},...['desktop','mobile'].map(x=>h('button',{key:x,onClick:()=>setMode(x)},x)),h('button',{onClick:()=>{setInvalid(!invalid);setGeneration(generation+1);}},'切换快照可用性')),mode==='desktop'?h(FeatureInteractionCard,{key:generation,open:true,feature,configRuntimeCard:config,infoSectionsOverride:{mainRows:[],otherRows:[]},onClose:()=>{}}):h(MobileFeatureJsonPanel,{key:generation,title:'当前要素 JSON',jsonText:raw,filename:'P.json',cacheContext:invalid?undefined:context}));}
+createRoot(document.getElementById('root')).render(h(App));
+</script>

@@ -1,3 +1,5 @@
+import {useFeatureJsonView} from '@/components/Common/useFeatureJsonView';
+import type {FeatureJsonCacheContext} from '@/components/Common/featureJsonCacheView';
 import { useMemo, useState } from 'react';
 
 import AppButton from '@/components/ui/AppButton';
@@ -7,6 +9,7 @@ type Props = {
   title?: string;
   jsonText: string;
   filename: string;
+  cacheContext?:FeatureJsonCacheContext;
 };
 
 function fallbackCopy(text: string) {
@@ -41,11 +44,13 @@ function downloadTextFile(filename: string, content: string) {
   URL.revokeObjectURL(url);
 }
 
-export default function MobileFeatureJsonPanel({ title, jsonText, filename }: Props) {
+export default function MobileFeatureJsonPanel({ title, jsonText, filename,cacheContext }: Props) {
+  const jsonView=useFeatureJsonView(jsonText,cacheContext);
   const [hint, setHint] = useState('可复制/下载后在“导入数据”中重新导入编辑');
   const displayTitle = useMemo(() => title?.trim() || '当前要素 JSON', [title]);
 
   const handleCopy = async () => {
+    if(jsonView.enabled)return;
     let ok = false;
     try {
       if (navigator.clipboard?.writeText) {
@@ -60,6 +65,7 @@ export default function MobileFeatureJsonPanel({ title, jsonText, filename }: Pr
   };
 
   const handleDownload = () => {
+    if(jsonView.enabled)return;
     try {
       downloadTextFile(filename, jsonText);
       setHint('已开始下载 JSON 文件');
@@ -73,13 +79,14 @@ export default function MobileFeatureJsonPanel({ title, jsonText, filename }: Pr
       <div className="px-1 py-1 flex flex-col gap-3">
         <div>
           <div className="text-sm font-semibold text-gray-800">{displayTitle}</div>
-          <div className="mt-1 text-[11px] text-gray-500">{hint}</div>
+          <div className="mt-1 text-[11px] text-gray-500">{jsonView.hint||hint}</div>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
           <AppButton
             type="button"
             className="px-3 py-2 text-xs border border-gray-200 bg-white text-gray-700 active:bg-gray-50"
+            disabled={jsonView.enabled}
             onClick={handleCopy}
           >
             复制
@@ -87,16 +94,18 @@ export default function MobileFeatureJsonPanel({ title, jsonText, filename }: Pr
           <AppButton
             type="button"
             className="px-3 py-2 text-xs border border-gray-200 bg-white text-gray-700 active:bg-gray-50"
+            disabled={jsonView.enabled}
             onClick={handleDownload}
           >
             下载
           </AppButton>
+          <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-3 py-2 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white text-gray-700'}`} onClick={jsonView.toggle}>查看缓存</AppButton>
           <div className="text-[11px] text-gray-400 truncate">{filename}</div>
         </div>
 
         <textarea
           className="w-full min-h-[360px] max-h-[56vh] text-xs font-mono border border-gray-200 rounded-2xl p-3 bg-white text-gray-800"
-          value={jsonText}
+          value={jsonView.text}
           readOnly
         />
       </div>

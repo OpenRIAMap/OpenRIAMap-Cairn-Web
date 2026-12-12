@@ -1,3 +1,5 @@
+import {projectedFeaturePoints} from '@/core/geometry/featureFocus';
+import type {FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
 import {getOfflineSnapshot} from '../../offline/context';
 import {isOfflineMode} from '../../offline/mode';
 import {focusDesktopWindow} from '../DraggablePanel/desktopWindowStack';
@@ -407,7 +409,7 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
   const [selectedRuleFeature, setSelectedRuleFeature] = useState<FeatureRecord | null>(null);
   const [, setSelectedRuleClassCode] = useState<string | null>(null);
 
-  const [mobileFeatureJson, setMobileFeatureJson] = useState<{ title: string; jsonText: string; filename: string } | null>(null);
+  const [mobileFeatureJson, setMobileFeatureJson] = useState<FeatureJsonPayload | null>(null);
   const [mobileFeatureShare, setMobileFeatureShare] = useState<FeatureSharePayload | null>(null);
   const [mobileFloorPanelState, setMobileFloorPanelState] = useState<{
     visible: boolean;
@@ -1332,13 +1334,7 @@ if (mapStyle === 'sketch') {
       let didFit = false;
       if (r && Array.isArray(r.coords3) && r.coords3.length > 1) {
         const fallbackY = (result.coord?.y ?? 64) as any;
-        const pts = r.coords3
-          .map((p: any) => {
-            const y = Number.isFinite(p?.y) ? p.y : fallbackY;
-            const ll = proj.locationToLatLng(p.x, y, p.z);
-            return ll;
-          })
-          .filter((ll: any) => ll && Number.isFinite(ll.lat) && Number.isFinite(ll.lng));
+        const pts = projectedFeaturePoints(r.coords3,p=>proj.locationToLatLng(p.x,Number.isFinite(p.y)?p.y:fallbackY,p.z));
 
         if (pts.length >= 2) {
           const bounds = L.latLngBounds(pts);
@@ -1952,6 +1948,7 @@ map.on('mousemove', handleMouseMove);
           title={mobileFeatureJson.title}
           jsonText={mobileFeatureJson.jsonText}
           filename={mobileFeatureJson.filename}
+          cacheContext={mobileFeatureJson.cacheContext}
         />
       ) : null;
     }

@@ -1,3 +1,4 @@
+import {WorkflowToggleInput} from './WorkflowToggleInput';
 import {useId,useRef} from 'react';
 import type {ConfigPackageV3,ValueSchema,MountedFeatureRecord,SearchProfile} from './types';
 import {FeatureSearchInput} from './FeatureSearchInput';
@@ -27,6 +28,7 @@ export function NestedValueInput({config,schema,value,onChange,records,world,pat
     const profile:SearchProfile={target:first,scope:target.targetScope,excludeSourceId:target.excludeSelf,queryFields:[...new Set([target.matchField,target.displayField??'Name'])],returnField:target.matchField,displayTemplate:`{{${target.displayField??'Name'}}} ({{${target.matchField}}})`,matcher:'contains',minQueryLength:1,maxResults:30,debounceMs:180,cacheScope:'world'};
     return <FeatureSearchInput config={config} profile={profile} records={records} value={value} onChange={onChange} world={world} sourceId={sourceId}/>;
   }
+  if(schema.type==='boolean'&&schema.input==='toggle')return <WorkflowToggleInput value={value} onChange={onChange}/>;
   if(schema.type==='boolean')return <select aria-label={path} value={value===true?'true':value===false?'false':''} onChange={e=>onChange(e.target.value===''?undefined:e.target.value==='true')}><option value="">未设置</option><option value="true">是</option><option value="false">否</option></select>;
   if(schema.enum)return <select aria-label={path} value={value===undefined?'':String(value)} onChange={e=>onChange(e.target.value===''?undefined:schema.type==='number'?Number(e.target.value):e.target.value)}><option value="">请选择</option>{schema.enum.map(v=><option key={String(v)} value={String(v)}>{String(v)}</option>)}</select>;
   const common={className:'w-full rounded border px-2 py-1 text-sm','aria-label':path,value:value===undefined?'':String(value),onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLTextAreaElement>)=>onChange(schema.type==='number'?e.target.value===''?undefined:Number(e.target.value):e.target.value)};
