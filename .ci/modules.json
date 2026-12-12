@@ -6379,6 +6379,108 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "rail-regression-c27",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-rail-regression-c27.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-rail-regression-c27.ts",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 production snapshot retention and legacy exact-name compatibility",
+        "configured fixed/general capsule grouping and retained identity/color/order",
+        "STA unfiltered coincident-point safety with strict field-path validation",
+        "independent creation forms/IDs and complete read-only batch precheck"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "capture",
+        "render"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "tracked immutable r171/c26 production config and isolated directed railway records",
+      "expectedSeconds": 5,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Local Node 24 regression run 2.04s; five seconds includes startup margin.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-c27-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-c27-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 configured creation fields and ID assembly with complete private draft retention",
+        "R2 unified output reverse endpoint metadata and atomic failure retry",
+        "S0 new building and S5/S10 cache with paired STA/PFB branch",
+        "independent ID modal input and unsaved source preservation"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "tracked r171 production config plus isolated private geometry and owner commit bridge",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate; Chromium and Firefox measured receipts recorded at delivery.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "rail-c27-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-c27-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 configured creation fields and ID assembly with complete private draft retention",
+        "R2 unified output reverse endpoint metadata and atomic failure retry",
+        "S0 new building and S5/S10 cache with paired STA/PFB branch",
+        "independent ID modal input and unsaved source preservation"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "tracked r171 production config plus isolated private geometry and owner commit bridge",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate; Chromium and Firefox measured receipts recorded at delivery.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -8004,6 +8106,16 @@
       "path": "scripts/config-tools/browser/rail-v2-acceptance.py",
       "testId": "rail-v2-browser-cdp",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-rail-regression-c27.ts",
+      "testId": "rail-regression-c27",
+      "legacyInvocations": 1
+    },
+    {
+      "path": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "testId": "rail-c27-browser-cdp",
+      "legacyInvocations": 1
     }
   ],
   "exclusions": {

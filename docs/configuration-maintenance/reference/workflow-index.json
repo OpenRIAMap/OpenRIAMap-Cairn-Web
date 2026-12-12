@@ -12,6 +12,7 @@
       "reason": "railway-integrated",
       "roleBindings": [
         {
+          "captureWorkflowId": "c27-capture-rle",
           "classificationGroup": {
             "selectors": [
               {
@@ -31,6 +32,7 @@
           "role": "railLine"
         },
         {
+          "captureWorkflowId": "c27-capture-dpl",
           "classificationGroup": {
             "selectors": [
               {
@@ -127,6 +129,7 @@
       ],
       "roleBindings": [
         {
+          "captureWorkflowId": "c27-capture-sta",
           "classificationGroup": {
             "selectors": [
               {
@@ -146,6 +149,7 @@
           "role": "stationArea"
         },
         {
+          "captureWorkflowId": "c27-capture-plf",
           "classificationGroup": {
             "selectors": [
               {
@@ -165,6 +169,7 @@
           "role": "platform"
         },
         {
+          "captureWorkflowId": "c27-capture-pfb",
           "classificationGroup": {
             "selectors": [
               {
@@ -184,6 +189,7 @@
           "role": "platformFootprint"
         },
         {
+          "captureWorkflowId": "c27-capture-stb",
           "classificationGroup": {
             "selectors": [
               {
@@ -203,6 +209,7 @@
           "role": "stationBuilding"
         },
         {
+          "captureWorkflowId": "c27-capture-sbp",
           "classificationGroup": {
             "selectors": [
               {
@@ -2144,6 +2151,202 @@
               "path": {
                 "class": "RIL",
                 "kind": "TOJ"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-rle",
+    "label": {
+      "en": "",
+      "zh": "铁路采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-rle-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-rle-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "RLE"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-dpl",
+    "label": {
+      "en": "",
+      "zh": "铁路展示线采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-dpl-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-dpl-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "DPL"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "LineString"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-sta",
+    "label": {
+      "en": "",
+      "zh": "站场采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-sta-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-sta-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "STA"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-plf",
+    "label": {
+      "en": "",
+      "zh": "站台采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-plf-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-plf-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "PLF"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-pfb",
+    "label": {
+      "en": "",
+      "zh": "站台轮廓采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-pfb-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-pfb-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "PFB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-stb",
+    "label": {
+      "en": "",
+      "zh": "车站建筑采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-stb-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-stb-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "STB"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Polygon"
+        }
+      }
+    ]
+  },
+  {
+    "id": "c27-capture-sbp",
+    "label": {
+      "en": "",
+      "zh": "车站建筑点采集表单"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c27-capture-sbp-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c27-capture-sbp-path",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "SBP"
               }
             }
           ]

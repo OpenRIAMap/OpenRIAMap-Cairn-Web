@@ -16,7 +16,7 @@
 | RIL/RLE | LineString | 10 | fields | v3-editor-rle | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
 | RIL/PLF | Point | 9 | fields | v3-editor-plf | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
 | RIL/PFB | Polygon | 8 | fields | v3-editor-pfb | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
-| RIL/STA | Point | 6 | fields | v3-editor-sta | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
+| RIL/STA | Point | 7 | fields | v3-editor-sta | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
 | RIL/STB | Polygon | 9 | fields | v3-editor-stb | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
 | RIL/SBP | Point | 8 | fields | v3-editor-sbp | zth:1 / eden:1 / naraku:1 / houtu:1 / laputa:1 |
 | RIL/STF | Polygon | 9 | fields | v3-editor-stf | zth:0 / eden:0 / naraku:0 / houtu:0 / laputa:0 |

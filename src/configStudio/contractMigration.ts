@@ -125,6 +125,8 @@ export const MIGRATION_STEPS:readonly MigrationStep[]=[{
  const full=document as unknown as ConfigPackageV3;
  if(full.application?.preferences.railwayRoles&&!full.application.preferences.railwayRoles.model)full.application.preferences.railwayRoles.model={version:'legacy-v1'};
  changes.push({id:'c25-c26:declared-relations',kind:'optional',component:'contract',path:'contractRevision',message:'新增通用嵌套体与继承能力；铁路旧模型保持，正式铁路转换须单独预检并配对激活。',before:25,after:26});
+}},{from:26,to:27,kinds:['package','node','classTree','workflow'],apply(_document,changes){
+ changes.push({id:'c26-c27:explicit-capsule-modes',kind:'optional',component:'contract',path:'contractRevision',message:'c27新增通用/固定结构去重及独立采集表单绑定；没有模式声明的历史集合保持精确名称去重，其他内容不自动改写。',before:26,after:27});
 }}];
 
 /** Injected registries are for window/chain tests; production always uses known capabilities. */
@@ -152,7 +154,7 @@ export function migrateContract<T extends Document>(input:T,target:number,kind:M
   };
   check(document);
   for(const step of chain){step.apply(document,changes,context);document.contractRevision=step.to;check(document);}
-  return {document,report:{schemaVersion:'cairnmap.contract-migration.v1',source:input.contractRevision,target,steps:chain.map(step=>`c${step.from} → c${step.to}`),migratorVersion:target>=26?'c26-1':target>=25?'c25-1':target>=24?'c24-1':target>=23?'c23-1':target>=22?'c22-1':target>=21?'c21-1':target>=20?'c20-1':target>=19?'c19-1':'c18-1',changes,dismissed:[]}};
+  return {document,report:{schemaVersion:'cairnmap.contract-migration.v1',source:input.contractRevision,target,steps:chain.map(step=>`c${step.from} → c${step.to}`),migratorVersion:target>=27?'c27-1':target>=26?'c26-1':target>=25?'c25-1':target>=24?'c24-1':target>=23?'c23-1':target>=22?'c22-1':target>=21?'c21-1':target>=20?'c20-1':target>=19?'c19-1':'c18-1',changes,dismissed:[]}};
 }
 export function migratePackageToContract(input:ConfigPackageV3,target:number=CONTRACT_CAPABILITIES.latest){
   if(!isNativeConfigRevision(input.contractRevision))throw Error('未知契约，不能升级。');

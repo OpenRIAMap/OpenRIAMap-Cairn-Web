@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>c27 railway capture acceptance</title><div id="root"></div>
+<script type="module">
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';import '/src/styles/index.css';
+import {buildC27RailConfiguration} from '/src/configStudio/c27RailConfiguration.ts';
+import {IntegratedRailCapture} from '/src/components/Mapping/Workflow/IntegratedRailCapture.tsx';
+import {IdBatchPanel} from '/src/components/Mapping/Editor/IdBatchPanel.tsx';
+const source=await(await fetch('/configuration/releases/2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a/config.json')).json(),{config}=buildC27RailConfiguration(source),h=React.createElement;
+const line=(ID,Name,direction)=>({ID,Name,Class:'RIL',Kind:'RLE',World:'zth',direction,color:'123456',bureau:'T',line:'1',startplf:'起点',endplf:'终点',Type:'Polyline',CoordL:[[[0,-64,0],[100,-64,0]]]});
+let records=[line('A','测试线-下行',0),line('B','测试线-上行',1),{ID:'D',Name:'测试展示线',Class:'RIL',Kind:'DPL',World:'zth',color:'123456',startplf:'起点',endplf:'终点',Type:'Polyline',CoordL:[[[0,-64,0],[100,-64,0]]]},{ID:'P0',Name:'已有站台',Class:'RIL',Kind:'PLF',World:'zth',Type:'Points',CoordP:[[0,-64,0]],Situation:true,Connect:true,lines:[{ID:'A',Avaliable:true,Overtaking:false,getin:true,getout:true}]}];
+let geometry=null,drawMode='none',actor='tester',commits=[],failNext=false,applied=null;
+const bridge={getCurrentWorldId:()=> 'zth',getEditorId:()=>actor,setEditorId:v=>actor=v,getEffectiveRecords:()=>records,setDrawingTarget:()=>{},setDrawMode:v=>drawMode=v,suspendDrawMode:()=>{drawMode='none';geometry=null;},clearTempPoints:()=>geometry=null,getDrawingGeometry:()=>geometry,setDrawingGeometry:v=>geometry=structuredClone(v),prepareDrawingTransition:()=>true,
+getDrawingDraft:()=>geometry?{geometry:structuredClone(geometry),coordinates:geometry.type==='Point'?geometry.parts:geometry.parts[0],editor:{multipart:false,part:0,innerSpace:false,editingHole:false,hole:0,panelOpen:false,showingPartNumbers:false},redo:[]}:null,restoreDrawingDraft:d=>geometry=structuredClone(d.geometry),commitFeature:()=>{throw Error('Premature public output');},commitBatch:args=>{if(failNext){failNext=false;return {ok:false,error:'Injected final failure'};}commits.push(args);const replaced=new Set(args.writes.filter(w=>w.before).map(w=>w.before.ID));records=records.filter(r=>!replaced.has(r.ID)).concat(args.writes.map(w=>w.record));return {ok:true,layerIds:args.writes.map((_,i)=>i+1)};}};
+function App(){const [tab,setTab]=useState('railway'),[generation,setGeneration]=useState(0),[exited,setExited]=useState(false),[modal,setModal]=useState(false),[tick,setTick]=useState(0);
+window.railC27Acceptance={config,records,commits,applied,exited,get geometry(){return geometry;},get drawMode(){return drawMode;}};
+return h('main',{className:'config-editor cm-editor-design p-4',style:{maxWidth:850}},h('nav',{className:'flex gap-3'},...['railway','station'].map(id=>h('button',{key:id,onClick:()=>{geometry=null;setTab(id);setGeneration(generation+1);setExited(false);}},id)),h('button',{onClick:()=>setModal(true)},'ID batch')),
+!exited?h(IntegratedRailCapture,{key:tab+generation,config,workflow:config.workflows.find(w=>w.external?.componentKey===(tab==='railway'?'railwayWorkflow':'stationWorkflow')),bridge,onExit:()=>setExited(true)}):h('p',{},'已结束'),
+modal?h(IdBatchPanel,{action:'batch',oldId:'A',getSnapshot:()=>({config,records,world:'zth',revision:'fixture'}),getEditedSource:()=>({...records.find(r=>r.ID==='A'),Name:'未保存名称'}),onApply:plan=>{applied=plan;setTick(tick+1);},onClose:()=>setModal(false)}):null,
+h('button',{onClick:()=>{geometry=drawMode==='point'?{type:'Point',parts:[{x:50,y:-64,z:0}]}:drawMode==='polygon'?{type:'Polygon',parts:[[[{x:0,y:-64,z:0},{x:100,y:-64,z:0},{x:100,y:-64,z:100},{x:0,y:-64,z:100}]]]}:{type:'LineString',parts:[[{x:0,y:-64,z:0},{x:100,y:-64,z:0}]]};setTick(tick+1);}},'输入测试几何'),h('button',{onClick:()=>{failNext=true;}},'下一次批量提交失败'),h('pre',{'data-testid':'state'},JSON.stringify({exited,commits:commits.length,geometry,drawMode},null,2)));
+}
+createRoot(document.getElementById('root')).render(h(App));
+</script>

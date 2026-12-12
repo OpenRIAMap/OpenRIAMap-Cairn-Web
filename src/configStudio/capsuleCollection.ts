@@ -3,7 +3,8 @@ import type {CardFeatureLinkTarget} from '../components/Rules/cardrules/cardInte
 import {FeatureRelationSnapshot,parseFieldPath,rawFieldValue} from './featureRelations';
 import {matchesClassificationRange} from './classificationScope';
 import {rawClassification} from '../core/project/navigationDefinition';
-import {validCssColor} from './cssColor';
+import {normalizeCssColor} from './cssColor';
+import {deduplicateCapsules} from './capsuleDeduplication';
 
 export type CollectionCapsule={name:string;color:string;targetId?:string;linkTarget?:CardFeatureLinkTarget;group:string};
 export type CapsuleGroups={kind:'capsuleGroups';groups:Array<{key:string;items:CollectionCapsule[]}>};
@@ -23,12 +24,12 @@ export function collectCapsules(record:MountedFeatureRecord,settings:CapsuleColl
       const p=concrete(source,indices);
       const get=(field:string)=>object&&rawFieldValue(object,field)!==undefined?rawFieldValue(object,field):settings.collection==='terminalTargets'?undefined:read(p+'.'+field);
       const rawName=object?get(settings.nameField):value;
-      let name=rawName===undefined?'':String(rawName),color=object?get(settings.colorField):undefined;
-      if(!name.trim()||typeof color!=='string'||!validCssColor(color)){
+      let name=rawName===undefined?'':String(rawName),color=normalizeCssColor(object?get(settings.colorField):undefined);
+      if(!name.trim()||!color){
         if(settings.missing==='hide')return;
         if(!name.trim())name=settings.fallbackText??'';
-        if(typeof color!=='string'||!validCssColor(color))color=settings.fallbackColor;
-        if(!name.trim()||typeof color!=='string'||!validCssColor(color))return;
+        if(!color)color=normalizeCssColor(settings.fallbackColor);
+        if(!name.trim()||!color)return;
       }
       const target=origin??(object&&typeof object.ID==='string'&&object.Class?object as MountedFeatureRecord:undefined);
       const classification=target?rawClassification(target):undefined;
@@ -48,9 +49,7 @@ export function collectCapsules(record:MountedFeatureRecord,settings:CapsuleColl
     };
     walk(read(source),[],String(sourceIndex));
   }
-  const retained=new Map<string,number>();
-  capsules.forEach((item,index)=>{if(settings.deduplicate==='last'||!retained.has(item.name))retained.set(item.name,index);});
-  const filtered=settings.deduplicate==='none'?capsules:capsules.filter((item,index)=>retained.get(item.name)===index);
+  const filtered=deduplicateCapsules(capsules,settings);
   const groups:Array<{key:string;items:CollectionCapsule[]}>=[];
   for(const item of filtered){let group=groups[groups.length-1];if(!group||group.key!==item.group){group={key:item.group,items:[]};groups.push(group);}group.items.push(item);}
   return {kind:'capsuleGroups',groups};

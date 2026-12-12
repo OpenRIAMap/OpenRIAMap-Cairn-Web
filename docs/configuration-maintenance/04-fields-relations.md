@@ -10,6 +10,6 @@ c26 的继承目标由 targetScope、matchField、displayField、fields 和可�
 
 读取模式可明确选原始、继承或自动视图。缺失引用允许警告后本地保存，审核发布前仍需修复；重复 ID、歧义、错误类型和实际展开循环不能凭警告放行。双向业务引用本身不必然等于展开循环；有限标量投影与递归展开相互指向不同。不要用自由文本搜索替代引用声明。
 
-本轮 RIL 主关系为 STB/SBP.platforms→PLF、PLF.staID→STA、PLF.lines[*].ID→RLE、PFB.staID→STA、STA.DPLID→DPL。PFB 经 STA.DPLID 取色，自身颜色只有显式回退用途。DPL 不保存 direction，RLE 不再用 direction=3 表达展示。新模型退役 STA.platforms／PFBID／旧站体回指、STB/SBP 的 Stations 等兼容回指及已证明替代的 PFB.LineID；历史文件不改写。
+本轮 RIL 主关系为 STB/SBP.platforms→PLF、PLF.staID→STA、PLF.lines[*].ID→RLE、PFB.staID→STA、STA.DPLID→DPL及STA.DPLALL[*].ID→DPL。DPLID只选主线取色，DPLALL保留有序的全部展示线列表；两者独立，不自动互相覆盖。已有数据只有明确有效DPLID时可提出单项DPLALL维护差异，不能凭名称、色号或空间猜全接入线。PFB 经 STA.DPLID 取色，自身颜色只有显式回退用途。DPL 不保存 direction，RLE 不再用 direction=3 表达展示。新模型退役 STA.platforms／PFBID／旧站体回指、STB/SBP 的 Stations 等兼容回指及已证明替代的 PFB.LineID；历史文件不改写。
 
 STB.VirtualTransfer 可指向另一个 STB 或 SBP，粗搜索排除自身；本轮仅字段、卡片／继承声明和再编辑接入，不产生换乘边，也不加入一体采集表单。具体结构示例见 [examples](examples/README.md)。

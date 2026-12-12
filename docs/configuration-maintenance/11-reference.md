@@ -20,10 +20,12 @@
 | 契约与完整类型 | [contract](../../src/configStudio/contract.ts)、[types](../../src/configStudio/types.ts) |
 | 精确引用、虚拟读值 | [featureRelations](../../src/configStudio/featureRelations.ts) |
 | 胶囊集合 | [capsuleCollection](../../src/configStudio/capsuleCollection.ts) |
+| c27 首末名称去重 | [capsuleDeduplication](../../src/configStudio/capsuleDeduplication.ts) |
 | 铁路主关系与记录核验 | [railModelValidation](../../src/configStudio/railModelValidation.ts) |
 | 有向道岔端口／策略 | [railTurnouts](../../src/core/project/railTurnouts.ts) |
 | ID 批量事务 | [idBatchTransaction](../../src/configStudio/idBatchTransaction.ts) |
-| 一体工作流 | [IntegratedRailWorkflowV2](../../src/components/Mapping/Workflow/IntegratedRailWorkflowV2.tsx) |
+| c27 独立采集 | [IntegratedRailCapture](../../src/components/Mapping/Workflow/IntegratedRailCapture.tsx)、[railCaptureDefinition](../../src/configStudio/railCaptureDefinition.ts) |
+| c26 一体工作流兼容 | [IntegratedRailWorkflowV2](../../src/components/Mapping/Workflow/IntegratedRailWorkflowV2.tsx) |
 | 迁移纯计划 | [railwayMigration](../../src/configStudio/railwayMigration.ts) |
 
 当前 VirtualTransfer 不创建导航边；高细节矢量瓦片架构不属于本轮。文档不把规划能力写成可用设置。

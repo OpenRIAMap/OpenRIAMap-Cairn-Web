@@ -516,9 +516,12 @@ function passesVisibilityExtension(config: ConfigPackageV3, record: FeatureRecor
     const key = pointCoordinateKey(record, spec.precision ?? 1000);
     const found = Boolean(key) && store.all.some((candidate) => {
       if (candidate.uid === record.uid || !store.matchesReadScope(candidate, spec.target) || pointCoordinateKey(candidate, spec.precision ?? 1000) !== key) return false;
-      const candidateValue = String(featureValue(candidate, spec.targetField ?? '') ?? '').trim().toLowerCase();
-      if (spec.targetEquals !== undefined && candidateValue !== String(spec.targetEquals).toLowerCase()) return false;
-      if (spec.targetNotEquals !== undefined && candidateValue === String(spec.targetNotEquals).toLowerCase()) return false;
+      if (spec.targetEquals !== undefined || spec.targetNotEquals !== undefined) {
+        if (!spec.targetField) return false; // Invalid authored filters are rejected by configuration validation.
+        const candidateValue = String(featureValue(candidate, spec.targetField) ?? '').trim().toLowerCase();
+        if (spec.targetEquals !== undefined && candidateValue !== String(spec.targetEquals).toLowerCase()) return false;
+        if (spec.targetNotEquals !== undefined && candidateValue === String(spec.targetNotEquals).toLowerCase()) return false;
+      }
       return true;
     });
     return spec.behavior === 'hideIfExists' ? !found : found;

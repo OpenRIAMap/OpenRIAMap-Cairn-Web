@@ -1,3 +1,5 @@
+import AppButton from '../components/ui/AppButton';
+import {Plus,Trash2} from 'lucide-react';
 import {HelpLabel,HelpControl} from './SettingHelp';
 import {useState} from 'react';
 import type {ConfigPackageV3,InheritanceTarget,ValueSchema} from './types';
@@ -17,7 +19,7 @@ export function InheritanceTargetEditor({config,value,onChange,disabled=false}:{
     <HelpLabel context="NestedSchemaEditor" className="block"><input type="checkbox" checked={value.excludeSelf??false} onChange={e=>onChange({...value,excludeSelf:e.target.checked})}/>排除自身</HelpLabel>
     <p className="text-xs">保存原始标量，仅将选中的字段提供给虚拟继承视图。</p>
     <div className="grid max-h-56 gap-1 overflow-auto" aria-label="可继承字段">{fields.map(f=><HelpLabel context="NestedSchemaEditor" key={f.key} className="text-xs"><input type="checkbox" checked={chosen.has(f.key)} onChange={e=>onChange({...value,fields:e.target.checked?[...value.fields,f.key]:value.fields.filter(k=>k!==f.key)})}/>{f.labels.zh||f.key} · {f.key} · {f.type}{f.cardinality==='multiple'?'[]':''}</HelpLabel>)}</div>
-    {value.fields.filter(k=>!fields.some(f=>f.key===k)).map(k=><p key={k} className="text-amber-700">待核对的投影路径：{k}<button type="button" onClick={()=>onChange({...value,fields:value.fields.filter(f=>f!==k)})}>移除</button></p>)}
+    {value.fields.filter(k=>!fields.some(f=>f.key===k)).map(k=><p key={k} className="text-amber-700">待核对的投影路径：{k}<AppButton className="ml-2 border border-gray-300 bg-white px-2 py-1 text-gray-900 hover:bg-gray-100" onClick={()=>onChange({...value,fields:value.fields.filter(f=>f!==k)})}><Trash2 size={15}/>移除</AppButton></p>)}
   </fieldset>;
 }
 
@@ -37,10 +39,10 @@ export function NestedSchemaEditor({config,value,onChange,disabled=false,depth=0
       {Object.entries(properties).map(([key,child])=><details key={key} className="rounded border p-2"><summary>{child.labels?.zh||key} · {key}</summary>
         <HelpLabel context="NestedSchemaEditor" className="block">字段键<input defaultValue={key} onBlur={e=>{const next=e.target.value.trim();if(next===key)return;if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(next)||['__proto__','prototype','constructor'].includes(next)||Object.prototype.hasOwnProperty.call(properties,next)){e.target.value=key;return;}onChange({...value,properties:Object.fromEntries(Object.entries(properties).map(([k,v])=>[k===key?next:k,v])),required:value.required?.map(k=>k===key?next:k)});}}/></HelpLabel>
         <HelpLabel context="NestedSchemaEditor"><input type="checkbox" checked={value.required?.includes(key)??false} onChange={e=>update({required:e.target.checked?[...value.required??[],key]:(value.required??[]).filter(k=>k!==key)})}/>必填</HelpLabel>
-        <button type="button" onClick={()=>update({properties:Object.fromEntries(Object.entries(properties).filter(([k])=>k!==key)),required:value.required?.filter(k=>k!==key)})}>删除子字段</button>
+        <AppButton className="my-2 border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" onClick={()=>update({properties:Object.fromEntries(Object.entries(properties).filter(([k])=>k!==key)),required:value.required?.filter(k=>k!==key)})}><Trash2 size={16}/>删除子字段</AppButton>
         <NestedSchemaEditor config={config} value={child} depth={depth+1} onChange={next=>update({properties:{...properties,[key]:next}})}/>
       </details>)}
-      <div className="flex gap-2"><HelpControl context="NestedSchemaEditor"><input aria-label="新子字段键" value={newKey} onChange={e=>setNewKey(e.target.value)} placeholder="子字段键，例如 ID"/></HelpControl><button type="button" disabled={!/^[A-Za-z_][A-Za-z0-9_]*$/.test(newKey)||['__proto__','prototype','constructor'].includes(newKey)||Object.prototype.hasOwnProperty.call(properties,newKey)} onClick={()=>{update({properties:{...properties,[newKey]:{type:'string',labels:{zh:newKey,en:''}}}});setNewKey('');}}>添加子字段</button></div>
+      <div className="flex min-w-0 flex-wrap gap-2"><HelpControl context="NestedSchemaEditor"><input aria-label="新子字段键" value={newKey} onChange={e=>setNewKey(e.target.value)} placeholder="子字段键，例如 ID"/></HelpControl><AppButton className="border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" disabled={!/^[A-Za-z_][A-Za-z0-9_]*$/.test(newKey)||['__proto__','prototype','constructor'].includes(newKey)||Object.prototype.hasOwnProperty.call(properties,newKey)} onClick={()=>{update({properties:{...properties,[newKey]:{type:'string',labels:{zh:newKey,en:''}}}});setNewKey('');}}><Plus size={16}/>添加子字段</AppButton></div>
       <p className="text-xs">重命名或删除子字段后，请在全局核验中检查相关显示、胶囊、搜索和工作流路径。</p>
     </>:null}
     {value.type==='string'?<><HelpLabel context="NestedSchemaEditor"><input type="checkbox" checked={!!value.inheritanceTarget} onChange={e=>update({inheritanceTarget:e.target.checked?emptyInheritanceTarget():undefined})}/>继承目标格式</HelpLabel>{value.inheritanceTarget?<InheritanceTargetEditor config={config} value={value.inheritanceTarget} onChange={inheritanceTarget=>update({inheritanceTarget})}/>:null}</>:null}
