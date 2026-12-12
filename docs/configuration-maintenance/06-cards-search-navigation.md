@@ -4,7 +4,9 @@
 
 卡片字段可以读真实字段或声明投影。维护卡片时先确认来源路径是否在有效字段和投影列表中，再选择显示格式、文字／颜色回退及点击目标。显示名称与返回的 ID 必须分开；同名记录可以存在，重复匹配值必须报歧义。
 
-通用胶囊集合明确 sources、sourceMode、collection、nameField、colorField、missing、deduplicate 和 clickable。可读取集合项，或沿已声明继承链收集 terminalTargets。终端模式同时声明 terminalScope，不能遍历任意 JSON 叶子猜线路。按最终完整文字精确去重：none 保留全部，first／last 保留对应赢家的名称、颜色、目标和原有顺序；不把不同对象的颜色和 ID 混搭。旧 lineChips 在旧模型保留兼容，新配置按实际胶囊声明维护。
+通用胶囊集合明确 sources、sourceMode、collection、nameField、colorField、missing、deduplicate 和 clickable。可读取集合项，或沿已声明继承链收集 terminalTargets。终端模式同时声明 terminalScope，不能遍历任意 JSON 叶子猜线路。历史未声明新模式时按完整名称精确去重。c27在first／last下再选择deduplication.mode：general按最小差异、最大相似确定具体局部组，不级联缩短；fixed仅匹配配置的首部/尾部字面结构，剩余全文相同且出现不同结构才合并。none保留全部；first／last保留对应赢家的颜色、目标和原有相对顺序，末次不反转。不把不同对象的颜色和ID混搭。旧 lineChips 在旧模型保留兼容，新配置按实际胶囊声明维护。
+
+本轮铁路胶囊：STA读`DPLALL[*].ID`；PLF读`lines[*].ID`；STB/SBP先汇总`platforms[*].ID.lines[*].ID`。后两者采用首次、固定结构、尾部`-上行/-下行`；只有同一正文两侧同时存在才去方向，单侧保持原名。颜色兼容合法裸十六进制与带#的值，无效值仍按隐藏或显式回退声明处理。原始Name、地图label和卡片标题不变。
 
 普通搜索、表单粗搜索、地图显示和导航资格分别配置。粗搜索优先使用字段继承目标或工作流已登记的范围，查询 ID／Name，保存原始匹配值。有效数据池包含已经保存的本地覆盖，删除标记不得继续作为可用目标；尚未完成的集成工作流草稿只在其自己的解析上下文可见。
 

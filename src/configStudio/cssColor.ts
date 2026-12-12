@@ -6,8 +6,14 @@ const number = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const numeric = (value: string) => number.test(value) && Number.isFinite(Number(value));
 const channel = (value: string) => numeric(value.endsWith('%') ? value.slice(0,-1) : value);
 export function capsuleColor(...values:unknown[]):string {
-  for(const input of values){if(typeof input!=='string')continue;let color=input.trim();if(/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(color))color='#'+color;if(validCssColor(color))return color;}
+  for(const input of values){const color=normalizeCssColor(input);if(color)return color;}
   return '#64748b';
+}
+/** Existing capsule/rail hex compatibility without inventing a fallback. */
+export function normalizeCssColor(input:unknown):string|undefined {
+  if(typeof input!=='string')return undefined;
+  let color=input.trim();if(/^(?:[\da-f]{3}|[\da-f]{6})$/i.test(color))color='#'+color;
+  return validCssColor(color)?color:undefined;
 }
 export function validCssColor(input: unknown): input is string {
   if (typeof input !== 'string') return false;

@@ -9880,7 +9880,7 @@ var RAIL_RETIRED_PATHS = {
   platformFootprints: ["LineID"],
   stations: ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"]
 };
-function c26ConfigurationProblems(config) {
+function c26ConfigurationProblems(config, referenceContext = config) {
   const issues = [];
   const add = (path2, message) => issues.push({ path: "config/" + path2, message });
   const model = config.application?.preferences.railwayRoles?.model;
@@ -9900,8 +9900,8 @@ function c26ConfigurationProblems(config) {
       if (field.type === "nested" && (field.cardinality !== "single" || !field.valueSchema || !["array", "object"].includes(field.valueSchema.type ?? ""))) add(at, "\u5D4C\u5957\u4F53\u9700\u8981\u5355\u4E00 object/array \u5BB9\u5668\u53CA\u503C\u7ED3\u6784\u58F0\u660E\u3002");
       if (field.format === "inheritanceTarget" && (!field.inheritanceTarget || !["string", "reference"].includes(field.type))) add(at, "\u7EE7\u627F\u76EE\u6807\u683C\u5F0F\u9700\u8981\u5B57\u7B26\u4E32\u548C\u660E\u786E\u7684\u7EE7\u627F\u58F0\u660E\u3002");
       for (const { path: path2, target } of declarations) {
-        for (const message of classificationScopeProblems(target.targetScope, config)) add(at + "/" + path2, message);
-        const targets = resolveClassificationScope(config, target.targetScope);
+        for (const message of classificationScopeProblems(target.targetScope, referenceContext)) add(at + "/" + path2, message);
+        const targets = resolveClassificationScope(referenceContext, target.targetScope);
         if (!targets.length) add(at + "/" + path2, "\u7EE7\u627F\u76EE\u6807\u8303\u56F4\u4E0D\u80FD\u4E3A\u7A7A\u3002");
         for (const key2 of [target.matchField, ...target.fields]) try {
           parseFieldPath(key2);
@@ -9910,7 +9910,7 @@ function c26ConfigurationProblems(config) {
         }
         if (new Set(target.fields).size !== target.fields.length) add(at + "/" + path2, "\u7EE7\u627F\u5B57\u6BB5\u91CD\u590D\u3002");
         for (const targetPath of targets) {
-          const fs = resolveEffectiveFields(config, targetPath), match = fs.find((f) => f.key === target.matchField);
+          const fs = resolveEffectiveFields(referenceContext, targetPath), match = fs.find((f) => f.key === target.matchField);
           if (target.matchField !== "ID" && (!match || !["string", "reference", "number", "enum"].includes(match.type) || match.cardinality !== "single")) add(at + "/" + path2, "\u76EE\u6807\u5339\u914D\u5B57\u6BB5\u5FC5\u987B\u662F\u5355\u4E2A\u6807\u91CF\u3002");
           for (const selected of target.fields) {
             const first = selected.split(/[.[]/)[0];
@@ -9929,7 +9929,7 @@ function c26ConfigurationProblems(config) {
         } catch (error) {
           add(`nodes/${node.nodeId}/card/${item.id}`, error.message);
         }
-        if (v?.terminalScope) for (const message of classificationScopeProblems(v.terminalScope, config)) add(`nodes/${node.nodeId}/card/${item.id}`, message);
+        if (v?.terminalScope) for (const message of classificationScopeProblems(v.terminalScope, referenceContext)) add(`nodes/${node.nodeId}/card/${item.id}`, message);
         if (v?.collection === "terminalTargets" && !v.terminalScope) add(`nodes/${node.nodeId}/card/${item.id}`, "\u672B\u7AEF\u76EE\u6807\u96C6\u5408\u5FC5\u987B\u58F0\u660E\u76EE\u6807\u8303\u56F4\u3002");
       }
     }
@@ -9944,7 +9944,7 @@ function c26ConfigurationProblems(config) {
     inspect(config.nodes.map((node) => node.geometryProfiles), "nodes/geometryProfiles");
     inspect(config.engine?.renderTemplates, "engine/renderTemplates");
   }
-  if (config.contractRevision >= 26) issues.push(...staticProjectionCycles(config).map((message) => ({ path: "config/nodes", message })));
+  if (config.contractRevision >= 26) issues.push(...staticProjectionCycles(referenceContext).map((message) => ({ path: "config/nodes", message })));
   return issues;
 }
 function staticProjectionCycles(config) {
@@ -13945,15 +13945,15 @@ function testWorkflowEditConversion(config, workflow, records = []) {
 }
 
 // src/configStudio/contract.ts
-var NATIVE_CONFIG_REVISION = 26;
+var NATIVE_CONFIG_REVISION = 27;
 var CONTRACT_CAPABILITIES = {
   latest: NATIVE_CONFIG_REVISION,
-  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26],
-  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26]] }
+  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [26, 27]] }
 };
 var supportsContract = (capability, value) => typeof value === "number" && CONTRACT_CAPABILITIES[capability].includes(value);
 function isNativeConfigRevision(value) {
@@ -14884,6 +14884,37 @@ function c25TextProblems(config) {
     const authored = rule.logic?.overrides.text?.labelText ?? rule.extensions?.labelText;
     if (authored?.minCharsPerLine !== void 0 && authored.maxChars === void 0) inspect({ ...template?.modules.text.labelText, ...authored }, path2 + "/logic/effective/text/labelText");
     for (const branch of rule.conditionalOverrides ?? []) inspect(branch.extensions?.labelText, path2 + "/conditionalOverrides/" + branch.id + "/extensions/labelText");
+  }
+  return issues;
+}
+
+// src/configStudio/c27Validation.ts
+function c27ConfigurationProblems(config) {
+  const issues = [];
+  for (const node of config.nodes) if (node.card?.mode === "fields") for (const item of node.card.items) {
+    const mode = item.capsules?.deduplication;
+    if (!mode) continue;
+    const path2 = `config/nodes/${node.nodeId}/card/${item.id}/capsules/deduplication`;
+    if (config.contractRevision < 27) issues.push({ path: path2, message: "\u901A\u7528/\u56FA\u5B9A\u7ED3\u6784\u53BB\u91CD\u9700\u8981c27\u3002" });
+    if (mode.mode === "fixed" && (!mode.structures.length || mode.structures.some((s) => !s.trim()) || new Set(mode.structures).size !== mode.structures.length)) issues.push({ path: path2, message: "\u56FA\u5B9A\u7ED3\u6784\u9700\u8981\u975E\u7A7A\u4E14\u4E0D\u91CD\u590D\u7684\u5B57\u9762\u7ED3\u6784\u6761\u76EE\u3002" });
+  }
+  for (const workflow of config.workflows) for (const binding of workflow.external?.roleBindings ?? []) {
+    if (!binding.captureWorkflowId) continue;
+    const path2 = `config/workflows/${workflow.id}/external/roleBindings/${binding.role}/captureWorkflowId`;
+    const capture = config.workflows.find((w) => w.id === binding.captureWorkflowId);
+    if (config.contractRevision < 27) issues.push({ path: path2, message: "\u72EC\u7ACB\u91C7\u96C6\u8868\u5355\u7ED1\u5B9A\u9700\u8981c27\u3002" });
+    if (!capture || capture.mode !== "composed" || capture.outputs.length !== 1 || capture.editor?.enabled) issues.push({ path: path2, message: "\u91C7\u96C6\u8868\u5355\u987B\u6307\u5411\u6709\u6548\u7684\u5355\u8F93\u51FA\u7EC4\u5408\u91C7\u96C6\u5DE5\u4F5C\u6D41\uFF0C\u4E0D\u80FD\u501F\u7528\u518D\u7F16\u8F91\u65B9\u6848\u3002" });
+    else try {
+      const rolePaths = new Set(externalRolePaths(config, workflow, binding.role).map(classificationPathKey));
+      const output = capture.outputs[0], paths = output.classificationGroup ? expandBindingGroup(config, output.classificationGroup, output.geometry.selected) : output.classification ? [output.classification] : [];
+      if (capture.outputs[0].geometry.selected !== EXTERNAL_ROLES[binding.role].geometry || !paths.length || paths.some((p) => !rolePaths.has(classificationPathKey(p)))) issues.push({ path: path2, message: "\u91C7\u96C6\u8868\u5355\u7684\u5206\u7C7B\u548C\u51E0\u4F55\u5FC5\u987B\u5C5E\u4E8E\u7ED1\u5B9A\u89D2\u8272\u7684\u5B9E\u9645\u8F93\u51FA\u8303\u56F4\u3002" });
+    } catch {
+      issues.push({ path: path2, message: "\u91C7\u96C6\u8868\u5355\u6216\u89D2\u8272\u7684\u8F93\u51FA\u8303\u56F4\u65E0\u6548\u3002" });
+    }
+  }
+  for (const workflow of config.workflows) if (workflow.external?.roleBindings?.some((b) => b.captureWorkflowId)) {
+    const supported = ["displayLine", "railLine", "stationArea", "platformFootprint", "platform", "stationBuilding", "stationBuildingPoint"];
+    if (workflow.external.roleBindings.some((b) => supported.includes(b.role) && !b.captureWorkflowId)) issues.push({ path: `config/workflows/${workflow.id}/external/roleBindings`, message: "\u542F\u7528\u72EC\u7ACB\u91C7\u96C6\u65F6\uFF0C\u672C\u7EC4\u4EF6\u7684\u76F8\u5173\u8F93\u51FA\u89D2\u8272\u90FD\u987B\u7ED1\u5B9A\u91C7\u96C6\u8868\u5355\u3002" });
   }
   return issues;
 }
@@ -26594,6 +26625,46 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
+    t243: {
+      type: "object",
+      properties: {
+        mode: {
+          const: "general"
+        }
+      },
+      required: [
+        "mode"
+      ]
+    },
+    t244: {
+      type: "object",
+      properties: {
+        mode: {
+          const: "fixed"
+        },
+        position: {
+          anyOf: [
+            {
+              const: "start"
+            },
+            {
+              const: "end"
+            }
+          ]
+        },
+        structures: {
+          type: "array",
+          items: {
+            type: "string"
+          }
+        }
+      },
+      required: [
+        "mode",
+        "position",
+        "structures"
+      ]
+    },
     t242: {
       type: "object",
       properties: {
@@ -26646,6 +26717,16 @@ var native_contract_schema_generated_default = {
             },
             {
               const: "last"
+            }
+          ]
+        },
+        deduplication: {
+          anyOf: [
+            {
+              ref: "t243"
+            },
+            {
+              ref: "t244"
             }
           ]
         },
@@ -26902,7 +26983,7 @@ var native_contract_schema_generated_default = {
         "renderer"
       ]
     },
-    t243: {
+    t245: {
       type: "object",
       properties: {
         enabled: {
@@ -26987,7 +27068,7 @@ var native_contract_schema_generated_default = {
         remaining: {
           anyOf: [
             {
-              ref: "t243"
+              ref: "t245"
             }
           ]
         }
@@ -26997,7 +27078,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t244: {
+    t246: {
       type: "object",
       properties: {
         mode: {
@@ -27019,7 +27100,7 @@ var native_contract_schema_generated_default = {
         "layoutId"
       ]
     },
-    t245: {
+    t247: {
       type: "object",
       properties: {
         mode: {
@@ -27041,7 +27122,7 @@ var native_contract_schema_generated_default = {
         "componentKey"
       ]
     },
-    t246: {
+    t248: {
       type: "object",
       properties: {
         classCode: {
@@ -27179,17 +27260,17 @@ var native_contract_schema_generated_default = {
               ref: "t235"
             },
             {
-              ref: "t244"
+              ref: "t246"
             },
             {
-              ref: "t245"
+              ref: "t247"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t246"
+              ref: "t248"
             }
           ]
         }
@@ -27202,7 +27283,7 @@ var native_contract_schema_generated_default = {
         "geometryProfiles"
       ]
     },
-    t248: {
+    t250: {
       type: "object",
       properties: {
         classification: {
@@ -27217,7 +27298,7 @@ var native_contract_schema_generated_default = {
         "referenceField"
       ]
     },
-    t247: {
+    t249: {
       type: "object",
       properties: {
         id: {
@@ -27227,10 +27308,10 @@ var native_contract_schema_generated_default = {
           ref: "t1"
         },
         host: {
-          ref: "t248"
+          ref: "t250"
         },
         member: {
-          ref: "t248"
+          ref: "t250"
         },
         memberSelectorField: {
           anyOf: [
@@ -27265,7 +27346,7 @@ var native_contract_schema_generated_default = {
         "profile"
       ]
     },
-    t251: {
+    t253: {
       type: "object",
       properties: {
         slot: {
@@ -27280,7 +27361,7 @@ var native_contract_schema_generated_default = {
         "target"
       ]
     },
-    t250: {
+    t252: {
       type: "object",
       properties: {
         enabled: {
@@ -27315,7 +27396,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t251"
+                ref: "t253"
               }
             }
           ]
@@ -27325,7 +27406,7 @@ var native_contract_schema_generated_default = {
         "enabled"
       ]
     },
-    t252: {
+    t254: {
       type: "object",
       properties: {
         required: {
@@ -27336,7 +27417,7 @@ var native_contract_schema_generated_default = {
         "required"
       ]
     },
-    t254: {
+    t256: {
       type: "object",
       properties: {
         kind: {
@@ -27351,7 +27432,7 @@ var native_contract_schema_generated_default = {
         "controlId"
       ]
     },
-    t255: {
+    t257: {
       type: "object",
       properties: {
         kind: {
@@ -27363,7 +27444,7 @@ var native_contract_schema_generated_default = {
         children: {
           type: "array",
           items: {
-            ref: "t254"
+            ref: "t256"
           }
         }
       },
@@ -27373,7 +27454,7 @@ var native_contract_schema_generated_default = {
         "children"
       ]
     },
-    t256: {
+    t258: {
       type: "object",
       properties: {
         id: {
@@ -27398,7 +27479,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t259: {
+    t261: {
       type: "object",
       properties: {
         placeholder: {
@@ -27602,7 +27683,7 @@ var native_contract_schema_generated_default = {
         "input"
       ]
     },
-    t258: {
+    t260: {
       type: "object",
       properties: {
         nodeId: {
@@ -27612,7 +27693,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         snapshot: {
-          ref: "t259"
+          ref: "t261"
         },
         overrides: {
           type: "array",
@@ -27628,7 +27709,7 @@ var native_contract_schema_generated_default = {
         "overrides"
       ]
     },
-    t260: {
+    t262: {
       type: "object",
       properties: {
         registryKey: {
@@ -27639,7 +27720,7 @@ var native_contract_schema_generated_default = {
         "registryKey"
       ]
     },
-    t262: {
+    t264: {
       type: "object",
       properties: {
         matcher: {
@@ -27678,7 +27759,7 @@ var native_contract_schema_generated_default = {
         "maxResults"
       ]
     },
-    t261: {
+    t263: {
       type: "object",
       properties: {
         excludeSourceId: {
@@ -27822,7 +27903,7 @@ var native_contract_schema_generated_default = {
         coarse: {
           anyOf: [
             {
-              ref: "t262"
+              ref: "t264"
             }
           ]
         }
@@ -27832,7 +27913,7 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t264: {
+    t266: {
       type: "object",
       properties: {
         optionTable: {
@@ -27948,7 +28029,7 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t261"
+              ref: "t263"
             }
           ]
         },
@@ -27993,7 +28074,7 @@ var native_contract_schema_generated_default = {
         fieldSource: {
           anyOf: [
             {
-              ref: "t258"
+              ref: "t260"
             }
           ]
         },
@@ -28030,13 +28111,13 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t263: {
+    t265: {
       type: "object",
       properties: {
         itemFields: {
           type: "array",
           items: {
-            ref: "t264"
+            ref: "t266"
           }
         },
         storage: {
@@ -28078,7 +28159,7 @@ var native_contract_schema_generated_default = {
         "itemFields"
       ]
     },
-    t265: {
+    t267: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -28093,7 +28174,7 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t257: {
+    t259: {
       type: "object",
       properties: {
         structuredField: {
@@ -28242,7 +28323,7 @@ var native_contract_schema_generated_default = {
         fieldSource: {
           anyOf: [
             {
-              ref: "t258"
+              ref: "t260"
             }
           ]
         },
@@ -28314,7 +28395,7 @@ var native_contract_schema_generated_default = {
         optionSource: {
           anyOf: [
             {
-              ref: "t260"
+              ref: "t262"
             }
           ]
         },
@@ -28336,7 +28417,7 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t261"
+              ref: "t263"
             }
           ]
         },
@@ -28384,14 +28465,14 @@ var native_contract_schema_generated_default = {
         group: {
           anyOf: [
             {
-              ref: "t263"
+              ref: "t265"
             }
           ]
         },
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t265"
+              ref: "t267"
             }
           ]
         },
@@ -28417,7 +28498,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t266: {
+    t268: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -28432,7 +28513,7 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t268: {
+    t270: {
       type: "object",
       properties: {
         id: {
@@ -28468,7 +28549,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t269: {
+    t271: {
       type: "object",
       properties: {
         outputId: {
@@ -28494,7 +28575,7 @@ var native_contract_schema_generated_default = {
         "value"
       ]
     },
-    t267: {
+    t269: {
       type: "object",
       properties: {
         enabledFromThisPage: {
@@ -28546,7 +28627,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t268"
+                ref: "t270"
               }
             }
           ]
@@ -28596,7 +28677,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t269"
+                ref: "t271"
               }
             }
           ]
@@ -28604,7 +28685,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t253: {
+    t255: {
       type: "object",
       properties: {
         layout: {
@@ -28614,10 +28695,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t254"
+                    ref: "t256"
                   },
                   {
-                    ref: "t255"
+                    ref: "t257"
                   }
                 ]
               }
@@ -28629,7 +28710,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t256"
+                ref: "t258"
               }
             }
           ]
@@ -28671,7 +28752,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t257"
+                ref: "t259"
               }
             }
           ]
@@ -28730,14 +28811,14 @@ var native_contract_schema_generated_default = {
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t266"
+              ref: "t268"
             }
           ]
         },
         drawing: {
           anyOf: [
             {
-              ref: "t267"
+              ref: "t269"
             }
           ]
         },
@@ -28755,7 +28836,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t272: {
+    t274: {
       type: "object",
       properties: {
         id: {
@@ -28791,13 +28872,13 @@ var native_contract_schema_generated_default = {
         "path"
       ]
     },
-    t271: {
+    t273: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t272"
+            ref: "t274"
           }
         }
       },
@@ -28805,7 +28886,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t273: {
+    t275: {
       type: "object",
       properties: {
         id: {
@@ -28831,7 +28912,7 @@ var native_contract_schema_generated_default = {
         "expression"
       ]
     },
-    t274: {
+    t276: {
       type: "object",
       properties: {
         selected: {
@@ -28872,7 +28953,7 @@ var native_contract_schema_generated_default = {
         "selected"
       ]
     },
-    t270: {
+    t272: {
       type: "object",
       properties: {
         id: {
@@ -28895,14 +28976,14 @@ var native_contract_schema_generated_default = {
         classificationGroup: {
           anyOf: [
             {
-              ref: "t271"
+              ref: "t273"
             }
           ]
         },
         assignments: {
           type: "array",
           items: {
-            ref: "t273"
+            ref: "t275"
           }
         },
         when: {
@@ -28913,7 +28994,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         geometry: {
-          ref: "t274"
+          ref: "t276"
         }
       },
       required: [
@@ -28922,13 +29003,13 @@ var native_contract_schema_generated_default = {
         "geometry"
       ]
     },
-    t277: {
+    t279: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t272"
+            ref: "t274"
           }
         }
       },
@@ -28936,7 +29017,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t276: {
+    t278: {
       type: "object",
       properties: {
         role: {
@@ -28978,7 +29059,14 @@ var native_contract_schema_generated_default = {
           ]
         },
         classificationGroup: {
-          ref: "t277"
+          ref: "t279"
+        },
+        captureWorkflowId: {
+          anyOf: [
+            {
+              type: "string"
+            }
+          ]
         }
       },
       required: [
@@ -28986,7 +29074,7 @@ var native_contract_schema_generated_default = {
         "classificationGroup"
       ]
     },
-    t279: {
+    t281: {
       type: "object",
       properties: {
         workflowId: {
@@ -29001,14 +29089,14 @@ var native_contract_schema_generated_default = {
         "bindingId"
       ]
     },
-    t278: {
+    t280: {
       type: "object",
       properties: {
         bindingId: {
           type: "string"
         },
         source: {
-          ref: "t279"
+          ref: "t281"
         },
         classificationGroup: {
           type: "undefined"
@@ -29022,13 +29110,13 @@ var native_contract_schema_generated_default = {
         "source"
       ]
     },
-    t281: {
+    t283: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t272"
+            ref: "t274"
           }
         }
       },
@@ -29036,7 +29124,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t282: {
+    t284: {
       type: "object",
       properties: {
         excludeSourceId: {
@@ -29132,7 +29220,7 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t280: {
+    t282: {
       type: "object",
       properties: {
         bindingId: {
@@ -29142,10 +29230,10 @@ var native_contract_schema_generated_default = {
           type: "undefined"
         },
         classificationGroup: {
-          ref: "t281"
+          ref: "t283"
         },
         search: {
-          ref: "t282"
+          ref: "t284"
         }
       },
       required: [
@@ -29154,7 +29242,7 @@ var native_contract_schema_generated_default = {
         "search"
       ]
     },
-    t275: {
+    t277: {
       type: "object",
       properties: {
         componentKey: {
@@ -29205,7 +29293,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t276"
+                ref: "t278"
               }
             }
           ]
@@ -29217,10 +29305,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t278"
+                    ref: "t280"
                   },
                   {
-                    ref: "t280"
+                    ref: "t282"
                   }
                 ]
               }
@@ -29233,7 +29321,7 @@ var native_contract_schema_generated_default = {
         "reason"
       ]
     },
-    t283: {
+    t285: {
       type: "object",
       properties: {
         runtimeMode: {
@@ -29267,7 +29355,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t249: {
+    t251: {
       type: "object",
       properties: {
         id: {
@@ -29299,14 +29387,14 @@ var native_contract_schema_generated_default = {
         editor: {
           anyOf: [
             {
-              ref: "t250"
+              ref: "t252"
             }
           ]
         },
         actor: {
           anyOf: [
             {
-              ref: "t252"
+              ref: "t254"
             }
           ]
         },
@@ -29320,13 +29408,13 @@ var native_contract_schema_generated_default = {
         steps: {
           type: "array",
           items: {
-            ref: "t253"
+            ref: "t255"
           }
         },
         outputs: {
           type: "array",
           items: {
-            ref: "t270"
+            ref: "t272"
           }
         },
         assignments: {
@@ -29334,7 +29422,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t273"
+                ref: "t275"
               }
             }
           ]
@@ -29342,14 +29430,14 @@ var native_contract_schema_generated_default = {
         external: {
           anyOf: [
             {
-              ref: "t275"
+              ref: "t277"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t283"
+              ref: "t285"
             }
           ]
         }
@@ -29362,7 +29450,7 @@ var native_contract_schema_generated_default = {
         "outputs"
       ]
     },
-    t285: {
+    t287: {
       type: "object",
       properties: {
         kind: {
@@ -29419,7 +29507,7 @@ var native_contract_schema_generated_default = {
         "status"
       ]
     },
-    t284: {
+    t286: {
       type: "object",
       properties: {
         schemaVersion: {
@@ -29435,7 +29523,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t285"
+            ref: "t287"
           }
         },
         generatedAt: {
@@ -29463,7 +29551,7 @@ var native_contract_schema_generated_default = {
               const: 4
             },
             {
-              const: 26
+              const: 27
             },
             {
               const: 5
@@ -29527,6 +29615,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: 25
+            },
+            {
+              const: 26
             }
           ]
         },
@@ -29594,7 +29685,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t247"
+                ref: "t249"
               }
             }
           ]
@@ -29602,13 +29693,13 @@ var native_contract_schema_generated_default = {
         workflows: {
           type: "array",
           items: {
-            ref: "t249"
+            ref: "t251"
           }
         },
         parity: {
           anyOf: [
             {
-              ref: "t284"
+              ref: "t286"
             }
           ]
         }
@@ -29846,7 +29937,7 @@ function visitC20RetiredSettings(source, visit) {
 }
 
 // src/configStudio/nativeContractValidation.ts
-function validateNativeStructure(value) {
+function validateNativeStructure(value, options = {}) {
   const definitions = native_contract_schema_generated_default.definitions;
   const inspect = (value2, input, path2, depth) => {
     if (depth > 64) return [{ path: path2, message: "\u914D\u7F6E\u5D4C\u5957\u8D85\u8FC7 64 \u5C42\u3002" }];
@@ -29885,7 +29976,8 @@ function validateNativeStructure(value) {
   issues.push(...c21ConfigurationProblems(config), ...c22ConfigurationProblems(config));
   if (config.contractRevision < 24 && config.application?.preferences.roadContinuousRendering !== void 0) issues.push({ path: "config/application/preferences/roadContinuousRendering", message: "\u9053\u8DEF\u8FDE\u7EED\u663E\u793A\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c24\u3002" });
   issues.push(...c25TextProblems(config));
-  issues.push(...c26ConfigurationProblems(config));
+  issues.push(...c26ConfigurationProblems(config, options.referenceContext));
+  issues.push(...c27ConfigurationProblems(config));
   const c15 = config.contractRevision >= 15;
   if (config.contractRevision >= 20) visitC20RetiredSettings(config, (item) => {
     issues.push({ path: "config/" + item.path, message: "\u6B64\u914D\u7F6E\u952E\u5DF2\u5728 c20 \u9000\u5F79\uFF0C\u8BF7\u901A\u8FC7\u65E7\u5951\u7EA6\u8FC1\u79FB\u5BFC\u5165\u3002" });
@@ -30522,6 +30614,7 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
       const spec = visibility.coincidentPoint;
       if (geometry !== "Point") issue(issues, "error", "visibility-coincident-geometry-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u53EA\u80FD\u7528\u4E8E\u70B9\u8981\u7D20\u3002");
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
+      if (spec && (spec.targetEquals !== void 0 || spec.targetNotEquals !== void 0) && !spec.targetField) issue(issues, "error", "visibility-coincident-filter-field-missing", rulePath, "\u91CD\u5408\u70B9\u5C5E\u6027\u6BD4\u8F83\u5FC5\u987B\u6307\u5B9A\u76EE\u6807\u5B57\u6BB5\uFF1B\u4EC5\u5750\u6807\u6BD4\u8F83\u65E0\u9700\u586B\u5199\u5B57\u6BB5\u3002");
       if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
     }
     if (visibility.mode === "classificationLineChoice") {
@@ -32240,7 +32333,7 @@ async function readRawNativePackage(file, options = {}) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c26-production-1";
+var rulesVersion = "cairnmap-c27-production-1";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};

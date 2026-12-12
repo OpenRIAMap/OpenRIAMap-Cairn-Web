@@ -91,6 +91,20 @@ try:
         b.click('恢复默认')
     b.wait("Boolean(document.querySelector('nav[aria-label=\"设计工作区\"]'))", 45)
     baseline = state()['active']
+    # Formal mirrors may retain a legacy select.options spelling. Existing
+    # activation canonicalizes it to optionTable when resuming a checkpoint;
+    # compare every field against that exact expected representation after
+    # resume, while the pre-resume staging assertions still compare raw bytes.
+    canonical_baseline = b.evaluate("(async()=>{const w=await import('/src/configStudio/workspaceController.ts'),d=await import('/src/configStudio/dictionaryContract.ts');return d.canonicalDictionaries(w.getActiveConfigSnapshot())})()")
+    # Existing category commands make the default required=false explicit for
+    # generated dataset/tag controls. Preserve every other field, including any
+    # explicitly authored required value, in the exact post-command baseline.
+    system_baseline = json.loads(json.dumps(canonical_baseline))
+    for workflow in system_baseline['workflows']:
+        for step in workflow['steps']:
+            for control in step.get('controls', []):
+                if control.get('systemManaged') is True and control['kind'] in ('dataset', 'tagsExtensions'):
+                    control.setdefault('required', False)
     new_node('P0_ACCEPT', geometry='')
     assert state()['active'] == baseline
     b.click('核验')
@@ -120,8 +134,9 @@ try:
     b.click('继续编辑')
     b.wait("Boolean(document.querySelector('[aria-label=\"普通分类草稿暂存\"]'))", 30)
     recovered = state()
-    assert recovered['active'] == baseline
+    assert recovered['active'] == canonical_baseline
     assert recovered['session']['draft'] == snapshot['session']['draft']
+    baseline = canonical_baseline
     checks.append('PLF/RLE template initialization and mixed geometry children; ordinary draft recovers via explicit cache admission')
     b.click('核验分类草稿')
     b.click('保存分类草稿')
@@ -130,7 +145,7 @@ try:
     assert len(saved['nodes']) == len(baseline['nodes']) + 4
     # Ordinary local saves already advance the local config revision. Compare
     # the later deletion with that expected identity, not the formal r number.
-    baseline = {**baseline, 'revision': saved['revision']}
+    baseline = {**system_baseline, 'revision': saved['revision']}
     before_files = set(downloads.glob('*.zip'))
     value('分类导出范围', 'classTree')
     b.click('导出分类')
@@ -272,4 +287,14 @@ try:
 except Exception:
     b.screenshot('p0-category-failure.png')
     (OUT / 'category-authoring-failure.txt').write_text(traceback.format_exc() + '\n\n' + b.evaluate('document.body.innerText'), encoding='utf-8')
+    if 'baseline' in globals():
+        def differences(before, after, path=''):
+            if before == after:
+                return []
+            if isinstance(before, dict) and isinstance(after, dict):
+                return [row for key in sorted(set(before) | set(after)) for row in differences(before.get(key), after.get(key), path+'/'+key)]
+            if isinstance(before, list) and isinstance(after, list) and len(before) == len(after):
+                return [row for index, (a, z) in enumerate(zip(before, after)) for row in differences(a, z, path+'/'+str(index))]
+            return [{'path': path, 'before': before, 'after': after}]
+        (OUT / 'category-authoring-active-diff.json').write_text(json.dumps(differences(baseline, state()['active']), ensure_ascii=False, indent=2), encoding='utf-8')
     raise

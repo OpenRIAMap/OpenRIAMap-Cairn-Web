@@ -6,8 +6,10 @@ origin=b.evaluate('performance.timeOrigin');b.call('Page.navigate',{'url':APP_UR
 b.wait('window.__c18?.ready===true')
 result=b.evaluate("""(async()=>{
  const w=await import('/src/configStudio/workspaceController.ts'),p=await import('/src/configStudio/package.ts'),m=await import('/src/configStudio/contractMigration.ts'),v=await import('/src/configStudio/runtime.ts');
- const initial=await w.startDefaultWorkspace(),r=initial.revision,target=(await import('/src/configStudio/contract.ts')).NATIVE_CONFIG_REVISION,next=m.migratePackageToContract(initial,target).config;next.displayName={...next.displayName,zh:'Browser audit checkpoint'};
- await w.persistActiveConfig(next,true);
+ const initial=await w.startDefaultWorkspace(),r=initial.revision,target=(await import('/src/configStudio/contract.ts')).NATIVE_CONFIG_REVISION;let next=m.migratePackageToContract(initial,target).config;next.displayName={...next.displayName,zh:'Browser audit checkpoint'};
+ // Export the exact saved representation returned by the existing activation
+ // boundary, including legacy select.options -> optionTable canonicalization.
+ next=await w.persistActiveConfig(next,true);
  const first=w.getWorkspaceState().editAudit;
  const blob=await p.buildConfigPackageArchive(next,v.validateConfigPackage(next));
  const imported=await p.readConfigPackageWithDiagnostics(new File([blob],'handover.zip'));

@@ -11,7 +11,7 @@ export const RAIL_RETIRED_PATHS = {
   stations:['Stations','stations','stationsgroup','stationsGroup','StationsGroup','Stationsgroup'],
 } as const;
 
-export function c26ConfigurationProblems(config:ConfigPackageV3):Array<{path:string;message:string}> {
+export function c26ConfigurationProblems(config:ConfigPackageV3,referenceContext:ConfigPackageV3=config):Array<{path:string;message:string}> {
   const issues:Array<{path:string;message:string}>=[];
   const add=(path:string,message:string)=>issues.push({path:'config/'+path,message});
   const model=config.application?.preferences.railwayRoles?.model;
@@ -31,13 +31,13 @@ export function c26ConfigurationProblems(config:ConfigPackageV3):Array<{path:str
       if(field.type==='nested'&&(field.cardinality!=='single'||!field.valueSchema||!['array','object'].includes(field.valueSchema.type??'')))add(at,'嵌套体需要单一 object/array 容器及值结构声明。');
       if(field.format==='inheritanceTarget'&&(!field.inheritanceTarget||!['string','reference'].includes(field.type)))add(at,'继承目标格式需要字符串和明确的继承声明。');
       for(const {path,target} of declarations) {
-        for(const message of classificationScopeProblems(target.targetScope,config))add(at+'/'+path,message);
-        const targets=resolveClassificationScope(config,target.targetScope);
+        for(const message of classificationScopeProblems(target.targetScope,referenceContext))add(at+'/'+path,message);
+        const targets=resolveClassificationScope(referenceContext,target.targetScope);
         if(!targets.length)add(at+'/'+path,'继承目标范围不能为空。');
         for(const key of [target.matchField,...target.fields])try{parseFieldPath(key);}catch(error){add(at+'/'+path,(error as Error).message);}
         if(new Set(target.fields).size!==target.fields.length)add(at+'/'+path,'继承字段重复。');
         for(const targetPath of targets) {
-          const fs=resolveEffectiveFields(config,targetPath),match=fs.find(f=>f.key===target.matchField);
+          const fs=resolveEffectiveFields(referenceContext,targetPath),match=fs.find(f=>f.key===target.matchField);
           if(target.matchField!=='ID'&&(!match||!['string','reference','number','enum'].includes(match.type)||match.cardinality!=='single'))add(at+'/'+path,'目标匹配字段必须是单个标量。');
           for(const selected of target.fields){const first=selected.split(/[.[]/)[0];if(!['ID','Name','World','Class','Kind','SKind','SKind2'].includes(first)&&!fs.some(f=>f.key===first||f.key.startsWith(first+'.')))add(at+'/'+path,'未定义的目标字段：'+selected);}
         }
@@ -49,13 +49,13 @@ export function c26ConfigurationProblems(config:ConfigPackageV3):Array<{path:str
         const v=item.capsules;
         if(!v?.sources.length||!v.nameField||!v.colorField)add(`nodes/${node.nodeId}/card/${item.id}`,'胶囊来源、名称与颜色字段必须明确。');
         if(v)for(const path of [...v.sources,v.nameField,v.colorField])try{parseFieldPath(path);}catch(error){add(`nodes/${node.nodeId}/card/${item.id}`,(error as Error).message);}
-        if(v?.terminalScope)for(const message of classificationScopeProblems(v.terminalScope,config))add(`nodes/${node.nodeId}/card/${item.id}`,message);
+        if(v?.terminalScope)for(const message of classificationScopeProblems(v.terminalScope,referenceContext))add(`nodes/${node.nodeId}/card/${item.id}`,message);
         if(v?.collection==='terminalTargets'&&!v.terminalScope)add(`nodes/${node.nodeId}/card/${item.id}`,'末端目标集合必须声明目标范围。');
       }
     }
   }
   if(config.contractRevision<26){const inspect=(value:unknown,path:string)=>{if(!value||typeof value!=='object')return;const object=value as Record<string,unknown>;if(object.mode==='classificationLineChoice'||object.kind==='field'&&object.fallbackField!==undefined)add(path,'分类线优先显示与字段取色回退需要 c26。');for(const [key,child] of Object.entries(object))inspect(child,path+'/'+key);};inspect(config.nodes.map(node=>node.geometryProfiles),'nodes/geometryProfiles');inspect(config.engine?.renderTemplates,'engine/renderTemplates');}
-  if(config.contractRevision>=26)issues.push(...staticProjectionCycles(config).map(message=>({path:'config/nodes',message})));
+  if(config.contractRevision>=26)issues.push(...staticProjectionCycles(referenceContext).map(message=>({path:'config/nodes',message})));
   return issues;
 }
 

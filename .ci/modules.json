@@ -5914,13 +5914,13 @@
       "shard": "browser-review-cache-resources",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 45,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "timingEvidence": "2026-12-13 local isolated Chromium: original 17 scenarios pass after injecting corruption from an inert same-origin document; approximately 40s. Live background writers cannot repair the fault during setup; original failure and recovery predicates retained.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -6374,6 +6374,110 @@
         ".ci-results/browser/"
       ],
       "timingEvidence": "Initial estimate, real Chromium and Firefox receipts required.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
+    },
+    {
+      "id": "rail-regression-c27",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-rail-regression-c27.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-rail-regression-c27.ts",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 production snapshot retention and legacy exact-name compatibility",
+        "configured fixed/general capsule grouping and retained identity/color/order",
+        "STA unfiltered coincident-point safety with strict field-path validation",
+        "independent creation forms/IDs and complete read-only batch precheck",
+        "authorized PLF template nested dependency copy and rejection of undeclared children",
+        "category archive reference context, unchanged ZIP format, strict missing targets, shape and hash rejection"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "capture",
+        "render"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "tracked immutable r171/c26 production config and isolated directed railway records",
+      "expectedSeconds": 9,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Local Node 24 run including c26/c27 category ZIP context and strict rejection cases: 7.74s; nine-second budget includes startup margin.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-c27-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-c27-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 configured creation fields and ID assembly with complete private draft retention",
+        "R2 unified output reverse endpoint metadata and atomic failure retry",
+        "S0 new building and S5/S10 cache with paired STA/PFB branch",
+        "independent ID modal input and unsaved source preservation"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "tracked r171 production config plus isolated private geometry and owner commit bridge",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate; Chromium and Firefox measured receipts recorded at delivery.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "rail-c27-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-c27-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "c27 configured creation fields and ID assembly with complete private draft retention",
+        "R2 unified output reverse endpoint metadata and atomic failure retry",
+        "S0 new building and S5/S10 cache with paired STA/PFB branch",
+        "independent ID modal input and unsaved source preservation"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "tracked r171 production config plus isolated private geometry and owner commit bridge",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate; Chromium and Firefox measured receipts recorded at delivery.",
       "workingDirectory": ".",
       "fullRequired": true,
       "environment": {
@@ -8004,6 +8108,16 @@
       "path": "scripts/config-tools/browser/rail-v2-acceptance.py",
       "testId": "rail-v2-browser-cdp",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-rail-regression-c27.ts",
+      "testId": "rail-regression-c27",
+      "legacyInvocations": 1
+    },
+    {
+      "path": "scripts/config-tools/browser/rail-c27-acceptance.py",
+      "testId": "rail-c27-browser-cdp",
+      "legacyInvocations": 1
     }
   ],
   "exclusions": {

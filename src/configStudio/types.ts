@@ -769,6 +769,8 @@ export type CapsuleCollection = {
   nameField: string;
   colorField: string;
   deduplicate: 'none' | 'first' | 'last';
+  /** Absent preserves historical exact-name deduplication, including after import. */
+  deduplication?: { mode: 'general' } | { mode: 'fixed'; position: 'start' | 'end'; structures: string[] };
   missing: 'hide' | 'fallback';
   fallbackText?: string;
   fallbackColor?: string;
@@ -1022,7 +1024,7 @@ export type WorkflowOutput = {
 export type WorkflowClassificationSelector = { id: string; mode: 'self' | 'leafDescendants'; path: ClassificationPath; condition?: 'include' | 'exclude' };
 /** Fixed algorithm capabilities; taxonomy paths are always package data. */
 export type ExternalRole = 'displayLine' | 'railLine' | 'stationArea' | 'platform' | 'platformFootprint' | 'stationBuilding' | 'stationBuildingPoint' | 'stationFloor' | 'tradePoint';
-export type ExternalRoleBinding = { role: ExternalRole; label?: LocalizedText; classificationGroup: { selectors: WorkflowClassificationSelector[] } };
+export type ExternalRoleBinding = { role: ExternalRole; label?: LocalizedText; classificationGroup: { selectors: WorkflowClassificationSelector[] }; captureWorkflowId?: string };
 export type ExternalReferenceBinding = { bindingId: string } & (
   | { source: { workflowId: string; bindingId: string }; classificationGroup?: never; search?: never }
   | { source?: never; classificationGroup: { selectors: WorkflowClassificationSelector[] }; search: Omit<SearchProfile, 'target' | 'targetRole' | 'mode' | 'searchFields' | 'displayFields' | 'returnFields' | 'coarse'> }

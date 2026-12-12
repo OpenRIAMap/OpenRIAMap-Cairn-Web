@@ -1,6 +1,6 @@
 import { parseLabelTemplate } from './labelTemplate';
 import { syncSystemClassification } from './systemClassification';
-import type { CategoryNode, ConfigPackageV3, FieldDefinition, GeometryKind, LabelAnchor } from './types';
+import type { CategoryNode, ConfigPackageV3, FieldDefinition, GeometryKind, LabelAnchor, ValueSchema } from './types';
 import { classificationPathKey, fieldScope, inheritanceControls, pathDepth, resolveCardConfiguration, resolveCategoryNodes, resolveEffectiveFields, resolveGeometryProfile, resolveIncomingFields, resolveSelectableFields, validateConfigPackage } from './runtime';
 import { editableGeometryProfile, newConfigId } from './renderRuleTemplates';
 import { resolveNodeFieldSettings,incomingNodeFieldSettings } from './nodeFieldSettings';
@@ -46,6 +46,17 @@ function localDependencies(value:unknown,includeFallbackSources=true):Set<string
     if(Array.isArray(item)){if(key==='fallbackSources'&&!includeFallbackSources)return;item.forEach(child=>{if(typeof child==='string'&&['fallbackSources','queryFields'].includes(key))result.add(child);else visit(child,key,remote);});return;}
     if(item&&typeof item==='object')for(const [name,child] of Object.entries(item))visit(child,name,remote||['relation','reference','target'].includes(name));
   };visit(value);return result;
+}
+
+/** Only declared nested slots are dependencies; a root alone cannot authorize
+ * arbitrary children. Inherited projections remain resolved by the existing
+ * selectable-field reader. */
+function addNestedDependencies(available:Set<string>,schema:ValueSchema|undefined,path:string,depth=0):void {
+  if(!schema||depth>12)return;
+  available.add(path);
+  for(const branch of schema.anyOf??[])addNestedDependencies(available,branch,path,depth+1);
+  for(const [key,child]of Object.entries(schema.properties??{}))addNestedDependencies(available,child,path+'.'+key,depth+1);
+  if(schema.items)addNestedDependencies(available,schema.items,path+'[*]',depth+1);
 }
 
 /** Display-only copies retain explicit color fallbacks rather than adding
@@ -109,7 +120,8 @@ export function initializeCategory(input:ConfigPackageV3,request:CategoryInitial
   if(config.contractRevision>=10&&config.contractRevision<18&&sync.fields&&source){const inherited=incomingNodeFieldSettings({...config,nodes:[...config.nodes,node]},node),copy=rewriteCategoryReferences(structuredClone(resolveNodeFieldSettings(config,source.path).value),renamed);if(inherited.structure&&copy.structure&&JSON.stringify(inherited.structure)!==JSON.stringify(copy.structure))throw Error('模板身份/绑定字段与父级固定包含关系冲突，无法增量合并。');node.fieldSettings={...copy};if(inherited.structure)delete node.fieldSettings.structure;if(inherited.search?.inheritance==='sealed')delete node.fieldSettings.search;}
   if(config.contractRevision>=10&&parent&&inheritanceControls(parent).card)linkCardInheritance(node,resolveCardConfiguration(config,parent.path),parent.nodeId);
   const next=structuredClone(config);next.nodes.push(node);if(parent)next.nodes.find(item=>item.nodeId===parent.nodeId)!.children.push(node.nodeId);
-  const available=new Set(resolveSelectableFields(next,path).map(field=>field.key));
+  const selectable=resolveSelectableFields(next,path),available=new Set(selectable.map(field=>field.key));
+  for(const field of selectable)addNestedDependencies(available,field.valueSchema,field.key);
   if(profile&&geometry&&sync.display&&!sync.fields){
     profile.zoomPriority=missingColorFallbacks(profile.zoomPriority,available,actions);
     next.nodes.find(item=>item.nodeId===node.nodeId)!.geometryProfiles[geometry]=profile;
@@ -117,7 +129,7 @@ export function initializeCategory(input:ConfigPackageV3,request:CategoryInitial
   // Card fallbackSources may intentionally read legacy raw aliases (e.g.
   // height -> Height). Preserve them exactly as the card validator permits;
   // primary card fields and render fallbacks still receive strict checks.
-  for(const dependency of new Set([...localDependencies([profile?.zoomPriority,node.fieldSettings,node.displaySettings,node.searchSettings]),...localDependencies(card,false)]))if(!available.has(dependency))throw Error(`未同步依赖字段 ${dependency}；请同步字段设计或调整初始化选择。`);
+  for(const dependency of new Set([...localDependencies([profile?.zoomPriority,node.fieldSettings,node.displaySettings,node.searchSettings]),...localDependencies(card,false)]))if(!available.has(dependency.replace(/\[\d+\]/g,'[*]')))throw Error(`未同步依赖字段 ${dependency}；请同步字段设计或调整初始化选择。`);
   for(const rule of profile?.zoomPriority.rules??[]){const visibility=rule.extensions?.visibility;if(visibility?.mode==='activeContextMember'&&visibility.activeContextMember?.bindingId){if(config.contractRevision>=10){const role=resolveNodeFieldSettings(next,path).value.structure;if(visibility.activeContextMember.bindingId!==STRUCTURE_CONTEXT_ID||!role?.enabled||role.role!=='member')throw Error('模板的附属可见性需要同步可用的附属身份与字段。');}else{const binding=next.contextBindings?.find(binding=>binding.id===visibility.activeContextMember?.bindingId);if(binding?.member?.classification.class!==path.class)throw Error('模板显示引用的上下文绑定不适用于目标 Class。');}}}
   next.workflows=syncSystemClassification(next).workflows;
   const fullValidation=validateConfigPackage(next),validation=options.allowUnfinishedGeometry?categoryDraftReport(fullValidation):fullValidation;if(!validation.valid)throw Error(validation.issues.filter(issue=>issue.severity==='error').map(issue=>`${issue.path}：${issue.message}`).join('\n'));const candidate=canonicalDictionaries(next);

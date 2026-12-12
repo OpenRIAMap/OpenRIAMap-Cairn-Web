@@ -16,6 +16,9 @@ import { newConfigId } from './renderRuleTemplates';
 
 export type CategoryArtifactPayload={schemaVersion:'cairnmap.category-artifact.v1'|'cairnmap.category-artifact.v2';contractRevision:CategoryContractRevision;resources?:ConfigPackageV3['resources'];fieldDependencies?:DictionaryFieldDependency[];lookupTables?:LookupTable[];renderDependencies?:{templates:RenderLogicTemplate[];groups:RenderDensityGroup[]};kind:'node'|'classTree';projectId:string;classCode:string;path:ClassificationPath;nodes:CategoryNode[];ancestors:ClassificationPath[];engineFingerprint:string};
 export type CategoryArtifact={payload:CategoryArtifactPayload;sha256:string};
+// Export/read context belongs to the local operation, never to the file format.
+// Imports always validate against their destination rather than this source.
+const artifactContexts=new WeakMap<CategoryArtifact,ConfigPackageV3>();
 export function categoryStableText(value:unknown):string {if(Array.isArray(value))return '['+value.map(categoryStableText).join(',')+']';if(value&&typeof value==='object')return '{'+Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>JSON.stringify(k)+':'+categoryStableText(v)).join(',')+'}';return JSON.stringify(value);}
 async function digest(value:unknown):Promise<string>{return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(categoryStableText(value))))].map(b=>b.toString(16).padStart(2,'0')).join('');}
 function inheritedFieldText(field:FieldDefinition,config:ConfigPackageV3):string{
@@ -24,9 +27,11 @@ function inheritedFieldText(field:FieldDefinition,config:ConfigPackageV3):string
   return categoryStableText(definition);
 }
 
-function checkPayload(payload:CategoryArtifactPayload) {
+function checkPayload(payload:CategoryArtifactPayload,context?:ConfigPackageV3) {
   if(!payload||!supportsContract('category',payload.contractRevision)||payload.schemaVersion!==(payload.contractRevision>=10?'cairnmap.category-artifact.v2':'cairnmap.category-artifact.v1')||!['node','classTree'].includes(payload.kind)||!payload.classCode||!Array.isArray(payload.nodes)||!payload.nodes.length||payload.nodes.length>2048||!Array.isArray(payload.ancestors))throw Error('文件不是受支持的单分类/Class 树输出。');
-  const shape=validateNativeStructure({...createBlankV32Package(),contractRevision:payload.contractRevision,lookupTables:payload.lookupTables,resources:payload.resources,nodes:payload.nodes,workflows:[],...(payload.renderDependencies?{engine:{...createBlankV32Package().engine!,renderTemplates:payload.renderDependencies.templates,densityGroups:payload.renderDependencies.groups}}:{})});if(shape.length)throw Error(shape.map(i=>`${i.path}：${i.message}`).join('\n'));
+  const paths=new Set(payload.nodes.filter(node=>node?.path&&typeof node.path.class==='string').map(node=>classificationPathKey(node.path)));
+  const referenceContext=context?{...context,nodes:[...context.nodes.filter(node=>payload.kind==='classTree'?node.path.class!==payload.classCode:!paths.has(classificationPathKey(node.path))),...payload.nodes]}:undefined;
+  const shape=validateNativeStructure({...createBlankV32Package(),contractRevision:payload.contractRevision,lookupTables:payload.lookupTables,resources:payload.resources,nodes:payload.nodes,workflows:[],...(payload.renderDependencies?{engine:{...createBlankV32Package().engine!,renderTemplates:payload.renderDependencies.templates,densityGroups:payload.renderDependencies.groups}}:{})},{referenceContext});if(shape.length)throw Error(shape.map(i=>`${i.path}：${i.message}`).join('\n'));
   if(payload.contractRevision>=19){
     const dependencies=payload.renderDependencies;
     if(!dependencies||new Set(dependencies.templates.map(item=>item.id)).size!==dependencies.templates.length||
@@ -38,12 +43,12 @@ function checkPayload(payload:CategoryArtifactPayload) {
         throw Error('c19 分类文件缺少规则所引用的模板。');
   }
   if(payload.nodes.some(node=>node.path.class!==payload.classCode)||payload.path?.class!==payload.classCode)throw Error('分类文件包含其他 Class 或范围身份不一致。');
-  const ids=payload.nodes.map(node=>node.nodeId),paths=payload.nodes.map(node=>classificationPathKey(node.path));if(new Set(ids).size!==ids.length||new Set(paths).size!==paths.length)throw Error('分类文件内部节点 ID/路径重复。');
+  const ids=payload.nodes.map(node=>node.nodeId);if(new Set(ids).size!==ids.length||paths.size!==payload.nodes.length)throw Error('分类文件内部节点 ID/路径重复。');
   for(const node of payload.nodes){const levels=['class','kind','skind','skind2'] as const;for(let index=1;index<levels.length;index++)if(node.path[levels[index]]&&!node.path[levels[index-1]])throw Error('分类路径层级不连续。');}
   if(payload.kind==='node'){if(payload.nodes.length!==1||classificationPathKey(payload.nodes[0].path)!==classificationPathKey(payload.path)||payload.nodes[0].children.length)throw Error('单分类文件必须只有一个节点且不带从属树。');}
   else {
     if(pathDepth(payload.path)!==1||!payload.nodes.some(node=>pathDepth(node.path)===1))throw Error('Class 树必须包含其 Class 根。');
-    for(const node of payload.nodes){const parent=parentClassificationPath(node.path);if(parent&&!paths.includes(classificationPathKey(parent)))throw Error('Class 树中间祖先缺失。');for(const child of node.children)if(!ids.includes(child))throw Error('Class 树存在悬空子节点。');}
+    for(const node of payload.nodes){const parent=parentClassificationPath(node.path);if(parent&&!paths.has(classificationPathKey(parent)))throw Error('Class 树中间祖先缺失。');for(const child of node.children)if(!ids.includes(child))throw Error('Class 树存在悬空子节点。');}
     for(const node of payload.nodes){const parent=parentClassificationPath(node.path);if(parent&&!payload.nodes.find(n=>classificationPathKey(n.path)===classificationPathKey(parent))!.children.includes(node.nodeId))throw Error('Class 树父子连接不完整。');}
   }
 }
@@ -74,25 +79,25 @@ export async function createCategoryArtifact(config:ConfigPackageV3,nodeId:strin
   const tableIds=dictionaryTableIds(config,nodes);
   const lookupTables=config.lookupTables?.filter(table=>tableIds.has(table.id));
   const renderDependencies=config.contractRevision>=19?categoryRenderDependencies(config,nodes):undefined;
-  const payload:CategoryArtifactPayload={renderDependencies,schemaVersion:config.contractRevision>=10?'cairnmap.category-artifact.v2':'cairnmap.category-artifact.v1',contractRevision:config.contractRevision as CategoryContractRevision,...(config.contractRevision>=12&&config.resources?{resources:structuredClone(config.resources)}:{}),...(lookupTables?.length?{lookupTables:structuredClone(lookupTables)}:{}),...(config.contractRevision>=11?{fieldDependencies:dictionaryDependencies(config,nodes)}:{}),kind,projectId:config.projectId,classCode:path.class,path,nodes,ancestors,engineFingerprint:await digest(config.engine)};checkPayload(payload);return {payload,sha256:await digest(payload)};
+  const payload:CategoryArtifactPayload={renderDependencies,schemaVersion:config.contractRevision>=10?'cairnmap.category-artifact.v2':'cairnmap.category-artifact.v1',contractRevision:config.contractRevision as CategoryContractRevision,...(config.contractRevision>=12&&config.resources?{resources:structuredClone(config.resources)}:{}),...(lookupTables?.length?{lookupTables:structuredClone(lookupTables)}:{}),...(config.contractRevision>=11?{fieldDependencies:dictionaryDependencies(config,nodes)}:{}),kind,projectId:config.projectId,classCode:path.class,path,nodes,ancestors,engineFingerprint:await digest(config.engine)};checkPayload(payload,config);const artifact={payload,sha256:await digest(payload)};artifactContexts.set(artifact,config);return artifact;
 }
 export async function categoryArtifactBlob(artifact:CategoryArtifact,zip=true):Promise<Blob> {
-  checkPayload(artifact.payload);if(artifact.sha256!==await digest(artifact.payload))throw Error('分类内容摘要无效。');
+  checkPayload(artifact.payload,artifactContexts.get(artifact));if(artifact.sha256!==await digest(artifact.payload))throw Error('分类内容摘要无效。');
   if(!zip)return new Blob([JSON.stringify(artifact,null,2)],{type:'application/json'});
   const archive=new JSZip();archive.file('category.json',JSON.stringify(artifact.payload));archive.file('manifest.json',JSON.stringify({schemaVersion:'cairnmap.category-manifest.v1',sha256:artifact.sha256}));return archive.generateAsync({type:'blob',compression:'DEFLATE'});
 }
-export async function readCategoryArtifact(file:File):Promise<CategoryArtifact> {
+export async function readCategoryArtifact(file:File,context?:ConfigPackageV3):Promise<CategoryArtifact> {
   if(file.size>50*1024*1024)throw Error('分类文件超过 50 MiB。');
   let artifact:CategoryArtifact;
   if(file.name.toLowerCase().endsWith('.zip')) {const bytes=new Uint8Array(await file.arrayBuffer());inspectConfigZip(bytes);const zip=await JSZip.loadAsync(bytes),body=zip.file('category.json'),manifest=zip.file('manifest.json');if(!body||!manifest)throw Error('ZIP 不是分类输出文件。');const header=JSON.parse(await manifest.async('string'));if(header.schemaVersion!=='cairnmap.category-manifest.v1')throw Error('分类 manifest 类型无效。');artifact={payload:JSON.parse(await body.async('string')),sha256:header.sha256};}
   else if(file.name.toLowerCase().endsWith('.json'))artifact=JSON.parse(await file.text());else throw Error('只接受分类 JSON/ZIP。');
-  checkPayload(artifact.payload);if(artifact.sha256!==await digest(artifact.payload))throw Error('分类文件摘要不一致，拒绝导入。');return artifact;
+  checkPayload(artifact.payload,context);if(artifact.sha256!==await digest(artifact.payload))throw Error('分类文件摘要不一致，拒绝导入。');if(context)artifactContexts.set(artifact,context);return artifact;
 }
 export type CategoryImportResult={config:ConfigPackageV3;selectedId:string;classCode:string;kind:'node'|'classTree';conflicts:string[];changes:string[];report:ConfigValidationReport;migration?:MigrationReport};
 
 /** Candidate only: never mutates the saved package or merges old tree nodes. */
 export function prepareCategoryImport(input:ConfigPackageV3,artifact:CategoryArtifact,fixConflicts=false):CategoryImportResult {
-  checkPayload(artifact.payload);if(input.contractRevision<9)throw Error('请先明确升级总配置，再导入分类。');
+  checkPayload(artifact.payload,input);if(input.contractRevision<9)throw Error('请先明确升级总配置，再导入分类。');
   if(artifact.payload.contractRevision<13&&input.contractRevision>=14)throw Error('组件自动迁移从 c13 开始；请先明确迁移来源完整包到 c13，再重新导出该组件。');
   const config=structuredClone(input),migration=artifact.payload.contractRevision>=13&&artifact.payload.contractRevision<config.contractRevision?migrateContract(artifact.payload,config.contractRevision,artifact.payload.kind,config):undefined,payload=migration?.document??artifact.payload,changes:string[]=[],conflicts:string[]=[];
   if(payload.resources){if(payload.contractRevision<12)throw Error('图标资源能力需要契约 c12 分类文件。');for(const resource of payload.resources.iconLibraries){const existing=config.resources?.iconLibraries.find(item=>item.library===resource.library);if(existing&&categoryStableText(existing)!==categoryStableText(resource))throw Error('分类文件的图库资源版本与当前总配置冲突；请使用受支持的同一版本重新导出。');if(!existing)config.resources={iconLibraries:[...config.resources?.iconLibraries??[],structuredClone(resource)]};}}

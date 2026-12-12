@@ -901,7 +901,7 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
     if(result.migration)setMigrationAttachment({...getWorkspaceState().migration,report:result.migration},result.config);
     setSelectedId(result.selectedId);setEditorExpanded(false);setReport(result.report);setImportConflict(null);setMessage(result.kind==='classTree'?'已进入 Class 树导入暂存模式；核验保存后才注入总配置。':'已读取单分类导入草稿，请核验保存。');
   };
-  const importCategoryFile=async(file:File)=>{try{if(editing||categoryHasDraft||draftConfig)throw Error('请先保存或放弃当前分类草稿。');setMigrationAttachment({original:await captureImportOriginal(file)});const artifact=await readCategoryArtifact(file);if(treeSession&&artifact.payload.classCode!==treeSession.classCode)throw Error('当前 Class 树模式不允许导入其他 Class。');const result=prepareCategoryImport(config,artifact);if(result.conflicts.length)setImportConflict({artifact,result});else applyCategoryImport(result);}catch(error){setMessage(String(error));}};
+  const importCategoryFile=async(file:File)=>{try{if(editing||categoryHasDraft||draftConfig)throw Error('请先保存或放弃当前分类草稿。');setMigrationAttachment({original:await captureImportOriginal(file)});const artifact=await readCategoryArtifact(file,config);if(treeSession&&artifact.payload.classCode!==treeSession.classCode)throw Error('当前 Class 树模式不允许导入其他 Class。');const result=prepareCategoryImport(config,artifact);if(result.conflicts.length)setImportConflict({artifact,result});else applyCategoryImport(result);}catch(error){setMessage(String(error));}};
   const treePaths = () => treeSession ? [...treeSession.staged.nodes.filter(n=>n.path.class===treeSession.classCode).map(n=>'nodes/'+n.nodeId),'resources'] : [];
   const validateTree=async()=>{
     if(!treeSession)return;

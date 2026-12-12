@@ -11703,6 +11703,46 @@
       },
       "required": []
     },
+    "t243": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "general"
+        }
+      },
+      "required": [
+        "mode"
+      ]
+    },
+    "t244": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "const": "fixed"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "const": "start"
+            },
+            {
+              "const": "end"
+            }
+          ]
+        },
+        "structures": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "mode",
+        "position",
+        "structures"
+      ]
+    },
     "t242": {
       "type": "object",
       "properties": {
@@ -11755,6 +11795,16 @@
             },
             {
               "const": "last"
+            }
+          ]
+        },
+        "deduplication": {
+          "anyOf": [
+            {
+              "ref": "t243"
+            },
+            {
+              "ref": "t244"
             }
           ]
         },
@@ -12011,7 +12061,7 @@
         "renderer"
       ]
     },
-    "t243": {
+    "t245": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -12096,7 +12146,7 @@
         "remaining": {
           "anyOf": [
             {
-              "ref": "t243"
+              "ref": "t245"
             }
           ]
         }
@@ -12106,7 +12156,7 @@
         "items"
       ]
     },
-    "t244": {
+    "t246": {
       "type": "object",
       "properties": {
         "mode": {
@@ -12128,7 +12178,7 @@
         "layoutId"
       ]
     },
-    "t245": {
+    "t247": {
       "type": "object",
       "properties": {
         "mode": {
@@ -12150,7 +12200,7 @@
         "componentKey"
       ]
     },
-    "t246": {
+    "t248": {
       "type": "object",
       "properties": {
         "classCode": {
@@ -12288,17 +12338,17 @@
               "ref": "t235"
             },
             {
-              "ref": "t244"
+              "ref": "t246"
             },
             {
-              "ref": "t245"
+              "ref": "t247"
             }
           ]
         },
         "legacy": {
           "anyOf": [
             {
-              "ref": "t246"
+              "ref": "t248"
             }
           ]
         }
@@ -12311,7 +12361,7 @@
         "geometryProfiles"
       ]
     },
-    "t248": {
+    "t250": {
       "type": "object",
       "properties": {
         "classification": {
@@ -12326,7 +12376,7 @@
         "referenceField"
       ]
     },
-    "t247": {
+    "t249": {
       "type": "object",
       "properties": {
         "id": {
@@ -12336,10 +12386,10 @@
           "ref": "t1"
         },
         "host": {
-          "ref": "t248"
+          "ref": "t250"
         },
         "member": {
-          "ref": "t248"
+          "ref": "t250"
         },
         "memberSelectorField": {
           "anyOf": [
@@ -12374,7 +12424,7 @@
         "profile"
       ]
     },
-    "t251": {
+    "t253": {
       "type": "object",
       "properties": {
         "slot": {
@@ -12389,7 +12439,7 @@
         "target"
       ]
     },
-    "t250": {
+    "t252": {
       "type": "object",
       "properties": {
         "enabled": {
@@ -12424,7 +12474,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t251"
+                "ref": "t253"
               }
             }
           ]
@@ -12434,7 +12484,7 @@
         "enabled"
       ]
     },
-    "t252": {
+    "t254": {
       "type": "object",
       "properties": {
         "required": {
@@ -12445,7 +12495,7 @@
         "required"
       ]
     },
-    "t254": {
+    "t256": {
       "type": "object",
       "properties": {
         "kind": {
@@ -12460,7 +12510,7 @@
         "controlId"
       ]
     },
-    "t255": {
+    "t257": {
       "type": "object",
       "properties": {
         "kind": {
@@ -12472,7 +12522,7 @@
         "children": {
           "type": "array",
           "items": {
-            "ref": "t254"
+            "ref": "t256"
           }
         }
       },
@@ -12482,7 +12532,7 @@
         "children"
       ]
     },
-    "t256": {
+    "t258": {
       "type": "object",
       "properties": {
         "id": {
@@ -12507,7 +12557,7 @@
         "label"
       ]
     },
-    "t259": {
+    "t261": {
       "type": "object",
       "properties": {
         "placeholder": {
@@ -12711,7 +12761,7 @@
         "input"
       ]
     },
-    "t258": {
+    "t260": {
       "type": "object",
       "properties": {
         "nodeId": {
@@ -12721,7 +12771,7 @@
           "type": "string"
         },
         "snapshot": {
-          "ref": "t259"
+          "ref": "t261"
         },
         "overrides": {
           "type": "array",
@@ -12737,7 +12787,7 @@
         "overrides"
       ]
     },
-    "t260": {
+    "t262": {
       "type": "object",
       "properties": {
         "registryKey": {
@@ -12748,7 +12798,7 @@
         "registryKey"
       ]
     },
-    "t262": {
+    "t264": {
       "type": "object",
       "properties": {
         "matcher": {
@@ -12787,7 +12837,7 @@
         "maxResults"
       ]
     },
-    "t261": {
+    "t263": {
       "type": "object",
       "properties": {
         "excludeSourceId": {
@@ -12931,7 +12981,7 @@
         "coarse": {
           "anyOf": [
             {
-              "ref": "t262"
+              "ref": "t264"
             }
           ]
         }
@@ -12941,7 +12991,7 @@
         "cacheScope"
       ]
     },
-    "t264": {
+    "t266": {
       "type": "object",
       "properties": {
         "optionTable": {
@@ -13057,7 +13107,7 @@
         "search": {
           "anyOf": [
             {
-              "ref": "t261"
+              "ref": "t263"
             }
           ]
         },
@@ -13102,7 +13152,7 @@
         "fieldSource": {
           "anyOf": [
             {
-              "ref": "t258"
+              "ref": "t260"
             }
           ]
         },
@@ -13139,13 +13189,13 @@
         "kind"
       ]
     },
-    "t263": {
+    "t265": {
       "type": "object",
       "properties": {
         "itemFields": {
           "type": "array",
           "items": {
-            "ref": "t264"
+            "ref": "t266"
           }
         },
         "storage": {
@@ -13187,7 +13237,7 @@
         "itemFields"
       ]
     },
-    "t265": {
+    "t267": {
       "type": "object",
       "properties": {
         "tagsEnabled": {
@@ -13202,7 +13252,7 @@
         "extensionsEnabled"
       ]
     },
-    "t257": {
+    "t259": {
       "type": "object",
       "properties": {
         "structuredField": {
@@ -13351,7 +13401,7 @@
         "fieldSource": {
           "anyOf": [
             {
-              "ref": "t258"
+              "ref": "t260"
             }
           ]
         },
@@ -13423,7 +13473,7 @@
         "optionSource": {
           "anyOf": [
             {
-              "ref": "t260"
+              "ref": "t262"
             }
           ]
         },
@@ -13445,7 +13495,7 @@
         "search": {
           "anyOf": [
             {
-              "ref": "t261"
+              "ref": "t263"
             }
           ]
         },
@@ -13493,14 +13543,14 @@
         "group": {
           "anyOf": [
             {
-              "ref": "t263"
+              "ref": "t265"
             }
           ]
         },
         "tagsExtensions": {
           "anyOf": [
             {
-              "ref": "t265"
+              "ref": "t267"
             }
           ]
         },
@@ -13526,7 +13576,7 @@
         "label"
       ]
     },
-    "t266": {
+    "t268": {
       "type": "object",
       "properties": {
         "tagsEnabled": {
@@ -13541,7 +13591,7 @@
         "extensionsEnabled"
       ]
     },
-    "t268": {
+    "t270": {
       "type": "object",
       "properties": {
         "id": {
@@ -13577,7 +13627,7 @@
         "label"
       ]
     },
-    "t269": {
+    "t271": {
       "type": "object",
       "properties": {
         "outputId": {
@@ -13603,7 +13653,7 @@
         "value"
       ]
     },
-    "t267": {
+    "t269": {
       "type": "object",
       "properties": {
         "enabledFromThisPage": {
@@ -13655,7 +13705,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t268"
+                "ref": "t270"
               }
             }
           ]
@@ -13705,7 +13755,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t269"
+                "ref": "t271"
               }
             }
           ]
@@ -13713,7 +13763,7 @@
       },
       "required": []
     },
-    "t253": {
+    "t255": {
       "type": "object",
       "properties": {
         "layout": {
@@ -13723,10 +13773,10 @@
               "items": {
                 "anyOf": [
                   {
-                    "ref": "t254"
+                    "ref": "t256"
                   },
                   {
-                    "ref": "t255"
+                    "ref": "t257"
                   }
                 ]
               }
@@ -13738,7 +13788,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t256"
+                "ref": "t258"
               }
             }
           ]
@@ -13780,7 +13830,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t257"
+                "ref": "t259"
               }
             }
           ]
@@ -13839,14 +13889,14 @@
         "tagsExtensions": {
           "anyOf": [
             {
-              "ref": "t266"
+              "ref": "t268"
             }
           ]
         },
         "drawing": {
           "anyOf": [
             {
-              "ref": "t267"
+              "ref": "t269"
             }
           ]
         },
@@ -13864,7 +13914,7 @@
         "label"
       ]
     },
-    "t272": {
+    "t274": {
       "type": "object",
       "properties": {
         "id": {
@@ -13900,13 +13950,13 @@
         "path"
       ]
     },
-    "t271": {
+    "t273": {
       "type": "object",
       "properties": {
         "selectors": {
           "type": "array",
           "items": {
-            "ref": "t272"
+            "ref": "t274"
           }
         }
       },
@@ -13914,7 +13964,7 @@
         "selectors"
       ]
     },
-    "t273": {
+    "t275": {
       "type": "object",
       "properties": {
         "id": {
@@ -13940,7 +13990,7 @@
         "expression"
       ]
     },
-    "t274": {
+    "t276": {
       "type": "object",
       "properties": {
         "selected": {
@@ -13981,7 +14031,7 @@
         "selected"
       ]
     },
-    "t270": {
+    "t272": {
       "type": "object",
       "properties": {
         "id": {
@@ -14004,14 +14054,14 @@
         "classificationGroup": {
           "anyOf": [
             {
-              "ref": "t271"
+              "ref": "t273"
             }
           ]
         },
         "assignments": {
           "type": "array",
           "items": {
-            "ref": "t273"
+            "ref": "t275"
           }
         },
         "when": {
@@ -14022,7 +14072,7 @@
           ]
         },
         "geometry": {
-          "ref": "t274"
+          "ref": "t276"
         }
       },
       "required": [
@@ -14031,13 +14081,13 @@
         "geometry"
       ]
     },
-    "t277": {
+    "t279": {
       "type": "object",
       "properties": {
         "selectors": {
           "type": "array",
           "items": {
-            "ref": "t272"
+            "ref": "t274"
           }
         }
       },
@@ -14045,7 +14095,7 @@
         "selectors"
       ]
     },
-    "t276": {
+    "t278": {
       "type": "object",
       "properties": {
         "role": {
@@ -14087,7 +14137,14 @@
           ]
         },
         "classificationGroup": {
-          "ref": "t277"
+          "ref": "t279"
+        },
+        "captureWorkflowId": {
+          "anyOf": [
+            {
+              "type": "string"
+            }
+          ]
         }
       },
       "required": [
@@ -14095,7 +14152,7 @@
         "classificationGroup"
       ]
     },
-    "t279": {
+    "t281": {
       "type": "object",
       "properties": {
         "workflowId": {
@@ -14110,14 +14167,14 @@
         "bindingId"
       ]
     },
-    "t278": {
+    "t280": {
       "type": "object",
       "properties": {
         "bindingId": {
           "type": "string"
         },
         "source": {
-          "ref": "t279"
+          "ref": "t281"
         },
         "classificationGroup": {
           "type": "undefined"
@@ -14131,13 +14188,13 @@
         "source"
       ]
     },
-    "t281": {
+    "t283": {
       "type": "object",
       "properties": {
         "selectors": {
           "type": "array",
           "items": {
-            "ref": "t272"
+            "ref": "t274"
           }
         }
       },
@@ -14145,7 +14202,7 @@
         "selectors"
       ]
     },
-    "t282": {
+    "t284": {
       "type": "object",
       "properties": {
         "excludeSourceId": {
@@ -14241,7 +14298,7 @@
         "cacheScope"
       ]
     },
-    "t280": {
+    "t282": {
       "type": "object",
       "properties": {
         "bindingId": {
@@ -14251,10 +14308,10 @@
           "type": "undefined"
         },
         "classificationGroup": {
-          "ref": "t281"
+          "ref": "t283"
         },
         "search": {
-          "ref": "t282"
+          "ref": "t284"
         }
       },
       "required": [
@@ -14263,7 +14320,7 @@
         "search"
       ]
     },
-    "t275": {
+    "t277": {
       "type": "object",
       "properties": {
         "componentKey": {
@@ -14314,7 +14371,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t276"
+                "ref": "t278"
               }
             }
           ]
@@ -14326,10 +14383,10 @@
               "items": {
                 "anyOf": [
                   {
-                    "ref": "t278"
+                    "ref": "t280"
                   },
                   {
-                    "ref": "t280"
+                    "ref": "t282"
                   }
                 ]
               }
@@ -14342,7 +14399,7 @@
         "reason"
       ]
     },
-    "t283": {
+    "t285": {
       "type": "object",
       "properties": {
         "runtimeMode": {
@@ -14376,7 +14433,7 @@
       },
       "required": []
     },
-    "t249": {
+    "t251": {
       "type": "object",
       "properties": {
         "id": {
@@ -14408,14 +14465,14 @@
         "editor": {
           "anyOf": [
             {
-              "ref": "t250"
+              "ref": "t252"
             }
           ]
         },
         "actor": {
           "anyOf": [
             {
-              "ref": "t252"
+              "ref": "t254"
             }
           ]
         },
@@ -14429,13 +14486,13 @@
         "steps": {
           "type": "array",
           "items": {
-            "ref": "t253"
+            "ref": "t255"
           }
         },
         "outputs": {
           "type": "array",
           "items": {
-            "ref": "t270"
+            "ref": "t272"
           }
         },
         "assignments": {
@@ -14443,7 +14500,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t273"
+                "ref": "t275"
               }
             }
           ]
@@ -14451,14 +14508,14 @@
         "external": {
           "anyOf": [
             {
-              "ref": "t275"
+              "ref": "t277"
             }
           ]
         },
         "legacy": {
           "anyOf": [
             {
-              "ref": "t283"
+              "ref": "t285"
             }
           ]
         }
@@ -14471,7 +14528,7 @@
         "outputs"
       ]
     },
-    "t285": {
+    "t287": {
       "type": "object",
       "properties": {
         "kind": {
@@ -14528,7 +14585,7 @@
         "status"
       ]
     },
-    "t284": {
+    "t286": {
       "type": "object",
       "properties": {
         "schemaVersion": {
@@ -14544,7 +14601,7 @@
         "entries": {
           "type": "array",
           "items": {
-            "ref": "t285"
+            "ref": "t287"
           }
         },
         "generatedAt": {
@@ -14572,7 +14629,7 @@
               "const": 4
             },
             {
-              "const": 26
+              "const": 27
             },
             {
               "const": 5
@@ -14636,6 +14693,9 @@
             },
             {
               "const": 25
+            },
+            {
+              "const": 26
             }
           ]
         },
@@ -14703,7 +14763,7 @@
             {
               "type": "array",
               "items": {
-                "ref": "t247"
+                "ref": "t249"
               }
             }
           ]
@@ -14711,13 +14771,13 @@
         "workflows": {
           "type": "array",
           "items": {
-            "ref": "t249"
+            "ref": "t251"
           }
         },
         "parity": {
           "anyOf": [
             {
-              "ref": "t284"
+              "ref": "t286"
             }
           ]
         }

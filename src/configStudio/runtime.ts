@@ -718,6 +718,7 @@ function validateRuleExtensions(rule: ZoomPriorityRule, geometry: GeometryKind, 
       const spec = visibility.coincidentPoint;
       if (geometry !== 'Point') issue(issues, 'error', 'visibility-coincident-geometry-invalid', rulePath, '重合点可见性规则只能用于点要素。');
       if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, 'error', 'visibility-coincident-target-invalid', rulePath, '重合点可见性规则必须选择有效目标分类。');
+      if(spec&&(spec.targetEquals!==undefined||spec.targetNotEquals!==undefined)&&!spec.targetField)issue(issues,'error','visibility-coincident-filter-field-missing',rulePath,'重合点属性比较必须指定目标字段；仅坐标比较无需填写字段。');
       if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, 'error', 'visibility-coincident-target-field-invalid', rulePath, '重合点目标字段无效。', { field: spec.targetField });
     }
     if(visibility.mode==='classificationLineChoice'){

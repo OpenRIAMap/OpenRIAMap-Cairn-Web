@@ -1,6 +1,8 @@
 import {useId,useRef} from 'react';
 import type {ConfigPackageV3,ValueSchema,MountedFeatureRecord,SearchProfile} from './types';
 import {FeatureSearchInput} from './FeatureSearchInput';
+import AppButton from '../components/ui/AppButton';
+import {Plus,Trash2} from 'lucide-react';
 
 const seed=(schema:ValueSchema):unknown=>schema.defaultValue!==undefined?structuredClone(schema.defaultValue):schema.type==='array'?[]:schema.type==='object'?{}:undefined;
 export function NestedValueInput({config,schema,value,onChange,records,world,path='value',depth=0,sourceId}:{config:ConfigPackageV3;schema:ValueSchema;value:unknown;onChange:(v:unknown)=>void;records:MountedFeatureRecord[];world?:string;path?:string;depth?:number;sourceId?:string}) {
@@ -10,8 +12,8 @@ export function NestedValueInput({config,schema,value,onChange,records,world,pat
     const list=Array.isArray(value)?value:[],item=schema.items??{type:'string'};
     while(keys.current.length<list.length)keys.current.push(id+'-'+counter.current++);
     return <div className="space-y-2" aria-label={schema.labels?.zh||path}>
-      {list.map((v,index)=><div key={keys.current[index]} className="rounded border p-2"><NestedValueInput config={config} schema={item} value={v} onChange={next=>onChange(list.map((r,i)=>i===index?next:r))} records={records} world={world} path={`${path}[${index}]`} depth={depth+1} sourceId={sourceId}/><button type="button" disabled={list.length<=(schema.minItems??0)} onClick={()=>{keys.current.splice(index,1);onChange(list.filter((_,i)=>i!==index));}}>删除第 {index+1} 项</button></div>)}
-      <button type="button" disabled={schema.maxItems!==undefined&&list.length>=schema.maxItems} onClick={()=>{keys.current.push(id+'-'+counter.current++);onChange([...list,seed(item)]);}}>添加一项</button>
+      {list.map((v,index)=><div key={keys.current[index]} className="rounded border p-2"><NestedValueInput config={config} schema={item} value={v} onChange={next=>onChange(list.map((r,i)=>i===index?next:r))} records={records} world={world} path={`${path}[${index}]`} depth={depth+1} sourceId={sourceId}/><AppButton className="mt-2 border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" disabled={list.length<=(schema.minItems??0)} onClick={()=>{keys.current.splice(index,1);onChange(list.filter((_,i)=>i!==index));}}><Trash2 size={16}/>删除第 {index+1} 项</AppButton></div>)}
+      <AppButton className="border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" disabled={schema.maxItems!==undefined&&list.length>=schema.maxItems} onClick={()=>{keys.current.push(id+'-'+counter.current++);onChange([...list,seed(item)]);}}><Plus size={16}/>添加一项</AppButton>
       <small className="block">{list.length} 项{schema.minItems!==undefined?` · 至少 ${schema.minItems}`:''}{schema.maxItems!==undefined?` · 最多 ${schema.maxItems}`:''}</small>
     </div>;
   }

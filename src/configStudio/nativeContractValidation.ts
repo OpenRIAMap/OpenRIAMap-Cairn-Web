@@ -1,5 +1,6 @@
 import {c25TextProblems} from './c25Validation';
 import {c26ConfigurationProblems} from './c26Validation';
+import {c27ConfigurationProblems} from './c27Validation';
 import generated from './native-contract-schema.generated.json';
 import {c22ConfigurationProblems} from './c22Validation';
 import {c21ConfigurationProblems} from './c21Validation';
@@ -12,7 +13,7 @@ export type NativeStructureIssue = { path: string; message: string };
 /** Strict executable shape generated from the same TypeScript contract used
  * by editors. Legacy/source metadata and explicitly unknown values retain
  * their declared open shape; typed settings reject unknown keys. */
-export function validateNativeStructure(value: unknown): NativeStructureIssue[] {
+export function validateNativeStructure(value: unknown, options:{referenceContext?:ConfigPackageV3}={}): NativeStructureIssue[] {
   const definitions = generated.definitions as Record<string, Schema>;
   const inspect = (value: unknown, input: Schema, path: string, depth: number): NativeStructureIssue[] => {
     if (depth > 64) return [{ path, message: '配置嵌套超过 64 层。' }];
@@ -51,7 +52,8 @@ export function validateNativeStructure(value: unknown): NativeStructureIssue[] 
   issues.push(...c21ConfigurationProblems(config),...c22ConfigurationProblems(config));
   if(config.contractRevision<24&&config.application?.preferences.roadContinuousRendering!==undefined)issues.push({path:'config/application/preferences/roadContinuousRendering',message:'道路连续显示最低要求契约 c24。'});
   issues.push(...c25TextProblems(config));
-  issues.push(...c26ConfigurationProblems(config));
+  issues.push(...c26ConfigurationProblems(config,options.referenceContext));
+  issues.push(...c27ConfigurationProblems(config));
   const c15=config.contractRevision>=15;
   if(config.contractRevision>=20)visitC20RetiredSettings(config, item => {
     issues.push({path:'config/'+item.path,message:'此配置键已在 c20 退役，请通过旧契约迁移导入。'});

@@ -1,24 +1,44 @@
 {
-  "clickable": true,
-  "collection": "terminalTargets",
-  "colorField": "color",
-  "deduplicate": "first",
-  "missing": "hide",
-  "nameField": "Name",
-  "sourceMode": "inherited",
-  "sources": [
-    "platforms[*].ID"
-  ],
-  "terminalScope": {
-    "rows": [
-      {
-        "condition": "include",
-        "id": "c26-RLE",
-        "path": {
-          "class": "RIL",
-          "kind": "RLE"
+  "capsules": {
+    "clickable": true,
+    "collection": "terminalTargets",
+    "colorField": "color",
+    "deduplicate": "first",
+    "deduplication": {
+      "mode": "fixed",
+      "position": "end",
+      "structures": [
+        "-上行",
+        "-下行"
+      ]
+    },
+    "missing": "hide",
+    "nameField": "Name",
+    "sourceMode": "inherited",
+    "sources": [
+      "platforms[*].ID.lines[*].ID"
+    ],
+    "terminalScope": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "c26-RLE",
+          "path": {
+            "class": "RIL",
+            "kind": "RLE"
+          }
         }
-      }
-    ]
-  }
+      ]
+    }
+  },
+  "hideWhenEmpty": true,
+  "id": "c26-STB-lines",
+  "label": {
+    "en": "",
+    "zh": "经行线路"
+  },
+  "renderer": "capsules",
+  "section": "main",
+  "source": "platforms[*].ID",
+  "visible": true
 }

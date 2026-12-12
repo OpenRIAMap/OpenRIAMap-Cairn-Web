@@ -16,8 +16,15 @@
   "validateExistingData": false,
   "valueSchema": {
     "items": {
+      "defaultValue": {
+        "Avaliable": true,
+        "Overtaking": false,
+        "getin": true,
+        "getout": true
+      },
       "properties": {
         "Avaliable": {
+          "defaultValue": true,
           "labels": {
             "en": "",
             "zh": "Avaliable"
@@ -61,6 +68,7 @@
           "type": "boolean"
         },
         "Overtaking": {
+          "defaultValue": false,
           "labels": {
             "en": "",
             "zh": "Overtaking"
@@ -68,6 +76,7 @@
           "type": "boolean"
         },
         "getin": {
+          "defaultValue": true,
           "labels": {
             "en": "",
             "zh": "getin"
@@ -75,11 +84,26 @@
           "type": "boolean"
         },
         "getout": {
+          "defaultValue": true,
           "labels": {
             "en": "",
             "zh": "getout"
           },
           "type": "boolean"
+        },
+        "stationCode": {
+          "labels": {
+            "en": "",
+            "zh": "线路内车站编号"
+          },
+          "type": "string"
+        },
+        "stationDistance": {
+          "labels": {
+            "en": "",
+            "zh": "线路里程（方块）"
+          },
+          "type": "number"
         }
       },
       "required": [

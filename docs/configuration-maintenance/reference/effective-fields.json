@@ -3390,8 +3390,15 @@
         "validateExistingData": false,
         "valueSchema": {
           "items": {
+            "defaultValue": {
+              "Avaliable": true,
+              "Overtaking": false,
+              "getin": true,
+              "getout": true
+            },
             "properties": {
               "Avaliable": {
+                "defaultValue": true,
                 "labels": {
                   "en": "",
                   "zh": "Avaliable"
@@ -3435,6 +3442,7 @@
                 "type": "boolean"
               },
               "Overtaking": {
+                "defaultValue": false,
                 "labels": {
                   "en": "",
                   "zh": "Overtaking"
@@ -3442,6 +3450,7 @@
                 "type": "boolean"
               },
               "getin": {
+                "defaultValue": true,
                 "labels": {
                   "en": "",
                   "zh": "getin"
@@ -3449,11 +3458,26 @@
                 "type": "boolean"
               },
               "getout": {
+                "defaultValue": true,
                 "labels": {
                   "en": "",
                   "zh": "getout"
                 },
                 "type": "boolean"
+              },
+              "stationCode": {
+                "labels": {
+                  "en": "",
+                  "zh": "线路内车站编号"
+                },
+                "type": "string"
+              },
+              "stationDistance": {
+                "labels": {
+                  "en": "",
+                  "zh": "线路里程（方块）"
+                },
+                "type": "number"
               }
             },
             "required": [
@@ -3698,6 +3722,14 @@
             "collection": "terminalTargets",
             "colorField": "color",
             "deduplicate": "first",
+            "deduplication": {
+              "mode": "fixed",
+              "position": "end",
+              "structures": [
+                "-上行",
+                "-下行"
+              ]
+            },
             "missing": "hide",
             "nameField": "Name",
             "sourceMode": "inherited",
@@ -4325,6 +4357,62 @@
         },
         "required": false,
         "type": "string"
+      },
+      {
+        "cardinality": "single",
+        "description": {
+          "en": "",
+          "zh": ""
+        },
+        "fieldId": "c27-sta-dplall",
+        "input": "nested",
+        "key": "DPLALL",
+        "labels": {
+          "en": "",
+          "zh": "全部展示线"
+        },
+        "required": false,
+        "type": "nested",
+        "valueSchema": {
+          "items": {
+            "properties": {
+              "ID": {
+                "inheritanceTarget": {
+                  "displayField": "Name",
+                  "fields": [
+                    "ID",
+                    "Name",
+                    "color"
+                  ],
+                  "matchField": "ID",
+                  "targetScope": {
+                    "rows": [
+                      {
+                        "condition": "include",
+                        "id": "c27-dplall",
+                        "path": {
+                          "class": "RIL",
+                          "kind": "DPL"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "input": "featureSearch",
+                "labels": {
+                  "en": "",
+                  "zh": "展示线"
+                },
+                "type": "string"
+              }
+            },
+            "required": [
+              "ID"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        }
       }
     ],
     "card": {
@@ -4445,7 +4533,7 @@
             "nameField": "Name",
             "sourceMode": "inherited",
             "sources": [
-              "DPLID"
+              "DPLALL[*].ID"
             ],
             "terminalScope": {
               "rows": [
@@ -4468,7 +4556,7 @@
           },
           "renderer": "capsules",
           "section": "main",
-          "source": "DPLID",
+          "source": "DPLALL",
           "visible": true
         }
       ],
@@ -4940,11 +5028,19 @@
             "collection": "terminalTargets",
             "colorField": "color",
             "deduplicate": "first",
+            "deduplication": {
+              "mode": "fixed",
+              "position": "end",
+              "structures": [
+                "-上行",
+                "-下行"
+              ]
+            },
             "missing": "hide",
             "nameField": "Name",
             "sourceMode": "inherited",
             "sources": [
-              "platforms[*].ID"
+              "platforms[*].ID.lines[*].ID"
             ],
             "terminalScope": {
               "rows": [
@@ -5367,11 +5463,19 @@
             "collection": "terminalTargets",
             "colorField": "color",
             "deduplicate": "first",
+            "deduplication": {
+              "mode": "fixed",
+              "position": "end",
+              "structures": [
+                "-上行",
+                "-下行"
+              ]
+            },
             "missing": "hide",
             "nameField": "Name",
             "sourceMode": "inherited",
             "sources": [
-              "platforms[*].ID"
+              "platforms[*].ID.lines[*].ID"
             ],
             "terminalScope": {
               "rows": [
