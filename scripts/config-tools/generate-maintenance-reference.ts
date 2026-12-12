@@ -1,0 +1,26 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import type {ConfigPackageV3,GeometryKind} from '../../src/configStudio/types';
+import {resolveEffectiveFields,resolveGeometryProfile,resolveCardConfiguration} from '../../src/configStudio/runtime';
+import {findEditingWorkflow} from '../../src/configStudio/workflowEditing';
+import {availableQuickWorkflows} from '../../src/configStudio/WorkflowAvailabilityEditor';
+import {outputAcceptsClassification} from '../../src/configStudio/workflowClassificationGroup';
+import {externalRolePaths} from '../../src/configStudio/externalBindings';
+import {externalComponentRoles} from '../../src/configStudio/externalCapabilities';
+import {classificationPathKey} from '../../src/configStudio/runtime';
+import {CONTRACT_CAPABILITIES} from '../../src/configStudio/contract';
+const [input,directory]=process.argv.slice(2);if(!directory)throw Error('Usage: generate-maintenance-reference.ts <verified-config.json> <output-directory>');
+const bytes=await fs.readFile(input),config=JSON.parse(bytes.toString()) as ConfigPackageV3;
+await fs.mkdir(directory,{recursive:true});
+const rows=config.nodes.map(node=>{const key=classificationPathKey(node.path),fields=resolveEffectiveFields(config,node.path),geometry=(['Point','LineString','Polygon'] as GeometryKind[]).filter(kind=>resolveGeometryProfile(config,node.path,kind)?.enabled);let editor:string;
+try{editor=findEditingWorkflow(config,{Class:node.path.class,Kind:node.path.kind,SKind:node.path.skind,SKind2:node.path.skind2})?.id??'待补齐／无编辑入口';}catch(e){editor=(e as Error).message;}
+const worlds=config.application?.worlds.filter(w=>w.enabled).map(world=>({world:world.id,workflows:availableQuickWorkflows(config,world.id).filter(workflow=>workflow.mode==='external'?externalComponentRoles(config,workflow.external!.componentKey).some(role=>externalRolePaths(config,workflow,role).some(p=>classificationPathKey(p)===key)):workflow.outputs.some(output=>outputAcceptsClassification(config,output,node.path))).map(w=>w.id)}))??[];
+return {path:key,geometry,fields,card:resolveCardConfiguration(config,node.path),editor,worlds};});
+const identity={schemaVersion:'cairnmap.maintenance-reference.v1',handbookVersion:'1.0',status:'local-candidate-not-deployed',configuration:{packageId:config.packageId,projectId:config.projectId,revision:config.revision,contractRevision:config.contractRevision,sha256:createHash('sha256').update(bytes).digest('hex')},generatedFor:'2026-12-10',capabilities:CONTRACT_CAPABILITIES};
+await fs.writeFile(path.join(directory,'identity.json'),JSON.stringify(identity,null,2)+'\n');
+await fs.writeFile(path.join(directory,'effective-fields.json'),JSON.stringify(rows,null,2)+'\n');
+await fs.writeFile(path.join(directory,'classification-tree.txt'),rows.map(row=>'  '.repeat(row.path.split('/').length-1)+row.path.split('/').at(-1)+'  ['+row.geometry.join(',')+']').join('\n')+'\n');
+await fs.writeFile(path.join(directory,'coverage-matrix.md'),'# 当前候选的分类配套能力表\n\n由同目录 identity.json 指定的配置解析；空采集入口须结合任务确认，不自动认定为不适用。显示仍取决于 zoom、条件、几何及有效规则。\n\n| 分类 | 几何 | 有效字段数 | 卡片 | 再编辑 | 世界快捷采集入口数 |\n| --- | --- | --- | --- | --- | --- |\n'+rows.map(row=>`| ${row.path} | ${row.geometry.join(',')} | ${row.fields.length} | ${row.card?.mode??'无'} | ${row.editor} | ${row.worlds.map(w=>w.world+':'+w.workflows.length).join(' / ')} |`).join('\n')+'\n');
+await fs.writeFile(path.join(directory,'workflow-index.json'),JSON.stringify(config.workflows.map(w=>({id:w.id,label:w.label,mode:w.mode,editor:w.editor,external:w.external,outputs:w.outputs.map(o=>({id:o.id,classification:o.classification,classificationGroup:o.classificationGroup,geometry:o.geometry}))})),null,2)+'\n');
+console.log(JSON.stringify({nodes:rows.length,fields:rows.reduce((n,r)=>n+r.fields.length,0),workflows:config.workflows.length,configuration:identity.configuration}));

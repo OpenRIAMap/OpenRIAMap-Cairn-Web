@@ -59,8 +59,8 @@ function candidateDomain(field: FieldDefinition | undefined, facts: Literal[], s
   const required = respectRequired && field?.required;
   if (!required) values.push(undefined);
   let complete = true;
-  if (field?.cardinality === 'multiple' || field?.type === 'json' || field?.type === 'reference') {
-    if (field.type === 'reference') values.push(...literals.filter(value => typeof value === 'string'));
+  if (field?.cardinality === 'multiple' || ['json','nested'].includes(field?.type??'') || field?.type === 'reference') {
+    if (field?.type === 'reference') values.push(...literals.filter(value => typeof value === 'string'));
     // Do not fabricate arrays, objects, target IDs or business relations to make a preview pass.
     complete = false;
   } else if (field?.type === 'enum') {

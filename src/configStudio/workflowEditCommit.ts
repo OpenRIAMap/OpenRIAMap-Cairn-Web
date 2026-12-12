@@ -1,3 +1,5 @@
+import {c26RelationIssues} from './c26Validation';
+import type {MountedFeatureRecord} from './types';
 import {resolveWorkflowFields} from './fieldReuse';
 import {workflowConditionContext} from './c21Workflow';
 import type {ConfigPackageV3,WorkflowDefinition} from './types';
@@ -19,6 +21,7 @@ export function prepareNativeWorkflowEdit(config:ConfigPackageV3,workflow:Workfl
  record=withCanonicalMultipartGeometry({...record,Type:featureTypeFromGeometryType(geometry.type)},geometry);
  const issues=validateV3WorkflowRecords(config,workflow,[{outputId:workflow.outputs[0].id,classification:draft.classification,geometry:type,record}],original);if(issues.length)throw Error(issues.map(i=>i.message).join('\n'));
  assertStructureTargets(config,[record],others);
+ const relations=c26RelationIssues(config,[...others,record] as MountedFeatureRecord[],'warning').filter(issue=>issue.severity==='error'&&issue.affectedFeatures?.some(feature=>feature.id===String(record.ID)));if(relations.length)throw Error(relations.map(issue=>issue.message).join('\n'));
  if(!editor.trim())throw Error('编辑人不能为空。');record.ModifityBy=editor.trim();record.ModifityTime=`${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}`;
  return record;
 }

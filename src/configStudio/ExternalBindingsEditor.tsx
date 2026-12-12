@@ -1,7 +1,7 @@
 import {ClassificationScopeEditor} from './ClassificationScopeEditor';
 import {HelpLabel} from './SettingHelp';
 import {CategoryPathPicker} from './CategoryPathPicker';
-import {EXTERNAL_COMPONENT_ROLES,EXTERNAL_ROLES} from './externalCapabilities';
+import {externalComponentRoles,EXTERNAL_ROLES} from './externalCapabilities';
 import {externalBindingIssues} from './externalBindings';
 import type {ConfigPackageV3,ExternalReferenceBinding,ExternalRoleBinding,WorkflowClassificationSelector,WorkflowDefinition} from './types';
 
@@ -16,7 +16,7 @@ export function ExternalBindingsEditor({config,workflow,onChange}:{config:Config
  const setReferences=(referenceBindings:ExternalReferenceBinding[])=>onChange({...workflow,external:{...external,referenceBindings}});
  const errors=externalBindingIssues({...config,workflows:[...config.workflows.filter(item=>item.id!==workflow.id),workflow]}).filter(issue=>issue.path.startsWith('workflows/'+workflow.id+'/'));
  return <section className="col-span-full space-y-3" aria-label="专用绑定设置">
-  <details className="cm-subsection" open><summary>输出角色绑定</summary><div className="mt-3 space-y-3">{(EXTERNAL_COMPONENT_ROLES[external.componentKey]??[]).map(role=>{
+  <details className="cm-subsection" open><summary>输出角色绑定</summary><div className="mt-3 space-y-3">{externalComponentRoles(config,external.componentKey).map(role=>{
    const binding=roles.find(item=>item.role===role),spec=EXTERNAL_ROLES[role];
    return <details className="cm-item" key={role}><summary>{spec.label} · {spec.geometry}</summary><div className="mt-2 space-y-2"><p className="text-xs text-slate-500">算法要求：{Object.entries(spec.fields).map(([key,types])=>key+' ('+types.join('/')+')').join('、')}</p>{config.contractRevision>=23?<div className="cm-flex-grid gap-2">{(['zh','en'] as const).map(language=><HelpLabel context="ExternalBindingsEditor" key={language}>输出名称（{language}）<input aria-label={spec.label+' 输出名称 '+language} value={binding?.label?.[language]??''} onChange={event=>setRoles([...roles.filter(item=>item.role!==role),{role,classificationGroup:binding?.classificationGroup??{selectors:[]},...binding,label:{zh:binding?.label?.zh??'',en:binding?.label?.en??'',[language]:event.target.value}}])}/></HelpLabel>)}</div>:null}<GroupRows config={config} label={spec.label} rows={binding?.classificationGroup.selectors??[]} onChange={selectors=>setRoles([...roles.filter(item=>item.role!==role),{...binding,role,classificationGroup:{selectors}}])}/></div></details>;
   })}</div></details>

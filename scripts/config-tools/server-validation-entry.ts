@@ -1,3 +1,5 @@
+export {planRailwayMigration} from '../../src/configStudio/railwayMigration';
+import {c26RelationIssues} from '../../src/configStudio/c26Validation';
 export {validateMediaPolicy} from '../../src/configStudio/mediaPolicy';
 import {CONTRACT_CAPABILITIES,supportsContract} from '../../src/configStudio/contract';
 export {CONTRACT_CAPABILITIES};
@@ -21,7 +23,7 @@ import {assertStructureTargets} from '../../src/configStudio/structureCommit';
 import {resolveNodeFieldSettings} from '../../src/configStudio/nodeFieldSettings';
 import type { ConfigPackageV3, MountedFeatureRecord } from '../../src/configStudio/types';
 
-export const rulesVersion='cairnmap-c25-production-1';
+export const rulesVersion='cairnmap-c26-production-1';
 export const validateConfiguration=validateConfigPackage;
 /** Freeze field meaning with the exact publication configuration, including conditional requiredness. */
 export function describeAuditFields(config:ConfigPackageV3|undefined,record:MountedFeatureRecord) {
@@ -73,6 +75,7 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
     const update=writes.get(identity(record));if(update&&update.Class!==record.Class)throw Error('configuration-record-id-collision');return !update;
   });
   const final=[...surviving,...created];
+  const relations=c26RelationIssues(config,final,'error');if(relations.some(issue=>issue.severity==='error'))throw Object.assign(Error('configuration-inheritance-relations-invalid'),{issues:relations});
   // A legal BUD main→area-member edit invalidates untouched incoming relations;
   // it does not turn them into second-level relations or rewrite their records.
   const demotedHosts=new Set<string>();

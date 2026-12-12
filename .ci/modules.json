@@ -6211,6 +6211,174 @@
       "timingEvidence": "Estimated bounded local 19-chunk scenario; first measured run pending.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "feature-relations",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-feature-relations.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-feature-relations.ts",
+      "owner": "Web contract and navigation",
+      "covers": [
+        "raw identity and projected view isolation",
+        "declared nested references and exact ID slots",
+        "finite relation cycles versus recursive expansion",
+        "world scoping, missing/ambiguous targets and viewport reuse"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "isolated c26 multiworld records; no network or production writes",
+      "expectedSeconds": 5,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial estimate; measured local and final CI timing recorded in delivery evidence.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-turnout-ports",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-rail-turnouts.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-rail-turnouts.ts",
+      "owner": "Web railway navigation",
+      "covers": [
+        "finite directed turnout port placement and 3-block boundary",
+        "same RLE inlet identity cannot bypass default",
+        "manual automatic MultiDir and one-outlet policy matrix",
+        "disabled ports, false and zero, missing duplicate wrong-world references"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "render"
+      ],
+      "shard": "code-runtime-review-cache",
+      "baseline": false,
+      "fixture": "isolated c26 railway graph port records; no network",
+      "expectedSeconds": 5,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial estimate; measured local and final CI timing recorded in delivery evidence.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-v2-integration",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-rail-v2-integration.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-rail-v2-integration.ts",
+      "owner": "Web railway navigation",
+      "covers": [
+        "real production baseline c26 package and exact non-RIL preservation",
+        "directed graph same-RLE default enforcement and no reverse bypass",
+        "manual operation metadata and zero route cost",
+        "TOJ edit roundtrip and complete DPL zoom rules",
+        "readonly business migration order independence and exact unknown-field preservation"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "render"
+      ],
+      "shard": "code-runtime-review-cache",
+      "baseline": false,
+      "fixture": "tracked immutable r170 config and isolated railway records",
+      "expectedSeconds": 5,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial estimate; measured local and final CI timing recorded in delivery evidence.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "rail-v2-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-v2-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-v2-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "nested structured DOM false/zero preservation",
+        "TOJ three-page state/default",
+        "private incomplete draft revisit without public commit",
+        "complete private DPL drawing with failed batch retry and one final output"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "actual r170-derived c26 package; shared React components with isolated local geometry bridge",
+      "expectedSeconds": 18,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate, real Chromium and Firefox receipts required.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "rail-v2-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/rail-v2-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rail-v2-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "nested structured DOM false/zero preservation",
+        "TOJ three-page state/default",
+        "private incomplete draft revisit without public commit",
+        "complete private DPL drawing with failed batch retry and one final output"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "actual r170-derived c26 package; shared React components with isolated local geometry bridge",
+      "expectedSeconds": 18,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial estimate, real Chromium and Firefox receipts required.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -7816,6 +7984,26 @@
     {
       "path": "scripts/config-tools/browser/data_snapshot_sync_acceptance.py",
       "testId": "data-snapshot-sync-browser"
+    },
+    {
+      "path": "scripts/config-tools/test-feature-relations.ts",
+      "testId": "feature-relations",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-rail-turnouts.ts",
+      "testId": "rail-turnout-ports",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-rail-v2-integration.ts",
+      "testId": "rail-v2-integration",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/rail-v2-acceptance.py",
+      "testId": "rail-v2-browser-cdp",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {
@@ -7920,7 +8108,10 @@
     "scripts/config-tools/test-c21.ts": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
     "scripts/config-tools/test-configuration-publication-transport.mjs": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
     "scripts/config-tools/test-r12-suite.mjs": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
-    "scripts/config-tools/test-sync01-real-data.ts": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope."
+    "scripts/config-tools/test-sync01-real-data.ts": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
+    "scripts/config-tools/prepare-rail-c26-candidate.ts": "Explicit local candidate authoring tool with supplied source and output paths; business transformations covered by the c26 integration regression and full package validation.",
+    "scripts/config-tools/preflight-rail-worlds.ts": "Manual readonly operator tool; pure migration behavior is covered by rail-v2-integration.",
+    "scripts/config-tools/generate-maintenance-reference.ts": "Manual deterministic documentation generator; consumes verified candidate and existing runtime resolvers, does not mutate configuration."
   },
   "$schema": "./modules.schema.json",
   "rolloutEvidence": {

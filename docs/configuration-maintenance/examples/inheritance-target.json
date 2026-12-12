@@ -1,0 +1,23 @@
+{
+  "displayField": "Name",
+  "fields": [
+    "ID",
+    "Name",
+    "DPLID.ID",
+    "DPLID.Name",
+    "DPLID.color"
+  ],
+  "matchField": "ID",
+  "targetScope": {
+    "rows": [
+      {
+        "condition": "include",
+        "id": "c26-STA",
+        "path": {
+          "class": "RIL",
+          "kind": "STA"
+        }
+      }
+    ]
+  }
+}

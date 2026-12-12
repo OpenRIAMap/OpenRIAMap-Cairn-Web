@@ -43,7 +43,7 @@ export function fieldValueErrors(field:FieldDefinition,value:unknown):string[]{
     if(values.some(item=>typeof item!==type))errors.push(`${field.key} 的选项保存值类型不符。`);
     if(field.options?.length&&values.some(item=>!field.options!.some(option=>option.value===String(item))))errors.push(`${field.key} 不是有效选项值。`);
   }
-  if(field.type==='json'&&!field.coordinateFormat&&values.some(item=>item===undefined||typeof item==='function'||typeof item==='symbol'||typeof item==='bigint'))errors.push(`${field.key} 必须为可保存的 JSON 值。`);
+  if(['json','nested'].includes(field.type)&&!field.coordinateFormat&&values.some(item=>item===undefined||typeof item==='function'||typeof item==='symbol'||typeof item==='bigint'))errors.push(`${field.key} 必须为可保存的 JSON 值。`);
   errors.push(...fieldFormatErrors(field,value));
   return errors;
 }

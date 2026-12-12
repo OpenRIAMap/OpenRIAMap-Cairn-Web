@@ -1,3 +1,4 @@
+import {readConfiguredField} from '@/configStudio/featureRelations';
 import type { ConfigPackageV3, ImageSource, ImageReference, ImagePresentation, GeometryKind, PointSymbol, ZoomPriorityRule } from '@/configStudio/types';
 import { acceptableImageUrl } from '@/configStudio/pointSymbol';
 import { imageSourceFormProblems } from '@/configStudio/imageLibrary';
@@ -19,7 +20,7 @@ export function symbolRecordPath(record: FeatureRecord) {
 
 export function symbolField(record: FeatureRecord, source: string): unknown {
   if (source === 'ID') return record.meta?.idValue ?? record.featureInfo?.ID;
-  return source.split('.').reduce<unknown>((value, key) => value && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined, record.featureInfo);
+  return readConfiguredField(record,source,'auto',record.featureInfo);
 }
 export function resolveSymbolImage(source: ImageSource, record: FeatureRecord, store: FeatureStore | undefined, world: string, contract: number): { url?: string; presentation?: ImagePresentation; reason?: string } {
   let candidate: unknown, reference: ImageReference | undefined, presentation: ImagePresentation | undefined;

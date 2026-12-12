@@ -1,3 +1,5 @@
+import {railwayModel} from '../../core/project/railwayModel';
+import {rawFieldValue} from '../../configStudio/featureRelations';
 import { assertNavigationInput, captureNavigationContext, sharedRailMatches, isRailStationPoint, type NavigationContext } from '../../core/project/navigationRuntime';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -55,6 +57,7 @@ export type RailPlf = {
   id: string;
   lines: RailLineRef[];
   connect: boolean;
+  stationAreaId?:string;
 };
 
 export type RailSta = {
@@ -71,6 +74,7 @@ export type RailBuilding = {
   name: string;
   height?: string;
   stationIds: string[];
+  platformIds?:string[];
 };
 
 export type RailNewIndex = {
@@ -234,8 +238,10 @@ function parseSta(all: any[], context: NavigationContext): Map<string, RailSta> 
   const out = new Map<string, RailSta>();
   for (const it of all) {
     if (!sharedRailMatches('stationAreas',it,context)) continue;
-    const id = str(it.ID);
+    const model=railwayModel(context.configuration);
+    const id = str(model?rawFieldValue(it,model.fields.stationAreas.id):it.ID);
     if (!id) continue;
+    if(model){out.set(id,{id,name:str(rawFieldValue(it,model.fields.stationAreas.name)??id),platformIds:[],buildingIds:[]});continue;}
     const name = str(it.Name ?? id) || id;
 
     const platformsArr = it.platforms ?? it.Platforms ?? it.PLFS ?? it.PLFs ?? [];
@@ -260,6 +266,12 @@ function parsePlf(all: any[], context: NavigationContext): Map<string, RailPlf> 
   const out = new Map<string, RailPlf>();
   for (const it of all) {
     if (!sharedRailMatches('platforms',it,context)) continue;
+    const model=railwayModel(context.configuration);
+    if(model){
+      const f=model.fields.platforms,id=str(rawFieldValue(it,f.id));if(!id)continue;
+      const rows=rawFieldValue(it,f.lines);
+      out.set(id,{id,connect:true,stationAreaId:str(rawFieldValue(it,f.stationAreaId)),lines:(Array.isArray(rows)?rows:[]).map(row=>({id:str(rawFieldValue(row,f.lineId)),flags:extractBooleanFlags(row)})).filter(row=>row.id)});continue;
+    }
     const id = str(it.ID);
     if (!id) continue;
     const Connect = asBool(it.Connect, true);
@@ -289,6 +301,8 @@ function parseRle(all: any[], context: NavigationContext): Map<string, RailRle> 
   for (const it of all) {
     if (!sharedRailMatches('lines',it,context)) continue;
 
+    const model=railwayModel(context.configuration);
+    if(model){const f=model.fields.lines,id=str(rawFieldValue(it,f.id));if(id)out.set(id,{id,name:str(rawFieldValue(it,f.name)??id),color:normalizeCssColor(rawFieldValue(it,f.color)),direction:Number(it.direction??0)});continue;}
     // RLE 主键统一为 ID
     const idPrimary = str(it.ID ?? '');
     const idAlt = str(it.ID ?? it.Id ?? it.id ?? '');
@@ -373,6 +387,12 @@ function parseBuildings(all: any[], context: NavigationContext): Map<string, Rai
   for (const it of all) {
     if (!sharedRailMatches('stations',it,context)) continue;
     const cls = isRailStationPoint(it) ? 'SBP' : 'STB';
+    const model=railwayModel(context.configuration);
+    if(model){
+      const f=model.fields.stations,id=str(rawFieldValue(it,f.id));if(!id)continue;
+      const rows=rawFieldValue(it,f.platforms);
+      out.set(id,{id,kind:cls,name:str(rawFieldValue(it,f.name)??id),height:str(it.height)||undefined,stationIds:[],platformIds:(Array.isArray(rows)?rows:[]).map(row=>str(rawFieldValue(row,f.platformId))).filter(Boolean)});continue;
+    }
 
     const id =
       cls === 'SBP'
@@ -483,7 +503,12 @@ export async function loadRailNewIndex(worldId: string): Promise<RailNewIndex> {
   const plfs = parsePlf(items,context);
   const rles = parseRle(items,context);
   const buildings = parseBuildings(items,context);
-  const { stationToBuildings, buildingToStations } = buildStationBuildingIndex(stas, buildings);
+  const model=railwayModel(context.configuration);
+  const { stationToBuildings, buildingToStations } = model?{stationToBuildings:new Map<string,Set<string>>(),buildingToStations:new Map<string,Set<string>>()} :buildStationBuildingIndex(stas, buildings);
+  if(model){
+    for(const p of plfs.values())if(p.stationAreaId){const sta=stas.get(p.stationAreaId);if(sta)sta.platformIds.push(p.id);}
+    for(const b of buildings.values())for(const pid of b.platformIds??[]){const p=plfs.get(pid),sta=p?.stationAreaId?stas.get(p.stationAreaId):undefined;if(sta){addMapSet(stationToBuildings,sta.id,b.id);addMapSet(buildingToStations,b.id,sta.id);if(!b.stationIds.includes(sta.id))b.stationIds.push(sta.id);}}
+  }
 
   const idx: RailNewIndex = {
     worldId: wid,

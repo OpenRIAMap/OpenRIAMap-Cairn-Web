@@ -89,7 +89,7 @@ function schemaShape(schema:ValueSchema):Shape {
 function fieldShape(field?: FieldDefinition): Shape {
   if (!field) return shape('unknown');
   const type = field.type === 'enum' ? field.optionValueType ?? 'string' : field.type === 'reference' ? 'string' : field.type;
-  const result = type === 'json' ? field.valueSchema ? schemaShape(field.valueSchema) : field.coordinateFormat ? shape(field.coordinateFormat==='pointObject'?'object':'array') : shape('unknown') : shape(type as Kind);
+  const result = (type === 'json'||type === 'nested') ? field.valueSchema ? schemaShape(field.valueSchema) : field.coordinateFormat ? shape(field.coordinateFormat==='pointObject'?'object':'array') : shape('unknown') : shape(type as Kind);
   if (field.cardinality === 'multiple') return { kinds: ['array'], item: result };
   return result;
 }

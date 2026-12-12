@@ -5,6 +5,7 @@ import type { CategoryNode, ConfigPackageV3, RenderLogicTemplate, RenderRuleExte
 import { VALUE_SCHEMA_TEMPLATES } from './valueSchema';
 
 export type C20RetirementSource = {
+  contractRevision?:number;
   nodes?: CategoryNode[];
   engine?: ConfigPackageV3['engine'];
   renderDependencies?: { templates: RenderLogicTemplate[] };
@@ -34,7 +35,7 @@ export function visitC20RetiredSettings(source: C20RetirementSource, visit: (ite
     const path = 'nodes/' + node.nodeId;
     for (const field of node.fields) {
       const at = path + '/fields/' + field.fieldId;
-      if (field.valueSchema !== undefined) {
+      if (field.valueSchema !== undefined&&!(source.contractRevision!==undefined&&source.contractRevision>=26&&field.type==='nested')) {
         const key = Object.prototype.hasOwnProperty.call(businessJsonTemplateByField, field.key) ? businessJsonTemplateByField[field.key] : undefined;
         const schema = key ? VALUE_SCHEMA_TEMPLATES[key].schema : undefined;
         const equivalent = schema !== undefined && stableConfigText(field.valueSchema) === stableConfigText(schema);

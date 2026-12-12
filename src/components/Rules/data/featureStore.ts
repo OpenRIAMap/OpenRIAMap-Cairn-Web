@@ -1,3 +1,4 @@
+import {snapshotForRecords,bindRelationReader} from '@/configStudio/featureRelations';
 import type { FeatureRecord, SignatureEntry } from '@/components/Rules/rendering/renderPrimitives';
 import {scopeRows} from '@/configStudio/classificationScope';
 import type {RailwayRole,RailwaySelectors} from '@/core/project/navigationTypes';
@@ -40,12 +41,18 @@ export class FeatureStore {
 
   /** 线颜色索引（按可用的 lineId 字段） */
   public readonly lineColorIndex: Record<string, string> = {};
-  private readonly railway:Record<RailwayRole,FeatureRecord[]>={lines:[],platforms:[],stationAreas:[],stations:[]};
+  private readonly railway:Record<RailwayRole,FeatureRecord[]>={lines:[],platforms:[],stationAreas:[],stations:[],turnouts:[],displayLines:[],platformFootprints:[]};
   private readonly configuration?:ConfigPackageV3;
 
   constructor(records: FeatureRecord[], options?:{configuration?:ConfigPackageV3;railwaySelectors?:RailwaySelectors;railwayRecords?:FeatureRecord[]}) {
     this.all = records;
     this.configuration=options?.configuration;
+    if(options?.configuration&&options.configuration.contractRevision>=26){
+      const source=options.railwayRecords??records;
+      const snapshot=snapshotForRecords(options.configuration,source.map(r=>r.featureInfo));
+      for(const r of source){bindRelationReader(r,r.featureInfo,snapshot);bindRelationReader(r.featureInfo,r.featureInfo,snapshot);}
+    }
+
 
     for (const r of records) {
       const cls = r.meta.Class || 'UNKNOWN';
@@ -71,13 +78,13 @@ export class FeatureStore {
     // of the narrower navigation participation selectors.
     const selectors=options?.railwaySelectors??defaultRailwaySelectors();
     for(const r of options?.railwayRecords??records){
-      const roles=(['lines','platforms','stationAreas','stations'] as const).filter(role=>scopeRows(selectors[role]).some(row=>row.condition==='include'&&row.path.class===r.meta.Class));
+      const roles=(['lines','platforms','stationAreas','stations','turnouts','displayLines','platformFootprints'] as const).filter(role=>scopeRows(selectors[role]??[]).some(row=>row.condition==='include'&&row.path.class===r.meta.Class));
       const legacyLine=!options?.railwaySelectors&&['LINE','LIN','RMP_LINE'].includes(r.meta.Class);
       if(!roles.length&&!legacyLine)continue;
       // Read classification once, and never touch subtype fields on unrelated
       // geometry records. Repeated roles may share Class (RIL) but not Kind.
       const fi=r.featureInfo,path={Class:r.meta.Class,Kind:fi.Kind,SKind:fi.SKind??fi.Skind,SKind2:fi.SKind2??fi.Skind2};
-      for(const role of roles)if(matchesRaw(selectors[role],path))this.railway[role].push(r);
+      for(const role of roles)if(matchesRaw(selectors[role]??[],path))this.railway[role].push(r);
       if(legacyLine)this.railway.lines.push(r);
       if (this.railway.lines[this.railway.lines.length-1]===r) {
         const lineId = String((r.featureInfo as any)?.ID ?? (r.featureInfo as any)?.lineID ?? (r.featureInfo as any)?.ID ?? '').trim();

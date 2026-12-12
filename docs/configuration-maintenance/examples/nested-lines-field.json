@@ -1,0 +1,92 @@
+{
+  "cardinality": "single",
+  "description": {
+    "en": "",
+    "zh": ""
+  },
+  "fieldId": "c26-PLF-lines",
+  "input": "nested",
+  "key": "lines",
+  "labels": {
+    "en": "",
+    "zh": "经行运行线"
+  },
+  "required": true,
+  "type": "nested",
+  "validateExistingData": false,
+  "valueSchema": {
+    "items": {
+      "properties": {
+        "Avaliable": {
+          "labels": {
+            "en": "",
+            "zh": "Avaliable"
+          },
+          "type": "boolean"
+        },
+        "ID": {
+          "inheritanceTarget": {
+            "displayField": "Name",
+            "fields": [
+              "ID",
+              "Name",
+              "color"
+            ],
+            "matchField": "ID",
+            "targetScope": {
+              "rows": [
+                {
+                  "condition": "include",
+                  "id": "c26-RLE",
+                  "path": {
+                    "class": "RIL",
+                    "kind": "RLE"
+                  }
+                }
+              ]
+            }
+          },
+          "input": "featureSearch",
+          "labels": {
+            "en": "",
+            "zh": "要素 ID"
+          },
+          "type": "string"
+        },
+        "NextOT": {
+          "labels": {
+            "en": "",
+            "zh": "NextOT"
+          },
+          "type": "boolean"
+        },
+        "Overtaking": {
+          "labels": {
+            "en": "",
+            "zh": "Overtaking"
+          },
+          "type": "boolean"
+        },
+        "getin": {
+          "labels": {
+            "en": "",
+            "zh": "getin"
+          },
+          "type": "boolean"
+        },
+        "getout": {
+          "labels": {
+            "en": "",
+            "zh": "getout"
+          },
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ID"
+      ],
+      "type": "object"
+    },
+    "type": "array"
+  }
+}

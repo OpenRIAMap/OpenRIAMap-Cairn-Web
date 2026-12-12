@@ -2,7 +2,7 @@ import type {ClassificationPath,ConfigPackageV3,WorkflowDefinition} from './type
 import {resolveGeometryProfile} from './runtime';
 import {externalSingleRolePath} from './externalBindings';
 import {RAIL_ROLE_KEYS} from './externalCapabilities';
-export type RailCaptureRole='RLE'|'STA'|'PLF'|'PFB'|'STB'|'SBP'|'STF';
+export type RailCaptureRole='DPL'|'RLE'|'STA'|'PLF'|'PFB'|'STB'|'SBP'|'STF';
 const roleByFormat:Record<string,RailCaptureRole>={'铁路':'RLE','车站':'STA','站台':'PLF','站台轮廓':'PFB','车站建筑':'STB','车站建筑点':'SBP','车站建筑楼层':'STF'};
 const roles:Record<string,readonly string[]>={railwayWorkflow:['RLE'],stationWorkflow:['STA','PLF','PFB','STB','SBP','STF'],tradePointWorkflow:['TRP']};
 const key=(path:ClassificationPath)=>[path.class,path.kind,path.skind,path.skind2].filter(Boolean).join('/');

@@ -1,3 +1,5 @@
+import {HelpLabel} from './SettingHelp';
+import {defaultRailwayModelV2} from '../core/project/railwayModel';
 import {ClassificationScopeEditor} from './ClassificationScopeEditor';
 import type {ClassificationRange} from './classificationScope';
 import type { ConfigPackageV3 } from './types';
@@ -7,15 +9,15 @@ import { SettingField } from './SettingField';
 import { ModuleHelp } from './ModuleHelp';
 
 const input='mt-1 w-full min-w-0 rounded border bg-white px-2 py-1';
-const roleNames={lines:'线路',platforms:'站台',stationAreas:'站场',stations:'车站'};
+const roleNames={lines:'线路',platforms:'站台',stationAreas:'站场',stations:'车站',turnouts:'道岔',displayLines:'展示线',platformFootprints:'站台轮廓'};
 function ClassificationRows({config,title,rows,onChange,shared}:{config:ConfigPackageV3;title:string;rows:ClassificationRange;onChange:(rows:ClassificationRange)=>void;shared?:ClassificationRange}){
  return <section className="cm-subsection mt-3 rounded-lg border bg-white p-3"><h4 className="font-semibold">{title}</h4>{shared?<p className="text-xs text-slate-500">导航范围需处于同角色共享范围内，保存时核验。</p>:null}<ClassificationScopeEditor config={config} label={title} value={rows} onChange={onChange}/></section>;
 }
 function RailwayRows({config,value,onChange,shared,navigation=false}:{config:ConfigPackageV3;value:RailwaySelectors;onChange:(value:RailwaySelectors)=>void;shared?:RailwaySelectors;navigation?:boolean}){
-  return <>{RAILWAY_ROLES.map(role=><ClassificationRows key={role} config={config} title={`${roleNames[role]}${navigation?'导航参与范围':'要素指定'}`} rows={value[role]} shared={shared?.[role]} onChange={rows=>onChange({...value,[role]:rows})}/>)}</>;
+  return <>{[...RAILWAY_ROLES,...(config.contractRevision>=26&&config.application?.preferences.railwayRoles?.model?.version==='rail-v2'?navigation?['turnouts' as const]:['turnouts' as const,'displayLines' as const,'platformFootprints' as const]:[])].map(role=><ClassificationRows key={role} config={config} title={`${roleNames[role]}${navigation?'导航参与范围':'要素指定'}`} rows={value[role]??{rows:[]}} shared={shared?.[role]} onChange={rows=>onChange({...value,[role]:rows})}/>)}</>;
 }
 export function SharedRailwayRolesEditor({config,value,onChange}:{config:ConfigPackageV3;value:SharedRailwayRoles;onChange:(value:SharedRailwayRoles)=>void}){
-  return <section aria-label="共享铁路角色定义" className="cm-field-card mt-4 rounded-lg border-2 border-slate-300 bg-slate-50 p-3"><h3 className="font-semibold">共享铁路角色定义<ModuleHelp title="共享铁路角色定义" text="定义全站可解析的铁路角色，供搜索、信息卡及导航使用。寻路参与范围在路径规划设置中进一步筛选。关闭铁路导航不会停用此能力。"/></h3><p className="my-2 text-xs text-slate-600">修改这里会影响全部铁路关系调用方；移除导航正在使用的范围时需协调修复。</p><RailwayRows config={config} value={value.selectors} onChange={selectors=>onChange({...value,selectors})}/></section>;
+  return <section aria-label="共享铁路角色定义" className="cm-field-card mt-4 rounded-lg border-2 border-slate-300 bg-slate-50 p-3"><h3 className="font-semibold">共享铁路角色定义<ModuleHelp title="共享铁路角色定义" text="定义全站可解析的铁路角色，供搜索、信息卡及导航使用。寻路参与范围在路径规划设置中进一步筛选。关闭铁路导航不会停用此能力。"/></h3><p className="my-2 text-xs text-slate-600">修改这里会影响全部铁路关系调用方；移除导航正在使用的范围时需协调修复。</p>{config.contractRevision>=26?<><SettingField title="铁路数据模型" help="配置候选必须与已预检的数据迁移配套激活；修改此选项不会转换数据。"><select aria-label="铁路数据模型" className={input} value={value.model?.version??'legacy-v1'} onChange={e=>onChange({...value,model:e.target.value==='rail-v2'?defaultRailwayModelV2():{version:'legacy-v1'}})}><option value="legacy-v1">旧模型（迁移前）</option><option value="rail-v2">主引用与有向道岔模型</option></select></SettingField>{value.model?.version==='rail-v2'?<div className="space-y-2">{Object.entries(value.model.fields).map(([role,fields])=><fieldset key={role} className="mt-2 rounded border p-2"><legend>{roleNames[role as keyof typeof roleNames]}字段映射</legend><div className="cm-flex-grid gap-2">{Object.entries(fields).map(([binding,path])=><HelpLabel context="NavigationSettingsEditor" key={binding} className="text-xs">{binding}<input aria-label={role+'.'+binding} className={input} value={path as string} onChange={e=>{if(value.model?.version!=='rail-v2')return;onChange({...value,model:{...value.model,fields:{...value.model.fields,[role]:{...fields,[binding]:e.target.value}}}});}}/></HelpLabel>)}</div></fieldset>)}</div>:null}</>:null}<RailwayRows config={config} value={value.selectors} onChange={selectors=>onChange({...value,selectors})}/></section>;
 }
 function Numeric({title,value,onChange,zero=false}:{title:string;value:number;onChange:(value:number)=>void;zero?:boolean}){
   return <SettingField title={title} help={zero?'非负有限数，单位秒；允许零。':'必须是正有限数；速度单位为方块/秒，成本除数无单位。'}><input type="number" step="any" min={zero?0:0.000001} className={input} value={Number.isFinite(value)?value:''} onChange={e=>onChange(e.target.value.trim()?Number(e.target.value):NaN)}/></SettingField>;

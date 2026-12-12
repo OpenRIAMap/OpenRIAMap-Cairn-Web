@@ -17,7 +17,7 @@ export type ConfigurationIdentity = {
   contractRevision: number; configSha256: string; manifestSha256: string; configUrl: string;
 };
 export type FormalConfiguration = { config: ConfigPackageV3; identity: ConfigurationIdentity; warning?: string; availableIdentity?: ConfigurationIdentity };
-export const CONFIGURATION_RULES_VERSION = 'cairnmap-c25-production-1';
+export const CONFIGURATION_RULES_VERSION = 'cairnmap-c26-production-1';
 let snapshot: FormalConfiguration | undefined, pending: Promise<FormalConfiguration> | undefined;
 export type ConfigurationRecovery = {message: string; cached?: FormalConfiguration; target?: ConfigurationIdentity};
 let recovery: ConfigurationRecovery | undefined, acceptCached: (() => void) | undefined;

@@ -1,3 +1,5 @@
+import type {TurnoutOperation} from '@/core/project/railTurnouts';
+import {railwayModel} from '@/core/project/railwayModel';
 import { captureNavigationContext, roadTravelProfiles, navigationLabel } from '@/core/project/navigationRuntime';
 import { subscribeRuntimeConfiguration } from '@/configRuntime/runtimeDataView';
 import { subscribeApplication } from '@/core/project/applicationRuntime';
@@ -281,6 +283,7 @@ interface RailNewLegBase {
 }
 
 interface RailNewWalkLeg extends RailNewLegBase {
+  turnoutOperation?: TurnoutOperation;
   kind: 'access' | 'walk' | 'transfer';
   label: string;
   from: Coordinate;
@@ -628,6 +631,8 @@ function PointSearchInput({ configRuntime, value, onChange, items, placeholder, 
 
 function transferTypeLabel(t: TransferType): string {
   switch (t) {
+    case 'turnoutOperation':
+      return '道岔人工操作';
     case 'stationTransfer':
       return '站内换乘';
     case 'samePlatformTransfer':
@@ -769,7 +774,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
         lineNameChain: seg.lines?.length > 1 ? seg.lines.map((l) => l.lineName) : undefined,
       });
     } else if (seg.kind === 'transfer') {
-      const ov = transferOverlays[ti++];
+      const ov = seg.turnoutOperation?undefined:transferOverlays[ti++];
       const coords: Coordinate[] | undefined = Array.isArray(ov?.coords) ? ov.coords : undefined;
       const from = coords?.[0] ?? startB ?? startCoord;
       const to = coords?.[coords.length - 1] ?? endB ?? endCoord;
@@ -777,6 +782,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
       legs.push({
         kind: 'transfer',
         label: transferTypeLabel(seg.transferType),
+        turnoutOperation:seg.turnoutOperation,
         from,
         to,
         distance: seg.distance ?? 0,
@@ -848,6 +854,7 @@ export function NavigationPanel({
   const endpointWorld = useRef(worldId);
   const [travelMode, setTravelMode] = useState<TravelModePanel>(()=>modes[0]?.mode??'walk');
   const [preferLessTransfer, setPreferLessTransfer] = useState(true);
+  const [allowManualTurnouts,setAllowManualTurnouts]=useState(false);
   const [useElytra, setUseElytra] = useState(true);
 
   const [resultLegacy, setResultLegacy] = useState<MultiModePathResult | null>(null);
@@ -1268,7 +1275,7 @@ useEffect(() => {
   };
 
   // 搜索
-  useEffect(()=>{requestGeneration.current++;setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId]);
+  useEffect(()=>{requestGeneration.current++;setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId]);
   const handleSearch = async () => {
     if (!startPoint || !endPoint) return;
     const runContext=captureNavigationContext(),token=++requestGeneration.current,datasetVersion=getRuleSearchPoolVersion(worldId);
@@ -1313,6 +1320,7 @@ if (travelMode === 'rail_new') {
     startCoord: startPoint.coord,
     endCoord: endPoint.coord,
     mode: preferLessTransfer ? 'transfers' : 'time',
+    allowManualTurnouts,
 
     // 参数映射：保持你原 UI config 不动
     transferWalkSpeed: runContext.settings.rail.parameters.transferWalkSpeed,
@@ -1758,6 +1766,8 @@ if (travelMode === 'road') {
           </AppButton>
         </div>
 
+        {travelMode==='rail_new'&&railwayModel(context.configuration)?<label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={allowManualTurnouts} onChange={e=>setAllowManualTurnouts(e.target.checked)}/>操控道岔</label>:null}
+
         {/* teleport_new：返回主城 */}
         {travelMode === 'teleport_new' && (
           <div className="mt-2 flex items-center gap-2 flex-wrap">
@@ -1850,6 +1860,8 @@ if (travelMode === 'road') {
                   {/* 详情 timeline */}
                   <div className="space-y-2">
                     {resultRailNew.legs.map((leg, index) => {
+                      if(leg.kind!=='rail'&&leg.turnoutOperation)return <section key={'turnout-'+index} aria-label="道岔人工操作" className="my-2 rounded border border-amber-300 bg-amber-50 p-3"><p className="text-sm font-medium">道岔 {leg.turnoutOperation.name||leg.turnoutOperation.id} 需要进行人工操作：</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{leg.turnoutOperation.control||'未提供控制说明。'}</p></section>;
+
                       if (leg.kind === 'rail') {
                         const k = `${index}`;
                         const expanded = !!expandedRailLegs[k];

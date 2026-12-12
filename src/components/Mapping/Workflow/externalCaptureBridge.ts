@@ -5,11 +5,11 @@ import {classificationPathKey} from '@/configStudio/runtime';
 import {categoryAllowsParts} from '@/configStudio/multipartPolicy';
 import type {WorkflowBridge} from './WorkflowHost';
 import {externalRolePaths} from '@/configStudio/externalBindings';
-import {EXTERNAL_COMPONENT_ROLES,EXTERNAL_ROLES,RAIL_ROLE_KEYS} from '@/configStudio/externalCapabilities';
+import {externalComponentRoles,EXTERNAL_ROLES,RAIL_ROLE_KEYS} from '@/configStudio/externalCapabilities';
 /** The frozen workflow declaration is the sole authority for output targets. */
 export function bindExternalCaptureBridge(bridge:WorkflowBridge,config:ConfigPackageV3,workflow:WorkflowDefinition,selection:{paths:Map<string,import('@/configStudio/types').ClassificationPath>;datasets?:Map<string,string|undefined>;active?:RailCaptureRole}={paths:new Map()}):WorkflowBridge {
- if(!EXTERNAL_COMPONENT_ROLES[workflow.external?.componentKey??''])throw Error('专用采集组件未登记。');
- for(const role of EXTERNAL_COMPONENT_ROLES[workflow.external!.componentKey])externalRolePaths(config,workflow,role);
+ if(!externalComponentRoles(config,workflow.external?.componentKey??'').length)throw Error('专用采集组件未登记。');
+ for(const role of externalComponentRoles(config,workflow.external!.componentKey))externalRolePaths(config,workflow,role);
  return {...bridge,
   getCaptureContext:()=>({config,workflow}),
   setCaptureRole:role=>{selection.active=role;if(!role){bridge.setDrawingTarget?.(undefined);return;}const key=RAIL_ROLE_KEYS[role],paths=externalRolePaths(config,workflow,key),path=selection.paths.get(key)??(paths.length===1?paths[0]:undefined);bridge.setDrawingTarget?.(path,Boolean(path&&role==='PFB'&&categoryAllowsParts(config,path,'Polygon')));},

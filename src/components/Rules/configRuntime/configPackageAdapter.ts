@@ -357,7 +357,7 @@ export function resolveColor(record: FeatureRecord, binding: RenderColorBinding 
   if ('fallbackColor' in binding) fallback = normalizeColor(binding.fallbackColor, fallback);
   if(binding.mode==='valueMap')return resolveMappedColor(binding,featureValue(record,binding.field));
   if (binding.mode === 'fixed') return normalizeColor(binding.color, fallback);
-  if (binding.mode === 'field') return normalizeColor(featureValue(record, binding.field) ?? binding.fallbackColor, fallback);
+  if (binding.mode === 'field') return normalizeColor(featureValue(record,binding.field),binding.fallbackField?normalizeColor(featureValue(record,binding.fallbackField),fallback):fallback);
   if (binding.mode === 'relatedLine') return normalizeColor(resolveRelatedLineColor(record, binding.strategy, store) ?? binding.fallbackColor, fallback);
 
   const targets = (record.featureInfo as Record<string, unknown>)?.__configRuntimeTargets;
@@ -478,6 +478,14 @@ function lineContainmentChoice(record: FeatureRecord, extension: NonNullable<Ren
 function passesVisibilityExtension(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderContext, extensions: RenderRuleExtensions | undefined, store?: FeatureStore): boolean {
   const visibility = extensions?.visibility;
   if (!visibility || visibility.mode === 'inherit' || visibility.mode === 'always') return true;
+  if(visibility.mode==='classificationLineChoice'){
+    const spec=visibility.classificationLineChoice;if(!spec||!store)return false;
+    const key=JSON.stringify(['classification',spec.primaryScope,spec.overlayScope]),cache=lineChoiceCache.get(store)??new Map<string,'primary'|'overlay'>();lineChoiceCache.set(store,cache);
+    let choice=cache.get(key);
+    if(!choice){const primary=store.all.filter(candidate=>matchesClassificationRange(spec.primaryScope,pathFor(candidate))).map(candidate=>new Set(lineCoordinateKeys(candidate,1000))),overlay=store.all.filter(candidate=>matchesClassificationRange(spec.overlayScope,pathFor(candidate))).map(candidate=>new Set(lineCoordinateKeys(candidate,1000)));choice=!overlay.length||overlay.every(points=>primary.some(base=>[...points].every(point=>base.has(point))))?'primary':'overlay';cache.set(key,choice);}
+    const primary=matchesClassificationRange(spec.primaryScope,pathFor(record)),overlay=matchesClassificationRange(spec.overlayScope,pathFor(record));
+    return ctx.zoomLevel<spec.switchZoom?primary:choice==='primary'?primary:overlay;
+  }
   if (visibility.mode === 'activeContextMember') {
     if(config.contractRevision>=18)return isConfigRuntimeRecordVisible(config,record,ctx,store);
     const spec = visibility.activeContextMember;

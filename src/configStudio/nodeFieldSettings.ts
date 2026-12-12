@@ -38,7 +38,7 @@ export function validateNodeFieldSettings(config:ConfigPackageV3,resolveFields:(
     for(const module of ['structure','search'] as const)if(config.contractRevision<18&&incoming[module]&&node.fieldSettings?.[module]&&(module==='structure'||incoming.search?.inheritance==='sealed'))error(`${path}/${module}`,'该模块由祖先字段设计固定继承，不能用本地副本覆盖。');
     const fields=resolveFields(config,node.path),byKey=new Map(fields.map(field=>[field.key,field]));
     const has=(key?:string)=>Boolean(key&&(['ID','Name','World','Class','Kind','SKind','SKind2'].includes(key)||byKey.has(key)));
-    const idField=(key?:string,reverse=false)=>{if(!has(key))return false;if(key==='ID')return true;const field=byKey.get(key!)!;return field&&(['string','reference'].includes(field.type)||field.type==='enum'&&(field.optionValueType??'string')==='string'||reverse&&field.type==='json')&&(reverse||field.cardinality==='single');};
+    const idField=(key?:string,reverse=false)=>{if(!has(key))return false;if(key==='ID')return true;const field=byKey.get(key!)!;return field&&(['string','reference'].includes(field.type)||field.type==='enum'&&(field.optionValueType??'string')==='string'||reverse&&['json','nested'].includes(field.type))&&(reverse||field.cardinality==='single');};
     if(config.contractRevision>=18){
       if(node.fieldSettings)error(path,'c18 的搜索与包含关系应迁入独立模块。');
       const controls=inheritanceControls(node);if(!controls.fields&&(controls.display||controls.card||controls.search))error(path,'先启用字段传播，才允许传播渲染、信息卡和搜索。');
@@ -52,7 +52,7 @@ export function validateNodeFieldSettings(config:ConfigPackageV3,resolveFields:(
       if(role.role==='member'){
         if(!idField(role.hostField))error(`${path}/structure`,'附属结构必须选择单值的主结构 ID 字段。');
         const selector=role.selectorField?byKey.get(role.selectorField):undefined;
-        if(!selector||selector.cardinality!=='single'||selector.type==='json')error(`${path}/structure`,'附属结构必须选择单值标量层级字段。');
+        if(!selector||selector.cardinality!=='single'||['json','nested'].includes(selector.type))error(`${path}/structure`,'附属结构必须选择单值标量层级字段。');
       }
       if(role.role==='main'&&(role.hostField||role.selectorField)||role.role==='member'&&role.memberField)error(`${path}/structure`,'包含关系配置含有与自身身份不符的字段。');
     }
@@ -66,7 +66,7 @@ export function validateNodeFieldSettings(config:ConfigPackageV3,resolveFields:(
       if(subtitle.valueMode==='meaning'){
         const rows=subtitle.valueOptions??[],values=new Set(rows.map(row=>row.value)),field=byKey.get(subtitle.field!);
         if(!rows.length||values.size!==rows.length||rows.some(row=>!row.value.trim()||!row.label.zh.trim()||!row.label.en.trim())||(field?.options??[]).some(option=>!values.has(option.value)))error(`${path}/search/subtitle`,'意义显示需非空、唯一、覆盖字段可选值且同时具有 zh/en 的本地对照。');
-        if(field&&(field.cardinality!=='single'||field.type==='json'))error(`${path}/search/subtitle`,'意义显示需要单值标量字段。');
+        if(field&&(field.cardinality!=='single'||['json','nested'].includes(field.type)))error(`${path}/search/subtitle`,'意义显示需要单值标量字段。');
       }
     }
     if(search.extension.mode==='nameColorCapsule'&&(!has(search.extension.nameField)||!has(search.extension.colorField)))error(`${path}/search/extension`,'名称与颜色胶囊必须选择有效的名称字段和颜色字段。');

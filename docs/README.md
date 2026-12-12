@@ -4,6 +4,8 @@
 
 ## 快速入口
 
+- [CairnMap 配置维护与设计手册 v1.0](configuration-maintenance/README.md)：本轮 c26／rail-v2 候选的长期维护手册、12 分册、有效字段和工作流覆盖；部署状态需另行核实。
+
 - `00_quick-start/ConfigEditingManual.md`：配置编辑总手册，说明“要改什么、去哪里改、改完怎么检查”。
 - `00_quick-start/ConfigAuthoringChecklist.md`：每次修改配置前后的核验清单。
 - `00_quick-start/ConfigGlossary.md`：常用术语表。

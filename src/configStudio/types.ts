@@ -10,7 +10,15 @@ export type LocalizedText = Record<'zh' | 'en', string>;
 export type ClassificationPath = { class: string; kind?: string; skind?: string; skind2?: string };
 export type InheritanceMode = 'sealed' | 'overridable' | 'localOnly';
 export type InheritanceControls = { fields: boolean; display: boolean; card: boolean; search?: boolean };
-export type FieldValueType = 'string' | 'number' | 'boolean' | 'enum' | 'json' | 'reference';
+export type FieldValueType = 'string' | 'number' | 'boolean' | 'enum' | 'json' | 'reference' | 'nested';
+/** Raw scalar identity stays in JSON; only these declared paths are projected. */
+export type InheritanceTarget = {
+  targetScope: import('./classificationScope').ClassificationScope;
+  matchField: string;
+  displayField?: string;
+  excludeSelf?: boolean;
+  fields: string[];
+};
 /** A select always carries the human-facing label separately from its value.
  * V1 uses this for many railway and road fields (for example 上行 -> 1). */
 export type SelectOption = { value: string; label: LocalizedText };
@@ -51,7 +59,7 @@ export type FieldDefinition = {
   scope?: FieldScope;
   type: FieldValueType;
   cardinality: 'single' | 'multiple';
-  input: 'text' | 'textarea' | 'select' | 'toggle' | 'json' | 'featureSearch' | 'table';
+  input: 'text' | 'textarea' | 'select' | 'toggle' | 'json' | 'featureSearch' | 'table' | 'nested';
   required?: boolean;
   /** V1 data is not retroactively invalidated unless the editor opts in. */
   validateExistingData?: boolean;
@@ -63,7 +71,8 @@ export type FieldDefinition = {
   optionTable?: OptionTable;
   /** Options are serialized text keys; this controls the actual stored scalar. */
   optionValueType?: 'string' | 'number' | 'boolean';
-  format?: 'plain' | 'externalLink' | 'boolean' | 'json' | 'date' | 'table';
+  format?: 'plain' | 'externalLink' | 'boolean' | 'json' | 'date' | 'table' | 'inheritanceTarget';
+  inheritanceTarget?: InheritanceTarget;
   table?: TableDefinition;
   dynamicSource?: 'dataset-directory';
   coordinateFormat?: 'coordP' | 'pointObject' | 'coordL' | 'coordG';
@@ -91,6 +100,12 @@ export type ValueSchema = {
   maxItems?: number;
   minimum?: number;
   exclusiveMinimum?: number;
+  /** c26 uses this same structural schema for nested editing and validation. */
+  labels?: LocalizedText;
+  description?: LocalizedText;
+  defaultValue?: unknown;
+  input?: 'text' | 'textarea' | 'select' | 'toggle' | 'featureSearch';
+  inheritanceTarget?: InheritanceTarget;
 };
 /** Validation evidence only. Never used to resolve a runtime value or source. */
 export type PrefillAudit = {
@@ -110,7 +125,7 @@ export type PriorityMetric = 'area' | 'length' | 'partCount' | 'field';
 export type RenderColorBinding =
   | {mode:'valueMap';field:string;entries:Array<{value:string|number|boolean;color:string}>;fallbackColor:string}
   | { mode: 'fixed'; color: string }
-  | { mode: 'field'; field: string; fallbackColor?: string }
+  | { mode: 'field'; field: string; fallbackField?:string; fallbackColor?: string }
   | { mode: 'external'; target: ClassificationPath; targetScope?:import('./classificationScope').ClassificationScope; targetIdField: string; targetColorField: string; fallbackColor?: string }
   /**
    * The map already exposes a stable related-line index.  V3 makes the three
@@ -451,7 +466,7 @@ export type RenderFallbackExtension = {
  * no raw source rule or arbitrary callback is carried into a V3 package.
  */
 export type RenderVisibilityExtension = {
-  mode: 'inherit' | 'always' | 'sameId' | 'coincidentPoint' | 'lineContainmentChoice' | 'activeContextMember';
+  mode: 'inherit' | 'always' | 'sameId' | 'coincidentPoint' | 'lineContainmentChoice' | 'classificationLineChoice' | 'activeContextMember';
   sameId?: {
     target: ClassificationPath;
     sourceField?: string;
@@ -473,6 +488,7 @@ export type RenderVisibilityExtension = {
    * any primary line.  This is the V1 railway display rule without a RLE
    * class name baked into the executor.
    */
+  classificationLineChoice?:{primaryScope:import('./classificationScope').ClassificationScope;overlayScope:import('./classificationScope').ClassificationScope;switchZoom:number};
   lineContainmentChoice?: {
     field: string;
     primaryValue: string;
@@ -744,7 +760,20 @@ export type ConfigEngineSettings = {
  * the shared rail relation index, rather than through a Class-specific card
  * component.  TRP remains the only component-card exception.
  */
-export type CardRenderer = 'text' | 'tag' | 'colorCapsule' | 'nameColorCapsule' | 'relationLink' | 'lineChips' | 'media';
+export type CardRenderer = 'text' | 'tag' | 'colorCapsule' | 'nameColorCapsule' | 'relationLink' | 'lineChips' | 'capsules' | 'media';
+export type CapsuleCollection = {
+  sourceMode: 'raw' | 'inherited';
+  sources: string[];
+  collection: 'values' | 'terminalTargets';
+  terminalScope?: import('./classificationScope').ClassificationScope;
+  nameField: string;
+  colorField: string;
+  deduplicate: 'none' | 'first' | 'last';
+  missing: 'hide' | 'fallback';
+  fallbackText?: string;
+  fallbackColor?: string;
+  clickable?: boolean;
+};
 export type CardSection = 'main' | 'other';
 export type CardRelation = {
   targetRole?:'main';
@@ -792,10 +821,11 @@ export type CardItem = {
     lineChipSource?: 'platform' | 'station' | 'stationBuilding';
     /** A small set of V1 field-formatters that remains reusable rather than a
      * code-card escape hatch. */
-    format?: 'plain' | 'externalLink' | 'boolean' | 'json' | 'classification' | 'enum' | 'date' | 'world' | 'table';
+    format?: 'plain' | 'externalLink' | 'boolean' | 'json' | 'classification' | 'enum' | 'date' | 'world' | 'table' | 'inheritanceTarget';
     linkText?: 'raw' | 'href';
   };
   relation?: CardRelation;
+  capsules?: CapsuleCollection;
 };
 
 /** A layout and a code component remain mutually exclusive. */
@@ -837,6 +867,7 @@ export type CategoryNode = {
 };
 
 export type SearchProfile = {
+  excludeSourceId?: boolean;
   target: ClassificationPath;
   scope?:import('./classificationScope').ClassificationScope;
   targetRole?:'main';
@@ -892,7 +923,7 @@ export type WorkflowGroupField = {
 export type WorkflowFieldSource = {
   nodeId: string;
   fieldId: string;
-  snapshot: Pick<FieldDefinition, 'key' | 'type' | 'cardinality' | 'labels' | 'options' | 'optionValueType' | 'format' | 'defaultValue' | 'required' | 'requiredWhen' | 'input' | 'placeholder' | 'reference' | 'table'>;
+  snapshot: Pick<FieldDefinition, 'key' | 'type' | 'cardinality' | 'labels' | 'options' | 'optionValueType' | 'format' | 'defaultValue' | 'required' | 'requiredWhen' | 'input' | 'placeholder' | 'reference' | 'table' | 'valueSchema' | 'inheritanceTarget'>;
   overrides: string[];
 };
 export type WorkflowRepeatGroup = {
@@ -905,6 +936,8 @@ export type WorkflowRepeatGroup = {
   addLabel?: LocalizedText;
 };
 export type WorkflowControl = {
+  /** Resolve the live nested definition, instead of copying a second schema. */
+  structuredField?: FieldDefinitionRef;
   sectionId?: string;
   table?: TableDefinition;
   optionTable?: OptionTable;
@@ -988,7 +1021,7 @@ export type WorkflowOutput = {
 };
 export type WorkflowClassificationSelector = { id: string; mode: 'self' | 'leafDescendants'; path: ClassificationPath; condition?: 'include' | 'exclude' };
 /** Fixed algorithm capabilities; taxonomy paths are always package data. */
-export type ExternalRole = 'railLine' | 'stationArea' | 'platform' | 'platformFootprint' | 'stationBuilding' | 'stationBuildingPoint' | 'stationFloor' | 'tradePoint';
+export type ExternalRole = 'displayLine' | 'railLine' | 'stationArea' | 'platform' | 'platformFootprint' | 'stationBuilding' | 'stationBuildingPoint' | 'stationFloor' | 'tradePoint';
 export type ExternalRoleBinding = { role: ExternalRole; label?: LocalizedText; classificationGroup: { selectors: WorkflowClassificationSelector[] } };
 export type ExternalReferenceBinding = { bindingId: string } & (
   | { source: { workflowId: string; bindingId: string }; classificationGroup?: never; search?: never }

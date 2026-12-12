@@ -1,3 +1,4 @@
+import {getRuntimeConfiguration} from '../../../configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import type { RuleWorldDataset } from './sourceTypes';
 import type { RuleDataSourceSnapshot } from './formalDataSourceRuntime';
@@ -15,7 +16,7 @@ export type FormalWorldRelease = {
   publicationVersion?: number;
   bindingRevision?: number;
   contentSha256?: string;
-  effectiveReaderProtocol?: 'openriamap.formal-release-reader.v3';
+  effectiveReaderProtocol?: 'openriamap.formal-release-reader.v3'|'openriamap.formal-release-reader.v4';
 };
 
 export type FormalWorldBinding = {worldId:string;authorityGroupId:string;worldVersion:number;bindingRevision:number;dataReleaseId:string;worldManifestKey:string;worldManifestSha256:string;contentSha256:string;operationId:string;updatedAt:string};
@@ -86,6 +87,7 @@ export function abortActiveFormalDataRequests(worldIds?:readonly string[]): void
 
 export async function readFormalReleaseSet(args: { source: RuleDataSourceSnapshot; fetchJson?: FormalReleaseFetchJson }): Promise<FormalReleaseSet> {
   const value = asRecord(await sourceFetcher(args.source,args.fetchJson)<JsonRecord>('current/worlds/_release-set.json','release-set'),'release-set','release set');
+  if(value.schemaVersion==='openriamap.current-release-set.transition.v1')throw new FormalReleaseReaderError('release-set','配置与世界数据正在配对激活，请稍后重试；本轮尚未显示混合版本。','configuration-data-transition');
   const releaseId = requiredString(value,'releaseId','release-set');
   if(value.schemaVersion!=='openriamap.current-release-set.v2'&&value.schemaVersion!=='openriamap.current-release-set.v3')throw new FormalReleaseReaderError('release-set','正式数据协议已更新，请刷新应用后重试。');
   if(value.schemaVersion==='openriamap.current-release-set.v3'){
@@ -147,8 +149,13 @@ export async function resolveFormalWorldRelease(args: {
   if(manifestKey!==`releases/${releaseId}/manifests/worlds/${worldId}.json`)throw new FormalReleaseReaderError('manifest','世界清单路径与发布身份不符。');
   if(!/^[a-f0-9]{64}$/.test(String(pointer.worldManifestSha256??'')))throw new FormalReleaseReaderError('world-pointer','世界清单缺少有效SHA256。');
   const worldManifest = asRecord(await fetchJson<JsonRecord>(manifestKey, 'manifest',{releaseId,integrity:{sha256:String(pointer.worldManifestSha256)}}), 'manifest', 'world manifest');
-  if (worldManifest.schemaVersion !== 'openriamap.world-release-manifest.v2') {
+  if (!['openriamap.world-release-manifest.v2','openriamap.world-release-manifest.v3'].includes(String(worldManifest.schemaVersion))) {
     throw new FormalReleaseReaderError('manifest', 'unsupported world-manifest schema');
+  }
+  const configuration=getRuntimeConfiguration(),model=configuration?.application?.preferences.railwayRoles?.model?.version;
+  if(worldManifest.schemaVersion==='openriamap.world-release-manifest.v3'){
+    const runtime=asRecord(worldManifest.runtime,'manifest','runtime protocol');
+    if(runtime.readerProtocol!=='openriamap.formal-release-reader.v4'||runtime.railwayModel!=='rail-v2'||runtime.minimumConfigurationContract!==26||!/^[a-f0-9]{64}$/.test(String(runtime.configurationSha256??''))||!configuration||configuration.contractRevision<26||model!=='rail-v2')throw new FormalReleaseReaderError('manifest','数据要求 c26 铁路模型，请更新对应配置后重新加载。','configuration-model-mismatch');
   }
   if (requiredString(worldManifest, 'worldId', 'manifest') !== worldId) {
     throw new FormalReleaseReaderError('manifest', 'world manifest identity mismatch');
@@ -158,7 +165,7 @@ export async function resolveFormalWorldRelease(args: {
   }
 
   if(!Number.isSafeInteger(worldManifest.featureCount)||Number(worldManifest.featureCount)<0||!Number.isSafeInteger(worldManifest.chunkCount)||Number(worldManifest.chunkCount)<0)throw new FormalReleaseReaderError('manifest','世界清单计数无效。');
-  return { releaseId, formalVersion, worldId, worldManifest, releaseSet, ...(binding?{publicationId:releaseSet.publicationId,publicationVersion:releaseSet.publicationVersion,bindingRevision:binding.bindingRevision,contentSha256:binding.contentSha256,effectiveReaderProtocol:'openriamap.formal-release-reader.v3' as const}:{}) };
+  return { releaseId, formalVersion, worldId, worldManifest, releaseSet, ...(binding?{publicationId:releaseSet.publicationId,publicationVersion:releaseSet.publicationVersion,bindingRevision:binding.bindingRevision,contentSha256:binding.contentSha256,effectiveReaderProtocol:worldManifest.schemaVersion==='openriamap.world-release-manifest.v3'?'openriamap.formal-release-reader.v4' as const:'openriamap.formal-release-reader.v3' as const}:{}) };
 }
 
 export async function loadFormalWorldFeatures(args: {
@@ -223,6 +230,7 @@ export async function loadFormalWorldFeatures(args: {
     args.onProgress?.({ stage: 'world-chunk-load', status: 'loading', message: `Chunks: ${index + 1}/${chunks.length}` });
   }
   if(features.length!==args.release.worldManifest.featureCount)throw new FormalReleaseReaderError('chunk','世界记录总数与清单不符。');
+  if(getRuntimeConfiguration()?.application?.preferences.railwayRoles?.model?.version==='rail-v2'&&args.release.worldManifest.schemaVersion!=='openriamap.world-release-manifest.v3'&&features.some(record=>record.Class==='RIL'))throw new FormalReleaseReaderError('manifest','当前铁路数据仍为旧模型，不能与新配置混用。','configuration-model-mismatch');
   await assertFormalReleaseCurrent(args);
   args.onProgress?.({ stage: 'world-chunk-load', status: 'success', message: `Features: ${features.length}` });
   return features;

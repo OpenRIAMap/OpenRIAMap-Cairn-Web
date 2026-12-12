@@ -6,7 +6,7 @@ import {offlineWorld} from '../../../offline/context';
 import {waitForOfflineRetry} from '../../../offline/recovery';
 import { createSharedReadPool } from '@/lib/sharedRead';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
-import {runtimeDatasetView} from '@/configRuntime/runtimeDataView';
+import {runtimeDatasetView,getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import { getRuleDataSourceSnapshot, type RuleDataSourceSnapshot } from './formalDataSourceRuntime';
 import {
@@ -27,6 +27,7 @@ import type { RuleWorldDataset } from './sourceTypes';
 function cacheScope(source: RuleDataSourceSnapshot, releaseId: string, worldId: string,release?:import('./formalReleaseReader').FormalWorldRelease): RuleCacheScope { return {sourceId:source.sourceId,transportId:source.transportId,releaseId,worldId,readerSchemaVersion:source.readerSchemaVersion,...(release?.effectiveReaderProtocol?{effectiveReaderProtocol:release.effectiveReaderProtocol,contentSha256:release.contentSha256}:{})}; }
 /** A view normalizes World for the app; cache/warehouse records stay untouched. */
 export function applicationWorldDataset(dataset:RuleWorldDataset,source:RuleDataSourceSnapshot,worldId:string):RuleWorldDataset {
+  if(!datasetRailwayModelCompatible(dataset))throw new FormalReleaseReaderError('manifest','缓存数据与当前铁路模型版本不匹配，请联网完成对应版本缓存。','configuration-model-mismatch');
   dataset={...dataset,sourceGeneration:source.generation};
   if(!source.resourceGroupId)return runtimeDatasetView(dataset);
   return runtimeDatasetView({...dataset,worldId,resourceGroupId:source.resourceGroupId,remoteWorldId:source.remoteWorldId,features:source.remoteWorldId&&source.remoteWorldId!==worldId?dataset.features.map(feature=>({...feature,World:worldId})):dataset.features});
@@ -135,8 +136,9 @@ async function readWorldRuleDataset(
 }
 
 export const ruleDatasetSourceKey = (worldId: string, source: RuleDataSourceSnapshot) => JSON.stringify([worldId,source.worldId,source.remoteWorldId,source.resourceGroupId,source.sourceId,source.transportId,source.rootUrl,source.generation,source.readerKind,source.readerSchemaVersion]);
+export function datasetRailwayModelCompatible(dataset:RuleWorldDataset){const config=getRuntimeConfiguration(),version=config?.application?.preferences.railwayRoles?.model?.version;if(dataset.unpublished)return true;return dataset.effectiveReaderProtocol==='openriamap.formal-release-reader.v4'?!!config&&config.contractRevision>=26&&version==='rail-v2':version!=='rail-v2'||!dataset.features.some(record=>record.Class==='RIL');}
 export function datasetMatchesSource(dataset: RuleWorldDataset | undefined, worldId: string, source: RuleDataSourceSnapshot): dataset is RuleWorldDataset {
-  return Boolean(dataset && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && (dataset.releaseId||dataset.unpublished));
+  return Boolean(dataset && datasetRailwayModelCompatible(dataset) && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && (dataset.releaseId||dataset.unpublished));
 }
 const sharedDatasetRead = createSharedReadPool<RuleWorldDataset, LoadingProgress>();
 export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: {signal?: AbortSignal} = {}): Promise<RuleWorldDataset> {

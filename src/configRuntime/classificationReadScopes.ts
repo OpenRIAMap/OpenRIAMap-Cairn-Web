@@ -1,3 +1,4 @@
+import {snapshotForRecords} from '../configStudio/featureRelations';
 import type {ClassificationPath,ConfigPackageV3,MountedFeatureRecord,SearchProfile} from '../configStudio/types';
 import {classificationPathKey,pathMatchesScope} from '../configStudio/runtime';
 import {findV3SearchCandidates} from '../configStudio/workflowKernel';
@@ -39,7 +40,8 @@ export function isExactClassificationMigrationAlias(config:ConfigPackageV3,from:
 /** Filter to the exact compatible set first, then reuse the existing matcher,
  * world restriction, order, limit and value extraction on original records. */
 export function findCompatibleSearchCandidates(records:MountedFeatureRecord[],profile:SearchProfile|undefined,query:string,world?:string,config?:ConfigPackageV3){
- if(!config||!profile||profile.targetRole)return findV3SearchCandidates(records,profile,query,world,config);
+ const relations=config&&config.contractRevision>=26?snapshotForRecords(config,records,world??''):undefined;
+ if(!config||!profile||profile.targetRole||profile.scope)return findV3SearchCandidates(records,profile,query,world,config,relations);
  const selected=records.filter(record=>matchesClassificationReadScope(config,recordCategory(record),profile.target));
- return findV3SearchCandidates(selected,{...profile,target:{class:''}},query,world,config);
+ return findV3SearchCandidates(selected,{...profile,target:{class:''}},query,world,config,relations);
 }
