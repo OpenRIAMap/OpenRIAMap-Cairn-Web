@@ -91,6 +91,11 @@ try:
         b.click('恢复默认')
     b.wait("Boolean(document.querySelector('nav[aria-label=\"设计工作区\"]'))", 45)
     baseline = state()['active']
+    # Formal mirrors may retain a legacy select.options spelling. Existing
+    # activation canonicalizes it to optionTable when resuming a checkpoint;
+    # compare every field against that exact expected representation after
+    # resume, while the pre-resume staging assertions still compare raw bytes.
+    canonical_baseline = b.evaluate("(async()=>{const w=await import('/src/configStudio/workspaceController.ts'),d=await import('/src/configStudio/dictionaryContract.ts');return d.canonicalDictionaries(w.getActiveConfigSnapshot())})()")
     new_node('P0_ACCEPT', geometry='')
     assert state()['active'] == baseline
     b.click('核验')
@@ -120,8 +125,9 @@ try:
     b.click('继续编辑')
     b.wait("Boolean(document.querySelector('[aria-label=\"普通分类草稿暂存\"]'))", 30)
     recovered = state()
-    assert recovered['active'] == baseline
+    assert recovered['active'] == canonical_baseline
     assert recovered['session']['draft'] == snapshot['session']['draft']
+    baseline = canonical_baseline
     checks.append('PLF/RLE template initialization and mixed geometry children; ordinary draft recovers via explicit cache admission')
     b.click('核验分类草稿')
     b.click('保存分类草稿')
