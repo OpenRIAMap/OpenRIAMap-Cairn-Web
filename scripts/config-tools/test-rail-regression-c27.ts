@@ -13,6 +13,8 @@ import {buildRailCapture,captureFieldSlot as field,captureInitialSlots,captureId
 import type {CapsuleCollection,MountedFeatureRecord} from '../../src/configStudio/types';
 import {runtimeCapabilityBytes} from '../runtime-capabilities-plugin.mjs';
 import {initializeCategory} from '../../src/configStudio/categoryInitialization';
+import {createCategoryArtifact,categoryArtifactBlob,readCategoryArtifact,prepareCategoryImport} from '../../src/configStudio/categoryArtifact';
+import JSZip from 'jszip';
 
 const source=JSON.parse(fs.readFileSync('public/configuration/releases/2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a/config.json','utf8'));
 const before=structuredClone(source),{config,report}=buildC27RailConfiguration(source);
@@ -26,6 +28,23 @@ for(const template of [source,config]){
  const request={code:'C27_NESTED_COPY',labels:{zh:'嵌套引用模板验收',en:''},mode:'template' as const,sourceId:plf.nodeId,sync:{fields:true,geometry:true,display:true,card:true,search:true},geometry:'Point' as const,multiple:false,anchor:'featureBbox' as const};
  const copy=initializeCategory(template,request);
  assert(copy.node.fields.some(f=>f.key==='lines'&&f.valueSchema?.items?.properties?.ID),'Declared nested ID slot copies successfully');
+ const snapshot=structuredClone(copy.config),artifact=await createCategoryArtifact(copy.config,copy.node.nodeId,'classTree'),blob=await categoryArtifactBlob(artifact),file=new File([blob],'category.zip');
+ const zip=await JSZip.loadAsync(await blob.arrayBuffer());
+ assert.deepEqual(Object.keys(zip.files).sort(),['category.json','manifest.json'],'Category archive format stays unchanged');
+ assert.deepEqual(Object.keys(artifact).sort(),['payload','sha256'],'Validation context is never serialized');
+ assert.deepEqual(JSON.parse(await zip.file('category.json')!.async('string')),JSON.parse(JSON.stringify(artifact.payload)));
+ const imported=await readCategoryArtifact(file,copy.config),prepared=prepareCategoryImport(copy.config,imported);
+ assert(prepared.report.valid,JSON.stringify(prepared.report.issues.filter(i=>i.severity==='error')));
+ assert.deepEqual(prepared.config.nodes.filter(n=>n.path.class!=='C27_NESTED_COPY'),copy.config.nodes.filter(n=>n.path.class!=='C27_NESTED_COPY'),'Import cannot overwrite external target classes');
+ const missing={...copy.config,nodes:copy.config.nodes.filter(n=>n.path.class!=='RIL'||n.path.kind!=='RLE')};
+ await assert.rejects(()=>readCategoryArtifact(file,missing),/分类路径不存在|范围不能为空/,'Actual missing external targets still reject');
+ assert.throws(()=>prepareCategoryImport(missing,imported),/分类路径不存在|范围不能为空/,'Destination validation never borrows the remembered source context');
+ const malformed=structuredClone(artifact);(malformed.payload.nodes[0] as any).unrecognized=true;
+ assert.throws(()=>prepareCategoryImport(copy.config,malformed),/未知或不安全/,'Context cannot relax the category payload shape');
+ const badHash=new File([JSON.stringify({...artifact,sha256:'0'.repeat(64)})],'category.json');
+ await assert.rejects(()=>readCategoryArtifact(badHash,copy.config),/摘要不一致/);
+ assert.deepEqual(copy.config,snapshot,'Export/read/preparation never mutates the complete source');
+ if(template.contractRevision===26){const cross=prepareCategoryImport(config,imported);assert(cross.report.valid,JSON.stringify(cross.report.issues.filter(i=>i.severity==='error')));}
  const invalid=structuredClone(template),node=invalid.nodes.find((n:any)=>n.nodeId===plf.nodeId)!;
  if(node.card?.mode==='fields')node.card.items[0].source='lines[*].DOES_NOT_EXIST';
  assert.throws(()=>initializeCategory(invalid,request),/未同步依赖字段 lines\[\*\]\.DOES_NOT_EXIST/,'Existing root does not authorize unknown nested children');

@@ -150,7 +150,9 @@ export function migrateContract<T extends Document>(input:T,target:number,kind:M
     // Their real dependency and business checks still run against the destination
     // package; this wrapper must not invent project bindings for a fragment.
     const shape=full(value)?value:{schemaVersion:'cairnmap.config-package.v3',packageId:'migration-structure',projectId:'migration-structure',revision:0,displayName:{zh:'',en:''},contractRevision:value.contractRevision,registries:{cardLayouts:[],cardComponents:[],displayProfiles:[],specialDisplayLogic:[],workflowControls:[],workflowBlocks:[]},nodes:value.nodes??[],workflows:value.workflow?[value.workflow]:[]};
-    const issues=validateNativeStructure(shape);if(issues.length)throw Error(issues.map(issue=>`${issue.path}：${issue.message}`).join('\n'));
+    const nodes=Array.isArray(value.nodes)?value.nodes:[];
+    const referenceContext=!full(value)&&context&&(kind==='node'||kind==='classTree')?{...context,nodes:[...context.nodes.filter(node=>!nodes.some(candidate=>candidate?.path&&(kind==='classTree'?candidate.path.class===node.path.class:(['class','kind','skind','skind2'] as const).every(key=>(candidate.path[key]??'')===(node.path[key]??''))))),...nodes]}:undefined;
+    const issues=validateNativeStructure(shape,{referenceContext});if(issues.length)throw Error(issues.map(issue=>`${issue.path}：${issue.message}`).join('\n'));
   };
   check(document);
   for(const step of chain){step.apply(document,changes,context);document.contractRevision=step.to;check(document);}

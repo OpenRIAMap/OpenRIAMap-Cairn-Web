@@ -6395,7 +6395,8 @@
         "configured fixed/general capsule grouping and retained identity/color/order",
         "STA unfiltered coincident-point safety with strict field-path validation",
         "independent creation forms/IDs and complete read-only batch precheck",
-        "authorized PLF template nested dependency copy and rejection of undeclared children"
+        "authorized PLF template nested dependency copy and rejection of undeclared children",
+        "category archive reference context, unchanged ZIP format, strict missing targets, shape and hash rejection"
       ],
       "modules": [
         "contract-release",
@@ -6406,12 +6407,12 @@
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "tracked immutable r171/c26 production config and isolated directed railway records",
-      "expectedSeconds": 5,
+      "expectedSeconds": 9,
       "timeoutSeconds": 60,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "Local Node 24 regression run 2.04s; five seconds includes startup margin.",
+      "timingEvidence": "Local Node 24 run including c26/c27 category ZIP context and strict rejection cases: 7.74s; nine-second budget includes startup margin.",
       "workingDirectory": ".",
       "fullRequired": true
     },

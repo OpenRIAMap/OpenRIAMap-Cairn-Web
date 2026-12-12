@@ -9880,7 +9880,7 @@ var RAIL_RETIRED_PATHS = {
   platformFootprints: ["LineID"],
   stations: ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"]
 };
-function c26ConfigurationProblems(config) {
+function c26ConfigurationProblems(config, referenceContext = config) {
   const issues = [];
   const add = (path2, message) => issues.push({ path: "config/" + path2, message });
   const model = config.application?.preferences.railwayRoles?.model;
@@ -9900,8 +9900,8 @@ function c26ConfigurationProblems(config) {
       if (field.type === "nested" && (field.cardinality !== "single" || !field.valueSchema || !["array", "object"].includes(field.valueSchema.type ?? ""))) add(at, "\u5D4C\u5957\u4F53\u9700\u8981\u5355\u4E00 object/array \u5BB9\u5668\u53CA\u503C\u7ED3\u6784\u58F0\u660E\u3002");
       if (field.format === "inheritanceTarget" && (!field.inheritanceTarget || !["string", "reference"].includes(field.type))) add(at, "\u7EE7\u627F\u76EE\u6807\u683C\u5F0F\u9700\u8981\u5B57\u7B26\u4E32\u548C\u660E\u786E\u7684\u7EE7\u627F\u58F0\u660E\u3002");
       for (const { path: path2, target } of declarations) {
-        for (const message of classificationScopeProblems(target.targetScope, config)) add(at + "/" + path2, message);
-        const targets = resolveClassificationScope(config, target.targetScope);
+        for (const message of classificationScopeProblems(target.targetScope, referenceContext)) add(at + "/" + path2, message);
+        const targets = resolveClassificationScope(referenceContext, target.targetScope);
         if (!targets.length) add(at + "/" + path2, "\u7EE7\u627F\u76EE\u6807\u8303\u56F4\u4E0D\u80FD\u4E3A\u7A7A\u3002");
         for (const key2 of [target.matchField, ...target.fields]) try {
           parseFieldPath(key2);
@@ -9910,7 +9910,7 @@ function c26ConfigurationProblems(config) {
         }
         if (new Set(target.fields).size !== target.fields.length) add(at + "/" + path2, "\u7EE7\u627F\u5B57\u6BB5\u91CD\u590D\u3002");
         for (const targetPath of targets) {
-          const fs = resolveEffectiveFields(config, targetPath), match = fs.find((f) => f.key === target.matchField);
+          const fs = resolveEffectiveFields(referenceContext, targetPath), match = fs.find((f) => f.key === target.matchField);
           if (target.matchField !== "ID" && (!match || !["string", "reference", "number", "enum"].includes(match.type) || match.cardinality !== "single")) add(at + "/" + path2, "\u76EE\u6807\u5339\u914D\u5B57\u6BB5\u5FC5\u987B\u662F\u5355\u4E2A\u6807\u91CF\u3002");
           for (const selected of target.fields) {
             const first = selected.split(/[.[]/)[0];
@@ -9929,7 +9929,7 @@ function c26ConfigurationProblems(config) {
         } catch (error) {
           add(`nodes/${node.nodeId}/card/${item.id}`, error.message);
         }
-        if (v?.terminalScope) for (const message of classificationScopeProblems(v.terminalScope, config)) add(`nodes/${node.nodeId}/card/${item.id}`, message);
+        if (v?.terminalScope) for (const message of classificationScopeProblems(v.terminalScope, referenceContext)) add(`nodes/${node.nodeId}/card/${item.id}`, message);
         if (v?.collection === "terminalTargets" && !v.terminalScope) add(`nodes/${node.nodeId}/card/${item.id}`, "\u672B\u7AEF\u76EE\u6807\u96C6\u5408\u5FC5\u987B\u58F0\u660E\u76EE\u6807\u8303\u56F4\u3002");
       }
     }
@@ -9944,7 +9944,7 @@ function c26ConfigurationProblems(config) {
     inspect(config.nodes.map((node) => node.geometryProfiles), "nodes/geometryProfiles");
     inspect(config.engine?.renderTemplates, "engine/renderTemplates");
   }
-  if (config.contractRevision >= 26) issues.push(...staticProjectionCycles(config).map((message) => ({ path: "config/nodes", message })));
+  if (config.contractRevision >= 26) issues.push(...staticProjectionCycles(referenceContext).map((message) => ({ path: "config/nodes", message })));
   return issues;
 }
 function staticProjectionCycles(config) {
@@ -29937,7 +29937,7 @@ function visitC20RetiredSettings(source, visit) {
 }
 
 // src/configStudio/nativeContractValidation.ts
-function validateNativeStructure(value) {
+function validateNativeStructure(value, options = {}) {
   const definitions = native_contract_schema_generated_default.definitions;
   const inspect = (value2, input, path2, depth) => {
     if (depth > 64) return [{ path: path2, message: "\u914D\u7F6E\u5D4C\u5957\u8D85\u8FC7 64 \u5C42\u3002" }];
@@ -29976,7 +29976,7 @@ function validateNativeStructure(value) {
   issues.push(...c21ConfigurationProblems(config), ...c22ConfigurationProblems(config));
   if (config.contractRevision < 24 && config.application?.preferences.roadContinuousRendering !== void 0) issues.push({ path: "config/application/preferences/roadContinuousRendering", message: "\u9053\u8DEF\u8FDE\u7EED\u663E\u793A\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c24\u3002" });
   issues.push(...c25TextProblems(config));
-  issues.push(...c26ConfigurationProblems(config));
+  issues.push(...c26ConfigurationProblems(config, options.referenceContext));
   issues.push(...c27ConfigurationProblems(config));
   const c15 = config.contractRevision >= 15;
   if (config.contractRevision >= 20) visitC20RetiredSettings(config, (item) => {

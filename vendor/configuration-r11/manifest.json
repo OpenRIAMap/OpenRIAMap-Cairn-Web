@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
   "rulesVersion": "cairnmap-c27-production-1",
-  "sha256": "3e12f353c0775f7d561720399601bebffecf383f5ab967694aac15ae511f25f9",
+  "sha256": "7ad64088fa5e8be039e6983a95742ce75f277498c356dfb7bf60df5493ccc636",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -90,7 +90,7 @@
     "src/configStudio/c21Workflow.ts": "46dfa9a2e1ecae7e464df264307bca99c45c59bd9d8bdeecc5fd8796fd7a0de0",
     "src/configStudio/c22Validation.ts": "f5c602a37ccfc7fe00047e88d88e9cc077289ccee7e0db1b259c8744c30ddadd",
     "src/configStudio/c25Validation.ts": "d8d7a61bf4ef5da4464a199705744db10e7e6d787deafaedd3bdbd549ce0c2e4",
-    "src/configStudio/c26Validation.ts": "4731eb1f627fd08d803e8ed121bf205ac24b0ca42d6326ee56c8f0c5d95e6ac1",
+    "src/configStudio/c26Validation.ts": "2f60a7214789a500c7f1f9d5c4dc489dc8f4771f94896e505c3db9bb9e2f22a5",
     "src/configStudio/c27Validation.ts": "b946837ffae5da5bde5c86b2e5ef8201a5d348bb0285c8754a5f1a64e1e64f3d",
     "src/configStudio/cardInheritance.ts": "8181cdda3f9b3e3d8dff7b768154b6891ed78b1c8c6a12e6797f76d81518cc9e",
     "src/configStudio/classificationScope.ts": "eeb617f80daf8c319383ba2f5af02d50d92275cfa0cf81bb81e9b4b3343c3819",
@@ -115,7 +115,7 @@
     "src/configStudio/multipartPolicy.ts": "0c73fa2cb2503e1ba4f585d4d2223ef994aba8072676d91afecabacb4ec3d88f",
     "src/configStudio/native-contract-schema.generated.json": "b7078fc4397d5d45d7c91e0e7d10d4529fc61f0b1b2265d9b38becea4e9ca57f",
     "src/configStudio/nativeArchive.ts": "a5f2ce63d756d8dd44ae465ae6b3d34b80811c5afa3c0edbf0857ced897dc8be",
-    "src/configStudio/nativeContractValidation.ts": "48b0a8865dd683d932354ac232b327e9e7ff79f8e564c37bec29099385295a73",
+    "src/configStudio/nativeContractValidation.ts": "e1be3281f1efc76d21acc8dda5e00dedb551797fcc6cc96c7c206664564c9bcb",
     "src/configStudio/navigationValidation.ts": "cc50613e44160ed319aca6aceaf70ca6b5e9e1b0aa5226d19fdad31bd2c681c4",
     "src/configStudio/nodeFieldSettings.ts": "1868cbcd599dfaf57c16a474bcf972d95e6975627450f2afa556841c95931c56",
     "src/configStudio/optionalFieldValues.ts": "86e0fdb7d6d31c400f983bc535ca87a0789a08c8616f0cccd0f16a73cc32d997",
