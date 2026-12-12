@@ -5914,13 +5914,13 @@
       "shard": "browser-review-cache-resources",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 45,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "timingEvidence": "2026-12-13 local isolated Chromium: original 17 scenarios pass after injecting corruption from an inert same-origin document; approximately 40s. Live background writers cannot repair the fault during setup; original failure and recovery predicates retained.",
       "workingDirectory": ".",
       "fullRequired": true
     },

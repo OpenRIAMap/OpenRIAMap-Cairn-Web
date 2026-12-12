@@ -121,7 +121,12 @@ try:
     assert not image_hash(b,base+'/large.png');assert any('8 MiB' in x for x in status(b)['details']),status(b)
     checks.append('valid oversized image displays online but stays outside the 8 MiB file budget')
     close(b);b=page();ready(b)
-    b.evaluate('''(async()=>{const item=(await symbolTest.symbolDiskInventory()).heads.get('image:'+'''+json.dumps(base+'/mutable.png')+''');const db=await new Promise((resolve,reject)=>{const r=indexedDB.open(symbolTest.SYMBOL_DATABASE);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});await new Promise((resolve,reject)=>{const tx=db.transaction('assets','readwrite');tx.objectStore('assets').put({...item,blob:new Blob(['corrupt'],{type:'image/png'})});tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});db.close()})()''')
+    # Destroy the live runtime before injecting corrupt disk bytes.
+    b.call('Page.navigate',{'url':APP_URL+'/configuration/current.json'})
+    b.wait('location.pathname==="/configuration/current.json"&&typeof symbolTest==="undefined"')
+    corrupt=b.evaluate('''(async()=>{const key='image:'+'''+json.dumps(base+'/mutable.png')+''';const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('cairnmap-map-symbol-assets-v1');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});let expected;await new Promise((resolve,reject)=>{const tx=db.transaction(['heads','assets'],'readwrite');const h=tx.objectStore('heads').get(key);h.onsuccess=()=>{const r=tx.objectStore('assets').get(h.result.id);r.onsuccess=()=>{expected=r.result.sha256;tx.objectStore('assets').put({...r.result,blob:new Blob(['corrupt'],{type:'image/png'})})}};tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});const actual=await new Promise((resolve,reject)=>{const tx=db.transaction(['heads','assets'],'readonly');const h=tx.objectStore('heads').get(key);h.onsuccess=()=>{const r=tx.objectStore('assets').get(h.result.id);r.onsuccess=()=>resolve(r.result.blob);r.onerror=()=>reject(r.error)}});db.close();const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await actual.arrayBuffer()))].map(x=>x.toString(16).padStart(2,'0')).join('');return {expected,actual:digest,bytes:actual.size}})()''')
+    assert corrupt['expected']!=corrupt['actual'] and corrupt['bytes']==7,corrupt
+    print(json.dumps({'corruptionSetup':corrupt}),flush=True)
     close(b);b=page(block=True);b.wait('symbolTest.symbolCacheStatus("zth").failed>0',30)
     assert not status(b)['ready'];checks.append('corrupted persistent bytes fail integrity checking and are never reported ready')
     b.call('Network.setBlockedURLs',{'urls':[]});b.click('补齐资源');ready(b);checks.append('online repair replaces corrupted bytes with verified content')
