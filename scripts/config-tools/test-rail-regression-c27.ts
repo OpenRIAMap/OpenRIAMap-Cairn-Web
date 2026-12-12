@@ -12,6 +12,7 @@ import {resolveConfigRuntimeRule,resolveColor} from '../../src/components/Rules/
 import {buildRailCapture,captureFieldSlot as field,captureInitialSlots,captureId,railCaptureDefinition,projectRailCaptureSlots,precheckRailCaptureBatch} from '../../src/configStudio/railCaptureDefinition';
 import type {CapsuleCollection,MountedFeatureRecord} from '../../src/configStudio/types';
 import {runtimeCapabilityBytes} from '../runtime-capabilities-plugin.mjs';
+import {initializeCategory} from '../../src/configStudio/categoryInitialization';
 
 const source=JSON.parse(fs.readFileSync('public/configuration/releases/2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a/config.json','utf8'));
 const before=structuredClone(source),{config,report}=buildC27RailConfiguration(source);
@@ -20,6 +21,15 @@ assert.deepEqual(source,before,'Candidate generation never mutates the productio
 assert.equal(report.migratorVersion,'c27-1');assert.equal(validateConfigPackage(config).valid,true);
 assert.deepEqual(config.nodes.filter(n=>n.path.class!=='RIL'),source.nodes.filter((n:any)=>n.path.class!=='RIL'));
 for(const prior of source.workflows.filter((w:any)=>w.editor?.enabled&&w.id!=='v3-editor-sta'))assert.deepEqual(config.workflows.find(w=>w.id===prior.id),prior,'Keep existing editing definitions: '+prior.id);
+for(const template of [source,config]){
+ const plf=template.nodes.find((n:any)=>n.path.class==='RIL'&&n.path.kind==='PLF'&&!n.path.skind)!;
+ const request={code:'C27_NESTED_COPY',labels:{zh:'嵌套引用模板验收',en:''},mode:'template' as const,sourceId:plf.nodeId,sync:{fields:true,geometry:true,display:true,card:true,search:true},geometry:'Point' as const,multiple:false,anchor:'featureBbox' as const};
+ const copy=initializeCategory(template,request);
+ assert(copy.node.fields.some(f=>f.key==='lines'&&f.valueSchema?.items?.properties?.ID),'Declared nested ID slot copies successfully');
+ const invalid=structuredClone(template),node=invalid.nodes.find((n:any)=>n.nodeId===plf.nodeId)!;
+ if(node.card?.mode==='fields')node.card.items[0].source='lines[*].DOES_NOT_EXIST';
+ assert.throws(()=>initializeCategory(invalid,request),/未同步依赖字段 lines\[\*\]\.DOES_NOT_EXIST/,'Existing root does not authorize unknown nested children');
+}
 const fixed:CapsuleCollection={sources:['lines[*].ID'],sourceMode:'inherited',collection:'values',nameField:'Name',colorField:'color',deduplicate:'first',deduplication:{mode:'fixed',position:'end',structures:['-上行','-下行']},missing:'hide',clickable:true};
 const values=['溯铁xx线-上行','溯铁xx线-下行','溯铁yy线-上行','溯铁yy线-下行','其他线'];
 const items=values.map((name,index)=>({name,color:'#'+String(index).repeat(6),targetId:'R'+index,source:index}));

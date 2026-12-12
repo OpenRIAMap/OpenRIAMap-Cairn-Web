@@ -6394,7 +6394,8 @@
         "c27 production snapshot retention and legacy exact-name compatibility",
         "configured fixed/general capsule grouping and retained identity/color/order",
         "STA unfiltered coincident-point safety with strict field-path validation",
-        "independent creation forms/IDs and complete read-only batch precheck"
+        "independent creation forms/IDs and complete read-only batch precheck",
+        "authorized PLF template nested dependency copy and rejection of undeclared children"
       ],
       "modules": [
         "contract-release",
