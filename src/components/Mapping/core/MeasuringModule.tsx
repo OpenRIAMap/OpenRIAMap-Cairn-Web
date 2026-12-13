@@ -1,3 +1,5 @@
+import {fixedDrawingColor,workflowOutputColor} from './drawingColor';
+import {projectedFeatureCenter} from '@/core/geometry/featureFocus';
 import {railModelRecordIssues} from '@/configStudio/railModelValidation';
 import {c26RelationIssues} from '@/configStudio/c26Validation';
 import {IdBatchPanel} from '../Editor/IdBatchPanel';
@@ -56,7 +58,7 @@ import { DraggablePanel } from '@/components/DraggablePanel/DraggablePanel';
 import { WorkspaceSidebarContext } from '@/components/DraggablePanel/WorkspaceSidebarContext';
 import { useDesktopWindowStackLayer } from '@/components/DraggablePanel/desktopWindowStack';
 import BlockingFullscreenModal from '@/components/Common/BlockingFullscreenModal';
-import { EyeOff, MousePointerClick, Pencil, Upload, Trash2, X } from 'lucide-react';
+import { EyeOff, MousePointerClick, Pencil, Upload, Trash2, X, LocateFixed } from 'lucide-react';
 import ToolIconButton from '@/components/Toolbar/ToolIconButton';
 
 import { buildZipStore } from '@/lib/zipStore';
@@ -81,6 +83,7 @@ import {
   geometryTypeFromFeatureType,
   multipartGeometryFromSinglePath,
   firstMultipartCoordinate,
+  flattenMultipartCoordinates,
   readMultipartGeometry,
   validateMultipartHoleDraft,
   validateMultipartGeometry,
@@ -315,6 +318,10 @@ useEffect(() => { drawModeRef.current = drawMode; }, [drawMode]);
 
 const [drawColor, setDrawColor] = useState('#ff0000');         // 当前颜色
 const drawColorRef = useRef('#ff0000');
+const [drawingColorHint,setDrawingColorHint]=useState<string>();
+const drawingColorHintRef=useRef<string>();drawingColorHintRef.current=drawingColorHint;
+const drawColorRevision=useRef(0);
+const chooseDrawColor=(value:string)=>{drawColorRevision.current++;setDrawingColorHint(undefined);setDrawColor(value);};
 useEffect(() => { drawColorRef.current = drawColor; }, [drawColor]);
 
 const [drawing, setDrawing] = useState(false);                  // 是否正在绘制中
@@ -1938,6 +1945,7 @@ const onManualPointSubmit = (v: { x: number; y: number; z: number }, token?:stri
    if (!proj || !draft) return;
  
    draft.clearLayers();
+   color = fixedDrawingColor(drawingColorHintRef.current ?? color);
  
   if (mode === 'none') return;
 
@@ -2071,9 +2079,9 @@ useEffect(() => {
   // 端点临时点：仅在本来就存在时更新颜色（避免把“已清除的端点点”又画回来）
   const ep = draftEndpointRef.current;
   if (ep && ep.getLayers().length > 0 && tempPoints.length > 0) {
-    updateLatestEndpointMarker(tempPoints[tempPoints.length - 1], drawColor);
+    updateLatestEndpointMarker(tempPoints[tempPoints.length - 1], fixedDrawingColor(drawingColorHint ?? drawColor));
   }
-}, [drawColor, measuringActive, drawing, drawMode, tempPoints, multipartEnabled, activeMultipartPart, editSelectedInnerSpace, activeInnerSpace]);
+}, [drawColor, drawingColorHint, measuringActive, drawing, drawMode, tempPoints, multipartEnabled, activeMultipartPart, editSelectedInnerSpace, activeInnerSpace]);
 
 
 useEffect(() => {
@@ -2360,6 +2368,14 @@ const nativeLayerRecord = (layer: LayerType) => {
   if(!configRuntime||!record||!String(record.ID??'').trim()||!String(record.Class??'').trim())return undefined;
   return resolveGeometryProfile(configRuntime,recordCategory(record),geometryKindForDrawMode(layer.mode))?.enabled?record:undefined;
 };
+const layerFocusCenter=(layer:LayerType)=>{
+  const projection=projectionRef.current;if(!projection)return null;
+  const geometry=readMultipartGeometry(layer.jsonInfo?.featureInfo,geometryKindForDrawMode(layer.mode as DrawMode)).geometry;
+  const points=geometry?flattenMultipartCoordinates(geometry):layer.coords;
+  return projectedFeatureCenter(points,point=>projection.locationToLatLng(point.x,Number.isFinite(point.y)?point.y!:64,point.z));
+};
+const focusLayer=(layer:LayerType)=>{const map=leafletMapRef.current,center=layerFocusCenter(layer);if(!map||!center)return;map.stop();map.panTo(center);};
+const layerFocusButton=(layer:LayerType)=><AppButton type="button" className="px-2 py-1 text-sm border bg-white" aria-label="定位到要素" title={layerFocusCenter(layer)?'定位到要素':'当前要素没有有效坐标'} disabled={!layerFocusCenter(layer)} onClick={()=>focusLayer(layer)}><LocateFixed size={16}/></AppButton>;
 const getLayerDisplayTitle=(layer:LayerType)=>{const record=layer.jsonInfo?.featureInfo;return record?.ID?String(record.ID)+(record.Name?' '+String(record.Name):''):'#'+layer.id+' '+layer.mode;};
 const getLayerPrimaryIdValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.ID??'');
 const getLayerPrimaryNameValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.Name??'');
@@ -3755,6 +3771,7 @@ const startWorkflow = () => {
 
 // Fixed native/specialized outputs require the complete validated geometry.
 const makeLeafletGroupForGeometry = (geometry:MultipartGeometry,color:string) => {
+  color=fixedDrawingColor(color,drawColorRef.current);
   const proj=projectionRef.current;
   if(!proj)throw Error('地图投影未就绪，无法构建完整固定图形。');
   const project=(point:{x:number;z:number})=>proj.locationToLatLng(point.x,64,point.z);
@@ -3838,7 +3855,7 @@ const commitFeatureFromWorkflow = (args: WorkflowCommitArgs) => {
   try{finalFeatureInfo=prepareSpecializedCapture(config,workflow,args.role,geometry,args.values??{},args.groupInfo??{},currentWorldId,args.editorId??editorIdInput,getEffectiveRecords(),args.classification);}catch(error){return {ok:false as const,error:error instanceof Error?error.message:'专用要素无效。'};}
 
   const id = nextLayerId.current++;
-  const color = args.color ?? drawColor;
+  const color = workflowOutputColor(workflow.external?.componentKey,drawColorRef.current,finalFeatureInfo.color,args.color);
   const newGroup = makeLeafletGroupForGeometry(geometry,color);
 
   const layerObj: LayerType = {
@@ -3868,7 +3885,7 @@ const commitNativeWorkflow = (config: ConfigPackageV3, workflow: WorkflowDefinit
   if (prepared.some(item => existing.has(String(item.record.ID)))) throw new Error('输出 ID 已存在于当前测绘图层。');
   const firstId = nextLayerId.current;
   const batch: LayerType[] = prepared.map((item, index) => {
-    const color = typeof item.record.color === 'string' ? item.record.color : drawColor;
+    const color = workflowOutputColor(undefined,drawColorRef.current);
     return { id: firstId + index, mode: item.mode, color, coords: item.coords, visible: true,
       leafletGroup: makeLeafletGroupForGeometry(item.geometry,color),
       jsonInfo: { subType: classificationPathKey(recordCategory(item.record)), featureInfo: item.record },
@@ -3919,7 +3936,7 @@ const applyIdBatch=(plan:IdBatchPlan)=>{
     const read=readMultipartGeometry(write.after,kind);if(read.error||!read.geometry||validateMultipartGeometry(read.geometry))throw Error('批量修改几何无效：'+String(write.after.ID));
     const geometry=read.geometry,mode:DrawMode=kind==='Point'?'point':kind==='LineString'?'polyline':'polygon',coords=geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0];
     const old=next.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(write.before.ID)&&normalizeV3WorldId(String(layer.jsonInfo?.featureInfo?.World??currentWorldId))===normalizeV3WorldId(currentWorldId));
-    const id=old?.id??nextId++,color=old?.color??(typeof write.after.color==='string'?write.after.color:drawColor);
+    const id=old?.id??nextId++,color=fixedDrawingColor(old?.color,drawColorRef.current);
     const layer:LayerType={id,mode,color,coords,visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(write.after)),featureInfo:write.after}};
     next=old?next.map(value=>value.id===old.id?layer:value):[...next,layer];
     if(old){const uid=getLayerTempUid(old.id);nextTemp[currentWorldId]=(nextTemp[currentWorldId]??[]).map(source=>source.uid===uid?{...source,items:[write.after]}:source);}
@@ -3953,7 +3970,7 @@ const commitWorkflowBatch=(args:WorkflowBatchArgs):WorkflowBatchResult=>{
     let nextId=nextLayerId.current;
     const replacements=args.writes.map(item=>{
       const old=item.before?before.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(item.before!.ID)):undefined,geometry=item.geometry;
-      const color=item.color??old?.color??(typeof item.record.color==='string'?item.record.color:drawColor),mode:DrawMode=geometry.type==='Point'?'point':geometry.type==='LineString'?'polyline':'polygon';
+      const color=old?fixedDrawingColor(old.color,drawColorRef.current):workflowOutputColor(args.workflow.external?.componentKey,drawColorRef.current,item.record.color,item.color),mode:DrawMode=geometry.type==='Point'?'point':geometry.type==='LineString'?'polyline':'polygon';
       const layer:LayerType={id:old?.id??nextId++,mode,color,coords:geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0],visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(item.record)),featureInfo:item.record}};
       return layer;
     });
@@ -4015,7 +4032,10 @@ const workflowBridge: WorkflowBridge = {
     resetSpecialDrafts();
   },
 
-  setDrawColor: (hex: string) => setDrawColor(hex),
+  setDrawColor: (hex: string) => chooseDrawColor(hex),
+  setDrawingColorHint:color=>setDrawingColorHint(color?fixedDrawingColor(color,drawColorRef.current):undefined),
+  getDrawColor:()=>drawColorRef.current,
+  getDrawColorRevision:()=>drawColorRevision.current,
 
   getTempPoints: () => tempPointsRef.current,
   subscribeDrawingChanges: listener => {drawingListeners.current.add(listener);return()=>{drawingListeners.current.delete(listener);};},
@@ -4716,6 +4736,7 @@ const workflowBridge: WorkflowBridge = {
                   if (tempMountAllActive) {
                     return (
                       <div key={l.id} className="flex items-center gap-2 mb-1 whitespace-nowrap min-w-[520px]">
+                        {layerFocusButton(l)}
                         <AppButton
                           type="button"
                           className={`px-2 py-1 text-sm rounded border ${
@@ -4741,6 +4762,7 @@ const workflowBridge: WorkflowBridge = {
                   const toolbarExpanded = Boolean(expandedLayerToolbars[l.id]);
                   return (
                     <div key={l.id} className="flex items-center gap-1 mb-1 whitespace-nowrap min-w-[640px]">
+                      {layerFocusButton(l)}
                       <AppButton
                         className="px-2 py-1 text-sm border bg-white"
                         onClick={() => setExpandedLayerToolbars((prev) => ({ ...prev, [l.id]: !prev[l.id] }))}
@@ -4989,8 +5011,8 @@ useEffect(() => {
                     <label className="block mb-1 text-sm">颜色</label>
                     <input
                       type="color"
-                      value={drawColor}
-                      onChange={(e) => {if(!writeBlocked())setDrawColor(e.target.value);}}
+                      value={drawingColorHint??drawColor}
+                      onChange={(e) => {if(!writeBlocked())chooseDrawColor(e.target.value);}}
                       className="w-full"
                     />
                   </div>
@@ -5248,8 +5270,8 @@ useEffect(() => {
                   <label className="block mb-1 text-sm">颜色</label>
                   <input
                     type="color"
-                    value={drawColor}
-                    onChange={(e) => {if(!writeBlocked())setDrawColor(e.target.value);}}
+                    value={drawingColorHint??drawColor}
+                    onChange={(e) => {if(!writeBlocked())chooseDrawColor(e.target.value);}}
                     className="w-full"
                   />
                 </div>

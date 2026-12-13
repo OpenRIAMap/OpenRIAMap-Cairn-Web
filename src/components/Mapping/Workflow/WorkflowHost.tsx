@@ -103,6 +103,10 @@ export type WorkflowBridge = {
 
   /** 设置绘制颜色（#rrggbb） */
   setDrawColor: (hex: string) => void;
+  /** Optional scoped automatic color; never changes the user's chosen color. */
+  setDrawingColorHint?: (color:string|undefined)=>void;
+  getDrawColor?:()=>string;
+  getDrawColorRevision?:()=>number;
 
   /** 草稿点序 */
   getTempPoints: () => WorldPoint[];

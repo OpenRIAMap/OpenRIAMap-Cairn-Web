@@ -1,3 +1,4 @@
+import type {FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
 import type { ComponentType } from 'react';
 
 import FeatureInteractionCard from '@/components/Rules/core/FeatureInteractionCard';
@@ -24,7 +25,7 @@ export type FeatureCardCommonProps = {
   resolveFeatureById?: ResolveFeatureById;
   onTryTriggerLabelClickById?: (id: string, linkTarget?: CardFeatureLinkTarget) => void;
   variant?: 'floating' | 'embedded';
-  onOpenJsonPanel?: (payload: { title: string; jsonText: string; filename: string }) => void;
+  onOpenJsonPanel?: (payload: FeatureJsonPayload) => void;
   onOpenSharePanel?: (payload: FeatureSharePayload) => void;
 };
 
