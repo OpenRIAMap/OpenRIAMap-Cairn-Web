@@ -11,6 +11,7 @@ export const REVIEW_PACKAGE_PROFILE_JSON_SCHEMA = Object.freeze({
   properties: {
     schemaVersion: { const: REVIEW_PACKAGE_PROFILE_SCHEMA_VERSION },
     profileId: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$' },
+    kindPathPolicy: { const: 'preserve' },
     nestedKindClasses: {
       type: 'array',
       uniqueItems: true,
@@ -26,12 +27,13 @@ export const REVIEW_PACKAGE_PROFILE_JSON_SCHEMA = Object.freeze({
 export function parseReviewPackageProfile(value: unknown): ReviewPackageProfile {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('review-package-profile-invalid');
   const input = value as Record<string, unknown>;
-  const allowedKeys = new Set(['schemaVersion', 'profileId', 'nestedKindClasses']);
+  const allowedKeys = new Set(['schemaVersion', 'profileId', 'nestedKindClasses', 'kindPathPolicy']);
   if (Object.keys(input).some((key) => !allowedKeys.has(key))) throw new Error('review-package-profile-invalid:additional-property');
   if ('nestedKindClasses' in input && !Array.isArray(input.nestedKindClasses)) throw new Error('review-package-profile-invalid:nested-kind-classes');
   const profile: ReviewPackageProfile = {
     schemaVersion: input.schemaVersion as ReviewPackageProfile['schemaVersion'],
     profileId: String(input.profileId ?? ''),
+    ...(input.kindPathPolicy!==undefined?{kindPathPolicy:input.kindPathPolicy as 'preserve'}:{}),
     ...(Array.isArray(input.nestedKindClasses) ? { nestedKindClasses: input.nestedKindClasses.map((item) => String(item)) } : {}),
   };
   const errors = validateReviewPackageProfile(profile).filter((issue) => issue.severity === 'error');

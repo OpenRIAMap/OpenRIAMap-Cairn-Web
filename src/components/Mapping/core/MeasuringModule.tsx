@@ -1,3 +1,5 @@
+import {rawRuntimeDataset} from '@/configRuntime/runtimeDataView';
+import {deleteDraftIdentity} from './relayDeleteIdentity';
 import {fixedDrawingColor,workflowOutputColor} from './drawingColor';
 import {projectedFeatureCenter} from '@/core/geometry/featureFocus';
 import {railModelRecordIssues} from '@/configStudio/railModelValidation';
@@ -2375,7 +2377,7 @@ const layerFocusCenter=(layer:LayerType)=>{
   return projectedFeatureCenter(points,point=>projection.locationToLatLng(point.x,Number.isFinite(point.y)?point.y!:64,point.z));
 };
 const focusLayer=(layer:LayerType)=>{const map=leafletMapRef.current,center=layerFocusCenter(layer);if(!map||!center)return;map.stop();map.panTo(center);};
-const layerFocusButton=(layer:LayerType)=><AppButton type="button" className="px-2 py-1 text-sm border bg-white" aria-label="定位到要素" title={layerFocusCenter(layer)?'定位到要素':'当前要素没有有效坐标'} disabled={!layerFocusCenter(layer)} onClick={()=>focusLayer(layer)}><LocateFixed size={16}/></AppButton>;
+const layerFocusButton=(layer:LayerType)=><AppButton type="button" className="h-[1.875rem] w-[1.875rem] shrink-0 justify-center p-0 text-sm border bg-white" aria-label="定位到要素" title={layerFocusCenter(layer)?'定位到要素':'当前要素没有有效坐标'} disabled={!layerFocusCenter(layer)} onClick={()=>focusLayer(layer)}><LocateFixed size={16}/></AppButton>;
 const getLayerDisplayTitle=(layer:LayerType)=>{const record=layer.jsonInfo?.featureInfo;return record?.ID?String(record.ID)+(record.Name?' '+String(record.Name):''):'#'+layer.id+' '+layer.mode;};
 const getLayerPrimaryIdValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.ID??'');
 const getLayerPrimaryNameValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.Name??'');
@@ -3445,6 +3447,8 @@ const buildRelayPackageArtifact = async (operator: string, note: string): Promis
     assertExportStructureTargets(configRuntime,visibleList.flatMap(layer=>layer.jsonInfo?.featureInfo?[layer.jsonInfo.featureInfo]:[]),Object.values(datasets).flatMap(dataset=>dataset.features),relayPackageDraft.deleteMarks,Object.keys(datasets));
     blob = await buildRelayPackageZip({
       layers: visibleList as any,
+      configuration: configRuntime,
+      formalRecords: Object.values(datasets).flatMap(dataset=>rawRuntimeDataset(dataset).features),
       currentWorldId,
       draft: {
         ...relayPackageDraft,
@@ -5920,12 +5924,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
         onConfirm={(items) => {
           setRelayPackageDraft((prev) => ({
             ...prev,
-            deleteMarks: items.map((x) => ({
-              ID: x.ID,
-              Name: x.Name || '',
-              ...(x.worldId ? { worldId: x.worldId } : { worldId: currentWorldId }),
-              ...(x.className ? { classCode: x.className } : {}),
-            })),
+            deleteMarks: items.map(item=>deleteDraftIdentity(item,currentWorldId)),
             meta: { ...prev.meta, updatedAt: new Date().toISOString() },
           }));
           setDeletePanelOpen(false);

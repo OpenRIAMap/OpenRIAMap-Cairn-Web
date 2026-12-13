@@ -95,9 +95,9 @@ try:
  assert b.evaluate('railC27Acceptance.commits.length')==0
  click('进入绘制');draw();assert b.evaluate('railC27Acceptance.geometry') is None
  assert b.evaluate('railC27Acceptance.commits.length')==0
- click('检查全部');click('下一次批量提交失败');click('一同全部输出')
+ click('下一次批量提交失败');click('全部输出')
  b.wait("document.body.innerText.includes('Injected final failure')");assert b.evaluate('railC27Acceptance.commits.length')==0
- click('一同全部输出');b.wait('railC27Acceptance.exited')
+ click('全部输出');b.wait('railC27Acceptance.exited')
  output=b.evaluate('railC27Acceptance.commits[0].writes.map(w=>w.record)')
  assert [r['ID'] for r in output]==['ZRT27','ZRT27_D','ZRT27_U']
  assert output[1]['Name']=='验收线路-下行' and output[2]['Name']=='验收线路-上行'
@@ -106,7 +106,7 @@ try:
  station_start('C27A');click('本次不绘制');click('下一步');click('标准上下行');click('下一步')
  fill_parameters('plf','91');line_item();click('进入绘制');draw()
  assert [value('plf',s) for s in ['CAP_BUREAU','CAP_LINE','CAP_STATION']]==['T','27','91']
- line_item();click('进入绘制');draw();click('检查全部');click('一同全部输出');b.wait('railC27Acceptance.exited')
+ line_item();click('进入绘制');draw();click('全部输出');b.wait('railC27Acceptance.exited')
  output=b.evaluate('railC27Acceptance.commits[1].writes.map(w=>w.record)')
  assert [r['ID'] for r in output]==['ZSTB_C27A','ZRT27PLF_91_D','ZRT27PLF_91_U']
  assert output[0]['platforms']==[{'ID':'ZRT27PLF_91_D'},{'ID':'ZRT27PLF_91_U'}]
@@ -116,13 +116,13 @@ try:
  assert b.evaluate('document.querySelector("[data-workflow-control=\\"c27-capture-pfb-FIELD_STAID\\"] small").textContent.includes("ZRT27STA_92")')
  click('进入绘制');draw();click('标准上下行');click('下一步')
  assert [value('plf',s) for s in ['CAP_BUREAU','CAP_LINE','CAP_STATION']]==['T','27','92']
- line_item();click('进入绘制');draw();line_item();click('进入绘制');draw();click('检查全部');click('一同全部输出');b.wait('railC27Acceptance.exited')
+ line_item();click('进入绘制');draw();line_item();click('进入绘制');draw();click('全部输出');b.wait('railC27Acceptance.exited')
  output=b.evaluate('railC27Acceptance.commits[2].writes.map(w=>w.record)')
  assert [r['Kind'] for r in output]==['STB','STA','PFB','PLF','PLF']
  assert output[2]['staID']==output[1]['ID'] and output[3]['staID']==output[1]['ID']
  checks.append('S5 cached parameters prefill S7/S10 and complete STA/PFB pair stays private until one final output')
  station_start('C27M');click('本次不绘制');click('下一步');click('自行控制数量');click('下一步')
- fill_parameters('plf','93');field('plf','CAP_MANUAL_ID','Z_CUSTOM_PLF');line_item();click('进入绘制');draw();click('检查全部');click('一同全部输出');b.wait('railC27Acceptance.exited')
+ fill_parameters('plf','93');field('plf','CAP_MANUAL_ID','Z_CUSTOM_PLF');line_item();click('进入绘制');draw();click('全部输出');b.wait('railC27Acceptance.exited')
  assert b.evaluate('railC27Acceptance.commits[3].writes[1].record.ID')=='Z_CUSTOM_PLF'
  checks.append('custom platform count retains the explicitly entered complete ID without inventing a new numbering formula')
  click('ID batch');assert not b.evaluate("document.body.innerText.includes('预检通过')")

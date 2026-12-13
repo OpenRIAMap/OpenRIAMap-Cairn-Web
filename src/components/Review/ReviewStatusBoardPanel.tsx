@@ -234,9 +234,22 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const [releaseReportKey,setReleaseReportKey]=useState<string>();
   const [precheckScope,setPrecheckScope]=useState<{key:string;packages:{submissionId:string;packageName:string}[]}|null>(null);
 
+  const priorDetailRevision=useRef<{id:string;current:string}>();
+  useEffect(()=>{
+    if(!detail){priorDetailRevision.current=undefined;return;}
+    const prior=priorDetailRevision.current;
+    if(detailOwnsActiveWorkspace&&activeWorkspaceRevisionId){
+      setRevisionId(activeWorkspaceRevisionId);
+    }else if(prior?.id===detail.submissionId&&prior.current!==detail.currentRevisionId){
+      setRevisionId(selected=>selected===prior.current||!detail.revisions.some(r=>r.revisionId===selected)?detail.currentRevisionId:selected);
+      setPackageReport(null);
+    }
+    priorDetailRevision.current={id:detail.submissionId,current:detail.currentRevisionId};
+  },[detail?.submissionId,detail?.currentRevisionId,detailOwnsActiveWorkspace,activeWorkspaceRevisionId]);
+
   const precheckGeneration=useRef(0);
   const ongoingPrecheck=useRef<{key:string;request:Parameters<typeof releaseControl.runReleasePrecheck>[0]}>();
-  const selectionVersionKey=releasePrecheckScopeKey(selectedEntries,board?.boardVersion,actor.principalId);
+  const selectionVersionKey=releasePrecheckScopeKey(selectedEntries,board?.boardVersion,actor.principalId)+JSON.stringify(selectedEntries.map(entry=>{const row=submissions.find(s=>s.submissionId===entry.submissionId);return [entry.submissionId,row?.currentRevisionId,row?.displayRevisionId,row?.stateVersion];}));
   const recoveryFinalizationPending=selectedEntries.some(entry=>submissions.some(row=>row.submissionId===entry.submissionId&&row.recovery?.finalizationState==='pending'));
   const recoveryNeedsSave=selectedEntries.some(entry=>{const item=submissions.find(row=>row.submissionId===entry.submissionId);return item&&recoveryNeedsSavedDecision(item,entry);});
   const publishReady=!recoveryFinalizationPending&&!recoveryNeedsSave&&releasePrecheckCanPublish({dirty,currentKey:selectionVersionKey,reportKey:releaseReportKey,report:releaseReport,gate:releaseGate});

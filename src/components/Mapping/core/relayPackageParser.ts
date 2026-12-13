@@ -1,3 +1,6 @@
+import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
+import {resolveSourceClassification} from '@/configStudio/sourceClassification';
+import type {MountedFeatureRecord} from '@/configStudio/types';
 import {
   parseReviewPackageBlob,
   validateParsedReviewPackage,
@@ -26,6 +29,9 @@ export type ParsedRelayPackage = {
 export async function materializeRiaReviewPackageForWorkspace(file: File): Promise<ParsedRelayPackage> {
   const parsed = await parseReviewPackageBlob(file);
   const validation = validateParsedReviewPackage(parsed, OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE, 'compat-import');
+  const configuration=getRuntimeConfiguration();
+  if(configuration)for(const feature of parsed.features)try{resolveSourceClassification(configuration,feature.record as MountedFeatureRecord,{classCode:feature.classCode,kindPath:feature.kindPath??[]});}catch(error){validation.errors.push({code:'PACKAGE_FEATURE_INVALID',severity:'error',message:String((error as Error).message),path:feature.path});validation.valid=false;}
+
   const draft = createEmptyRelayPackageDraft();
   const manifest = parsed.manifest ?? {};
   draft.meta = {

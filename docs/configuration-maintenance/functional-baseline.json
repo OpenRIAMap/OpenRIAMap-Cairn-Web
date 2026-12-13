@@ -1,7 +1,7 @@
 {
   "status": "local-functional-candidate-not-deployed",
-  "verifiedAt": "2026-12-13",
-  "webBase": "0b4fb90dfb068b980fc5c3fd1a1169487684f534",
+  "verifiedAt": "2026-12-14",
+  "webBase": "a875c0a11312f3540ecc920d2bf999d061ed71c3",
   "pipelineBase": "086c63d30f4ae2320095d272127e3ca5290e46f9",
   "capabilities": {
     "schemaVersion": "openriamap.web-runtime-capabilities.v1",
@@ -11,11 +11,11 @@
     ],
     "readerProtocol": "openriamap.formal-release-reader.v4",
     "railwayModel": "rail-v2",
-    "implementationSha256": "6b7050a813bf51f2aa251dc39c16be5adb53770936d8dccf4320040749e4c2d5"
+    "implementationSha256": "fef1d0d4af42a5c7bac2174cdc6b935510871a75ea547379f6fafe2c5c95bfaf"
   },
-  "capabilitiesSha256": "f1f3d0c37e20c1e8e19e84760722e77ec836eafbbcc3e360ddb0d58617f9ef78",
+  "capabilitiesSha256": "b10f45424e5bd4ca44cafbd37023e4e411d14c2e106a89eb5eb132202496500c",
   "configuration": {
-    "revision": 173,
+    "revision": 174,
     "contractRevision": 27
   },
   "model": "rail-v2",

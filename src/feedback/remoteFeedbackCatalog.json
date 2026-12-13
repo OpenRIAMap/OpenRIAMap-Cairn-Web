@@ -44,8 +44,8 @@
     "en": "The ID is already used by another Class in this world. Correct the ID or explicitly delete the old record and run the precheck again."
   },
   "BATCH_CLASS_REPLACEMENT": {
-    "zh": "本批次删除旧 Class 的记录，并保留新 Class 的记录。",
-    "en": "This batch deletes the old Class record and keeps the new Class record."
+    "zh": "将更新同世界相同 ID 要素的分类及来源目录。",
+    "en": "Update the classification and source path of the same world and ID."
   },
   "BATCH_HISTORY_UNAVAILABLE": {
     "zh": "无法核对该包的历史基线。当前正式数据仍按常规核验。",
@@ -806,5 +806,37 @@
   "review-recovery-origin-ambiguous": {
     "zh": "发现多个匹配的原失败发布，请核对并指定本次原任务。",
     "en": "Multiple matching failed origins were found. Verify and specify the original task."
+  },
+  "SOURCE_ID_AMBIGUOUS": {
+    "zh": "同世界存在多个相同 ID 的原要素，无法确定更新目标。",
+    "en": "Multiple source features share the same world and ID."
+  },
+  "SOURCE_CLASS_REPLACEMENT": {
+    "zh": "将更新同世界相同 ID 要素的分类及来源目录。",
+    "en": "Update the classification and source path of the same world and ID."
+  },
+  "SOURCE_UPDATE_PLAN": {
+    "zh": "Pipeline 来源更新计划。",
+    "en": "Pipeline source update plan."
+  },
+  "review-source-plan-changed": {
+    "zh": "来源更新计划已变化，请重新预检。",
+    "en": "The source update plan changed; run preflight again."
+  },
+  "CLASSIFICATION_CHANGED": {
+    "zh": "将更新该要素的分类及存储目录。",
+    "en": "The feature classification and storage path will change."
+  },
+  "review-source-plan-required": {
+    "zh": "缺少新版来源更新计划，请重新预检并确认。",
+    "en": "Run preflight again to approve the required source update plan."
+  },
+  "KNOWN_SOURCE_REPAIR": {
+    "zh": "已核验精确的历史来源修复计划。",
+    "en": "The exact historical source repair plan has been verified."
+  },
+  "BATCH_EXISTING_ID_AMBIGUOUS": {
+    "zh": "同世界原数据存在重复 ID，请先确认唯一更新目标。",
+    "en": "The source contains duplicate IDs in the same world; resolve the update target first."
   }
 }

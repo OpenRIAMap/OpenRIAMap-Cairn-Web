@@ -26,7 +26,7 @@ def rail_start(task,line):
  for slot,text in [('FIELD_NAME','验收线路'),('FIELD_BUREAU','U'),('FIELD_LINE',line),('FIELD_COLOR','123456'),('FIELD_STARTPLF','始发'),('FIELD_ENDPLF','终到')]:field('dpl',slot,text)
  click('进入绘制')
 def commit():
- click('检查全部');click('一同全部输出');b.wait('railC27Acceptance.exited')
+ click('全部输出');b.wait('railC27Acceptance.exited')
  return b.evaluate('railC27Acceptance.commits.at(-1).writes')
 try:
  b.navigate(APP+'/scripts/config-tools/browser/rail-c27-harness.html?usability');b.wait('Boolean(window.railC27Acceptance)')
@@ -103,6 +103,8 @@ try:
  assert b.evaluate('Boolean('+target+')')
  order=b.evaluate("(()=>{const e="+target+";return [...e.parentElement.querySelectorAll('button')].slice(0,3).map(b=>b.getAttribute('aria-label')||b.textContent.trim());})()")
  assert order[0]=='定位到要素' and order[1] in ['>','展开工具栏'],order
+ sizes=b.evaluate("(()=>{const e="+target+";return [...e.parentElement.querySelectorAll('button')].slice(0,3).map(b=>({h:b.getBoundingClientRect().height,w:b.getBoundingClientRect().width}));})()")
+ assert abs(sizes[0]['h']-sizes[1]['h'])<1 and abs(sizes[0]['w']-sizes[1]['w'])<8,sizes
  b.evaluate('('+target+').click()');time.sleep(.5)
  state=b.evaluate("(()=>{const m=workflowAcceptance.map,p=workflowAcceptance.screenPointAt(500,500),r=m.getContainer().getBoundingClientRect();return {zoom:m.getZoom(),dx:Math.abs(p.x-(r.x+r.width/2)),dy:Math.abs(p.y-(r.y+r.height/2))};})()")
  assert state['zoom']==zoom and state['dx']<2 and state['dy']<2,state

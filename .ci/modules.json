@@ -6584,6 +6584,104 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "studio-publication-followup",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-studio-publication-followup.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-studio-publication-followup.ts",
+      "owner": "Web configuration and relay publication",
+      "covers": [
+        "F05/F09-F13/F15 targeted c27 configuration patch and historical field compatibility",
+        "F07 endpoint preview matches geometry and F09 manual prefill precedence",
+        "F08 delete identity roundtrip and unique raw-formal resolution",
+        "F16 full four-level source classification, aliases and unchanged ID"
+      ],
+      "modules": [
+        "studio",
+        "capture",
+        "review",
+        "contract-release"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "tracked immutable configuration converted to c27; isolated classification and delete records; no cloud writes",
+      "expectedSeconds": 3,
+      "timeoutSeconds": 60,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Local Node 24 measured 1.512s in the full workflow shard on 2026-12-14; 3s budget, final CI receipt authoritative.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "studio-publication-followup-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/studio-publication-followup-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/studio-publication-followup-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "F01 actual FieldCard schema/inheritance editor",
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "expectedSeconds": 45,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 45-second budget for both engines; final receipts include measured scenario duration.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "studio-publication-followup-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/studio-publication-followup-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/studio-publication-followup-acceptance.py",
+      "owner": "Web railway workflow",
+      "covers": [
+        "F01 actual FieldCard schema/inheritance editor",
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "render"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "expectedSeconds": 45,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 45-second budget for both engines; final receipts include measured scenario duration.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -8227,6 +8325,14 @@
     {
       "path": "scripts/config-tools/browser/rail-usability-acceptance.py",
       "testId": "rail-usability-browser-cdp"
+    },
+    {
+      "path": "scripts/config-tools/test-studio-publication-followup.ts",
+      "testId": "studio-publication-followup"
+    },
+    {
+      "path": "scripts/config-tools/browser/studio-publication-followup-acceptance.py",
+      "testId": "studio-publication-followup-browser-cdp"
     }
   ],
   "exclusions": {

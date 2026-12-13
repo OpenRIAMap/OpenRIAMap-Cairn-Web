@@ -1,4 +1,4 @@
-import {railwayModel} from '@/core/project/railwayModel';
+import {railwayModel,railwayNextOTEnabled} from '@/core/project/railwayModel';
 import {rawFieldValue} from '@/configStudio/featureRelations';
 import {parseTurnout,turnoutTransitions,type ParsedTurnout,type TurnoutPort,type TurnoutOperation} from '@/core/project/railTurnouts';
 import { navigationPoint, navigationLine, navigationPolygon } from '@/core/project/navigationGeometry';
@@ -702,7 +702,7 @@ function parsePlf(all: RawItem[], context: NavigationContext): Map<string, Plf> 
     const f=model.fields.platforms;
     for(const it of all)if(navigationRailMatches('platforms',it,context)){
       const id=str(rawFieldValue(it,f.id));if(!id)continue;
-      const raw=rawFieldValue(it,f.lines),lines:PlfLineRef[]=Array.isArray(raw)?raw.filter(row=>row&&typeof row==='object').map(row=>({...row,ID:str(rawFieldValue(row,f.lineId)),getin:asBool(row.getin,true),getout:asBool(row.getout,true),Overtaking:asBool(row.Overtaking,false),NextOT:asBool(row.NextOT,false)})):[];
+      const raw=rawFieldValue(it,f.lines),lines:PlfLineRef[]=Array.isArray(raw)?raw.filter(row=>row&&typeof row==='object').map(row=>({...row,ID:str(rawFieldValue(row,f.lineId)),getin:asBool(row.getin,true),getout:asBool(row.getout,true),Overtaking:asBool(row.Overtaking,false),NextOT:railwayNextOTEnabled(context.configuration)&&asBool(row.NextOT,false)})):[];
       out.set(id,{platformID:id,platformName:str(rawFieldValue(it,f.name)),coordinate:navigationPoint(it),Situation:rawFieldValue(it,f.enabled)!==false,Connect:true,lines,stationAreaId:str(rawFieldValue(it,f.stationAreaId))||undefined});
     }
     for(const it of all)if(navigationRailMatches('turnouts',it,context)){

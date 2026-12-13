@@ -1,15 +1,15 @@
 {
   "schemaVersion": "cairnmap.maintenance-reference.v1",
-  "handbookVersion": "1.2",
+  "handbookVersion": "1.3",
   "status": "local-candidate-not-deployed",
   "configuration": {
     "packageId": "cairnmap-config-v32-semantic",
     "projectId": "openriamap-ria",
-    "revision": 173,
+    "revision": 174,
     "contractRevision": 27,
-    "sha256": "bc23bd1a28a65efea647b4bd4ac9e1adbfd21fe9a771446afbfec8591dedb84f"
+    "sha256": "13bfbae972feefaf49e04ee2ef2adfb31b620405c87d5968d8e024bf9920d73a"
   },
-  "generatedFor": "2026-12-13",
+  "generatedFor": "2026-12-14",
   "capabilities": {
     "latest": 27,
     "native": [

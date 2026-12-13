@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
-  "rulesVersion": "cairnmap-c27-production-1",
-  "sha256": "7ad64088fa5e8be039e6983a95742ce75f277498c356dfb7bf60df5493ccc636",
+  "rulesVersion": "cairnmap-c27-production-2",
+  "sha256": "3775240166c199922c6d358d18dbe140e9e49adcd063fa1f348f0ac1a47f21a2",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -78,7 +78,7 @@
     "project-config/packages/openriamap-ria/environment/ruleButtons.json": "57f42999ea08bdbd4be021dbd248b6860fd0cfbecd9e2d528f22d72043239a74",
     "project-config/packages/openriamap-ria/environment/sourceLinkModes.json": "31eaf13b6d376d98193a32f9a8fcf3870f933ac0e222b9d53534293e70e93bbd",
     "project-config/packages/openriamap-ria/environment/worlds.json": "e5b9ee2d1c32f68e0666c39c86e7a950effbe7e85c3a7dd416ffbcb15be7d22e",
-    "scripts/config-tools/server-validation-entry.ts": "36e8cad73c4c18c7262f9e5e9db7122314a4dad1684f8d35de07cd62a0ddfe0e",
+    "scripts/config-tools/server-validation-entry.ts": "aec276e4ad3a645c269990c9d6a0a70ffc95f205c7eaa2ec27720e13eeee8a9c",
     "src/configRuntime/classificationCompatibility.ts": "eaaac9b6cc14d2d16908a0b2765b65fb2ee939435a3e058e60f19edbfb8e044c",
     "src/configRuntime/configurationFingerprint.ts": "a640d3ab03042ea234f63e20ddf8e3f873364903c8bfb1df97bc9ab38f1d1af9",
     "src/configStudio/archivePolicy.ts": "552b3da2bb87ac3d4ab32411793f88f8a93f1a966e870b1466fa903a3bb1657b",
@@ -131,6 +131,7 @@
     "src/configStudio/richText.ts": "6c63c6e50dcf991d6c1ee1f9bef96ba7527a68a17da5b9792e74db87b5fd1efb",
     "src/configStudio/runtime.ts": "f3053cb65576df5b1f4857d4f18b4799d063558b0cf254a5a2d71eded5fc4a6d",
     "src/configStudio/searchMatch.ts": "5d0966762169f59e801f5a7a5c18222bb75cedbda91082394e49b8ba12fef65f",
+    "src/configStudio/sourceClassification.ts": "a3fb47eef9dd01e8aba4803062f8fd124bae8ccc37a5db8c7411ac1467cc2690",
     "src/configStudio/standardTagFields.ts": "6868c87e08115f957ac307f272df1ca8afbc1d815ca3d0695fedaa151d92da23",
     "src/configStudio/structureCommit.ts": "7394b95dddfb8f6d951e00a82f9d351501145e9dd9e88bc5d93de14f97d9dc48",
     "src/configStudio/structureRoleIndex.ts": "f90e5e59e205ec624068fff538d0fb4476814873b0b5e81ea143efa50f5d1130",
@@ -164,7 +165,7 @@
     "src/core/project/navigationDefinition.ts": "79e62b9d6c6b0e2eaa502af69aad9f54636d2147ffa65069e493e0d3291d5ff6",
     "src/core/project/navigationGeometry.ts": "3afa50885b91687b39118212a1cf4453e666aa22611f5ab702c1e7ce50288701",
     "src/core/project/railTurnouts.ts": "b80f15bf3aab40a62ef190b6e10e17f44053838c18300fa7c774f0f21abeefe7",
-    "src/core/project/railwayModel.ts": "d425b53041b83bb6678cc29e058e1a6724cf2aa0b760ba696bb1987c7514ad91",
+    "src/core/project/railwayModel.ts": "5312b5c310152baf313cb515fffa4b63ca7b17ffbf497fe0fd73a8b6e3a2fac1",
     "src/core/project/teleportAvailability.ts": "e43062f39cc1622567f45220a4115a79f9557f782a1b9e88a4e1fda25c19d5f8",
     "src/core/project/worldIdentity.ts": "0f5d12fdb67f62240428bb980aaf784ee13375c8b555d690d86c9028c95b88be"
   }
