@@ -38,6 +38,8 @@ export type ReviewPackageProfile = {
   profileId: string;
   /** Classes whose feature and picture paths preserve a nested kind path. */
   nestedKindClasses?: readonly string[];
+  /** Preserve all supplied hierarchy levels; application validates registered categories. */
+  kindPathPolicy?: 'preserve';
   /** Application-owned checks run at every common package generation boundary. */
   validateFeatures?: (features: readonly ReviewPackageFeatureInput[]) => void;
 };

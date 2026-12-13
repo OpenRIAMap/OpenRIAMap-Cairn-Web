@@ -41,11 +41,12 @@ export function validateReviewPackageProfile(profile: ReviewPackageProfile): Rev
   if (!isSafeSegment(profile.profileId)) errors.push(issue('PROFILE_INVALID', 'error', 'Package profile id is invalid.'));
   const classes = profile.nestedKindClasses ?? [];
   if (!Array.isArray(classes) || !classes.every(isSafeSegment) || new Set(classes).size !== classes.length) errors.push(issue('PROFILE_INVALID', 'error', 'Nested-kind classes must be unique safe class codes.'));
+  if(profile.kindPathPolicy!==undefined&&profile.kindPathPolicy!=='preserve')errors.push(issue('PROFILE_INVALID','error','Unknown kind path policy.'));
   return errors;
 }
 
 function validateKindPath(classCode: string, kindPath: readonly string[], profile: ReviewPackageProfile, compat: boolean, path?: string): ReviewPackageValidationIssue | null {
-  if (!kindPath.length || (profile.nestedKindClasses ?? []).includes(classCode)) return null;
+  if (!kindPath.length || profile.kindPathPolicy==='preserve' || (profile.nestedKindClasses ?? []).includes(classCode)) return null;
   return issue('PACKAGE_PATH_UNRECOGNIZED', compat ? 'warning' : 'error', `Class ${classCode} is not configured to use a nested kind path.`, path);
 }
 
@@ -56,7 +57,7 @@ function validateKindPath(classCode: string, kindPath: readonly string[], profil
  * configured by the Profile may expose it as a directory segment.
  */
 export function normalizeReviewPackageKindPath(profile: ReviewPackageProfile, classCode: string, kindPath: readonly string[] | undefined): string[] {
-  return (profile.nestedKindClasses ?? []).includes(classCode) ? [...(kindPath ?? [])] : [];
+  return profile.kindPathPolicy==='preserve'||(profile.nestedKindClasses ?? []).includes(classCode) ? [...(kindPath ?? [])] : [];
 }
 
 function report(mode: ReviewPackageValidationMode, issues: ReviewPackageValidationIssue[]): ReviewPackageValidationReport {

@@ -1,0 +1,9 @@
+<!doctype html><html lang="zh"><meta charset="UTF-8"><title>Field advanced settings acceptance</title><div id="root"></div><script type="module">
+import React from 'react';import {createRoot} from 'react-dom/client';import '/src/styles/index.css';
+import {ConfigStudio} from '/src/configStudio/ConfigStudio.tsx';
+import {initializeWorkspace,startDefaultWorkspace,persistStudioEditingSession} from '/src/configStudio/workspaceController.ts';
+await initializeWorkspace();const config=await startDefaultWorkspace();
+const kind=new URLSearchParams(location.search).get('kind')??'STB',node=config.nodes.find(n=>n.path.class==='RIL'&&n.path.kind===kind&&!n.path.skind);
+await persistStudioEditingSession({activeTab:'features',selectedId:node.nodeId,editing:false,editorExpanded:true});
+window.fieldFollowup={config,node};createRoot(document.getElementById('root')).render(React.createElement(ConfigStudio,{onClose:()=>{},mountedRecords:[]}));
+</script>

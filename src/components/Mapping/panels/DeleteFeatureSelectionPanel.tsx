@@ -1,3 +1,4 @@
+import {deleteIdentityKey,deletePanelIdentity} from '../core/relayDeleteIdentity';
 import { useEffect, useMemo, useState } from 'react';
 import { DraggablePanel } from '@/components/DraggablePanel/DraggablePanel';
 import AppCard from '@/components/ui/AppCard';
@@ -7,7 +8,7 @@ import { useRuleDataStore } from '@/store/ruleDataStore';
 import { buildWorkflowSearchOptionsFromFeatures, filterWorkflowSearchOptions, type SearchSelectConfig } from '@/components/Mapping/Workflow/WorkflowFeatureSearchSelect';
 import { pickIdFieldValue } from '@/components/Rules/rendering/renderPrimitives';
 
-export type DeletePanelItem = { ID: string; Name: string; className?: string; worldId?: string };
+export type DeletePanelItem = { ID: string; Name: string; className?: string; classCode?:string; worldId?: string };
 
 const DELETE_SEARCH_CONFIG: SearchSelectConfig = {
   cacheKey: 'delete-panel-all-features',
@@ -39,27 +40,27 @@ export default function DeleteFeatureSelectionPanel(props: {
 
   useEffect(() => {
     if (!open) return;
-    setDraft(items.map((x) => ({ ...x })));
+    setDraft(items.map((x) => deletePanelIdentity(x,currentWorldId)));
     setKeyword('');
-  }, [open, items]);
+  }, [open, items, currentWorldId]);
 
   useEffect(() => {
     if (!open || !pickedItem?.ID) return;
     setDraft((prev) => {
-      if (prev.some((x) => x.ID === pickedItem.ID)) return prev;
+      if (prev.some((x) => deleteIdentityKey(x,currentWorldId) === deleteIdentityKey(pickedItem,currentWorldId))) return prev;
       return [...prev, pickedItem];
     });
   }, [open, pickedItem]);
 
   const candidateList = useMemo(() => {
-    const existing = new Set(draft.map((x) => x.ID));
+    const existing = new Set(draft.map((x) => deleteIdentityKey(x,currentWorldId)));
     const datasetOptions = buildWorkflowSearchOptionsFromFeatures(worldFeatures as any[], DELETE_SEARCH_CONFIG)
       .map((o) => ({ ID: o.id, Name: o.name || o.id, className: o.className, worldId: currentWorldId }));
     const mergedMap = new Map<string, DeletePanelItem>();
     for (const item of [...datasetOptions, ...candidates]) {
       if (!item?.ID) continue;
-      if (existing.has(item.ID)) continue;
-      mergedMap.set(item.ID, item);
+      if (existing.has(deleteIdentityKey(item,currentWorldId))) continue;
+      mergedMap.set(deleteIdentityKey(item,currentWorldId), item);
     }
     const merged = Array.from(mergedMap.values()).sort((a, b) => String(a.Name || a.ID).localeCompare(String(b.Name || b.ID), 'zh-Hans-CN'));
     const q = keyword.trim();
@@ -103,7 +104,7 @@ export default function DeleteFeatureSelectionPanel(props: {
             </div>
             <div className="max-h-[52vh] overflow-y-auto rounded border bg-gray-50 p-2 space-y-2">
               {candidateList.length === 0 ? <div className="text-gray-400">当前没有可加入的图层要素</div> : candidateList.map((it) => (
-                <div key={it.ID} className="flex items-center gap-2 rounded border bg-white p-2">
+                <div key={deleteIdentityKey(it,currentWorldId)} className="flex items-center gap-2 rounded border bg-white p-2">
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{it.Name || it.ID} <span className="text-gray-500">({it.ID})</span></div>
                     <div className="text-xs text-gray-500">{it.className || '-'}</div>
@@ -122,9 +123,9 @@ export default function DeleteFeatureSelectionPanel(props: {
             )}
             <div className="max-h-[52vh] overflow-y-auto rounded border bg-gray-50 p-2 space-y-2">
               {draft.length === 0 ? <div className="text-gray-400">当前没有待删除标记</div> : draft.map((it) => (
-                <div key={it.ID} className="flex items-center gap-2 rounded border bg-white p-2">
+                <div key={deleteIdentityKey(it,currentWorldId)} className="flex items-center gap-2 rounded border bg-white p-2">
                   <div className="min-w-0 flex-1 truncate">{it.Name ? `${it.Name} (${it.ID})` : it.ID}</div>
-                  <AppButton type="button" className="px-2 py-1 text-xs rounded border bg-rose-50 text-rose-700" onClick={() => setDraft((prev) => prev.filter((x) => x.ID !== it.ID))}><Trash2 className="w-3 h-3" /></AppButton>
+                  <AppButton type="button" className="px-2 py-1 text-xs rounded border bg-rose-50 text-rose-700" onClick={() => setDraft((prev) => prev.filter((x) => deleteIdentityKey(x,currentWorldId) !== deleteIdentityKey(it,currentWorldId)))}><Trash2 className="w-3 h-3" /></AppButton>
                 </div>
               ))}
             </div>

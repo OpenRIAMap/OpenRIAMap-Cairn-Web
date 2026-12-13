@@ -14,7 +14,11 @@ import {
 } from '@/components/Review/package';
 import { readRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
 import type { RelayPackageDraft } from './relayPackageDraft';
-import { OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE } from './openriamapRiaReviewPackageProfile';
+import {createRiaReviewPackageProfile} from './openriamapRiaReviewPackageProfile';
+import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
+import type {ConfigPackageV3,MountedFeatureRecord} from '@/configStudio/types';
+import {resolveSourceClassification} from '@/configStudio/sourceClassification';
+import {resolveRelayDeleteIdentities} from './relayDeleteIdentity';
 
 export type RelayExportLayer = {
   id: number;
@@ -95,14 +99,19 @@ function resolveSourceSnapshot(worldId: string): ReviewPackageSourceSnapshot | u
  */
 export async function buildRelayPackageZip(args: {
   layers: RelayExportLayer[];
+  configuration?:ConfigPackageV3;
+  formalRecords?:readonly MountedFeatureRecord[];
   currentWorldId: string;
   draft: RelayPackageDraft;
   operator: string;
   note: string;
 }): Promise<Blob> {
+  const configuration=args.configuration??getRuntimeConfiguration();
+  if(!configuration)throw Error('当前配置尚未核实，无法确定分类目录。');
+  const profile=createRiaReviewPackageProfile(configuration);
   const exportLayers = args.layers.filter((layer) => Boolean(layer.jsonInfo?.featureInfo));
   const features: ReviewPackageFeatureInput[] = [];
-  const locationsById = new Map<string, { worldId: string; classCode: string; name: string; kindPath: string[] }>();
+  const locationsById = new Map<string, Array<{ worldId: string; classCode: string; name: string; kindPath: string[] }>>();
 
   for (const layer of exportLayers) {
     const record = layer.jsonInfo?.featureInfo;
@@ -110,21 +119,22 @@ export async function buildRelayPackageZip(args: {
     const classCode = String(record.Class ?? '').trim();
     const featureId = String(record.ID ?? '').trim();
     const worldId = resolveRelayPackageWorldId(record.World, args.currentWorldId);
-    const kind = String(record.Kind ?? '').trim();
-    const kindPath = kind ? [kind] : [];
+    const {kindPath}=resolveSourceClassification(configuration,record);
     features.push({ worldId, classCode, featureId, kindPath, record });
-    locationsById.set(featureId, {
+    locationsById.set(featureId, [...(locationsById.get(featureId)??[]), {
       worldId,
       classCode,
       name: String(record.Name ?? record.Label ?? '').trim(),
       kindPath,
-    });
+    }]);
   }
 
   const pictures: ReviewPackagePictureInput[] = [];
   const externalPictures: ReviewPackageExternalPictureInput[] = [];
   for (const [featureId, bindings] of Object.entries(args.draft.picturesById)) {
-    const location = locationsById.get(featureId);
+    const candidates = locationsById.get(featureId);
+    if(candidates&&candidates.length!==1)throw Error('图片目标 ID 不唯一：'+featureId);
+    const location = candidates?.[0];
     if (!location) continue;
     const active = [...bindings].filter((picture) => !picture.deleted).sort((left, right) => left.order - right.order);
     const policy=getApplicationSettings().preferences.pictureControls;
@@ -163,21 +173,10 @@ export async function buildRelayPackageZip(args: {
     }
   }
 
-  const deletes = args.draft.deleteMarks
-    .map((item) => {
-      const location = locationsById.get(String(item.ID ?? '').trim());
-      const worldId = String(item.worldId ?? location?.worldId ?? args.currentWorldId).trim();
-      const classCode = String(item.classCode ?? location?.classCode ?? '').trim();
-      return {
-        ID: String(item.ID ?? '').trim(),
-        ...(String(item.Name ?? location?.name ?? '').trim() ? { Name: String(item.Name ?? location?.name ?? '').trim() } : {}),
-        ...(worldId ? { worldId: resolveRelayPackageWorldId(worldId, args.currentWorldId) } : {}),
-        ...(classCode ? { classCode } : {}),
-      };
-    })
-    .filter((item) => item.ID);
+  const formalRecords=args.formalRecords??readRuleWorldCache(args.currentWorldId)?.features??[];
+  const deletes=resolveRelayDeleteIdentities(args.draft.deleteMarks,formalRecords,args.currentWorldId);
 
-  const artifact = await buildReviewPackageArtifact(OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE, {
+  const artifact = await buildReviewPackageArtifact(profile, {
     packageName: packageNameFor(args.operator, args.currentWorldId),
     operator: args.operator,
     note: args.note,

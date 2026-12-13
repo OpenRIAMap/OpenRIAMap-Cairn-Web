@@ -2939,10 +2939,10 @@ var require_utils = __commonJS({
     exports.MAX_VALUE_16BITS = 65535;
     exports.MAX_VALUE_32BITS = -1;
     exports.pretty = function(str) {
-      var res = "", code, i;
+      var res = "", code2, i;
       for (i = 0; i < (str || "").length; i++) {
-        code = str.charCodeAt(i);
-        res += "\\x" + (code < 16 ? "0" : "") + code.toString(16).toUpperCase();
+        code2 = str.charCodeAt(i);
+        res += "\\x" + (code2 < 16 ? "0" : "") + code2.toString(16).toUpperCase();
       }
       return res;
     };
@@ -4188,11 +4188,11 @@ var require_trees = __commonJS({
         /*.Len*/
       );
     }
-    function bi_reverse(code, len) {
+    function bi_reverse(code2, len) {
       var res = 0;
       do {
-        res |= code & 1;
-        code >>>= 1;
+        res |= code2 & 1;
+        code2 >>>= 1;
         res <<= 1;
       } while (--len > 0);
       return res >>> 1;
@@ -4278,11 +4278,11 @@ var require_trees = __commonJS({
     }
     function gen_codes(tree, max_code, bl_count) {
       var next_code = new Array(MAX_BITS + 1);
-      var code = 0;
+      var code2 = 0;
       var bits;
       var n;
       for (bits = 1; bits <= MAX_BITS; bits++) {
-        next_code[bits] = code = code + bl_count[bits - 1] << 1;
+        next_code[bits] = code2 = code2 + bl_count[bits - 1] << 1;
       }
       for (n = 0; n <= max_code; n++) {
         var len = tree[n * 2 + 1];
@@ -4296,29 +4296,29 @@ var require_trees = __commonJS({
       var n;
       var bits;
       var length;
-      var code;
+      var code2;
       var dist;
       var bl_count = new Array(MAX_BITS + 1);
       length = 0;
-      for (code = 0; code < LENGTH_CODES - 1; code++) {
-        base_length[code] = length;
-        for (n = 0; n < 1 << extra_lbits[code]; n++) {
-          _length_code[length++] = code;
+      for (code2 = 0; code2 < LENGTH_CODES - 1; code2++) {
+        base_length[code2] = length;
+        for (n = 0; n < 1 << extra_lbits[code2]; n++) {
+          _length_code[length++] = code2;
         }
       }
-      _length_code[length - 1] = code;
+      _length_code[length - 1] = code2;
       dist = 0;
-      for (code = 0; code < 16; code++) {
-        base_dist[code] = dist;
-        for (n = 0; n < 1 << extra_dbits[code]; n++) {
-          _dist_code[dist++] = code;
+      for (code2 = 0; code2 < 16; code2++) {
+        base_dist[code2] = dist;
+        for (n = 0; n < 1 << extra_dbits[code2]; n++) {
+          _dist_code[dist++] = code2;
         }
       }
       dist >>= 7;
-      for (; code < D_CODES; code++) {
-        base_dist[code] = dist << 7;
-        for (n = 0; n < 1 << extra_dbits[code] - 7; n++) {
-          _dist_code[256 + dist++] = code;
+      for (; code2 < D_CODES; code2++) {
+        base_dist[code2] = dist << 7;
+        for (n = 0; n < 1 << extra_dbits[code2] - 7; n++) {
+          _dist_code[256 + dist++] = code2;
         }
       }
       for (bits = 0; bits <= MAX_BITS; bits++) {
@@ -4412,7 +4412,7 @@ var require_trees = __commonJS({
       var dist;
       var lc;
       var lx = 0;
-      var code;
+      var code2;
       var extra;
       if (s.last_lit !== 0) {
         do {
@@ -4422,19 +4422,19 @@ var require_trees = __commonJS({
           if (dist === 0) {
             send_code(s, lc, ltree);
           } else {
-            code = _length_code[lc];
-            send_code(s, code + LITERALS + 1, ltree);
-            extra = extra_lbits[code];
+            code2 = _length_code[lc];
+            send_code(s, code2 + LITERALS + 1, ltree);
+            extra = extra_lbits[code2];
             if (extra !== 0) {
-              lc -= base_length[code];
+              lc -= base_length[code2];
               send_bits(s, lc, extra);
             }
             dist--;
-            code = d_code(dist);
-            send_code(s, code, dtree);
-            extra = extra_dbits[code];
+            code2 = d_code(dist);
+            send_code(s, code2, dtree);
+            extra = extra_dbits[code2];
             if (extra !== 0) {
-              dist -= base_dist[code];
+              dist -= base_dist[code2];
               send_bits(s, dist, extra);
             }
           }
@@ -9762,6 +9762,52 @@ var require_lib3 = __commonJS({
   }
 });
 
+// src/configRuntime/classificationCompatibility.ts
+var indexes = /* @__PURE__ */ new WeakMap();
+var key = (path2) => JSON.stringify([path2.class, path2.kind ?? "", path2.skind ?? "", path2.skind2 ?? ""]);
+function readableClassification(config, raw) {
+  let paths = Object.isFrozen(config) ? indexes.get(config) : void 0;
+  if (!paths) {
+    paths = new Set(config.nodes.map((node) => key(node.path)));
+    if (Object.isFrozen(config)) indexes.set(config, paths);
+  }
+  if (paths.has(key(raw))) return raw;
+  if (raw.class === "ROD" && raw.kind && (!raw.skind || raw.skind === "NOM") && (!raw.skind2 || raw.skind2 === "NOM")) {
+    const candidate = { class: raw.class, kind: raw.kind };
+    if (paths.has(key(candidate))) return candidate;
+  }
+  return void 0;
+}
+
+// src/configStudio/sourceClassification.ts
+var SOURCE_CLASSIFICATION_POLICY = "cairnmap.classification-source-layout.v1";
+var safe = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+function code(value) {
+  if (value === void 0 || value === null || value === "") return "";
+  if (typeof value !== "string" || !safe.test(value)) throw Error("source-classification-code-invalid");
+  return value;
+}
+function alias(record, first, second) {
+  const a = record[first], b = record[second];
+  if (a !== void 0 && b !== void 0 && code(a) !== code(b)) throw Error("source-classification-alias-conflict:" + first);
+  return code(a ?? b);
+}
+function resolveSourceClassification(config, record, input) {
+  if (!config?.nodes?.length) throw Error("source-classification-configuration-required");
+  const raw = { class: code(record.Class), kind: code(record.Kind) || void 0, skind: alias(record, "SKind", "Skind") || void 0, skind2: alias(record, "SKind2", "Skind2") || void 0 };
+  if (!raw.class || raw.skind && !raw.kind || raw.skind2 && !raw.skind) throw Error("source-classification-level-gap");
+  const path2 = readableClassification(config, raw);
+  if (!path2) throw Error("source-classification-unknown");
+  const kindPath = [path2.kind, path2.skind, path2.skind2].filter((v) => Boolean(v));
+  const supplied = input?.kindPath ?? [];
+  if (input && (input.classCode !== path2.class || !Array.isArray(supplied) || supplied.length > kindPath.length || supplied.some((v, i) => v !== kindPath[i]))) throw Error("source-classification-input-path-mismatch");
+  return { classCode: path2.class, kindPath, policy: SOURCE_CLASSIFICATION_POLICY };
+}
+function sourceClassificationClasses(config) {
+  if (!config?.nodes?.length) throw Error("source-classification-configuration-required");
+  return [...new Set(config.nodes.map((node) => code(node.path.class)))].sort();
+}
+
 // src/core/project/railwayModel.ts
 function railwayModel(config) {
   const model = config?.application?.preferences.railwayRoles?.model;
@@ -10778,7 +10824,7 @@ function fieldShape(field) {
 function validateWorkflowWrites(workflow, fields, candidate, searchFields) {
   const issues = [];
   const base = `workflows/${workflow.id}`;
-  const add = (code, path2, message, severity = "error") => issues.push({ severity, code, path: path2, message });
+  const add = (code2, path2, message, severity = "error") => issues.push({ severity, code: code2, path: path2, message });
   const tokens = /* @__PURE__ */ new Map();
   for (const token of WORKFLOW_SYSTEM_TOKENS) {
     tokens.set(token, shape("string"));
@@ -10914,7 +10960,7 @@ function validateWorkflowSupplies(workflow, fields, candidate) {
   if (workflow.mode !== "composed" || workflow.editor?.dedicated) return [];
   if (!fields.some((field) => field.key === "ID")) fields = [...fields, { fieldId: "system-ID", key: "ID", type: "string", cardinality: "single", input: "text", labels: { zh: "ID", en: "" }, description: { zh: "", en: "" }, required: true }];
   const issues = [], base = `workflows/${workflow.id}/outputs/${output.id}`;
-  const add = (code, path2, message, severity = "error") => issues.push({ code, path: path2, message, severity });
+  const add = (code2, path2, message, severity = "error") => issues.push({ code: code2, path: path2, message, severity });
   const constraint = workflowCandidateConstraint(candidate.classification, workflow.outputs.indexOf(output));
   const constants = { Class: candidate.classification.class, Kind: candidate.classification.kind ?? "", Skind: candidate.classification.skind ?? "", Skind2: candidate.classification.skind2 ?? "" };
   for (const [key2, value] of Object.entries({ ...constants })) constants[`${key2}_${workflow.outputs.indexOf(output) + 1}`] = value;
@@ -12127,7 +12173,7 @@ function validateApplication(input, classCodes) {
       }
     }
     if (classCodes) {
-      for (const code of button.criteria.classCode ?? []) if (!classCodes.has(code)) fail(path2, `\u7ED1\u5B9A Class \u4E0D\u5B58\u5728\uFF1A${code}`);
+      for (const code2 of button.criteria.classCode ?? []) if (!classCodes.has(code2)) fail(path2, `\u7ED1\u5B9A Class \u4E0D\u5B58\u5728\uFF1A${code2}`);
     }
     const behavior = button.behavior;
     for (const target of [...behavior?.exclusiveWith ?? [], ...behavior?.disableWhenEnabled ?? [], ...behavior?.enableWhenEnabled ?? [], ...(behavior?.linkedButtons ?? []).map((row2) => row2.targetId)]) if (target === button.id || !buttons.has(target)) fail(path2, `\u5173\u8054\u6309\u94AE\u4E0D\u5B58\u5728\u6216\u5F15\u7528\u81EA\u8EAB\uFF1A${target}`);
@@ -12300,7 +12346,7 @@ function resolveBoundCard(config, item) {
 }
 function validateLookupTables(config, includeNodes = true) {
   const issues = [];
-  const error = (path2, message, code = "lookup-table-invalid") => issues.push({ severity: "error", code, path: path2, message });
+  const error = (path2, message, code2 = "lookup-table-invalid") => issues.push({ severity: "error", code: code2, path: path2, message });
   if (config.contractRevision < 10 && (config.lookupTables?.length || config.nodes.some((n) => n.fields.some((f) => f.optionsTableId)) || config.workflows.some((w) => w.steps.some((s) => s.controls?.some((c) => c.optionsTableId || c.group?.itemFields.some((f) => f.optionsTableId)))))) error("lookupTables", "\u5BF9\u7167\u8868\u9700\u8981 c10 \u5951\u7EA6\u3002");
   const ids = /* @__PURE__ */ new Set();
   for (const table of config.lookupTables ?? []) {
@@ -12411,8 +12457,8 @@ function externalComponentRoles(config, component) {
 function legacyExternalRoleBindings(config, workflow) {
   const declared = workflow.external?.coveredClassifications ?? (workflow.target ? [workflow.target] : []);
   return (EXTERNAL_COMPONENT_ROLES[workflow.external?.componentKey ?? ""] ?? []).flatMap((role) => {
-    const code = Object.entries(RAIL_ROLE_KEYS).find(([, key2]) => key2 === role)?.[0] ?? "TRP";
-    const candidates = declared.filter((path3) => path3.class === code && !path3.kind || path3.class === "RIL" && path3.kind === code && !path3.skind);
+    const code2 = Object.entries(RAIL_ROLE_KEYS).find(([, key2]) => key2 === role)?.[0] ?? "TRP";
+    const candidates = declared.filter((path3) => path3.class === code2 && !path3.kind || path3.class === "RIL" && path3.kind === code2 && !path3.skind);
     if (candidates.length !== 1) return [];
     const path2 = { ...candidates[0] };
     const hasChildren = Boolean(config?.nodes.some((node) => node.path.class === path2.class && (!path2.kind || node.path.kind === path2.kind) && Object.values(node.path).filter(Boolean).length > Object.values(path2).filter(Boolean).length));
@@ -14060,23 +14106,6 @@ function validatePrefillCopies(config, resolve, sourceConfig = config) {
   return issues;
 }
 
-// src/configRuntime/classificationCompatibility.ts
-var indexes = /* @__PURE__ */ new WeakMap();
-var key = (path2) => JSON.stringify([path2.class, path2.kind ?? "", path2.skind ?? "", path2.skind2 ?? ""]);
-function readableClassification(config, raw) {
-  let paths = Object.isFrozen(config) ? indexes.get(config) : void 0;
-  if (!paths) {
-    paths = new Set(config.nodes.map((node) => key(node.path)));
-    if (Object.isFrozen(config)) indexes.set(config, paths);
-  }
-  if (paths.has(key(raw))) return raw;
-  if (raw.class === "ROD" && raw.kind && (!raw.skind || raw.skind === "NOM") && (!raw.skind2 || raw.skind2 === "NOM")) {
-    const candidate = { class: raw.class, kind: raw.kind };
-    if (paths.has(key(candidate))) return candidate;
-  }
-  return void 0;
-}
-
 // src/configStudio/businessJsonValidation.ts
 var stationReferenceFields = ["Stations", "stations", "stationsgroup", "stationsGroup", "StationsGroup", "Stationsgroup"];
 var railLineFields = ["lines", "Lines", "LINES", "LINEs"];
@@ -14267,7 +14296,7 @@ function locateTurnoutPort(point, lineId, points, mode) {
 }
 function parseTurnout(record, config, model, records) {
   const f = model.fields.turnouts, read = (path2) => rawFieldValue(record, path2), diagnostics = [];
-  const add = (path2, code, message) => diagnostics.push({ path: path2, code, message });
+  const add = (path2, code2, message) => diagnostics.push({ path: path2, code: code2, message });
   const id2 = String(read(f.id) ?? ""), name = String(read(f.name) ?? id2), enabled = read(f.enabled) !== false;
   const automatic = read(f.automatic), defaultLine = read(f.defaultLine), multi = read(f.multiDirection), control = read(f.control);
   if (typeof automatic !== "boolean") add(f.automatic, "auto-required", "Auto \u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\uFF0Cfalse \u662F\u6709\u6548\u503C\u3002");
@@ -14362,7 +14391,7 @@ function railModelRecordIssues(config, records) {
   const issues = [], shared = config.application.preferences.railwayRoles.selectors;
   const is = (record, role) => matchesClassificationRange(shared[role] ?? [], rawClassification(record));
   const world = (record) => normalizedRecordWorld(config, record);
-  const add = (record, path2, message, code = "rail-v2-record-invalid", targetId) => issues.push({ severity: "error", code, path: `mounted/${record.ID}/${path2}`, message, ...targetId ? { targetId } : {}, affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
+  const add = (record, path2, message, code2 = "rail-v2-record-invalid", targetId) => issues.push({ severity: "error", code: code2, path: `mounted/${record.ID}/${path2}`, message, ...targetId ? { targetId } : {}, affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
   const target = (record, id2, role, path2) => {
     const candidates = records.filter((r) => world(r) === world(record) && is(r, role) && rawFieldValue(r, model.fields[role].id) === id2);
     if (typeof id2 !== "string" || !id2 || candidates.length !== 1) add(record, path2, "\u4E3B\u5F15\u7528\u7F3A\u5931\u3001\u6B67\u4E49\u6216\u76EE\u6807\u89D2\u8272\u4E0D\u7B26\u3002", "rail-v2-reference-invalid", typeof id2 === "string" ? id2 : void 0);
@@ -14621,8 +14650,8 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
       if (r.Speed !== void 0 && (!finite(r.Speed) || Number(r.Speed) <= 0)) add(r, "\u9053\u8DEF Speed \u5FC5\u987B\u4E3A\u6B63\u6709\u9650\u6570\u3002", `${navBase}/road`);
       const mode = field(r, modeFields);
       if (Array.isArray(mode)) for (const v of mode) {
-        const code = typeof v === "string" ? v : Array.isArray(v) ? String(v[0] ?? "") : v && typeof v === "object" ? String(v.code ?? v.tgt ?? v.ID ?? v.id ?? "") : "";
-        if (!codes.has(code)) add(r, `\u9053\u8DEF Mode ${code} \u4E0D\u5728\u7ED1\u5B9A\u901F\u5EA6\u8868\u4E2D\u3002`, `${navBase}/road`);
+        const code2 = typeof v === "string" ? v : Array.isArray(v) ? String(v[0] ?? "") : v && typeof v === "object" ? String(v.code ?? v.tgt ?? v.ID ?? v.id ?? "") : "";
+        if (!codes.has(code2)) add(r, `\u9053\u8DEF Mode ${code2} \u4E0D\u5728\u7ED1\u5B9A\u901F\u5EA6\u8868\u4E2D\u3002`, `${navBase}/road`);
       }
       for (const keys of [connectFields, blacklistFields]) {
         const value = field(r, keys), key2 = keys[0];
@@ -30363,8 +30392,8 @@ function resolveCardConfiguration(config, path2, bindings = true) {
   if (bindings && config.contractRevision >= 11 && result?.mode === "fields") result = { ...result, items: result.items.map((item) => resolveBoundCard(config, item)) };
   return compiled ? cachedPathValue(compiled.cards, key2, result) : result;
 }
-function issue(issues, severity, code, path2, message, extra = {}) {
-  issues.push({ severity, code, path: path2, message, ...extra });
+function issue(issues, severity, code2, path2, message, extra = {}) {
+  issues.push({ severity, code: code2, path: path2, message, ...extra });
 }
 function validateCondition(condition, path2, issues) {
   if (condition.kind === "zoomRange" && condition.min !== void 0 && condition.max !== void 0 && condition.min >= condition.max) issue(issues, "error", "zoom-range-invalid", path2, "Zoom \u533A\u95F4\u7684\u4E0B\u754C\u5FC5\u987B\u5C0F\u4E8E\u4E0A\u754C\u3002");
@@ -31911,8 +31940,8 @@ var FeatureRelationSnapshot = class {
     relationMetrics.reads++;
     const diagnostics = [], stack = [];
     let budget = 5e4;
-    const issue2 = (source, p, code, targetId) => {
-      diagnostics.push({ sourceId: String(source.ID ?? ""), path: p, code, targetId, message: code === "cycle" ? "\u7EE7\u627F\u5C55\u5F00\u5FAA\u73AF\uFF1A" + stack.join(" \u2192 ") : code === "budget" ? "\u7EE7\u627F\u89E3\u6790\u8D85\u8FC7\u89C4\u6A21\u4FDD\u62A4\uFF0C\u672A\u751F\u6210\u4E0D\u5B8C\u6574\u7684\u6210\u529F\u7ED3\u679C\u3002" : code === "missing" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u5B58\u5728\u3002" : code === "ambiguous" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u552F\u4E00\u3002" : "\u8BFB\u53D6\u4E86\u672A\u58F0\u660E\u7684\u7EE7\u627F\u5B57\u6BB5\u3002" });
+    const issue2 = (source, p, code2, targetId) => {
+      diagnostics.push({ sourceId: String(source.ID ?? ""), path: p, code: code2, targetId, message: code2 === "cycle" ? "\u7EE7\u627F\u5C55\u5F00\u5FAA\u73AF\uFF1A" + stack.join(" \u2192 ") : code2 === "budget" ? "\u7EE7\u627F\u89E3\u6790\u8D85\u8FC7\u89C4\u6A21\u4FDD\u62A4\uFF0C\u672A\u751F\u6210\u4E0D\u5B8C\u6574\u7684\u6210\u529F\u7ED3\u679C\u3002" : code2 === "missing" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u5B58\u5728\u3002" : code2 === "ambiguous" ? "\u7EE7\u627F\u76EE\u6807\u4E0D\u552F\u4E00\u3002" : "\u8BFB\u53D6\u4E86\u672A\u58F0\u660E\u7684\u7EE7\u627F\u5B57\u6BB5\u3002" });
     };
     const read = (source, tokens) => {
       const visit = (value2, at, prefix) => {
@@ -32068,7 +32097,7 @@ function planRailwayMigration(sourceConfig, targetConfig, input, world, mappings
   const records = structuredClone(input), issues = [], changes = [], mappingTemplate = { platformStationAreas: {}, buildingPlatforms: {}, footprintStationAreas: {}, stationDisplayLines: {}, turnouts: {} };
   const sameWorld = (r) => normalizedRecordWorld(targetConfig, r, world) === normalizedRecordWorld(targetConfig, { World: world });
   const role = (r, key2) => sameWorld(r) && r.Class === "RIL" && matchesClassificationRange(old[key2] ?? [], rawClassification(r));
-  const fail = (r, field, code, message, candidates) => issues.push({ id: String(r.ID), field, code, message, ...candidates ? { candidates: unique(candidates) } : {} });
+  const fail = (r, field, code2, message, candidates) => issues.push({ id: String(r.ID), field, code: code2, message, ...candidates ? { candidates: unique(candidates) } : {} });
   const choose = (r, field, values2, override, required = false) => {
     const ids2 = unique(values2);
     if (override) return override;
@@ -32333,7 +32362,7 @@ async function readRawNativePackage(file, options = {}) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c27-production-1";
+var rulesVersion = "cairnmap-c27-production-2";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
@@ -32386,7 +32415,7 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   const removed = new Set(deletes.map((item) => JSON.stringify([item.worldId, item.classCode, item.featureId])));
   const surviving = existing.filter((record) => readableClassification(config, recordCategory(record)) && !removed.has(JSON.stringify([worldId(config, record.World), record.Class, record.ID]))).filter((record) => {
     const update = writes.get(identity2(record));
-    if (update && update.Class !== record.Class) throw Error("configuration-record-id-collision");
+    if (update && existing.filter((row2) => identity2(row2) === identity2(record)).length !== 1) throw Error("configuration-record-id-ambiguous");
     return !update;
   });
   const final = [...surviving, ...created];
@@ -32432,10 +32461,13 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
 }
 export {
   CONTRACT_CAPABILITIES,
+  SOURCE_CLASSIFICATION_POLICY,
   stableConfigText as configurationSnapshotText,
   describeAuditFields,
   planRailwayMigration,
+  resolveSourceClassification,
   rulesVersion,
+  sourceClassificationClasses,
   validateBusinessJsonRecords,
   validateConfiguration,
   validateConfigurationArchive,

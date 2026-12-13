@@ -15,3 +15,8 @@ c26 的继承目标由 targetScope、matchField、displayField、fields 和可�
 STB.VirtualTransfer 可指向另一个 STB 或 SBP，粗搜索排除自身；本轮仅字段、卡片／继承声明和再编辑接入，不产生换乘边，也不加入一体采集表单。具体结构示例见 [examples](examples/README.md)。
 
 单要素JSON的“查看缓存”是只读切换：从当前要素已绑定的继承快照，按声明选择的字段逐级展开，不输出目标全部未声明字段，也不重新下载全世界数据。缓存模式（含正在读取或失败）禁用复制与下载；再次关闭恢复原导出文本。原ID字符串、坐标精度、false、0和未知字段保持；快照失效或缺少目标时明确提示，不能把缓存投影作为标准包导出。
+
+
+本轮字段卡片恢复向高级设置传递完整配置：在“记录校验与字段格式”中编辑嵌套结构、数组 items 的子字段及其继承目标。`STB.platforms` 的“单值”表示保存一个数组容器，容器的 valueSchema.type=array，允许多个 `{ID:...}` 项；不能为获得多站台而改成多个数组容器。`STA.DPLID` 保持 string、原始保存 ID，继承目标声明提供按配置选定的虚拟字段。
+
+新增可选 `STA.bureau`。专有车站采集从同一个最终路局代码输入保存它并组装 ID；不回填历史业务数据。`PFB.height`、`PLF.Connect` 和 `PLF.lines[*].NextOT` 不再为新记录采集输出。历史值在普通编辑中保留，PFB 的 Y/elevation、STB/STF.height 不受影响。NextOT 的旧契约读取保持；新版配置明确退役后 rail-v2 不再使用它。

@@ -14,6 +14,7 @@ const draft = createEmptyRelayPackageDraft();
 draft.meta.packageVersion = 'submission-test';
 draft.deleteMarks = [{ ID: 'old-feature', Name: 'Old feature', worldId: 'zth', classCode: 'BUD' }];
 const blob = await buildRelayPackageZip({
+  configuration:JSON.parse(fs.readFileSync('public'+JSON.parse(fs.readFileSync('public/configuration/current.json','utf8')).configUrl,'utf8')),
   currentWorldId: 'zth',
   operator: 'tester',
   note: 'RIA profile contract test',
@@ -28,7 +29,7 @@ const blob = await buildRelayPackageZip({
   }],
 });
 if (OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE.profileId !== 'openriamap-ria-relay'
-  || !OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE.nestedKindClasses?.includes('ISG')
+  || OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE.kindPathPolicy!=='preserve'
   || REVIEW_PACKAGE_LAYOUT.featureRoot !== 'Data_Spilt'
   || 'featureRoot' in OPENRIAMAP_RIA_REVIEW_PACKAGE_PROFILE) {
   throw new Error('RIA JSON package profile boundary failed');

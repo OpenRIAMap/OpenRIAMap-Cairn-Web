@@ -1,3 +1,4 @@
+export {resolveSourceClassification,sourceClassificationClasses,SOURCE_CLASSIFICATION_POLICY} from '../../src/configStudio/sourceClassification';
 export {planRailwayMigration} from '../../src/configStudio/railwayMigration';
 import {c26RelationIssues} from '../../src/configStudio/c26Validation';
 export {validateMediaPolicy} from '../../src/configStudio/mediaPolicy';
@@ -23,7 +24,7 @@ import {assertStructureTargets} from '../../src/configStudio/structureCommit';
 import {resolveNodeFieldSettings} from '../../src/configStudio/nodeFieldSettings';
 import type { ConfigPackageV3, MountedFeatureRecord } from '../../src/configStudio/types';
 
-export const rulesVersion='cairnmap-c27-production-1';
+export const rulesVersion='cairnmap-c27-production-2';
 export const validateConfiguration=validateConfigPackage;
 /** Freeze field meaning with the exact publication configuration, including conditional requiredness. */
 export function describeAuditFields(config:ConfigPackageV3|undefined,record:MountedFeatureRecord) {
@@ -72,7 +73,7 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
   }
   const removed=new Set(deletes.map(item=>JSON.stringify([item.worldId,item.classCode,item.featureId])));
   const surviving=existing.filter(record=>readableClassification(config,recordCategory(record))&&!removed.has(JSON.stringify([worldId(config,record.World),record.Class,record.ID]))).filter(record=>{
-    const update=writes.get(identity(record));if(update&&update.Class!==record.Class)throw Error('configuration-record-id-collision');return !update;
+    const update=writes.get(identity(record));if(update&&existing.filter(row=>identity(row)===identity(record)).length!==1)throw Error('configuration-record-id-ambiguous');return !update;
   });
   const final=[...surviving,...created];
   const relations=c26RelationIssues(config,final,'error');if(relations.some(issue=>issue.severity==='error'))throw Object.assign(Error('configuration-inheritance-relations-invalid'),{issues:relations});

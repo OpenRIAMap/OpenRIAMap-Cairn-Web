@@ -4,6 +4,7 @@ import {readableClassification} from './classificationCompatibility';
 let config:ConfigPackageV3|undefined;
 export const getRuntimeConfiguration=()=>config;
 const originals=new WeakMap<RuleWorldDataset,RuleWorldDataset>(),listeners=new Set<()=>void>();
+export const rawRuntimeDataset=(dataset:RuleWorldDataset)=>originals.get(dataset)??dataset;
 const diagnostics=new Map<string,{legacyPlaceholders:number;unknown:Array<{id:string;path:ClassificationPath}>}>();
 export const subscribeRuntimeConfiguration=(listener:()=>void)=>{listeners.add(listener);return()=>{listeners.delete(listener);};};
 export function setRuntimeConfiguration(value:ConfigPackageV3){config=value;diagnostics.clear();for(const listener of listeners)listener();}

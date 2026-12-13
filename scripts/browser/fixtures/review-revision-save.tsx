@@ -12,7 +12,7 @@ let reads = 0;
 const result = document.createElement('output'); result.id = 'save-result'; document.body.append(result);
 const submission: any = { submissionId: entry.submissionId, state: 'pending', packageName: 'Revision regression', currentRevisionId: 'r2', revisions: ['r1', 'r2'].map(revisionId => ({ revisionId, createdAt: entry.updatedAt, package: { featureCount: 1, deleteCount: revisionId === 'r2' ? 1 : 0, pictureCount: 0 } })) };
 const adapter: any = {
-  listSubmissions: async () => [submission],
+  listSubmissions: async () => [structuredClone(submission)],
   getStatusBoard: async () => {
     reads++;
     if (reads === 2 && scenario === 'remote-revision') remote = { ...remote, boardVersion: 8, entries: [{ ...entry, decisionRevisionId: 'r3' }] };
@@ -30,5 +30,12 @@ const adapter: any = {
 };
 const auth: any = { getSession: async () => ({ status: 'authenticated', ...actor }) };
 const releaseControl: any = { getReleaseGate: async () => ({ state: 'idle', gateVersion: 1 }) };
+let uploadListener:(()=>void)|undefined;
+(window as any).reviewRevisionAcceptance={advance:()=>{
+  const revisionId='r'+(submission.revisions.length+1);
+  submission.revisions.push({...submission.revisions[0],revisionId});submission.currentRevisionId=revisionId;submission.stateVersion=(submission.stateVersion??0)+1;
+  remote={...remote,entries:[{...entry,state:'pending',decisionRevisionId:revisionId}]};uploadListener?.();
+}};
 createRoot(document.getElementById('root')!).render(<ReviewStatusBoardPanel auth={auth} submissionAdapter={adapter} releaseControl={releaseControl}
+  subscribeToSubmissionUpload={listener=>{uploadListener=listener;return()=>{uploadListener=undefined;};}}
   onDownloadRevision={() => {}} onLoadRevision={() => {}} onLocalPrecheck={() => ({ decision: 'ready' }) as any} isRevisionCached={() => true} onClose={() => {}} />);

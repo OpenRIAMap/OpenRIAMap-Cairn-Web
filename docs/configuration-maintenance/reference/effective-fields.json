@@ -3354,30 +3354,6 @@
           "en": "",
           "zh": ""
         },
-        "fieldId": "field-9d7db3c5-b289-4195-ae6f-714252c77c61",
-        "input": "toggle",
-        "key": "Connect",
-        "labels": {
-          "en": "",
-          "zh": "外部连接功能(Connect)"
-        },
-        "required": true,
-        "scenes": {
-          "editor": true,
-          "infocard": true,
-          "search": false,
-          "workflow": true
-        },
-        "sourceRuntimeField": "Connect",
-        "type": "boolean",
-        "validateExistingData": false
-      },
-      {
-        "cardinality": "single",
-        "description": {
-          "en": "",
-          "zh": ""
-        },
         "fieldId": "c26-PLF-lines",
         "input": "nested",
         "key": "lines",
@@ -3434,14 +3410,6 @@
                   "zh": "运行线 ID"
                 },
                 "type": "string"
-              },
-              "NextOT": {
-                "input": "toggle",
-                "labels": {
-                  "en": "",
-                  "zh": "下一站越行"
-                },
-                "type": "boolean"
               },
               "Overtaking": {
                 "defaultValue": false,
@@ -3597,21 +3565,6 @@
           "renderer": "text",
           "section": "main",
           "source": "Situation",
-          "visible": true
-        },
-        {
-          "hideWhenEmpty": true,
-          "id": "card-2d2feb86-8778-495e-a4f4-700bd4db35ed",
-          "label": {
-            "en": "",
-            "zh": "外部连接功能"
-          },
-          "options": {
-            "format": "boolean"
-          },
-          "renderer": "text",
-          "section": "main",
-          "source": "Connect",
           "visible": true
         },
         {
@@ -3915,30 +3868,6 @@
         "cardinality": "single",
         "description": {
           "en": "",
-          "zh": ""
-        },
-        "fieldId": "field-962b66a3-a848-41a3-b532-f9ccc11ad4d1",
-        "input": "text",
-        "key": "height",
-        "labels": {
-          "en": "",
-          "zh": "高度(height)"
-        },
-        "required": false,
-        "scenes": {
-          "editor": true,
-          "infocard": true,
-          "search": false,
-          "workflow": true
-        },
-        "sourceRuntimeField": "height",
-        "type": "number",
-        "validateExistingData": false
-      },
-      {
-        "cardinality": "single",
-        "description": {
-          "en": "",
           "zh": "由 V1 信息卡注册表迁移的可编辑字段。"
         },
         "fieldId": "field-c49ae6f7-ff24-4959-9e54-a3de1f5085e3",
@@ -4053,18 +3982,6 @@
           "renderer": "text",
           "section": "main",
           "source": "elevation",
-          "visible": true
-        },
-        {
-          "hideWhenEmpty": true,
-          "id": "card-96d837bf-46aa-4bff-b2ba-a036f0fc129f",
-          "label": {
-            "en": "",
-            "zh": "高度/层高(height)"
-          },
-          "renderer": "text",
-          "section": "main",
-          "source": "height",
           "visible": true
         },
         {
@@ -4418,6 +4335,30 @@
           },
           "type": "array"
         }
+      },
+      {
+        "cardinality": "single",
+        "description": {
+          "en": "",
+          "zh": ""
+        },
+        "fieldId": "c27-followup-sta-bureau",
+        "input": "text",
+        "key": "bureau",
+        "labels": {
+          "en": "",
+          "zh": "路局代码"
+        },
+        "required": false,
+        "scenes": {
+          "editor": true,
+          "infocard": true,
+          "search": false,
+          "workflow": true
+        },
+        "sourceRuntimeField": "bureau",
+        "type": "string",
+        "validateExistingData": false
       }
     ],
     "card": {

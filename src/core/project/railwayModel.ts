@@ -15,3 +15,8 @@ export function defaultRailwayModelV2():RailwayModelV2 {
     turnouts:{id:'ID',name:'Name',lines:'lines',lineId:'ID',enabled:'Situation',lineEnabled:'Avaliable',ioMode:'IOMode',defaultLine:'Default',automatic:'Auto',multiDirection:'MultiDir',control:'Control'}
   }};
 }
+
+/** New configuration retires NextOT; old/legacy configurations retain it. */
+export function railwayNextOTEnabled(config:ConfigPackageV3|undefined):boolean {
+  return config?.nodes.some(n=>n.path.class==='RIL'&&n.path.kind==='PLF'&&n.fields.some(f=>f.key==='lines'&&f.valueSchema?.items?.properties?.NextOT))??true;
+}
