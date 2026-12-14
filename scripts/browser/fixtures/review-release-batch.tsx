@@ -5,6 +5,7 @@ import {ReviewStatusBoardPanel} from '../../../src/components/Review/ReviewStatu
 import type {ReviewStatusBoardPanelProps} from '../../../src/components/Review/ReviewStatusBoardPanel';
 
 const scenario=new URLSearchParams(location.search).get('scenario');
+const progressScenario=scenario?.startsWith('progress-');
 const actor={principalId:'reviewer-test',roles:['maintainer']};
 const timestamp='2026-11-11T00:00:00Z';
 const digest='a'.repeat(64);
@@ -25,9 +26,16 @@ const props={
   auth:{getSession:async()=>({status:'authenticated',...actor})},
   submissionAdapter:{listSubmissions:async()=>submissions,getStatusBoard:async()=>board},
   releaseControl:{
+    getReleaseProgress:async()=>({releaseId:'review-progress-fixture',state:scenario==='progress-running'?'running':'rebase-required',
+      ...(scenario==='progress-reason'?{reason:'review-source-plan-changed'}:scenario==='progress-unknown'?{reason:'fixture-unrecognized-recheck'}:{}),
+      formalVersion:null,archive:null,dataAlreadyCurrent:false,publicationComplete:false}),
     getReleaseGate:async()=>gate,
     runReleasePrecheck:async(request:{selectedSubmissionIds:string[];replaceAttemptId?:string})=>{
       calls++;
+      if(progressScenario){
+        gate={attemptId:'progress-attempt',gateVersion:gate.gateVersion+1,state:'awaiting-confirmation',owner:actor};
+        return {gate,decision:'ready',report:{reportSha256:digest}};
+      }
       if(request.selectedSubmissionIds.length===1){
         if(scenario!=='duplicate'&&request.replaceAttemptId!==gate.attemptId)throw Error('fixture-replacement-attempt-missing');
         gate={attemptId:'replacement',gateVersion:gate.gateVersion+1,state:'awaiting-confirmation',owner:actor};
@@ -47,7 +55,8 @@ const props={
     },
     confirmRelease:async(request:unknown)=>{
       result.textContent=JSON.stringify(request);
-      return {decision:'queued',gate:{state:'running',gateVersion:gate.gateVersion+1,attemptId:gate.attemptId}};
+      return {decision:'queued',gate:{state:'running',gateVersion:gate.gateVersion+1,attemptId:gate.attemptId},
+        ...(progressScenario?{release:{releaseId:'review-progress-fixture'}}:{})};
     },
   },
   onDownloadRevision:()=>{},onLoadRevision:()=>{},onLocalPrecheck:()=>({decision:'ready'}),

@@ -5730,7 +5730,8 @@
       "sourcePath": "scripts/config-tools/browser/review_release_batch_acceptance.py",
       "owner": "Web contract-release",
       "covers": [
-        "scripts/config-tools/browser/review_release_batch_acceptance.py"
+        "scripts/config-tools/browser/review_release_batch_acceptance.py",
+        "rebase progress reason and unknown-code fallback; legacy recheck and normal running display retained"
       ],
       "modules": [
         "review",
@@ -5740,13 +5741,13 @@
       "shard": "browser-review-cache-resources",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "expectedSeconds": 30,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "timingEvidence": "Prior batch scenarios retained; four local-port progress scenarios added to the same browser execution. Initial 30 second estimate; final measured time recorded in hotfix delivery.",
       "workingDirectory": ".",
       "fullRequired": true
     },

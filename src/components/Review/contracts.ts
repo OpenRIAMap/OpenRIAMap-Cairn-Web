@@ -306,6 +306,7 @@ export type ReviewReleaseProgress = {
   archive?: { state?: string; archivedAt?: string | null; queuedAt?: string | null; startedAt?: string | null; failedAt?: string | null; error?: string | null; downloadReady?: boolean; bundleByteLength?: number | null } | null;
   reconciliation?: { action: 'release-archive-reconcile'; reason: string };
   error?: string;
+  reason?: string;
 };
 
 /** v3 records are rich; legacy properties remain readable for prior releases. */
