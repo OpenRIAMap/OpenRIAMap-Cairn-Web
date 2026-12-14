@@ -6080,7 +6080,8 @@
       "owner": "Web browser CI harness",
       "covers": [
         "wait for a new document body",
-        "real predicate errors still fail"
+        "real predicate errors still fail",
+        "railway driver atomically waits for body and preserves application TypeErrors"
       ],
       "modules": [
         "ci"
