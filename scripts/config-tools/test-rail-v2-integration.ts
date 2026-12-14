@@ -53,3 +53,28 @@ const reordered=planRailwayMigration(source,config,[...legacy].reverse(),'zth',{
 console.log('Readonly exact railway migration, explicit turnout mapping, order independence and unknown/non-RIL preservation passed.');
 
 const turnoutProfile=config.nodes.find(n=>n.path.kind==='TOJ')!.geometryProfiles.Point!;for(let zoom=0;zoom<=8;zoom++)assert.equal(resolveZoomRule(turnoutProfile,zoom)?.representation,'hidden','Migrated ghost TOJ visibility must remain explicit at every zoom');
+
+// TOJ follow-up uses the actual current c27 baseline and only the two existing definitions.
+const {buildTurnoutCaptureConfiguration}=await import('../../src/configStudio/turnoutCaptureConfiguration');
+const {resolveWorkflowFields}=await import('../../src/configStudio/fieldReuse');
+const {capturePreview,buildRailCapture}=await import('../../src/configStudio/railCaptureDefinition');
+const {coerceWorkflowValues}=await import('../../src/configStudio/workflowValues');
+const current=JSON.parse(fs.readFileSync('public/configuration/releases/13bfbae972feefaf49e04ee2ef2adfb31b620405c87d5968d8e024bf9920d73a/config.json','utf8'));
+const untouched=structuredClone(current),candidate=buildTurnoutCaptureConfiguration(current),checked=validateConfigPackage(candidate);
+assert.equal(checked.valid,true,JSON.stringify(checked.issues.filter(i=>i.severity==='error')));assert.deepEqual(current,untouched);
+assert.equal(candidate.contractRevision,current.contractRevision);assert.equal(candidate.workflows.length,current.workflows.length);
+for(const w of current.workflows.filter(w=>!['c26-create-toj','v3-editor-toj'].includes(w.id)))assert.deepEqual(candidate.workflows.find(c=>c.id===w.id),w);
+for(const n of current.nodes.filter(n=>n.path.kind!=='TOJ'))assert.deepEqual(candidate.nodes.find(c=>c.nodeId===n.nodeId),n);
+for(const [world,ids] of Object.entries(candidate.application!.workflowAvailability!)){
+ const before=current.application.workflowAvailability[world];assert.deepEqual([...ids].sort(),[...before].sort());if(ids.includes('c26-create-toj'))assert.equal(ids.indexOf('c26-create-toj')+1,ids.indexOf('external-trp-integrated'));
+}
+const capture=resolveWorkflowFields(candidate,candidate.workflows.find(w=>w.id==='c26-create-toj')!),path={class:'RIL',kind:'TOJ'};
+const slots={TOJ_CAT_ABBR:'HHBE',TOJ_ABBR:'CDA',F1:'测试道岔',F3:true,F4:[{ID:'A',Avaliable:false,IOMode:'0',unknown:'keep'},{ID:'B',Avaliable:true,IOMode:'2'}],F5:false,F6:'B',F7:false};
+const coerced=coerceWorkflowValues(capture,slots);assert.equal((coerced.F4 as any[])[0].IOMode,0);assert.equal((coerced.F4 as any[])[0].Avaliable,false);assert.equal((coerced.F4 as any[])[0].unknown,'keep');
+assert.equal(capturePreview(candidate,capture,path,slots,'zth').ID,'ZTOJ_HHBE_CDA');assert.equal(capturePreview(candidate,capture,path,{...slots,TOJ_CAT_ABBR:''},'eden').ID,'ETOJ_CDA');
+const built=buildRailCapture(candidate,capture,path,slots,{type:'Point',parts:[{x:50,y:-64,z:0}]},'zth','tester',records.filter(r=>r.ID!=='T'));
+assert.equal(built.ID,'ZTOJ_HHBE_CDA');assert.equal('TOJ_ABBR' in built,false);assert.equal(built.Auto,false);
+assert.throws(()=>buildRailCapture(candidate,capture,path,slots,{type:'Point',parts:[{x:50,y:-64,z:0}]},'zth','tester',[...records,built]),/ID.*存在/);
+assert.throws(()=>buildRailCapture(candidate,capture,path,{...slots,TOJ_ABBR:''},{type:'Point',parts:[{x:50,y:-64,z:0}]},'zth','tester',records),/字符简称/);
+assert.equal(buildRailCapture(candidate,capture,path,{...slots,TOJ_ABBR:'new'},{type:'Point',parts:[{x:50,y:-64,z:0}]},'zth','tester',records).ID,'ZTOJ_HHBE_new');
+console.log('TOJ c27 formula context, numeric/boolean rows, unknown keys, duplicate rejection, empty/refill recovery and unrelated config preservation passed.');

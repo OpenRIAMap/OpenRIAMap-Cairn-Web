@@ -3865,7 +3865,8 @@
       "sourcePath": "scripts/config-tools/test-c24.ts",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/test-c24.ts"
+        "scripts/config-tools/test-c24.ts",
+        "real near-corner topology event retention and constrained live endpoints"
       ],
       "modules": [
         "capture",
@@ -6294,7 +6295,8 @@
         "directed graph same-RLE default enforcement and no reverse bypass",
         "manual operation metadata and zero route cost",
         "TOJ edit roundtrip and complete DPL zoom rules",
-        "readonly business migration order independence and exact unknown-field preservation"
+        "readonly business migration order independence and exact unknown-field preservation",
+        "TOJ own configurable ID assembly, c27 mapping and scoped preservation"
       ],
       "modules": [
         "contract-release",
@@ -6325,7 +6327,8 @@
         "nested structured DOM false/zero preservation",
         "TOJ three-page state/default",
         "private incomplete draft revisit without public commit",
-        "complete private DPL drawing with failed batch retry and one final output"
+        "complete private DPL drawing with failed batch retry and one final output",
+        "current TOJ creation controls/formula/restore and failed output retry in real DOM"
       ],
       "modules": [
         "capture",
@@ -6359,7 +6362,8 @@
         "nested structured DOM false/zero preservation",
         "TOJ three-page state/default",
         "private incomplete draft revisit without public commit",
-        "complete private DPL drawing with failed batch retry and one final output"
+        "complete private DPL drawing with failed batch retry and one final output",
+        "current TOJ creation controls/formula/restore and failed output retry in real DOM"
       ],
       "modules": [
         "capture",
@@ -8441,7 +8445,8 @@
     "scripts/config-tools/test-sync01-real-data.ts": "Existing diagnostic/manual/standalone suite not selected by the audited main CI; retained, not silently added to PR scope.",
     "scripts/config-tools/prepare-rail-c26-candidate.ts": "Explicit local candidate authoring tool with supplied source and output paths; business transformations covered by the c26 integration regression and full package validation.",
     "scripts/config-tools/preflight-rail-worlds.ts": "Manual readonly operator tool; pure migration behavior is covered by rail-v2-integration.",
-    "scripts/config-tools/generate-maintenance-reference.ts": "Manual deterministic documentation generator; consumes verified candidate and existing runtime resolvers, does not mutate configuration."
+    "scripts/config-tools/generate-maintenance-reference.ts": "Manual deterministic documentation generator; consumes verified candidate and existing runtime resolvers, does not mutate configuration.",
+    "scripts/config-tools/prepare-turnout-followup.ts": "Manual readonly candidate builder; TOJ behavior is covered by rail-v2-integration; never activates production."
   },
   "$schema": "./modules.schema.json",
   "rolloutEvidence": {

@@ -39,3 +39,21 @@ for(const width of ['.25','.5','1','1.5','3']){const grid=normalizeAssistGrid('0
 assert.equal(normalizeAssistGrid('0','0','10','#000000').widthPx,1);
 for(const width of ['','0','-1','NaN','Infinity'])assert.throws(()=>normalizeAssistGrid('0','0','10','#ffffff',width));
 console.log('c24: shared graph/connector semantics, display chains, style boundaries, disabled navigation, cache, migration, strict Boolean contract and grid width passed.');
+
+// Accepted near-corner events must attach to live edges, not orphan split nodes.
+const nearCorner=[road('ring',[[-748.5,1000],[-748.5,982],[-750,940]],1),road('south',[[-748.5,981.5],[-770,981.5]],1)];
+const linked=(graph:ReturnType<typeof buildRoadGraph>,left:string,right:string)=>{
+ const starts=graph.segIndex.filter(s=>s.edgeRef.roadId===left).flatMap(s=>[s.n1,s.n2]),ends=new Set(graph.segIndex.filter(s=>s.edgeRef.roadId===right).flatMap(s=>[s.n1,s.n2])),visited=new Set<string>(),queue=[...starts];
+ while(queue.length){const id=queue.pop()!;if(ends.has(id))return true;if(visited.has(id))continue;visited.add(id);for(const e of graph.edgesFrom.get(id)??[])queue.push(e.to);}return false;
+};
+const rawNear=structuredClone(nearCorner),nearGraph=buildRoadGraph(nearCorner,1.5);assert(linked(nearGraph,'ring','south'));assert.deepEqual(nearCorner,rawNear);
+assert(!linked(buildRoadGraph([nearCorner[0],{...nearCorner[1],level:2}],1.5),'ring','south'),'different-level middle intersection stays disconnected');
+assert(!linked(buildRoadGraph([nearCorner[0],{...nearCorner[1],blacklist:['ring']}],1.5),'ring','south'));
+assert(!linked(buildRoadGraph([nearCorner[0],{...nearCorner[1],connectLConfigured:true,connectL:[{mode:'endpoint',tgt:'missing'}]}],1.5),'ring','south'));
+assert(linked(buildRoadGraph([nearCorner[0],{...nearCorner[1],connectL:[{mode:'middle',tgt:'ring'}],blacklist:['ring']}],1.5),'ring','south'),'explicit middle survives near-end split de-dup and ignores own blacklist');
+assert(!linked(buildRoadGraph([{...nearCorner[0],connectL:[{mode:'endpoint',tgt:'missing'}]},{...nearCorner[1],connectL:[{mode:'middle',tgt:'ring'}]}],1.5),'ring','south'),'both exclusive sides must authorize the same event');
+const modes=buildRoadGraph([{...nearCorner[0],modes:['WALK']},{...nearCorner[1],modes:['HORSE']}],1.5);assert(!linked(modes,'ring','south'));
+const parallel=[road('a',[[0,0],[50,0]]),road('b',[[0,1],[50,1]])];assert(!linked(buildRoadGraph(parallel,1.5),'a','b'),'nearby parallel records must not fuse');
+const middleNear=[road('a',[[-20,0],[0,0],[20,0]]),road('b',[[1,20],[1,1],[20,20]])];assert(!linked(buildRoadGraph(middleNear,1.5),'a','b'),'non-intersecting middle vertices do not become a road junction');
+for(const c of nearGraph.connectors){assert(nearGraph.segIndex.some(s=>s.n1===c.n1||s.n2===c.n1));assert(nearGraph.segIndex.some(s=>s.n1===c.n2||s.n2===c.n2));}
+console.log('Near-corner topology, actual edge endpoints, blacklist/exclusive/mode/level boundaries and no nearby-middle fusion passed.');

@@ -99790,7 +99790,7 @@
         "key": "Name",
         "labels": {
           "en": "",
-          "zh": "站台名称"
+          "zh": "道岔名称"
         },
         "required": true,
         "scenes": {
