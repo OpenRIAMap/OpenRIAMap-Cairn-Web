@@ -1,0 +1,41 @@
+{
+  "notice": "isolated tutorial only; not a production maintenance package",
+  "record": {
+    "World": "zth",
+    "Class": "HBG",
+    "ID": "ZHBG_DEMO",
+    "Name": "手册教学点",
+    "handbookNote": "示例",
+    "handbookEnabled": false,
+    "handbookScore": 0,
+    "CreateBy": "HandbookLocalTest",
+    "CreateTime": "20261216",
+    "Type": "Points",
+    "CoordP": [
+      [
+        8792,
+        70,
+        8352
+      ]
+    ]
+  },
+  "edited": {
+    "World": "zth",
+    "Class": "HBG",
+    "ID": "ZHBG_DEMO",
+    "Name": "手册教学点",
+    "handbookNote": "示例修改",
+    "handbookEnabled": false,
+    "handbookScore": 0,
+    "CreateBy": "HandbookLocalTest",
+    "CreateTime": "20261216",
+    "Type": "Points",
+    "CoordP": [
+      [
+        8792,
+        70,
+        8352
+      ]
+    ]
+  }
+}

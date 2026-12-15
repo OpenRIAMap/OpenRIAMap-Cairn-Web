@@ -1,0 +1,42 @@
+{
+  "web": {
+    "releaseId": "config-42ffe4eb-16ff-410a-9719-624eb3974637",
+    "packageId": "cairnmap-config-v32-semantic",
+    "projectId": "openriamap-ria",
+    "revision": 175,
+    "contractRevision": 27,
+    "configSha256": "73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda",
+    "manifestSha256": "4f19f46516ba04167ac39a69bd1c555a1173fcc22b84c4e0efc9d992adbdbcd9",
+    "configUrl": "/configuration/releases/73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda/config.json"
+  },
+  "business": {
+    "releaseId": "config-42ffe4eb-16ff-410a-9719-624eb3974637",
+    "packageId": "cairnmap-config-v32-semantic",
+    "projectId": "openriamap-ria",
+    "revision": 175,
+    "contractRevision": 27,
+    "configSha256": "73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda",
+    "manifestSha256": "4f19f46516ba04167ac39a69bd1c555a1173fcc22b84c4e0efc9d992adbdbcd9",
+    "configUrl": "/configuration/releases/73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda/config.json"
+  },
+  "checkedAt": "2026-12-16T02:00:29.487916+08:00",
+  "webMain": "165108b1f5e6787723aa58fa0c93217874935d92",
+  "branch": "codex/configuration-contributor-guide-20261216",
+  "configurationSha256": "73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda",
+  "productionMutations": false,
+  "mainRetained": [
+    "runtime",
+    "configuration",
+    "UI",
+    "native formats",
+    "CI",
+    "Pipeline"
+  ],
+  "blueprintOverride": [
+    "documentation",
+    "examples",
+    "README navigation",
+    "AI prompts",
+    "update index"
+  ]
+}

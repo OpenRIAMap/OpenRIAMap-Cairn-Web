@@ -1,0 +1,150 @@
+{
+  "sourceMain": "165108b1f5e6787723aa58fa0c93217874935d92",
+  "records": [
+    {
+      "label": "source",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "single-width",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "01-line-width.cairn-category.zip roundtrip",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "new-class-and-flow",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "02-new-class.cairn-category.zip roundtrip",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "class then workflow imports",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "existing-field-and-workflow",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "03-existing-field.cairn-category.zip roundtrip",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "local-template-override",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "04-local-template-override.cairn-category.zip roundtrip",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "declared-projection-color",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "05-inheritance-fallback.cairn-category.zip roundtrip",
+      "structure": [],
+      "valid": true,
+      "errors": [],
+      "warnings": 100
+    },
+    {
+      "label": "declared projection read preserves raw ID",
+      "valid": true,
+      "rawID": "HANDBOOK_DPL",
+      "projectedColor": "#ef4444"
+    }
+  ],
+  "creation": {
+    "actions": [
+      "目标 HBG；保留父级向下传递字段 0 项与系统字段。",
+      "显示未配置：不会隐式继承或渲染。",
+      "完整配置核验通过，新分类草稿可以继续编辑。"
+    ],
+    "renamed": {}
+  },
+  "workflowExecution": {
+    "record": {
+      "World": "zth",
+      "Class": "HBG",
+      "ID": "ZHBG_DEMO",
+      "Name": "手册教学点",
+      "handbookNote": "示例",
+      "handbookEnabled": false,
+      "handbookScore": 0,
+      "CreateBy": "HandbookLocalTest",
+      "CreateTime": "20261216",
+      "Type": "Points",
+      "CoordP": [
+        [
+          8792,
+          70,
+          8352
+        ]
+      ]
+    },
+    "edited": {
+      "World": "zth",
+      "Class": "HBG",
+      "ID": "ZHBG_DEMO",
+      "Name": "手册教学点",
+      "handbookNote": "示例修改",
+      "handbookEnabled": false,
+      "handbookScore": 0,
+      "CreateBy": "HandbookLocalTest",
+      "CreateTime": "20261216",
+      "Type": "Points",
+      "CoordP": [
+        [
+          8792,
+          70,
+          8352
+        ]
+      ]
+    },
+    "preserved": [
+      "ID",
+      "handbookEnabled=false",
+      "handbookScore=0"
+    ],
+    "editRoute": "handbook-create-point"
+  },
+  "productionMutations": false
+}

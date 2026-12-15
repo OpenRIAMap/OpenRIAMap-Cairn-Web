@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-16",
+  "workflow": "v3-landmark-standard",
+  "case": "existing workflow extended by optional field; actual actor/form/geometry preview, explicit category and final record",
+  "record": {
+    "World": "zth",
+    "Class": "TPT",
+    "Kind": "WRP",
+    "SKind": "ZTH",
+    "SKind2": "LAKz",
+    "ID": "ZWRPZTHLAKz_EXISTDEMO",
+    "WRPointI2D": "existing_demo",
+    "Name": "教学现有地标",
+    "hub": "",
+    "Level": 0,
+    "Situation": true,
+    "handbookNote": "工作流新增字段演练",
+    "CreateBy": "HandbookLocalTest",
+    "CreateTime": "20261216",
+    "Type": "Points",
+    "CoordP": [
+      [
+        0,
+        -64,
+        0
+      ]
+    ]
+  },
+  "productionMutations": false,
+  "runtimeErrors": []
+}

@@ -1,0 +1,55 @@
+{
+  "case": "existing workflow real browser result hydrates and updates optional field without changing other fields",
+  "editRoute": "v3-landmark-standard",
+  "workflowPlan": "v3-landmark-standard",
+  "before": {
+    "World": "zth",
+    "Class": "TPT",
+    "Kind": "WRP",
+    "SKind": "ZTH",
+    "SKind2": "LAKz",
+    "ID": "ZWRPZTHLAKz_EXISTDEMO",
+    "WRPointI2D": "existing_demo",
+    "Name": "教学现有地标",
+    "hub": "",
+    "Level": 0,
+    "Situation": true,
+    "handbookNote": "工作流新增字段演练",
+    "CreateBy": "HandbookLocalTest",
+    "CreateTime": "20261216",
+    "Type": "Points",
+    "CoordP": [
+      [
+        0,
+        -64,
+        0
+      ]
+    ]
+  },
+  "after": {
+    "World": "zth",
+    "Class": "TPT",
+    "Kind": "WRP",
+    "SKind": "ZTH",
+    "SKind2": "LAKz",
+    "ID": "ZWRPZTHLAKz_EXISTDEMO",
+    "WRPointI2D": "existing_demo",
+    "Name": "教学现有地标",
+    "hub": "",
+    "Level": 0,
+    "Situation": true,
+    "handbookNote": "回填后局部修改",
+    "CreateBy": "HandbookLocalTest",
+    "CreateTime": "20261216",
+    "Type": "Points",
+    "CoordP": [
+      [
+        0,
+        -64,
+        0
+      ]
+    ]
+  },
+  "unchangedOtherFields": true,
+  "productionMutations": false
+}

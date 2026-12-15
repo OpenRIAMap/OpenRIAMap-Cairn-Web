@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-16",
+  "browser": "isolated headless Edge 159 on Windows; local current Web source",
+  "actions": [
+    "lazy module download-and-enable",
+    "category select/read",
+    "line rule edit 3 to 4, preview, validate, save and native export",
+    "isolated full candidate import, validate/save",
+    "HBG workflow actor/form concrete classification/name/abbr/note",
+    "sample point geometry and preview record ZHBG_DEMO; false and 0 preserved",
+    "workflow validation/local save, read again, native export",
+    "STA node component import and inherited color fallback in real preview",
+    "new Class HUI via visible new-category dialog",
+    "existing standard landmark workflow optional field: actual form and preview geometry output; native edit preserves all other fields"
+  ],
+  "nativeWorkflowDownload": "handbook-create-point-20261215T173532259Z-base-r175-c27.cairn-workflow-v3.json",
+  "screenshots": [
+    "06-workflow-output.png",
+    "07-workflow-export.png",
+    "10-existing-workflow-field.png"
+  ],
+  "notCovered": [
+    "all control combinations",
+    "all browser engines",
+    "production mutation/publishing",
+    "full main-map freehand capture and browser re-edit route",
+    "real-world lab data fetch due release-set Failed to fetch"
+  ],
+  "productionMutations": false
+}
