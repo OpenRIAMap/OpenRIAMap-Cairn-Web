@@ -233,6 +233,34 @@
     "outputs": []
   },
   {
+    "id": "c26-create-toj",
+    "label": {
+      "en": "",
+      "zh": "铁路道岔采集"
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "id": "c26-create-toj-output",
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "c26-create-toj-scope",
+              "mode": "self",
+              "path": {
+                "class": "RIL",
+                "kind": "TOJ"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        }
+      }
+    ]
+  },
+  {
     "id": "external-trp-integrated",
     "label": {
       "en": "trp-integrated",
@@ -2123,34 +2151,6 @@
               "path": {
                 "class": "RIL",
                 "kind": "SBP"
-              }
-            }
-          ]
-        },
-        "geometry": {
-          "selected": "Point"
-        }
-      }
-    ]
-  },
-  {
-    "id": "c26-create-toj",
-    "label": {
-      "en": "",
-      "zh": "铁路道岔采集"
-    },
-    "mode": "composed",
-    "outputs": [
-      {
-        "id": "c26-create-toj-output",
-        "classificationGroup": {
-          "selectors": [
-            {
-              "id": "c26-create-toj-scope",
-              "mode": "self",
-              "path": {
-                "class": "RIL",
-                "kind": "TOJ"
               }
             }
           ]

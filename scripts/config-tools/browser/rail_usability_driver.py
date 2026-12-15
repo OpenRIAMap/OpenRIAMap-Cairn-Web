@@ -46,7 +46,7 @@ class Driver:
         end=time.time()+seconds
         while time.time()<end:
             try:
-                if self.evaluate(expression):return
+                if self.evaluate('document.body !== null && ('+expression+')'):return
             except RuntimeError as error:
                 if not any(x in str(error) for x in ['context','realm','navigat']):raise
             time.sleep(.15)

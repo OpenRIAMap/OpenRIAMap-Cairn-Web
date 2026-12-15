@@ -2,11 +2,19 @@
 
 CairnMap is a WebGIS-style structured feature mapping and surveying framework for Minecraft-style, Dynmap-style, and tile-based virtual worlds.
 
-This repository is currently an experimental framework extraction branch seeded from OpenRIAMap `RB_EDO_7_F2`.
+## Maintenance entry points
+
+Start with the [configuration maintenance handbook](docs/configuration-maintenance/README.md), especially [maintenance style](docs/configuration-maintenance/03-maintenance-style.md) and [AI handoff](docs/configuration-maintenance/10-ai-handoff.md). Check the current production configuration identity and freshly fetched main before making changes. The [update index](Update_Log/README.md) links recent source releases; ordinary configuration publications do not require a source PR or handbook release.
+
+Web owns the editor and rendering; [Pipeline](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Pipeline) owns SCF publishing. Follow [AGENTS.md](AGENTS.md), the baseline protocol and CI module guide. Candidate documentation does not establish deployment status.
+
+## Historical initialization (CM_INIT_1)
+
+The following initialization notes describe the original extraction stage seeded from OpenRIAMap `RB_EDO_7_F2`; they are not a current capability inventory.
 
 The current default project profile is **OpenRIAMap RIA**. At this initialization stage, runtime behavior is intentionally unchanged: the existing OpenRIAMap TypeScript registries, render rules, cards, workflows, labels, and navigation modules remain the active implementation.
 
-## Current status
+## Initialization status (historical)
 
 `CM_INIT_1` establishes the CairnMap repository identity and prepares the project-package documentation layer. It does not extract runtime configuration yet.
 

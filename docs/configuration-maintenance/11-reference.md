@@ -11,7 +11,7 @@
 - [工作流索引](reference/workflow-index.json)：稳定 ID、用途、模式、编辑范围、输出分类和几何。
 - [实际配置片段](examples/README.md)：从候选提取的 nested、inheritanceTarget 和通用胶囊定义。
 
-错误层次须区分：配置静态错误在全局报告中有 config 路径；记录引用错误形如 reference-missing／ambiguous／cycle；铁路业务记录错误使用 rail-v2-*，退役字段为 rail-retired-reference；临时维护错误为 rail-migration-*。缺失与歧义、程序摘要不符与源基线变化、等待 Web 部署与准备被阻断需要不同处理。
+错误层次须区分：配置静态错误在全局报告中有 config 路径；记录引用错误形如 reference-missing／ambiguous／cycle；铁路业务记录错误使用 rail-v2-*，退役字段为 rail-retired-reference；两套旧维护命令目前仅返回 rail-migration-retired / layout-maintenance-retired。历史临时维护报告里的程序摘要与授权错误只用于追溯，不再重新开启工具。正常发布的缺失与歧义、基线变化和恢复状态仍须分别处理。
 
 源码导航：
 

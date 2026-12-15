@@ -84,6 +84,37 @@ try:
  assert b.evaluate('railAcceptance.geometry') is None
  click('下一次批量提交失败');click('一同全部输出');b.wait("document.body.innerText.includes('Injected batch failure')");assert b.evaluate('railAcceptance.commits.length')==0
  click('一同全部输出');b.wait('railAcceptance.exited');assert b.evaluate('railAcceptance.commits.length')==1;assert b.evaluate('railAcceptance.commits[0].writes[0].record.Kind')=='DPL';checks.append('completed private geometry hides, failed final batch retains drafts, retry outputs exactly one DPL')
+ # Current TOJ creation host, own c27 formula and real configured controls.
+ click('toj-create');b.wait("document.body.innerText.includes('道岔 1/3')")
+ def control_value(control,value,tag='input'):
+  selector='[data-workflow-control="'+control+'"] '+tag
+  b.evaluate("(()=>{const e=document.querySelector("+json.dumps(selector)+");if(!e)throw Error('Missing configured control');Object.getOwnPropertyDescriptor("+('HTMLSelectElement' if tag=='select' else 'HTMLInputElement')+".prototype,'value').set.call(e,"+json.dumps(value)+");e.dispatchEvent(new Event("+json.dumps('change' if tag=='select' else 'input')+",{bubbles:true}));})()")
+ def toggle_control(control,text):
+  b.evaluate("[...document.querySelectorAll('[data-workflow-control=\""+control+"\"] button')].find(e=>e.textContent.trim()==="+json.dumps(text)+").click()")
+ control_value('c26-create-toj-0','测试道岔');control_value('toj-category-abbr','HHBE');control_value('toj-abbr','CDA')
+ toggle_control('c26-create-toj-2','是');toggle_control('c26-create-toj-4','否')
+ click('添加运行线')
+ def choose_line(index,name):
+  b.evaluate("(()=>{const e=document.querySelectorAll('[data-workflow-control=\"c26-create-toj-3\"] input[role=combobox]')["+str(index)+"];Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+json.dumps(name)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()")
+  b.wait("Boolean(document.querySelector('[role=option]'))");b.evaluate("document.querySelector('[role=option]').click()")
+ choose_line(0,'A');click('添加运行线');choose_line(1,'B')
+ b.evaluate("(()=>{const e=document.querySelectorAll('[data-workflow-control=\"c26-create-toj-3\"] select')[1];Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(e,'2');e.dispatchEvent(new Event('change',{bubbles:true}));})()")
+ b.wait("document.querySelector('[aria-label=\"道岔 ID 预览\"]').textContent.includes('ZTOJ_HHBE_CDA')")
+ control_value('toj-abbr','');click('下一步：定位道岔');b.wait("document.querySelector('[role=alert]')?.textContent.includes('字符简称')")
+ control_value('toj-abbr','CDA');click('下一步：定位道岔');click('输入测试几何');click('确认位置')
+ b.wait("document.body.innerText.includes('道岔 3/3')")
+ assert b.evaluate("document.querySelector('[aria-label=\"道岔默认出口\"]').value")=='A'
+ assert b.evaluate("document.querySelector('[aria-label=\"道岔默认出口\"]').textContent.includes('B (B)')")
+ click('返回定位');b.wait('railAcceptance.geometry?.parts[0].x===50');click('确认位置')
+ click('下一次批量提交失败');click('输出道岔');b.wait("document.querySelector('[role=alert]')?.textContent.includes('Injected turnout failure')")
+ assert b.evaluate('railAcceptance.created') is None
+ click('输出道岔');b.wait('Boolean(railAcceptance.created)')
+ assert b.evaluate('railAcceptance.created[0].record.ID')=='ZTOJ_HHBE_CDA'
+ assert b.evaluate('railAcceptance.created[0].record.Auto') is False
+ assert b.evaluate('railAcceptance.created[0].record.lines[0].IOMode')==0
+ assert b.evaluate('railAcceptance.created[0].record.lines[1].IOMode')==2
+ assert b.evaluate('railAcceptance.created[0].record.TOJ_ABBR') is None
+ checks.append('current TOJ three-page creation: own ID formula, clear/refill, real RLE search, Chinese numeric modes, unique default, restored point and failure retry')
  b.screenshot('rail-v2-'+ENGINE+'.png')
  (OUT/('rail-v2-'+ENGINE+'.json')).write_text(json.dumps({'checks':checks,'scope':'shared production React controls with isolated geometry/commit bridge; directed routing and atomic owner checks are separate tests','browser':b.version},ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(checks,ensure_ascii=False))
 except Exception:

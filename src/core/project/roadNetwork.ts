@@ -549,6 +549,9 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     }
   }
 
+  const referenceSegments=new Map<string,Seg>();
+  for(const segment of segs)if(!referenceSegments.has(segment.roadId))referenceSegments.set(segment.roadId,segment);
+
   // 2) spatial hash for intersection (same level only)
   const cell = 64; // 构图用的粗网格（与 eps 无关）
   const buckets = new Map<string, number[]>();
@@ -587,6 +590,11 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     splitPts[i].push(segs[i].a, segs[i].b);
   }
 
+  const pendingConnectors: Array<{ a: Coordinate; levelA: number; b: Coordinate; levelB: number; ref: Seg; minLen?: number; modeCodes?: string[];roadA:string;roadB:string;explicit:boolean }> = [];
+  const addConnectorEdgeLater = (a: Coordinate, levelA: number, b: Coordinate, levelB: number, ref: Seg, minLen?: number, modeCodes?: string[],roadB=ref.roadId,explicit=false) => {
+    pendingConnectors.push({ a, levelA, b, levelB, ref, minLen, modeCodes,roadA:ref.roadId,roadB,explicit });
+  };
+
   const seenPair = new Set<string>();
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
@@ -621,9 +629,13 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
       const tAdd = !closeTo(ip, t.a) && !closeTo(ip, t.b);
       if (sAdd) splitPts[i].push(ip);
       if (tAdd) splitPts[j].push(ip);
+      // A real intersection remains a topology event even when a short split
+      // is suppressed. Attach it to each participating segment's own anchor.
+      const anchor=(segment:Seg,add:boolean)=>add?ip:dist2D(ip,segment.a)<=dist2D(ip,segment.b)?segment.a:segment.b;
+      addConnectorEdgeLater(anchor(s,sAdd),s.level,anchor(t,tAdd),t.level,s,0,combineModeCodes(s.modes,t.modes),t.roadId);
 
       // 记录交叉点，用于后续“端点落在线中”抑制（避免在已存在交叉节点附近重复接入）
-      if (sAdd || tAdd) {
+      {
         const aId = s.roadId;
         const bId = t.roadId;
         const k2 = aId < bId ? `${aId}|${bId}` : `${bId}|${aId}`;
@@ -637,10 +649,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   // 3.4) 显式 connector edge 记录（用于跨 Level 的端点连接 / ConnectL 连接）。
   // 说明：节点聚类按 Level 分层；跨层连通不能再依赖“坐标相同就合并节点”。
   // 因此我们把需要跨层连通的点对先记录下来，等 nodes/edgesFrom 建好后再补充一条连接边。
-  const pendingConnectors: Array<{ a: Coordinate; levelA: number; b: Coordinate; levelB: number; ref: Seg; minLen?: number; modeCodes?: string[];roadA:string;roadB:string;explicit:boolean }> = [];
-  const addConnectorEdgeLater = (a: Coordinate, levelA: number, b: Coordinate, levelB: number, ref: Seg, minLen?: number, modeCodes?: string[],roadB=ref.roadId,explicit=false) => {
-    pendingConnectors.push({ a, levelA, b, levelB, ref, minLen, modeCodes,roadA:ref.roadId,roadB,explicit });
-  };
+
 
   // 3.5) 端点落在线中：端点→垂足造节点（同 Level）
   // 说明：
@@ -792,9 +801,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
           const r = projectPointToSegment2D(ep.p, s.a, s.b);
           if (r.dist > eps) continue;
 
-          // 投影点必须在线段“中段”（用绝对距离判断，避免超长线段的 t% 误伤）
-          if (dist2D(r.proj, s.a) <= eps * 0.5) continue;
-          if (dist2D(r.proj, s.b) <= eps * 0.5) continue;
+          // Near-corner projections use a live target anchor after split de-duplication.
 
           // 平行过滤：端点方向与目标线段方向若几乎平行，则跳过
           const sd = norm2D({ x: s.b.x - s.a.x, z: s.b.z - s.a.z });
@@ -811,23 +818,11 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     // (1) 在目标线段上插入投影点，使其成为节点
     splitPts[best.idx].push(best.proj);
 
-    // (2) 添加一条“连接段”把端点连到投影点（作为道路网络内部连接，不改变其它拓扑）
-    const a = ep.p;
-    const b = best.proj;
-    const d = dist2D(a, b);
-    if (d > 1e-6) {
-      segs.push({
-        a,
-        b,
-        roadId: ep.roadId,
-        roadName: ep.roadName,
-        level: ep.level,
-        oneway: ep.oneway,
-        enter: ep.enter,
-        speed: ep.speed,
-      });
-      splitPts.push([a, b]);
-    }
+    // Preserve the accepted endpoint event without an orphan synthetic segment.
+    // Endpoint/line level, pair policy and parallel filtering were checked above.
+    const source=referenceSegments.get(ep.roadId);
+    if(source)addConnectorEdgeLater(ep.p,ep.level,best.proj,segs[best.idx].level,source,0,combineModeCodes(ep.modes,segs[best.idx].modes),segs[best.idx].roadId);
+
   }
 
 
@@ -937,7 +932,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
 
             // 跨层节点和受约束道路端口保持独立，只有此处获准的 middle 事件生成转换。
             if (isolated || segs[i2].level !== segs[j2].level) {
-              addConnectorEdgeLater(ip, segs[i2].level, ip, segs[j2].level, segs[i2], segs[i2].level!==segs[j2].level?0.01:0, combineModeCodes(segs[i2].modes, segs[j2].modes),tgt.id,true);
+              addConnectorEdgeLater(sAdd?ip:dist2D(ip,segs[i2].a)<=dist2D(ip,segs[i2].b)?segs[i2].a:segs[i2].b, segs[i2].level, tAdd?ip:dist2D(ip,segs[j2].a)<=dist2D(ip,segs[j2].b)?segs[j2].a:segs[j2].b, segs[j2].level, segs[i2], segs[i2].level!==segs[j2].level?0.01:0, combineModeCodes(segs[i2].modes, segs[j2].modes),tgt.id,true);
             }
           }
         }
@@ -998,6 +993,12 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
   const segIndex: RoadGraphCache['segIndex'] = [];
   const connectors: RoadGraphCache['connectors'] = [];
   const displaySegments: NonNullable<RoadGraphCache['displaySegments']> = [];
+  // Map only points belonging to the same original segment to its retained
+  // edge endpoints; never snap unrelated nearby roads or whole-world vertices.
+  const pointIdentity=(p:Coordinate,level:number,road:string)=>JSON.stringify([road,level,p.x,p.z]);
+  const requestedAnchors=new Set(pendingConnectors.flatMap(c=>[pointIdentity(c.a,c.levelA,c.roadA),pointIdentity(c.b,c.levelB,c.roadB)]));
+  const retainedNodes=new Map<string,Set<NodeId>>();
+  const liveNodesByRoad=new Map<string,Set<NodeId>>();
 
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i];
@@ -1025,6 +1026,14 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
       if (dist2D(uniq[uniq.length - 1], p) > eps * 0.5) uniq.push(p);
     }
     if (uniq.length < 2) continue;
+    let retainedIndex=0;
+    for(const {p} of pts){
+      while(retainedIndex+1<uniq.length&&dist2D(p,uniq[retainedIndex+1])<dist2D(p,uniq[retainedIndex]))retainedIndex++;
+      const nearest=uniq[retainedIndex];
+      const key=pointIdentity(p,s.level,s.roadId);if(!requestedAnchors.has(key))continue;
+      const mapped=retainedNodes.get(key)??new Set<NodeId>();
+      mapped.add(nodeKey(nearest,s.level,s.roadId));retainedNodes.set(key,mapped);
+    }
 
     for (let k = 1; k < uniq.length; k++) {
       const a = uniq[k - 1];
@@ -1046,6 +1055,7 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
         exit: typeof s.exit === 'boolean' ? s.exit : true,
         modeSet: (s.modes && s.modes.length) ? new Set(s.modes) : undefined,
       };
+      const live=liveNodesByRoad.get(s.roadId)??new Set<NodeId>();live.add(n1);live.add(n2);liveNodesByRoad.set(s.roadId,live);
       addEdge(edgesFrom, n1, e);
       // 双向：若 oneway=false
       if (!s.oneway) {
@@ -1073,9 +1083,14 @@ export function buildRoadGraph(roads: RoadFeature[], eps: number): RoadGraphCach
     }
     // 若两侧 Mode 约束交集为空，则该 connector 对任何 mode 都不可用，直接跳过。
     if (c.modeCodes && c.modeCodes.length === 0) continue;
-    const nA = nodeKey(c.a, c.levelA,c.roadA);
-    const nB = nodeKey(c.b, c.levelB,c.roadB);
-    if (!nodes.has(nA) || !nodes.has(nB)) continue;
+    const liveNode=(point:Coordinate,level:number,road:string)=>{
+      const live=liveNodesByRoad.get(road),direct=nodeKey(point,level,road);
+      if(live?.has(direct))return direct;
+      return [...(retainedNodes.get(pointIdentity(point,level,road))??[])].filter(key=>live?.has(key))
+        .sort((a,b)=>dist2D(point,nodes.get(a)!)-dist2D(point,nodes.get(b)!))[0];
+    };
+    const nA=liveNode(c.a,c.levelA,c.roadA),nB=liveNode(c.b,c.levelB,c.roadB);
+    if(!nA||!nB||nA===nB)continue;
     const connectorKey=JSON.stringify([nA,nB].sort());
     if(isolated&&connectorKeys.has(connectorKey))continue;
     connectorKeys.add(connectorKey);

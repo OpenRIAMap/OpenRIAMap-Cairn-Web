@@ -23,3 +23,9 @@
 
 - SCF / COS / CAM / CORS paths changed:
 - Generated artifact hashes (if applicable):
+
+## Handbook and update record
+
+- Affected handbook chapter(s), functional/reference identity and Update_Log entry:
+- If no handbook impact, specific reason (ordinary configuration-only publication is exempt):
+- Candidate validation and actual deployment status are distinguished:
