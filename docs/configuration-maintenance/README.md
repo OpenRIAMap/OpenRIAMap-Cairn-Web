@@ -1,6 +1,8 @@
-# CairnMap 配置维护与设计手册 v1.4
+# CairnMap 配置维护与设计手册 v1.5
 
-适用日期：2026-12-15。生产基线为已核验的 r174/c27、发布 59；本轮 TOJ／道路／退役功能及 r175/c27 配置为待部署候选。先确认 [配置身份](reference/identity.json) 和 [功能基线](functional-baseline.json)，不将候选当作已激活。
+适用日期：2026-12-16。已只读核对 Web 与业务配置指针一致为 r175/c27，摘要见[普通作者手册基线](contributor-guide/examples/verification/baseline.json)。[配置参考身份](reference/identity.json)与[历史功能生成记录](functional-baseline.json)分别保留其原检验范围；历史记录中的“候选”不是当前实时状态。本次为文档更新，不修改运行能力、配置或正式数据。
+
+普通作者／个人 AI 优先从[配置工作台使用与配置投稿手册](contributor-guide/README.md)进入：[要素设计](contributor-guide/02-feature-design.md)、[工作流设计](contributor-guide/03-workflow-design.md)、[完整控件参考](contributor-guide/reference/README.md)、[预先提示词](contributor-guide/06-ai-instructions.md)。以下 12 分册继续作为技术定义和运营维护的权威入口。
 
 - [快速开始与版本确认](01-quick-start.md)
 - [工作台与配置生效过程](02-runtime.md)
@@ -15,4 +17,4 @@
 - [配置与能力参考表](11-reference.md)
 - [手册维护规则与变更记录](12-upkeep.md)
 
-第一次修改从 01、03、08 册开始；查字段用 11 册；AI 接手读 10 册。历史手册见 [原文档索引](../README.md)。本轮更新 Web、配置和 Pipeline，见[本轮部署说明](../turnout-road-retirement-deployment.md)和[更新索引](../../Update_Log/README.md)。铁路迁移与目录调拨均已完成；本轮删除两套一次性工具，历史维护说明仅供追溯，不重跑。
+第一次修改从 01、03、08 册开始；查字段用 11 册；AI 接手读 10 册。历史手册见 [原文档索引](../README.md)。上一轮 TOJ／道路／退役更新追溯见[历史部署说明](../turnout-road-retirement-deployment.md)和[更新索引](../../Update_Log/README.md)。铁路迁移与目录调拨均已完成；本轮删除两套一次性工具，历史维护说明仅供追溯，不重跑。

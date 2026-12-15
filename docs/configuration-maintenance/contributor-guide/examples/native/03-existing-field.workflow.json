@@ -1,0 +1,817 @@
+{
+  "schemaVersion": "cairnmap.workflow-design.v3",
+  "contractRevision": 27,
+  "exportedAt": "2026-12-15T17:56:55.543Z",
+  "projectId": "openriamap-ria",
+  "workflow": {
+    "editor": {
+      "enabled": true,
+      "range": {
+        "rows": [
+          {
+            "condition": "include",
+            "id": "scope-0",
+            "path": {
+              "class": "TPT",
+              "kind": "WRP",
+              "skind": "ZTH"
+            }
+          }
+        ]
+      }
+    },
+    "id": "v3-landmark-standard",
+    "label": {
+      "en": "",
+      "zh": "标准地标"
+    },
+    "legacy": {
+      "runtimeMode": "registry-schema",
+      "source": {
+        "schemaKey": "wrp_warp"
+      }
+    },
+    "mode": "composed",
+    "outputs": [
+      {
+        "assignments": [
+          {
+            "expression": "A",
+            "id": "wrp_warp-assignment-WRPointI2D-A",
+            "target": "WRPointI2D"
+          },
+          {
+            "expression": "B",
+            "id": "wrp_warp-assignment-Name-B",
+            "target": "Name"
+          },
+          {
+            "expression": "C",
+            "id": "wrp_warp-assignment-hub-C",
+            "target": "hub"
+          },
+          {
+            "expression": "D",
+            "id": "wrp_warp-assignment-Land-D",
+            "target": "tags.Land"
+          },
+          {
+            "expression": "E",
+            "id": "wrp_warp-assignment-UAdm-E",
+            "target": "tags.UAdm"
+          },
+          {
+            "expression": "F",
+            "id": "wrp_warp-assignment-UAdmG-F",
+            "target": "tags.UAdmG"
+          },
+          {
+            "expression": "G",
+            "id": "wrp_warp-assignment-wiki-G",
+            "target": "extensions.link.wiki"
+          },
+          {
+            "expression": "join(\"_\",WorldPrefix+Kind+Skind+Skind2,H)",
+            "id": "wrp_warp-assignment-id",
+            "target": "ID"
+          },
+          {
+            "expression": "I",
+            "id": "field-binding-mvta8spg-tqzsd",
+            "target": "Level"
+          },
+          {
+            "expression": "J",
+            "id": "field-binding-mvta8uc1-fycf2",
+            "target": "Situation"
+          },
+          {
+            "id": "handbook-existing-note",
+            "target": "handbookNote",
+            "expression": "HB_NOTE"
+          }
+        ],
+        "classificationGroup": {
+          "selectors": [
+            {
+              "id": "wrp_warp-output-1-classification-1",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "LAKz"
+              }
+            },
+            {
+              "id": "wrp_warp-output-1-selector-49d16f36-845d-49c3-848c-a591f5ff2725",
+              "mode": "self",
+              "path": {
+                "class": "TPT",
+                "kind": "WRP",
+                "skind": "ZTH",
+                "skind2": "LAKh"
+              }
+            }
+          ]
+        },
+        "geometry": {
+          "selected": "Point"
+        },
+        "id": "wrp_warp-output-1",
+        "label": {
+          "en": "",
+          "zh": "标准地标"
+        }
+      }
+    ],
+    "steps": [
+      {
+        "id": "wrp_warp-actor",
+        "kind": "actor",
+        "label": {
+          "en": "Author",
+          "zh": "填写人"
+        }
+      },
+      {
+        "controls": [
+          {
+            "columns": 1,
+            "id": "system-classification-wrp_warp-output-1",
+            "kind": "classificationPicker",
+            "label": {
+              "en": "",
+              "zh": "分类 · 标准地标"
+            },
+            "outputId": "wrp_warp-output-1",
+            "required": true,
+            "systemManaged": true
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-Name-B",
+            "kind": "text",
+            "label": {
+              "en": "",
+              "zh": "Warp点名称（Name）"
+            },
+            "placeholder": "例如：主城-中心",
+            "required": true,
+            "slot": "B",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-abbr-H",
+            "kind": "text",
+            "label": {
+              "en": "",
+              "zh": "字符简称（用于组装 ID）"
+            },
+            "placeholder": "例如：MAIN1",
+            "required": true,
+            "slot": "H",
+            "valueNormalization": "abbr"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-WRPointI2D-A",
+            "kind": "text",
+            "label": {
+              "en": "",
+              "zh": "服内Warp名（必填，将写入 WRPointI2D）"
+            },
+            "placeholder": "例如：zthspawn",
+            "required": true,
+            "slot": "A",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "defaultValue": "",
+            "id": "wrp_warp-hub-C",
+            "kind": "text",
+            "label": {
+              "en": "",
+              "zh": "所属枢纽区（可选，hub）"
+            },
+            "slot": "C",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-Land-D",
+            "kind": "featureSearch",
+            "label": {
+              "en": "",
+              "zh": "所属地理单元（可选，写入 tags.Land）"
+            },
+            "placeholder": "输入关键词检索：可匹配 Name / ID",
+            "search": {
+              "cacheScope": "world",
+              "debounceMs": 180,
+              "displayTemplate": "{{ID}} ({{Name}})",
+              "matcher": "contains",
+              "maxResults": 30,
+              "minQueryLength": 1,
+              "queryFields": [
+                "ID",
+                "Name"
+              ],
+              "returnField": "ID",
+              "scope": {
+                "rows": [
+                  {
+                    "condition": "include",
+                    "id": "scope-0",
+                    "path": {
+                      "class": "NGF"
+                    }
+                  }
+                ]
+              },
+              "target": {
+                "class": ""
+              }
+            },
+            "slot": "D",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-UAdm-E",
+            "kind": "featureSearch",
+            "label": {
+              "en": "",
+              "zh": "所属聚落(地标点)（可选，写入 tags.UAdm）"
+            },
+            "placeholder": "输入关键词检索：可匹配 Name / ID",
+            "search": {
+              "cacheScope": "world",
+              "debounceMs": 180,
+              "displayTemplate": "{{ID}} ({{Name}})",
+              "matcher": "contains",
+              "maxResults": 30,
+              "minQueryLength": 1,
+              "queryFields": [
+                "ID",
+                "Name"
+              ],
+              "returnField": "ID",
+              "scope": {
+                "rows": [
+                  {
+                    "condition": "include",
+                    "id": "scope-0",
+                    "path": {
+                      "class": "ADM"
+                    }
+                  }
+                ]
+              },
+              "target": {
+                "class": ""
+              }
+            },
+            "slot": "E",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-UAdmG-F",
+            "kind": "featureSearch",
+            "label": {
+              "en": "",
+              "zh": "所属聚落(区划)（可选，写入 tags.UAdmG）"
+            },
+            "placeholder": "输入关键词检索：可匹配 Name / ID",
+            "search": {
+              "cacheScope": "world",
+              "debounceMs": 180,
+              "displayTemplate": "{{ID}} ({{Name}})",
+              "matcher": "contains",
+              "maxResults": 30,
+              "minQueryLength": 1,
+              "queryFields": [
+                "ID",
+                "Name"
+              ],
+              "returnField": "ID",
+              "scope": {
+                "rows": [
+                  {
+                    "condition": "include",
+                    "id": "scope-0",
+                    "path": {
+                      "class": "ADM"
+                    }
+                  }
+                ]
+              },
+              "target": {
+                "class": ""
+              }
+            },
+            "slot": "F",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "id": "system-dataset-wrp_warp-output-1",
+            "kind": "dataset",
+            "label": {
+              "en": "",
+              "zh": "所属数据集 · 标准地标"
+            },
+            "outputId": "wrp_warp-output-1",
+            "required": false,
+            "systemManaged": true
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-wiki-G",
+            "kind": "text",
+            "label": {
+              "en": "",
+              "zh": "wiki链接（可选，写入 extensions.link.wiki）"
+            },
+            "placeholder": "例如：wiki.ria.red/xxx",
+            "slot": "G",
+            "valueNormalization": "trim"
+          },
+          {
+            "columns": 1,
+            "defaultValue": 0,
+            "fieldFormat": "plain",
+            "id": "control-mvta68mt-jd1bp",
+            "kind": "select",
+            "label": {
+              "en": "",
+              "zh": "等级"
+            },
+            "optionTable": {
+              "rows": [
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "黑"
+                  },
+                  "value": "0"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "白"
+                  },
+                  "value": "1"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "准"
+                  },
+                  "value": "2"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "标"
+                  },
+                  "value": "3"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "赤"
+                  },
+                  "value": "4"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "等级不适用"
+                  },
+                  "value": "9"
+                }
+              ],
+              "valueType": "number"
+            },
+            "optionValueType": "number",
+            "prefillAudit": {
+              "fingerprint": "field-v1-cb68adc0cfb189f2",
+              "source": {
+                "fieldId": "field-1793260995649-ch3m3",
+                "key": "Level",
+                "path": {
+                  "class": "TPT",
+                  "kind": "WRP",
+                  "skind": "ZTH",
+                  "skind2": "LAKz"
+                }
+              }
+            },
+            "prefillField": "Level",
+            "required": true,
+            "slot": "I"
+          },
+          {
+            "columns": 1,
+            "defaultValue": true,
+            "fieldFormat": "plain",
+            "id": "control-mvta8ti0-wx06c",
+            "kind": "toggle",
+            "label": {
+              "en": "",
+              "zh": "状态"
+            },
+            "optionTable": {
+              "rows": [
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "正常"
+                  },
+                  "value": "true"
+                },
+                {
+                  "label": {
+                    "en": "",
+                    "zh": "取消共鸣"
+                  },
+                  "value": "false"
+                }
+              ],
+              "valueType": "boolean"
+            },
+            "optionValueType": "boolean",
+            "prefillAudit": {
+              "fingerprint": "field-v1-e6544aaa62a3ca90",
+              "source": {
+                "fieldId": "field-1793260697548-jxc71",
+                "key": "Situation",
+                "path": {
+                  "class": "TPT",
+                  "kind": "WRP",
+                  "skind": "ZTH",
+                  "skind2": "LAKz"
+                }
+              }
+            },
+            "prefillField": "Situation",
+            "required": true,
+            "slot": "J"
+          },
+          {
+            "columns": 1,
+            "id": "wrp_warp-tail",
+            "kind": "tagsExtensions",
+            "label": {
+              "en": "",
+              "zh": "标签与扩展 · 标准地标"
+            },
+            "outputId": "wrp_warp-output-1",
+            "required": false,
+            "systemManaged": true,
+            "tagsExtensions": {
+              "extensionsEnabled": true,
+              "tagsEnabled": true
+            }
+          },
+          {
+            "columns": 1,
+            "id": "handbook-existing-note",
+            "kind": "text",
+            "slot": "HB_NOTE",
+            "label": {
+              "zh": "教学说明",
+              "en": ""
+            }
+          }
+        ],
+        "id": "wrp_warp-form",
+        "kind": "form",
+        "label": {
+          "en": "Basic information",
+          "zh": "基本信息"
+        },
+        "layout": [
+          {
+            "controlId": "system-classification-wrp_warp-output-1",
+            "kind": "control"
+          },
+          {
+            "controlId": "wrp_warp-Name-B",
+            "kind": "control"
+          },
+          {
+            "controlId": "wrp_warp-abbr-H",
+            "kind": "control"
+          },
+          {
+            "controlId": "wrp_warp-WRPointI2D-A",
+            "kind": "control"
+          },
+          {
+            "controlId": "wrp_warp-hub-C",
+            "kind": "control"
+          },
+          {
+            "children": [
+              {
+                "controlId": "wrp_warp-Land-D",
+                "kind": "control"
+              },
+              {
+                "controlId": "wrp_warp-UAdm-E",
+                "kind": "control"
+              },
+              {
+                "controlId": "wrp_warp-UAdmG-F",
+                "kind": "control"
+              },
+              {
+                "controlId": "system-dataset-wrp_warp-output-1",
+                "kind": "control"
+              }
+            ],
+            "kind": "section",
+            "sectionId": "extra-tag-information"
+          },
+          {
+            "controlId": "wrp_warp-wiki-G",
+            "kind": "control"
+          },
+          {
+            "controlId": "control-mvta68mt-jd1bp",
+            "kind": "control"
+          },
+          {
+            "controlId": "control-mvta8ti0-wx06c",
+            "kind": "control"
+          },
+          {
+            "controlId": "wrp_warp-tail",
+            "kind": "control"
+          },
+          {
+            "kind": "control",
+            "controlId": "handbook-existing-note"
+          }
+        ],
+        "sections": [
+          {
+            "id": "extra-tag-information",
+            "initialOpen": false,
+            "label": {
+              "en": "Additional tags",
+              "zh": "额外标签信息"
+            }
+          }
+        ]
+      },
+      {
+        "controls": [
+          {
+            "columns": 1,
+            "id": "wrp_warp-elevation",
+            "kind": "number",
+            "label": {
+              "en": "",
+              "zh": "起点高度(y)"
+            },
+            "slot": "SOURCE_ELEVATION"
+          }
+        ],
+        "drawing": {
+          "bindings": [
+            {
+              "outputId": "wrp_warp-output-1",
+              "target": "elevation",
+              "value": "height"
+            }
+          ],
+          "captureSlot": "SOURCE_POINT_GEOMETRY",
+          "enabledFromThisPage": true,
+          "heightSlot": "SOURCE_ELEVATION",
+          "keepDrawingWhenBack": true,
+          "multiple": true,
+          "returnFormat": "coordP"
+        },
+        "geometry": [
+          "Point"
+        ],
+        "geometryRole": "output",
+        "id": "wrp_warp-geometry",
+        "kind": "geometry",
+        "label": {
+          "en": "Geometry",
+          "zh": "绘制"
+        },
+        "outputId": "wrp_warp-output-1"
+      }
+    ]
+  },
+  "fieldDependencies": [],
+  "lookupTables": [
+    {
+      "functionKind": "tagField",
+      "id": "standard-tag-fields",
+      "label": {
+        "en": "Standard tag fields",
+        "zh": "标准标签字段"
+      },
+      "rows": [
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "分类(category)"
+          },
+          "value": "category"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "number"
+          },
+          "label": {
+            "en": "",
+            "zh": "等级(level)"
+          },
+          "value": "level"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "状态(status)"
+          },
+          "value": "status"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "来源(source)"
+          },
+          "value": "source"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "命名者"
+          },
+          "value": "nomenclator"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "所属地理单元"
+          },
+          "value": "Land"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "所属聚落"
+          },
+          "value": "Adm"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "相关成员"
+          },
+          "value": "Pop"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "上级行政/聚落单元"
+          },
+          "value": "UAdm"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "行政/聚落组"
+          },
+          "value": "GAdm"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "规划/年代"
+          },
+          "value": "YTime"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "边界侧自然地物1"
+          },
+          "value": "BNgf1"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "边界侧自然地物2"
+          },
+          "value": "BNgf2"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "边界侧行政/聚落1"
+          },
+          "value": "BAdm1"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "边界侧行政/聚落2"
+          },
+          "value": "BAdm2"
+        },
+        {
+          "functionValue": {
+            "kind": "tagField",
+            "type": "text"
+          },
+          "label": {
+            "en": "",
+            "zh": "所属行政/聚落组"
+          },
+          "value": "UAdmG"
+        },
+        {
+          "functionValue": {
+            "dynamicSource": "dataset-directory",
+            "kind": "tagField",
+            "type": "select"
+          },
+          "label": {
+            "en": "Dataset",
+            "zh": "所属数据集"
+          },
+          "value": "dataset"
+        }
+      ],
+      "valueType": "string"
+    }
+  ]
+}

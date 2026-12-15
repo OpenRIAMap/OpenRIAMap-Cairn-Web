@@ -1,0 +1,12 @@
+{
+  "case": "ROD/NOM base rule3 3px to 4px via actual input; preview Zoom7 before/after screenshots",
+  "nativeDownload": "ROD-node-20261215T172748076Z-base-r175-c27.cairn-category.zip",
+  "zipEntries": [
+    "category.json",
+    "manifest.json"
+  ],
+  "validationText": "配置文件工作台 · V3.2 原生渲染\n\ncairnmap-config-v32-semantic · 基线 r175 · 编辑稿 2026-12-15T17:27:48.076Z · 契约 c27 · World 自动归一化、原生渲染、信息卡和标准工作流均以可编辑 V3 配置承接。\n\n缓存时间：2026/12/16 01:28:06\n\n恢复当前正式配置\n导入本地配置\n全局核验\n临时保存和下载\n整包下载/上传\n编辑器全屏\n总体规则\n要素设计\n工作流设计\n全局核验通过：100 项提示。\n显示规则验证器\nName 状态\n?\n名称（zh）\n名称（en）\n留空并使用回退\n样例状态\n?\n单线\n多线\n默\n认\n道\n路\n Leaflet | © RIA Satellite\n−\n规则 Zoom 6\n＋\n\n名称（zh）\n\n全局核验通过：100 项提示。\n要素全局设置\n要素分类定义及管理区\n编辑分类\nClass\n?\n请选择 Class\nISG（地物面）\nISL（地物线）\nISP（地物点）\nTRP（交易点）\nRIL（铁路）\nTPT（传送）\nNGF（自然地理要素）\nADM（行政要素）\nPTA（港口和空港）\nBUD（建筑）\nFLR（建筑楼层）\nROD（道路）\nKind\n?\n请选择 Kind\nNOM（默认道路）\nTUK（重要干线）\nPRI（主干线）\nSEC（次干线）\nSED（支路）\nRES（小区域道路）\nSVS（匝道）\nIDR（室内道路）\nSPE（特殊）\nSKind\n?\n无下级分类\nSKind2\n?\n请选择 SKind2\n新增分类\n导入分类\n分类导出范围\n?\n当前具体分类\n当前 Class 从属分类树\n导出分类\n分类文件已导出。\n删除当前分类及其子分类\n读取分类\n核验\n保存\n暂存节点\n放弃草稿\nClass：ROD\nKind：NOM\nSkind：—\nSkind2：—\n该层设置是否向下继承\n字段\n?\n显示与交互（软继承）\n?\n信息卡\n?\n搜索设置（软继承）\n?\n\n点击“读取分类”后才开启字段、渲染规则、信息卡、工作流与上下文绑定编辑。\n\n核验通过 · 挂载记录 0",
+  "localSave": "actual UI plus native confirmation accepted",
+  "runtimeErrors": [],
+  "productionMutations": false
+}

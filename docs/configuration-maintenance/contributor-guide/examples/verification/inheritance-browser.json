@@ -1,0 +1,11 @@
+{
+  "case": "STA DPLID.color missing target explicit fallback at Zoom6",
+  "paint": [
+    {
+      "tag": "g",
+      "fill": "#22c55e"
+    }
+  ],
+  "productionMutations": false,
+  "runtimeErrors": []
+}

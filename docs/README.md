@@ -1,12 +1,14 @@
 # CairnMap 文档索引
 
-本目录按照使用场景重新分类。普通配置编辑者建议先阅读 `00_quick-start/`，需要深入维护配置结构时再阅读后续分册。
+本目录按使用场景分类。普通配置作者／个人 AI 从新的两梯度使用手册进入；原 quick-start、r11／r12 与初始化文档按各自日期视为历史参考，不代表当前编辑能力。
 
 ## 快速入口
 
+- [配置工作台使用与配置投稿手册](configuration-maintenance/contributor-guide/README.md)：[要素设计](configuration-maintenance/contributor-guide/02-feature-design.md)、[工作流设计](configuration-maintenance/contributor-guide/03-workflow-design.md)实际步骤；[完整控件参考](configuration-maintenance/contributor-guide/reference/README.md)及[个人 AI 提示词](configuration-maintenance/contributor-guide/06-ai-instructions.md)。
+
 - [CairnMap 配置维护与设计手册](configuration-maintenance/README.md)：长期维护的 12 分册、有效字段、工作流覆盖及 AI 接手入口；适用身份与部署状态见手册。旧 quick-start／r11／r12 材料按历史范围阅读。
 
-- `00_quick-start/ConfigEditingManual.md`：配置编辑总手册，说明“要改什么、去哪里改、改完怎么检查”。
+- `00_quick-start/ConfigEditingManual.md`：历史配置编辑说明，保留原适用范围；说明“要改什么、去哪里改、改完怎么检查”。
 - `00_quick-start/ConfigAuthoringChecklist.md`：每次修改配置前后的核验清单。
 - `00_quick-start/ConfigGlossary.md`：常用术语表。
 
@@ -24,7 +26,7 @@
 - [r12 完整 JSON 人工阅读手册与候选](20_config-reference/runtime-v32-json-handbook-r12-20261020/README.md)：完整候选、200种结构/1121项中文字段解析及新图标/图片/胶囊范例；尚未发布。
 - [本轮实现、验收与部署交付](90_roadmap-and-history/point-label-startup-v12-20261020/REPORT.md)。
 
-- [当前 V3.2 完整 JSON 对照手册（r11/r7）](20_config-reference/runtime-v32-json-handbook-r11-r7-20261017/README.md)：当前完整配置副本、中文全字段表、实例行号索引及离线阅读器。下列项目包文档用于 V1 分文件来源体系，阅读当前 V3 整包请先使用此手册。
+- [历史 V3.2 JSON 对照手册（r11/r7）](20_config-reference/runtime-v32-json-handbook-r11-r7-20261017/README.md)：当时的配置副本、字段表、实例索引和离线阅读器；不代替现行手册及当前正式身份。下列项目包文档用于历史 V1 分文件来源。
 - `20_config-reference/ProjectConfigPackage.md`：项目配置包说明。
 - `20_config-reference/ProjectPackageStructure.md`：项目包目录结构说明。
 - `20_config-reference/PresetAssembly.md`：Preset 与 assembly 组装说明。

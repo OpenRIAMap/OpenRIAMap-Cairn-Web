@@ -2,6 +2,7 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [2026-12-16 配置工作台使用／投稿手册与 AI 提示词](20261216-configuration-contributor-guide.md)
 - [2026-12-15 TOJ、近端道路与临时工具退役候选](20261215-turnout-road-retirement.md)
 - [近期已合并修复追溯](20261215-recent-source-releases.md)：回补近期 PR 的索引及发布排序/进度原因说明。
 - 其他原有文件是原日期的历史记录；查当前行为先使用手册和实际配置身份。
