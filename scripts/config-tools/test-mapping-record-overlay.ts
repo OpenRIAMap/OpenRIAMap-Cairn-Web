@@ -86,4 +86,28 @@ check('unwritten historical members do not gain new blockers during a valid demo
   assertExportStructureTargets(config,[demoted],[host,otherHost,stale],[],['zth']);
   assertExportStructureTargets(config,[otherHost],[stale],[],['zth']);
 });
+check('same-batch rename and old ID reuse keep both hosts regardless of draft order',()=>{
+  const original = {...updated, OID:'Z42'};
+  const renamed = {...original, ID:'RENAMED', Name:'迁名站房'};
+  const reused = {...updated, Name:'新站房'};
+  const memberAtRenamed = {...member, ID:'RENAMED_MEMBER', BuildingID:renamed.ID};
+  const memberWithoutHost = {...member, ID:'MISSING_HOST_MEMBER', BuildingID:'MISSING'};
+  for (const pair of [[renamed,reused],[reused,renamed]]) {
+    const records=effectiveMappingRecords(config,[original],pair);
+    assert.equal(records.length,2);
+    assert.deepEqual(records.find(record=>record.ID===renamed.ID),renamed);
+    assert.deepEqual(records.find(record=>record.ID===reused.ID),reused);
+    assertExportStructureTargets(config,[...pair,member,memberAtRenamed],[original],[],['zth']);
+    assert.throws(()=>assertExportStructureTargets(config,[...pair,memberWithoutHost],[original],[],['zth']),/不存在/);
+  }
+  const occupied = {...updated, ID:renamed.ID, OID:'Z43'};
+  assert.throws(()=>assertExportStructureTargets(config,[renamed,reused],[original,occupied],[],['zth']),/重复 ID/);
+  const movedOccupant = {...occupied, ID:'CHAIN_END'};
+  for (const chain of [[renamed,movedOccupant,reused],[reused,movedOccupant,renamed]]) {
+    const records=effectiveMappingRecords(config,[original,occupied],chain);
+    assert.equal(records.length,3);
+    assert.deepEqual(records.find(record=>record.ID===renamed.ID),renamed);
+    assertExportStructureTargets(config,[...chain,member,memberAtRenamed],[original,occupied],[],['zth']);
+  }
+});
 console.log(`mapping-record-overlay: ${checks} regressions passed`);

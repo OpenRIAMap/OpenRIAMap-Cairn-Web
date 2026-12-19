@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkLocalReviewDelta, type LocalFeatureIdentity } from './localDeltaPrecheck';
 import { materializeRiaReviewPackageForWorkspace } from '@/components/Mapping/core/relayPackageParser';
-import { loadRuleItemsForWorld, normalizeRuleSourceWorldId } from '@/components/Rules/data/ruleDataSources';
+import { normalizeRuleSourceWorldId } from '@/components/Rules/data/ruleDataSources';
+import { loadWorldRuleDataset } from '@/components/Rules/data/worldRuleDatasetLoader';
+import { rawRuntimeDataset } from '@/configRuntime/runtimeDataView';
+import { featureIdentityText } from '@/core/project/featureIdentity';
 import { pickIdFieldValue } from '@/components/Rules/rendering/renderPrimitives';
 import { createReviewItemFromParsedRelayPackage } from './reviewInboxReader';
 import { openriamapGithubReviewAuth } from './openriamapReviewAuth';
@@ -79,15 +82,23 @@ async function localPrecheck(submission: ReviewSubmissionSnapshot, revision: Rev
     ...parsed.draft.deleteMarks.map((item) => itemWorld(item, activeWorldId)),
   ]);
   const officialByWorld = new Map<string, LocalFeatureIdentity[]>();
+  const originals = parsed.draft.oidOriginals;
   let snapshotReadable = true;
   for (const worldId of packageWorlds) {
     try {
-      const records = await loadRuleItemsForWorld(worldId);
+      const dataset = await loadWorldRuleDataset(worldId);
+      const records = dataset.features;
       if (!records.length) {
         snapshotReadable = false;
         continue;
       }
-      officialByWorld.set(worldId, records.map(record => ({ worldId, classCode: String(record.Class ?? ''), featureId: itemId(record) })));
+      const rawByOid = new Map(rawRuntimeDataset(dataset).features.map(record => [record.OID, record]));
+      officialByWorld.set(worldId, await Promise.all(records.map(async record => {
+        const oid = record.OID;
+        const raw = typeof oid === 'string' && originals?.[oid] ? rawByOid.get(oid) : undefined;
+        const contentSha256 = raw ? await sha256Hex(new Blob([featureIdentityText(raw)])) : undefined;
+        return { worldId, classCode: String(record.Class ?? ''), featureId: itemId(record), oid, contentSha256 };
+      })));
     } catch {
       snapshotReadable = false;
     }
@@ -101,9 +112,9 @@ async function localPrecheck(submission: ReviewSubmissionSnapshot, revision: Rev
   }
   const identity = (record: unknown): LocalFeatureIdentity => {
     const item = record as Record<string, unknown>;
-    return { worldId: itemWorld(item, activeWorldId), classCode: String(item.classCode ?? item.Class ?? ''), featureId: itemId(item) };
+    return { worldId: itemWorld(item, activeWorldId), classCode: String(item.classCode ?? item.Class ?? ''), featureId: itemId(item), oid: item.OID };
   };
-  findings.push(...checkLocalReviewDelta(parsed.jsonItems.map(identity), parsed.draft.deleteMarks.map(identity), officialByWorld));
+  findings.push(...checkLocalReviewDelta(parsed.jsonItems.map(identity), parsed.draft.deleteMarks.map(identity), officialByWorld, originals));
   const blockers = findings.filter((item) => item.severity === 'blocker').length;
   const warnings = findings.filter((item) => item.severity === 'warning').length;
   return {

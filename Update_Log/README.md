@@ -2,6 +2,7 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [临时挂载与标准包入口的同批 ID 复用修复](20261219-oid-reuse-temp-mount.md)
 - [2026-12-19 OID 同批改名与旧 ID 复用 v1.3 候选](20261219-oid-batch-id-reuse-v13.md)
 - [2026-12-18 要素 OID 与世界缓存 v1.4 候选](20261218-feature-oid-v14.md)
 - [2026-12-16 配置工作台使用／投稿手册与 AI 提示词](20261216-configuration-contributor-guide.md)
