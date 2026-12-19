@@ -3327,6 +3327,7 @@ const buildRelayDraftFromReviewItem = (item: ReviewInboxItem): RelayPackageDraft
       packageVersion: item.meta?.packageVersion,
     },
     deleteMarks: item.deleteMarks ?? [],
+    oidOriginals: item.oidOriginals,
     picturesById,
   };
 };
