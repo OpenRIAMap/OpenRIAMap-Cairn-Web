@@ -54,7 +54,7 @@ function parseDeleteMarks(value: Record<string, unknown> | null): ReviewPackageD
     const Name = String(object.Name ?? object.name ?? '').trim();
     const worldId = String(object.worldId ?? object.World ?? '').trim();
     const classCode = String(object.classCode ?? object.Class ?? '').trim();
-    return [{ ID, ...(Name ? { Name } : {}), ...(worldId ? { worldId } : {}), ...(classCode ? { classCode } : {}) }];
+    return [{ ID, ...(typeof object.OID==='string'?{OID:object.OID}:{}), ...(Name ? { Name } : {}), ...(worldId ? { worldId } : {}), ...(classCode ? { classCode } : {}) }];
   });
 }
 

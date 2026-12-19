@@ -17,7 +17,7 @@ export type CategoryInitialization = {
   geometry:GeometryKind|'';multiple:boolean;anchor:LabelAnchor;
 };
 export type CategoryInitializationReport={actions:string[];renamed:Record<string,string>};
-const reserved=new Set(['World','Class','Kind','SKind','SKind2','Skind','Skind2','Type','ID','CreateBy','CreateTime','ModifityBy','ModifityTime']);
+const reserved=new Set(['World','Class','Kind','SKind','SKind2','Skind','Skind2','Type','ID','OID','CreateBy','CreateTime','ModifityBy','ModifityTime']);
 function semanticField(field:FieldDefinition):string {
   const {fieldId:_id,overrideOf:_override,scope:_scope,inheritance:_inheritance,...definition}=canonicalDictionaryOwner(field);
   const stable=(value:unknown):string=>Array.isArray(value)?'['+value.map(stable).join(',')+']':value&&typeof value==='object'?'{'+Object.entries(value).filter(([,item])=>item!==undefined).sort(([a],[b])=>a.localeCompare(b)).map(([key,item])=>JSON.stringify(key)+':'+stable(item)).join(',')+'}':JSON.stringify(value);

@@ -17,7 +17,7 @@ export default function RelayPackageExportPanel(props: {
   featureCount: number;
   contentVersion?:string;
   onClose: () => void;
-  onExport: (operator: string, note: string) => Promise<{ blob: Blob; filename: string }>;
+  onExport: (operator: string, note: string, confirmedReplacements?:string) => Promise<{ blob: Blob; filename: string }>;
   /** Optional application binding. Core export UI never chooses a provider. */
   onUploadToReview?: (input: { blob: Blob; filename: string; operator: string; note: string }) => Promise<{ submissionId: string; revisionId: string }>;
 }) {
@@ -28,6 +28,7 @@ export default function RelayPackageExportPanel(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [issues,setIssues]=useState<MetadataIssue[]>([]);
+  const [replacement,setReplacement]=useState<{token:string;rows:Array<{worldId:string;classCode:string;featureId:string;oid:unknown;name?:string}>}|null>(null);
   const [reportLimit,setReportLimit]=useState(100);
   const generation=useRef(0);
   const [preparedPackage, setPreparedPackage] = useState<{ blob: Blob; filename: string } | null>(null);
@@ -43,7 +44,7 @@ export default function RelayPackageExportPanel(props: {
     setPreparedPackage(null);
     setUploadResult(null);
   }, [open]);
-  useEffect(()=>{generation.current++;setPreparedPackage(null);setUploadResult(null);setIssues([]);setError(null);},[props.contentVersion,operator,note,open]);
+  useEffect(()=>{generation.current++;setReplacement(null);setPreparedPackage(null);setUploadResult(null);setIssues([]);setError(null);},[props.contentVersion,operator,note,open]);
 
   const pictureCount = Object.values(draft.picturesById).reduce((sum, list) => sum + list.filter((x) => !x.deleted).length, 0);
   const showDraftMeta = relayDraftShowsMeta(draft.meta.draftStatus);
@@ -97,6 +98,10 @@ export default function RelayPackageExportPanel(props: {
             <div><span className="font-bold">更新时间：</span>{draft.meta.updatedAt}</div>
           </div>
 
+          {replacement?<div className="rounded border bg-gray-50 p-3 text-sm" role="status">
+            <p>包内要素无 OID，与正式要素 ID 相同，提交后需审核确认替换。</p>
+            {replacement.rows.map(row=><div key={String(row.oid)}>{row.name} · {row.worldId} / {row.classCode} / {row.featureId} / {String(row.oid)}</div>)}
+          </div>:null}
           {error ? <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div> : null}
           {issues.length ? <div className="rounded border border-red-200 p-3 text-sm" role="alert">
             <p className="font-semibold">{new Set(issues.map(row=>row.worldId+':'+row.featureId)).size} 个要素，共 {issues.length} 项错误，未生成标准包。</p>
@@ -160,10 +165,16 @@ export default function RelayPackageExportPanel(props: {
                   setBusy(true);
                   setError(null);
                   try {
-                    const built = await onExport(operator, note);
+                    const built = await onExport(operator, note,replacement?.token);
                     if(token!==generation.current){setError('内容已变化，请重新生成标准包。');return;}
                     setPreparedPackage(built);
+                    setReplacement(null);
                   } catch (e) {
+                    const warning=e as {replacementToken?:string;replacements?:NonNullable<typeof replacement>['rows']};
+                    if(warning?.replacementToken&&warning.replacements){
+                      setReplacement({token:warning.replacementToken,rows:warning.replacements});
+                      return;
+                    }
                     setError(String((e as Error)?.message ?? e ?? '标准包生成失败'));
                     setIssues((e as {issues?:MetadataIssue[]})?.issues??[]);setReportLimit(100);setPreparedPackage(null);
                   } finally {
@@ -173,7 +184,7 @@ export default function RelayPackageExportPanel(props: {
                 type="button"
                 disabled={busy || !operator.trim()}
               >
-                {busy ? '正在生成标准包…' : '生成标准包'}
+                {busy ? '正在生成标准包…' : replacement ? '确认替换并生成' : '生成标准包'}
               </AppButton>
             )}
           </div>

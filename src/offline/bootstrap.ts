@@ -6,7 +6,7 @@ import { readFormalCache } from '../configRuntime/formalCache';
 import { verifyFormalConfiguration } from '../configRuntime/formalConfiguration';
 import { applyApplicationSettings, enabledApplicationWorldId } from '../core/project/applicationRuntime';
 import { setRuntimeConfiguration } from '../configRuntime/runtimeDataView';
-import { readRecoverableRuleWorldCache } from '../components/Rules/data/worldRuleCache';
+import { readStoredWorldRecovery } from '../components/Rules/data/worldRuleCache';
 import { verifyWorldCacheProof } from '../components/Rules/data/worldCacheIntegrity';
 import { getRuleDataSourceSnapshot } from '../components/Rules/data/formalDataSourceRuntime';
 import { applicationWorldDataset } from '../components/Rules/data/worldRuleDatasetLoader';
@@ -30,7 +30,7 @@ async function recoverWorldFragment(buildId:string):Promise<OfflineSnapshot>{
   const verified=await verifyFormalConfiguration(cached.identity,cached.bytes,cached.receipt);
   // These settings remain behind the startup gate; the map has not mounted.
   setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
-  const world=targetWorld(),source=getRuleDataSourceSnapshot(world),local=readRecoverableRuleWorldCache(world,source);
+  const world=targetWorld(),source=getRuleDataSourceSnapshot(world),local=await readStoredWorldRecovery(world,source);
   if(!local||!await verifyWorldCacheProof(local.dataset))throw Error('目标世界 '+world+' 尚无经过完整性核验的本地数据，请联网进入该世界完成缓存。');
   const view=applicationWorldDataset(local.dataset,source,world),records=buildRecordsFromJson(view.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:verified.config});
   const demand=collectSymbolDemands(verified.config,records,world,store);

@@ -8,17 +8,18 @@ let requests=0;globalThis.fetch=async()=>{requests++;throw Error('isolated offli
 const {applyApplicationSettings,getApplicationDefinition}=await import('../../src/core/project/applicationRuntime');
 const {getRuleDataSourceSnapshot}=await import('../../src/components/Rules/data/formalDataSourceRuntime');
 const {writeRuleWorldCache,readRuleWorldMeta}=await import('../../src/components/Rules/data/worldRuleCache');
+const {worldCacheProof}=await import('../../src/components/Rules/data/worldCacheIntegrity');
 const config=JSON.parse(fs.readFileSync('public/configuration/releases/b81d2f8aa9f0014768645d5b0f9ec6d6d7bd2ccb671857d9175e0d09069d03be/config.json','utf8'));
 const defaults=structuredClone(getApplicationDefinition()),worlds=['zth','eden','naraku','houtu'];
 applyApplicationSettings(config.application);
-for(const world of worlds){const source=getRuleDataSourceSnapshot(world),scope={sourceId:source.sourceId,transportId:source.transportId,worldId:world,releaseId:'recovery-probe',readerSchemaVersion:source.readerSchemaVersion};writeRuleWorldCache(scope,{worldId:world,mergeVersion:scope.releaseId,formalVersion:world==='zth'?25:1,loadedAt:1,features:[{ID:world+'-cache-probe',Class:'TPT',Kind:'WRP',SKind:'NOM',SKind2:'NOM',World:world}]});}
+for(const world of worlds){const source=getRuleDataSourceSnapshot(world),scope={sourceId:source.sourceId,transportId:source.transportId,worldId:world,releaseId:'recovery-probe',readerSchemaVersion:source.readerSchemaVersion};const features=[{ID:world+'-cache-probe',Class:'TPT',Kind:'WRP',SKind:'NOM',SKind2:'NOM',World:world}];writeRuleWorldCache(scope,{worldId:world,mergeVersion:scope.releaseId,formalVersion:world==='zth'?25:1,loadedAt:1,features,cacheProof:await worldCacheProof(features,1)});}
 applyApplicationSettings(defaults);
 const {useRuleDataStore}=await import('../../src/store/ruleDataStore');
 removed.length=0;applyApplicationSettings(config.application);
 assert.deepEqual(worlds.filter(world=>readRuleWorldMeta(world)),worlds);assert.equal(removed.length,0);assert.equal(requests,0);
 const {createDataSourceSelectionFailure}=await import('../../src/core/dataSourceSelection');
 const source=getRuleDataSourceSnapshot('eden');useRuleDataStore.setState({dataSource:source,dataSourceFailure:createDataSourceSelectionFailure({sourceId:source.sourceId,worldId:'eden',stage:'network',message:'offline',retryAllowed:true})});
-assert.equal(useRuleDataStore.getState().recoverLocalWorld(),true);
+assert.equal(await useRuleDataStore.getState().recoverLocalWorld(),true);
 assert.equal(useRuleDataStore.getState().datasets.eden.localRecovery?.remoteConfirmed,false);
 assert.equal(useRuleDataStore.getState().datasets.eden.features.length,1);
 assert.equal(useRuleDataStore.getState().dataSourceFailure,null);

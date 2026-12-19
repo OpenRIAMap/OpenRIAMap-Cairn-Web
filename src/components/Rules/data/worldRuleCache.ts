@@ -1,5 +1,9 @@
 import {verifyWorldCacheProof} from './worldCacheIntegrity';
 import type { RuleWorldDataset } from './sourceTypes';
+import {
+  contentRef, hydrateWorldContent, prepareWorldContent, putWorldContent, readWorldContent, reclaimWorldStorage,
+  request, storageTransaction, worldWriteStores, type WorldHead,
+} from '../../../offline/worldStorage';
 
 const RULE_CACHE_PREFIX = 'ria-rule-cache-v3:';
 const RULE_META_PREFIX = 'ria-rule-meta-v3:';
@@ -233,7 +237,7 @@ export function writeRuleWorldCache(scope:RuleCacheScope,dataset:RuleWorldDatase
 /** All production world-cache writes share one lock across tabs. Verification
  * may await inside the lock; the two-key commit itself is synchronous. Without
  * cross-tab coordination, keep verified online bytes in memory without pruning. */
-export async function persistRuleWorldCache(scope:RuleCacheScope,dataset:RuleWorldDataset,signal?:AbortSignal):Promise<WorldCacheWriteResult>{
+export async function persistLegacyRuleWorldCache(scope:RuleCacheScope,dataset:RuleWorldDataset,signal?:AbortSignal):Promise<WorldCacheWriteResult>{
   const write=async()=>{
     signal?.throwIfAborted();
     const verified=new Set<string>(),observed=new Map<string,string>();
@@ -249,6 +253,170 @@ export async function persistRuleWorldCache(scope:RuleCacheScope,dataset:RuleWor
     if(typeof navigator!=='undefined'&&navigator.locks)return await navigator.locks.request('cairn-world-cache-v3',signal?{signal}:{},write);
     return await write();
   }catch(error){signal?.throwIfAborted();return {status:'memory-only',code:classifyWorldStorageError(error),message:'浏览器未能提交本地缓存'};}
+}
+
+type CacheSource = Pick<RuleCacheScope, 'sourceId' | 'transportId' | 'readerSchemaVersion'>;
+export type WorldCacheAttempt = { family: string; token: number };
+const attemptKey = (worldId: string, source: CacheSource) => JSON.stringify([source.sourceId, source.transportId, worldId, source.readerSchemaVersion]);
+
+export async function beginWorldCacheAttempt(worldId: string, source: CacheSource, signal?: AbortSignal): Promise<WorldCacheAttempt> {
+  const key = attemptKey(worldId, source);
+  return storageTransaction(['attempts'], 'readwrite', async tx => {
+    const store = tx.objectStore('attempts');
+    const token = (await request<number | undefined>(store.get(key)) ?? 0) + 1;
+    store.put(token, key);
+    return { family: key, token };
+  }, signal);
+}
+
+function toScope(head: WorldHead): RuleCacheMeta {
+  const data = head.ref.dataset;
+  return {
+    sourceId: data.sourceId!, transportId: data.transportId!, releaseId: data.releaseId!, worldId: data.worldId,
+    readerSchemaVersion: data.readerSchemaVersion!, effectiveReaderProtocol: data.effectiveReaderProtocol,
+    contentSha256: data.contentSha256, cachedAt: head.cachedAt, schemaVersion: SCHEMA_VERSION,
+  };
+}
+
+async function savedHeads(worldId: string, source?: CacheSource, exact?: RuleCacheScope, familyKey?:string) {
+  return storageTransaction(['heads', 'contents'], 'readonly', async tx => {
+    const heads = await request<WorldHead[]>(tx.objectStore('heads').getAll());
+    const head = heads.filter(row => {
+      const meta = toScope(row);
+      return meta.worldId === worldId && (!familyKey||row.family===familyKey) && (!exact || row.key === cacheKey(exact))
+        && (!source || meta.sourceId === source.sourceId && meta.transportId === source.transportId && meta.readerSchemaVersion === source.readerSchemaVersion);
+    }).sort((a,b) => b.cachedAt - a.cachedAt)[0];
+    return head ? { head, text: await readWorldContent(tx, head.ref) } : undefined;
+  });
+}
+
+async function saveWorld(scope: RuleCacheScope, dataset: RuleWorldDataset, options: { attempt?: WorldCacheAttempt; signal?: AbortSignal; legacyAt?: number }) {
+  if(scope.worldId!==dataset.worldId||scope.sourceId!==dataset.sourceId||scope.transportId!==dataset.transportId||
+     scope.releaseId!==dataset.releaseId||scope.readerSchemaVersion!==dataset.readerSchemaVersion||
+     scope.effectiveReaderProtocol!==dataset.effectiveReaderProtocol||scope.contentSha256!==dataset.contentSha256){
+    throw Error('世界缓存来源或发布身份不匹配。');
+  }
+  const group = family(scope), prepared = await prepareWorldContent(dataset);
+  return storageTransaction(worldWriteStores, 'readwrite', async tx => {
+    const heads = tx.objectStore('heads');
+    if (options.attempt && (options.attempt.family !== attemptKey(scope.worldId, scope)
+      || await request(tx.objectStore('attempts').get(options.attempt.family)) !== options.attempt.token)) {
+      throw new DOMException('已有更新的世界缓存任务。', 'InvalidStateError');
+    }
+    const prior = await request<WorldHead | undefined>(heads.get(group));
+    if (options.legacyAt !== undefined && prior && prior.cachedAt >= options.legacyAt) return { status: 'persisted', cachedAt: prior.cachedAt, reused: true } as const;
+    await putWorldContent(tx, prepared);
+    const key = cacheKey(scope);
+    const reused = prior?.key === key && prior.ref.digest === prepared.digest;
+    // World-version metadata can change while the immutable world body stays the same.
+    const cachedAt = reused ? prior.cachedAt : Math.max(Date.now(), (prior?.cachedAt ?? 0) + 1);
+    heads.put({ family: group, key, cachedAt, ref: contentRef(prepared) } satisfies WorldHead, group);
+    await reclaimWorldStorage(tx, group);
+    return { status: 'persisted', cachedAt, reused } as const;
+  }, options.signal);
+}
+
+let migration: Promise<void> | undefined;
+function migrateLegacyWorlds(): Promise<void> {
+  if (!migration) {
+    const job = (async () => {
+      const entries = cacheEntries().sort((a,b) => b.scope.cachedAt - a.scope.cachedAt);
+      for (const row of entries) {
+        try {
+          if (await verifyWorldCacheProof(row.dataset)) await saveWorld(row.scope, row.dataset, { legacyAt: row.scope.cachedAt });
+          // Read after commit. An independently evicted or changed pair must not
+          // lose its only copy.
+          const saved = await savedHeads(row.scope.worldId, row.scope,undefined,family(row.scope));
+          if (!saved || saved.head.cachedAt<row.scope.cachedAt) continue;
+          await hydrateWorldContent(saved.head.ref, saved.text);
+          if (localStorage.getItem(cacheKey(row.scope)) === row.raw && localStorage.getItem(metaKey(row.scope)) === row.metadata) {
+            localStorage.removeItem(cacheKey(row.scope));
+            localStorage.removeItem(metaKey(row.scope));
+          }
+        } catch { /* Leave the old pair available if storage refused the migration. */ }
+      }
+      const keys=Array.from({length:localStorage.length},(_,index)=>localStorage.key(index));
+      for(const key of keys){
+        if(!key)continue;
+        const raw=localStorage.getItem(key);
+        if(!raw)continue;
+        if(key.startsWith(RULE_META_PREFIX)){
+          const meta=parseMeta(raw);
+          if(meta&&key===metaKey(meta)&&!localStorage.getItem(cacheKey(meta))&&localStorage.getItem(key)===raw)localStorage.removeItem(key);
+          continue;
+        }
+        if(!key.startsWith(PREVIOUS_RULE_CACHE_PREFIX)&&!/^ria-cache-world-[A-Za-z0-9_-]+$/.test(key))continue;
+        try{
+          const prior=JSON.parse(raw) as RuleWorldDataset;
+          if(!prior?.sourceId||!prior.transportId||!prior.readerSchemaVersion||!prior.worldId||!Array.isArray(prior.features))continue;
+          const found=await savedHeads(prior.worldId,{sourceId:prior.sourceId,transportId:prior.transportId,readerSchemaVersion:prior.readerSchemaVersion});
+          if(!found)continue;
+          await hydrateWorldContent(found.head.ref,found.text);
+          if(localStorage.getItem(key)===raw){
+            localStorage.removeItem(key);
+            if(key.startsWith(PREVIOUS_RULE_CACHE_PREFIX))localStorage.removeItem(PREVIOUS_RULE_META_PREFIX+key.slice(PREVIOUS_RULE_CACHE_PREFIX.length));
+          }
+        }catch{/* An unverified legacy entry remains available for inspection. */}
+      }
+    })();
+    migration = job.catch(() => undefined).finally(() => { migration = undefined; });
+  }
+  return migration;
+}
+
+export async function persistRuleWorldCache(scope: RuleCacheScope, dataset: RuleWorldDataset, signal?: AbortSignal, attempt?: WorldCacheAttempt): Promise<WorldCacheWriteResult> {
+  try {
+    await migrateLegacyWorlds();
+    const result=await saveWorld(scope, dataset, { signal, attempt });
+    await migrateLegacyWorlds();
+    return result;
+  } catch (error) {
+    signal?.throwIfAborted();
+    const code = classifyWorldStorageError(error);
+    return { status: 'memory-only', code, message: code === 'quota' ? '本地存储空间不足' : code === 'unavailable' ? '浏览器不允许使用本地存储' : '本地缓存写入失败' };
+  }
+}
+
+export async function readStoredWorldRecovery(worldId: string, source?: CacheSource, exact?: RuleCacheScope): Promise<{ meta: RuleCacheMeta; dataset: RuleWorldDataset } | null> {
+  await migrateLegacyWorlds();
+  try {
+    const result = await savedHeads(worldId, source, exact);
+    if (result) return { meta: toScope(result.head), dataset: await hydrateWorldContent(result.head.ref, result.text) };
+  } catch { /* A legacy pair may still be readable after a failed migration. */ }
+  if (exact) {
+    const dataset = readRuleWorldCache(exact), meta = readRuleWorldMeta(exact);
+    if (meta && dataset && await verifyWorldCacheProof(dataset)) return { meta, dataset };
+    return null;
+  }
+  const meta = readRuleWorldMeta(worldId, source);
+  const dataset = meta ? readRuleWorldCache(meta) : null;
+  return meta && dataset && await verifyWorldCacheProof(dataset) ? { meta, dataset } : null;
+}
+
+export async function clearStoredWorldsForSource(worldId: string, source: CacheSource): Promise<void> {
+  await migrateLegacyWorlds();
+  try {
+    await storageTransaction(worldWriteStores, 'readwrite', async tx => {
+      const heads = tx.objectStore('heads');
+      for (const head of await request<WorldHead[]>(heads.getAll())) {
+        if (attemptKey(head.ref.dataset.worldId, toScope(head)) === attemptKey(worldId, source)) heads.delete(head.family);
+      }
+      const attempts = tx.objectStore('attempts'), key = attemptKey(worldId, source);
+      attempts.put((await request<number | undefined>(attempts.get(key)) ?? 0) + 1, key);
+      await reclaimWorldStorage(tx);
+    });
+  } catch { /* Storage may be unavailable. Legacy cleanup is still scoped. */ }
+  removeRuleWorldCachesForSource(worldId, source);
+}
+
+export async function storedWorldCacheSize(): Promise<number> {
+  try {
+    const bytes = await storageTransaction(['sizes'], 'readonly', async tx => {
+      const rows = await request<Array<{ bytes: number }>>(tx.objectStore('sizes').getAll());
+      return rows.reduce((sum, row) => sum + row.bytes, 0);
+    });
+    return bytes + calculateRuleCacheSize();
+  } catch { return calculateRuleCacheSize(); }
 }
 
 export function isRuleWorldCacheValid(scope: RuleCacheScope): boolean {

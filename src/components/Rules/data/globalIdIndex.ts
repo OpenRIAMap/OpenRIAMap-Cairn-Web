@@ -1,4 +1,5 @@
 import { loadRuleItemsForWorld } from '@/components/Rules/data/ruleDataSources';
+import {indexFeatureIdentity,resolveFeatureIdentity} from '@/core/project/featureIdentity';
 import { pickIdFieldValue } from '@/components/Rules/rendering/renderPrimitives';
 
 export type GlobalDbIdHit = {
@@ -12,6 +13,8 @@ export type TempLayerIdCandidate = {
   title: string;
   /** 该图层主 ID 值（用于对比） */
   id: string;
+  oid?: unknown;
+  classCode?: string;
 };
 
 type CacheEntry = {
@@ -130,6 +133,34 @@ export async function checkTempMountIdConflictsDetailed(params: {
     return { messages, conflictIds: Array.from(new Set(conflictIds)), internalConflict };
   }
 
+  const items=await loadRuleItemsForWorld(worldId);
+  if(items.some(row=>row.OID!==undefined)||candidates.some(row=>row.oid!==undefined)){
+    const rows=items.map(row=>({worldId,classCode:String(row.Class??''),featureId:String(row.ID??''),oid:row.OID,name:pickAnyName(row)}));
+    const index=indexFeatureIdentity(rows),replacementOids=new Set<unknown>();
+    for(const candidate of candidates){
+      const result=resolveFeatureIdentity({worldId},index,{worldId,classCode:candidate.classCode??'',featureId:candidate.id,oid:candidate.oid},'write');
+      if(result.kind==='conflict'){
+        messages.push(candidate.title+'：正式身份核验失败（'+result.code+'）。');
+        internalConflict=true;
+      }else if(result.kind!=='create'){
+        const target=result.target;
+        if(replacementOids.has(target.oid)){
+          messages.push('多条候选尝试覆盖同一 OID '+String(target.oid)+'。');
+          internalConflict=true;
+        }
+        replacementOids.add(target.oid);
+        conflictIds.push(target.featureId);
+        if(result.kind==='same-id-replacement')messages.push('草稿无 OID，将按相同 ID 临时替换正式要素 '+target.name+'（'+target.classCode+' / '+target.featureId+' / '+String(target.oid)+'）。');
+      }
+    }
+    for(const candidate of candidates){
+      if((index.byId.get(candidate.id)??[]).some(row=>!replacementOids.has(row.oid))){
+        messages.push('业务 ID '+candidate.id+' 已被其他正式要素占用。');
+        internalConflict=true;
+      }
+    }
+    return {messages,conflictIds,internalConflict};
+  }
   const index = await buildGlobalDbIdIndex(worldId);
   for (const c of candidates) {
     const id = String(c.id ?? '').trim();

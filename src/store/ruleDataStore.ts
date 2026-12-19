@@ -17,7 +17,7 @@ import {
   getRuleDataSourceSnapshot,
   type RuleDataSourceSnapshot,
 } from '@/components/Rules/data/formalDataSourceRuntime';
-import { classifyWorldStorageError, readRecoverableRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
+import { classifyWorldStorageError, readStoredWorldRecovery } from '@/components/Rules/data/worldRuleCache';
 import { loadMapSettings } from '@/lib/cookies';
 import type { RuleWorldDataset } from '@/components/Rules/data/sourceTypes';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
@@ -35,7 +35,7 @@ interface RuleDataState {
   applyDataSource: (sourceId: string, context: DataSourceSelectionContext) => Promise<void>;
   applyDataSourceTransport: () => Promise<void>;
   clearDataSourceFailure: () => void;
-  recoverLocalWorld: () => boolean;
+  recoverLocalWorld: () => Promise<boolean>;
 }
 
 export const WORLD_LOADING_STAGES = [
@@ -260,13 +260,13 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     }
   },
   clearDataSourceFailure: () => {useLoadingStore.getState().finishLoadingByFlow();set({dataSourceFailure:null});},
-  recoverLocalWorld: () => {
+  recoverLocalWorld: async () => {
     const failure = get().dataSourceFailure;
     if (!failure?.worldId) return false;
     const world = normalizeRuleSourceWorldId(failure.worldId), source = getRuleDataSourceSnapshot(world);
     if (source.sourceId !== failure.sourceId) return false;
-    const cached = readRecoverableRuleWorldCache(world, source);
-    if (!cached) return false;
+    const cached = await readStoredWorldRecovery(world, source);
+    if (!cached || get().dataSourceFailure!==failure || !isCurrentSource(source)) return false;
     nextEpoch(world);
     abortActiveRuleDatasetRequests([world]);
     const dataset = {...applicationWorldDataset(cached.dataset, source, world), localRecovery: {cachedAt: cached.meta.cachedAt, remoteConfirmed: false as const}};

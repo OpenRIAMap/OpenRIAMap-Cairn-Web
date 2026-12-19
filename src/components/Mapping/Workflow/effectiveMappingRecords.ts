@@ -43,10 +43,22 @@ export function effectiveMappingRecords(config: ConfigPackageV3, formal: readonl
     else baseline.delete(key);
   }
   for (const [key, local] of group(config, saved)) {
+    if(local.length===1&&local[0].OID!==undefined){
+      const [record]=local,world=mappingRecordWorld(config,record.World);
+      const originals=[...baseline.entries()].filter(([,items])=>items.some(row=>row.OID===record.OID&&mappingRecordWorld(config,row.World)===world));
+      if(originals.length===1){
+        const [originalKey,items]=originals[0];
+        if(items.length===1){
+          baseline.delete(originalKey);
+          baseline.set(key,[...(baseline.get(key)??[]),record]);
+          continue;
+        }
+      }
+    }
     const current = baseline.get(key) ?? [];
     // Keep ambiguity visible to the existing validators. A cross-Class write
     // is not a classification edit within one feature's Class.
-    baseline.set(key, current.length <= 1 && local.length === 1 && (!current.length || current[0].Class === local[0].Class)
+    baseline.set(key, current.length <= 1 && local.length === 1 && (!current.length || current[0].Class === local[0].Class || current[0].OID!==undefined&&local[0].OID===undefined)
       ? local : [...current, ...local]);
   }
   return [...baseline.values()].flat();

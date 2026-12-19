@@ -9762,6 +9762,67 @@ var require_lib3 = __commonJS({
   }
 });
 
+// src/core/project/featureIdentity.ts
+function featureIdentityText(value) {
+  function canonical2(item) {
+    if (Array.isArray(item)) return item.map(canonical2);
+    if (item && typeof item === "object") return Object.fromEntries(Object.entries(item).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key2, entry]) => [key2, canonical2(entry)]));
+    return item;
+  }
+  return JSON.stringify(canonical2(value));
+}
+var OID_PROTOCOL = "cairnmap.oid.v1";
+function parseFeatureOid(value) {
+  if (typeof value !== "string") return void 0;
+  const match = /^([A-Z]+)([1-9][0-9]*)$/.exec(value);
+  if (!match) return void 0;
+  const sequence = Number(match[2]);
+  if (Number.isSafeInteger(sequence)) return { prefix: match[1], sequence };
+}
+function indexFeatureIdentity(rows) {
+  const byOid = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
+  for (const row2 of rows) {
+    const hits = byId.get(row2.featureId) ?? [];
+    hits.push(row2);
+    byId.set(row2.featureId, hits);
+    if (row2.oid !== void 0) {
+      const objects = byOid.get(row2.oid) ?? [];
+      objects.push(row2);
+      byOid.set(row2.oid, objects);
+    }
+  }
+  return { byOid, byId };
+}
+function resolveFeatureIdentity(context, index, candidate, intent, options = {}) {
+  const conflict = (code2, target2) => ({ kind: "conflict", code: code2, target: target2 });
+  if (candidate.worldId !== context.worldId) return conflict("OID_WORLD_MISMATCH");
+  const ids = index.byId.get(candidate.featureId) ?? [];
+  if (candidate.oid === void 0) {
+    if (intent === "delete" || options.declaredEdit) return conflict("OID_REQUIRED_FOR_ORIGINAL");
+    if (!ids.length) return { kind: "create" };
+    if (ids.length !== 1) return conflict("OID_ID_TARGET_AMBIGUOUS");
+    const [target2] = ids;
+    const oid2 = parseFeatureOid(target2.oid);
+    if (!oid2 || context.prefix && oid2.prefix !== context.prefix || index.byOid.get(target2.oid)?.length !== 1) return conflict("OID_TARGET_INVALID", target2);
+    return { kind: "same-id-replacement", target: target2 };
+  }
+  const oid = parseFeatureOid(candidate.oid);
+  if (!oid) return conflict("OID_INVALID");
+  if (context.prefix && context.prefix !== oid.prefix) return conflict("OID_WORLD_MISMATCH");
+  if (context.highWater !== void 0 && oid.sequence > context.highWater) return conflict("OID_ABOVE_HIGH_WATER");
+  const hits = index.byOid.get(candidate.oid) ?? [];
+  if (hits.length > 1) return conflict("OID_TARGET_AMBIGUOUS");
+  if (!hits.length) {
+    if (context.deleted?.has(String(candidate.oid))) return conflict("OID_DELETED");
+    if (context.allocated?.has(String(candidate.oid))) return conflict("OID_RESERVED_OR_INACTIVE");
+    return conflict("OID_NOT_ALLOCATED_OR_NOT_CURRENT");
+  }
+  const [target] = hits;
+  if (intent === "delete" && (target.classCode !== candidate.classCode || target.featureId !== candidate.featureId)) return conflict("OID_DELETE_TARGET_CHANGED", target);
+  if (options.requireEvidence && !options.expectedSha256 || options.expectedSha256 && options.expectedSha256 !== target.contentSha256) return conflict("OID_ORIGINAL_CHANGED", target);
+  return { kind: intent === "delete" ? "delete" : "update", target };
+}
+
 // src/configRuntime/classificationCompatibility.ts
 var indexes = /* @__PURE__ */ new WeakMap();
 var key = (path2) => JSON.stringify([path2.class, path2.kind ?? "", path2.skind ?? "", path2.skind2 ?? ""]);
@@ -10065,7 +10126,7 @@ var WORKFLOW_FUNCTIONS = [
   { name: "z", label: "\u9996\u70B9 Z", signature: "z(A)", description: "\u8BFB\u53D6\u5750\u6807\u5BF9\u8C61\u6216\u89C4\u8303\u51E0\u4F55\u6570\u7EC4\u7684\u9996\u70B9 z\u3002", min: 1, max: 1 }
 ];
 var WORKFLOW_SYSTEM_TOKENS = ["ID", "World", "WorldPrefix", "Class", "Kind", "Skind", "Skind2", "Creator"];
-var PROTECTED_WORKFLOW_TARGETS = /* @__PURE__ */ new Set(["World", "Class", "Kind", "Skind", "Skind2", "SKind", "SKind2", "Type", "Creator", "CreateBy", "CreateTime", "EditBy", "EditTime", "CoordP", "CoordL", "CoordG", "Geometry"]);
+var PROTECTED_WORKFLOW_TARGETS = /* @__PURE__ */ new Set(["OID", "World", "Class", "Kind", "Skind", "Skind2", "SKind", "SKind2", "Type", "Creator", "CreateBy", "CreateTime", "EditBy", "EditTime", "CoordP", "CoordL", "CoordG", "Geometry"]);
 function workflowConditionMatches(condition, slots, system = {}) {
   if (!condition) return true;
   if (condition.all) return condition.all.every((item) => workflowConditionMatches(item, slots, system));
@@ -30090,6 +30151,7 @@ var packageValidationRuns = 0;
 var GEOMETRIES = ["Point", "LineString", "Polygon"];
 var SYSTEM_FIELD_KEYS = /* @__PURE__ */ new Set([
   "ID",
+  "OID",
   "Name",
   "World",
   "Class",
@@ -30271,7 +30333,8 @@ function systemFieldDefinition(key2) {
     input: "text",
     labels: { zh: key2, en: key2 },
     description: { zh: "\u8FD0\u884C\u65F6\u7CFB\u7EDF\u5B57\u6BB5", en: "Runtime system field" },
-    inheritance: "sealed"
+    inheritance: "sealed",
+    ...key2 === "OID" ? { scenes: { workflow: false } } : {}
   };
 }
 function resolveSelectableFields(config, scope, options = {}) {
@@ -30963,6 +31026,10 @@ function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, i
   for (const assignment of output.assignments) {
     const assignmentPath = `${base}/assignments/${assignment.id}`;
     validateWorkflowValueCondition(assignment.when, tokens, assignmentPath, issues);
+    if (assignment.target.split(".")[0] === "OID") {
+      issue(issues, "error", "workflow-system-target-protected", assignmentPath, "OID \u7531\u6B63\u5F0F\u53D1\u5E03\u7CFB\u7EDF\u5206\u914D\uFF0C\u5DE5\u4F5C\u6D41\u4E0D\u53EF\u5199\u5165\u3002");
+      continue;
+    }
     if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split(".")[0])) {
       const token = assignment.target === "SKind" ? "Skind" : assignment.target === "SKind2" ? "Skind2" : assignment.target;
       if (assignment.expression.trim() !== token || !WORKFLOW_SYSTEM_TOKENS.includes(token)) issue(issues, "error", "workflow-system-target-protected", assignmentPath, `\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u5B57\u6BB5\u7EC4\u88C5\u8986\u76D6\u3002`);
@@ -32362,7 +32429,7 @@ async function readRawNativePackage(file, options = {}) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c27-production-2";
+var rulesVersion = "cairnmap-c27-production-3";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
@@ -32413,19 +32480,51 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
     writes.set(key2, record);
   }
   const removed = new Set(deletes.map((item) => JSON.stringify([item.worldId, item.classCode, item.featureId])));
+  const resolvedTargets = /* @__PURE__ */ new Map();
+  const resolvedRemoved = /* @__PURE__ */ new Set();
+  if (options.resolved) {
+    const current2 = /* @__PURE__ */ new Map();
+    for (const record of existing) {
+      if (record.OID === void 0) continue;
+      const key2 = JSON.stringify([worldId(config, record.World), record.OID]);
+      if (current2.has(key2)) throw Error("configuration-batch-oid-ambiguous");
+      current2.set(key2, record);
+    }
+    for (const target of options.resolved) {
+      const original = current2.get(JSON.stringify([target.worldId, target.oid]));
+      if (!original || resolvedRemoved.has(original)) throw Error("configuration-batch-oid-target-invalid");
+      if (target.recordIndex !== void 0) {
+        const after = created[target.recordIndex];
+        if (!after || worldId(config, after.World) !== target.worldId || resolvedTargets.has(target.recordIndex) || after.OID !== void 0 && after.OID !== target.oid) throw Error("configuration-batch-oid-plan-invalid");
+        resolvedTargets.set(target.recordIndex, original);
+      }
+      resolvedRemoved.add(original);
+    }
+    for (const [recordIndex, record] of created.entries()) if (record.OID !== void 0 && (!parseFeatureOid(record.OID) || !resolvedTargets.has(recordIndex))) throw Error("configuration-batch-oid-plan-invalid");
+  }
   const surviving = existing.filter((record) => readableClassification(config, recordCategory(record)) && !removed.has(JSON.stringify([worldId(config, record.World), record.Class, record.ID]))).filter((record) => {
+    if (options.resolved) return !resolvedRemoved.has(record);
     const update = writes.get(identity2(record));
     if (update && existing.filter((row2) => identity2(row2) === identity2(record)).length !== 1) throw Error("configuration-record-id-ambiguous");
     return !update;
   });
   const final = [...surviving, ...created];
+  if (options.resolved) {
+    const ids = /* @__PURE__ */ new Set();
+    for (const record of final) {
+      const key2 = identity2(record);
+      if (ids.has(key2)) throw Error("configuration-batch-id-duplicate");
+      ids.add(key2);
+    }
+  }
   const relations = c26RelationIssues(config, final, "error");
   if (relations.some((issue2) => issue2.severity === "error")) throw Object.assign(Error("configuration-inheritance-relations-invalid"), { issues: relations });
   const demotedHosts = /* @__PURE__ */ new Set();
-  for (const record of created) {
+  for (const [recordIndex, record] of created.entries()) {
     const category = recordCategory(record), key2 = identity2(record);
     if (category.class !== "BUD" || category.kind !== "SUB" || category.skind !== "BUM" || geometryTypeFromFeatureType(record.Type) !== "Polygon") continue;
-    const prior = existing.filter((row2) => identity2(row2) === key2);
+    const matched = resolvedTargets.get(recordIndex);
+    const prior = options.resolved ? matched ? [matched] : [] : existing.filter((row2) => identity2(row2) === key2);
     if (prior.length !== 1 || prior[0].Class !== "BUD" || geometryTypeFromFeatureType(prior[0].Type) !== "Polygon") continue;
     const before = resolveNodeFieldSettings(config, recordCategory(prior[0])).value.structure, after = resolveNodeFieldSettings(config, category).value.structure;
     if (!before?.enabled || before.role !== "main" || !after?.enabled || after.role !== "member" || validateIncomingRecord(config, record, worldId(config, record.World)).length) continue;
@@ -32438,7 +32537,7 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   const businessJsonIssues = validateBusinessJsonRecords(config, created);
   if (businessJsonIssues.length) throw Object.assign(Error("configuration-batch-business-json-invalid: " + businessJsonIssues.slice(0, 5).map((issue2) => issue2.path + " \xB7 " + issue2.message).join(" / ")), { issues: businessJsonIssues });
   if (options.checkAffectedStructures) {
-    const touched = /* @__PURE__ */ new Set([...writes.keys(), ...deletes.map((item) => `${item.worldId}:${item.featureId}`)]);
+    const touched = /* @__PURE__ */ new Set([...writes.keys(), ...Array.from(resolvedRemoved, identity2), ...deletes.map((item) => `${item.worldId}:${item.featureId}`)]);
     const issues = final.flatMap((record) => {
       const role = resolveNodeFieldSettings(config, recordCategory(record)).value.structure;
       if (!role?.enabled || role.role !== "member") return [];
@@ -32461,10 +32560,15 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
 }
 export {
   CONTRACT_CAPABILITIES,
+  OID_PROTOCOL,
   SOURCE_CLASSIFICATION_POLICY,
   stableConfigText as configurationSnapshotText,
   describeAuditFields,
+  featureIdentityText,
+  indexFeatureIdentity,
+  parseFeatureOid,
   planRailwayMigration,
+  resolveFeatureIdentity,
   resolveSourceClassification,
   rulesVersion,
   sourceClassificationClasses,

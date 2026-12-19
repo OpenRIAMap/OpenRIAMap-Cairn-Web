@@ -299,6 +299,7 @@ export type ReviewReleaseProgress = {
   state: string;
   lifecycle?: ReviewReleaseLifecycle;
   formalVersion?: number | null;
+  oidAssignments?:Array<{worldId:string;featureId:string;oid:string}>;
   worldVersionChanges?:Array<{worldId:string;from:number|null;to:number;bindingRevision:number}>;
   noContentChange?:boolean;
   approval?: { approvedBy?: string; approvedRole?: string; approvedAt?: string } | null;

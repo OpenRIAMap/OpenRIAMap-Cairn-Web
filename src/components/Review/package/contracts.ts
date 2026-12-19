@@ -46,6 +46,7 @@ export type ReviewPackageProfile = {
 
 export type ReviewPackageDeleteMark = {
   ID: string;
+  OID?: string;
   Name?: string;
   worldId?: string;
   classCode?: string;
@@ -118,7 +119,9 @@ export type ReviewPackageExtraFile = {
   text: string;
 };
 
-export type ReviewPackageDraft = {
+export type ReviewPackageIdentity = { identityProtocol?:'cairnmap.oid.v1'; originals?:Record<string,string> };
+
+export type ReviewPackageDraft = ReviewPackageIdentity & {
   packageName: string;
   operator: string;
   note: string;
@@ -132,7 +135,7 @@ export type ReviewPackageDraft = {
   extraFiles?: readonly ReviewPackageExtraFile[];
 };
 
-export type ReviewPackageManifest = {
+export type ReviewPackageManifest = ReviewPackageIdentity & {
   schemaVersion: string;
   relayPackageContractVersion: typeof REVIEW_PACKAGE_CONTRACT_VERSION;
   operator: string;

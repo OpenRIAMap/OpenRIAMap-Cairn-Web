@@ -177,7 +177,7 @@ function rowFor(item: CardItem, record: FeatureRecord, config: ConfigPackageV3, 
 function isEmpty(value: unknown): boolean { return value == null || typeof value === 'string' && !value.trim() || Array.isArray(value) && !value.length || typeof value === 'object' && !Object.keys(value).length; }
 const AUDIT_FIELDS = ['CreateTime','createTime','CreateBy','createBy','ModifityTime','ModifyTime','ModifiedTime','modifityTime','modifyTime','modifiedTime','ModifityBy','ModifyBy','ModifiedBy','modifityBy','modifyBy','modifiedBy','UpdateTime','updateTime','UpdateBy','updateBy'];
 function remainingRows(record: FeatureRecord, items: CardItem[], settings: NonNullable<Extract<import('./types').CardConfiguration, { mode: 'fields' }>['remaining']>): CardRow[] {
-  const used = new Set([...items.filter(item => item.renderer !== 'lineChips').flatMap(item => item.options?.format === 'classification' ? ['Class','Kind','Skind','Skind2','SKind','SKind2'] : [item.source, ...(item.fallbackSources ?? [])]), ...(settings.exclude ?? []), ...(!settings.includeSystem ? AUDIT_FIELDS : [])]);
+  const used = new Set(['OID',...items.filter(item => item.renderer !== 'lineChips').flatMap(item => item.options?.format === 'classification' ? ['Class','Kind','Skind','Skind2','SKind','SKind2'] : [item.source, ...(item.fallbackSources ?? [])]), ...(settings.exclude ?? []), ...(!settings.includeSystem ? AUDIT_FIELDS : [])]);
   const rows: CardRow[] = [];
   const excluded = (key: string) => [...used].some(path => key === path || key.startsWith(path + '.'));
   const walk = (value: unknown, prefix: string, depth: number) => {

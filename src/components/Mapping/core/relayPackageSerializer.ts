@@ -1,7 +1,6 @@
 import { relayPackageFilename } from './relayPackageFilename';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {getRuleDataSourceSnapshot} from '@/components/Rules/data/formalDataSourceRuntime';
-import {readRuleWorldMeta} from '@/components/Rules/data/worldRuleCache';
 import {loadFormalMediaAssets,type FormalMediaAsset} from '@/components/Rules/data/formalMediaReader';
 import { normalizeRuleSourceWorldId } from '@/core/project/worldIdentity';
 import {
@@ -12,13 +11,14 @@ import {
   type ReviewPackageSourceSnapshot,
   buildReviewPackageToolRefreshFiles,
 } from '@/components/Review/package';
-import { readRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
+import { readStoredWorldRecovery } from '@/components/Rules/data/worldRuleCache';
 import type { RelayPackageDraft } from './relayPackageDraft';
 import {createRiaReviewPackageProfile} from './openriamapRiaReviewPackageProfile';
 import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
 import type {ConfigPackageV3,MountedFeatureRecord} from '@/configStudio/types';
 import {resolveSourceClassification} from '@/configStudio/sourceClassification';
 import {resolveRelayDeleteIdentities} from './relayDeleteIdentity';
+import {featureIdentityText,indexFeatureIdentity,OID_PROTOCOL,resolveFeatureIdentity} from '@/core/project/featureIdentity';
 
 export type RelayExportLayer = {
   id: number;
@@ -26,6 +26,7 @@ export type RelayExportLayer = {
   color: string;
   coords: { x: number; z: number; y?: number }[];
   visible: boolean;
+  originalIdentityRecord?:Record<string,unknown>;
   jsonInfo?: {
     subType: string;
     featureInfo: any;
@@ -71,9 +72,9 @@ function safeFilename(name: string): string {
 
 const packageNameFor = relayPackageFilename;
 
-function resolveSourceSnapshot(worldId: string): ReviewPackageSourceSnapshot | undefined {
+async function resolveSourceSnapshot(worldId: string): Promise<ReviewPackageSourceSnapshot | undefined> {
   try {
-    const dataset = readRuleWorldCache(worldId);
+    const dataset = (await readStoredWorldRecovery(worldId,getRuleDataSourceSnapshot(worldId)))?.dataset;
     if (!dataset) return undefined;
     const formalVersion = dataset.formalVersion === undefined || dataset.formalVersion === null
       ? null
@@ -105,6 +106,7 @@ export async function buildRelayPackageZip(args: {
   draft: RelayPackageDraft;
   operator: string;
   note: string;
+  confirmedReplacements?:string;
 }): Promise<Blob> {
   const configuration=args.configuration??getRuntimeConfiguration();
   if(!configuration)throw Error('当前配置尚未核实，无法确定分类目录。');
@@ -140,7 +142,7 @@ export async function buildRelayPackageZip(args: {
     const policy=getApplicationSettings().preferences.pictureControls;
     let formal:FormalMediaAsset[]=[];
     if(active.length&&policy&&(!policy.allowUpload||!policy.allowExternalLink)){
-      const source=getRuleDataSourceSnapshot(location.worldId),meta=readRuleWorldMeta(location.worldId,source),dataset=meta?readRuleWorldCache(meta):null,original=dataset?.features.find(record=>String(record.ID)===featureId);
+      const source=getRuleDataSourceSnapshot(location.worldId),stored=await readStoredWorldRecovery(location.worldId,source),meta=stored?.meta,original=stored?.dataset.features.find(record=>String(record.ID)===featureId);
       if(original&&meta)formal=await loadFormalMediaAssets({source,releaseId:meta.releaseId,worldId:location.worldId,classCode:String(original.Class),kindPath:[original.Kind,original.SKind??original.Skind,original.SKind2??original.Skind2].filter(Boolean).map(String),featureId});
     }
     for (const picture of active) {
@@ -173,15 +175,55 @@ export async function buildRelayPackageZip(args: {
     }
   }
 
-  const formalRecords=args.formalRecords??readRuleWorldCache(args.currentWorldId)?.features??[];
+  const formalRecords=args.formalRecords??(await readStoredWorldRecovery(args.currentWorldId,getRuleDataSourceSnapshot(args.currentWorldId)))?.dataset.features??[];
   const deletes=resolveRelayDeleteIdentities(args.draft.deleteMarks,formalRecords,args.currentWorldId);
 
+  const originals:Record<string,string>=Object.create(null);
+  const digest=async(record:unknown)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(featureIdentityText(record)))),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const baseline=formalRecords.map(record=>({worldId:resolveRelayPackageWorldId(record.World,args.currentWorldId),
+    classCode:String(record.Class),featureId:String(record.ID),oid:record.OID,name:String(record.Name??'')}));
+  const replacements:Array<{worldId:string;classCode:string;featureId:string;oid:unknown;name?:string;sha256:string}>=[];
+  if(baseline.some(row=>row.oid!==undefined)){
+    const claimed=new Set<unknown>();
+    for(const [index,feature] of features.entries()){
+      const data=feature.record as MountedFeatureRecord;
+      const rows=indexFeatureIdentity(baseline.filter(row=>row.worldId===feature.worldId));
+      const match=resolveFeatureIdentity({worldId:feature.worldId},rows,{...feature,oid:data.OID},'write');
+      if(match.kind==='conflict')throw Error('无法核对要素 '+feature.featureId+' 的正式身份（'+match.code+'）。');
+      if(match.kind==='update'||match.kind==='same-id-replacement'){
+        if(claimed.has(match.target.oid))throw Error('多条候选尝试覆盖同一 OID '+String(match.target.oid)+'。');
+        claimed.add(match.target.oid);
+      }
+      if(match.kind==='same-id-replacement'){
+        const target=match.target, original=formalRecords.find(row=>row.OID===target.oid&&resolveRelayPackageWorldId(row.World,args.currentWorldId)===target.worldId);
+        replacements.push({...target,oid:target.oid,sha256:await digest(original)});
+      }
+      if(match.kind==='update'){
+        const original=exportLayers[index].originalIdentityRecord;
+        const imported=args.draft.oidOriginals?.[String(data.OID)];
+        if((!original||original.OID!==data.OID)&&!imported)throw Error('要素 '+feature.featureId+' 缺少原记录，请在新版打开正式要素后重新编辑。');
+        originals[String(data.OID)]=imported??await digest(original);
+      }
+    }
+    for(const [index,item] of deletes.entries()){
+      const original=args.draft.deleteMarks[index]?.originalRecord, imported=item.OID&&args.draft.oidOriginals?.[item.OID];
+      const target=baseline.filter(row=>row.worldId===item.worldId&&row.classCode===item.classCode&&row.featureId===item.ID);
+      if(!item.OID||target.length!==1||target[0].oid!==item.OID||(!original&&!imported))throw Error('无法确认删除目标 '+item.ID+' 的正式 OID，请在新版重新选择删除要素。');
+      if(claimed.has(item.OID))throw Error('同一 OID 同时存在更新和删除请求：'+item.OID);
+      originals[item.OID]=imported||await digest(original);
+    }
+  }else if(features.some(feature=>(feature.record as MountedFeatureRecord).OID!==undefined))throw Error('请先加载所在世界的正式数据，核对 OID。');
+
+  const replacementToken=JSON.stringify(replacements);
+  if(replacements.length&&args.confirmedReplacements!==replacementToken)throw Object.assign(Error('包内要素无 OID，与正式要素 ID 相同，提交后需审核确认替换。'),{replacements,replacementToken});
   const artifact = await buildReviewPackageArtifact(profile, {
     packageName: packageNameFor(args.operator, args.currentWorldId),
     operator: args.operator,
     note: args.note,
     packageVersion: args.draft.meta.packageVersion,
-    sourceSnapshot: resolveSourceSnapshot(args.currentWorldId),
+    sourceSnapshot: await resolveSourceSnapshot(args.currentWorldId),
+    identityProtocol:OID_PROTOCOL,
+    originals,
     features,
     pictures,
     externalPictures,

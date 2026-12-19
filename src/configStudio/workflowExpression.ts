@@ -26,7 +26,7 @@ export const WORKFLOW_FUNCTIONS = [
   {name:'z',label:'首点 Z',signature:'z(A)',description:'读取坐标对象或规范几何数组的首点 z。',min:1,max:1},
 ] as const;
 export const WORKFLOW_SYSTEM_TOKENS = ['ID', 'World', 'WorldPrefix', 'Class', 'Kind', 'Skind', 'Skind2', 'Creator'] as const;
-export const PROTECTED_WORKFLOW_TARGETS = new Set(['World', 'Class', 'Kind', 'Skind', 'Skind2', 'SKind', 'SKind2', 'Type', 'Creator', 'CreateBy', 'CreateTime', 'EditBy', 'EditTime', 'CoordP', 'CoordL', 'CoordG', 'Geometry']);
+export const PROTECTED_WORKFLOW_TARGETS = new Set(['OID', 'World', 'Class', 'Kind', 'Skind', 'Skind2', 'SKind', 'SKind2', 'Type', 'Creator', 'CreateBy', 'CreateTime', 'EditBy', 'EditTime', 'CoordP', 'CoordL', 'CoordG', 'Geometry']);
 
 export function workflowConditionMatches(condition: import('./types').WorkflowValueCondition | undefined, slots: Record<string, unknown>, system: Record<string, unknown> = {}): boolean {
   if (!condition) return true;

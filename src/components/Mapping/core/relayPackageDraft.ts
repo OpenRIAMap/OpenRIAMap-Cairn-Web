@@ -14,6 +14,8 @@ export type RelayPictureBindingItem = {
 
 export type RelayDeleteMarkItem = {
   ID: string;
+  OID?:string;
+  originalRecord?:Record<string,unknown>;
   Name: string;
   /** Optional location facts make a new submission independently verifiable. */
   worldId?: string;
@@ -33,6 +35,7 @@ export type RelayPackageMeta = {
 
 export type RelayPackageDraft = {
   meta: RelayPackageMeta;
+  oidOriginals?:Record<string,string>;
   deleteMarks: RelayDeleteMarkItem[];
   picturesById: Record<string, RelayPictureBindingItem[]>;
 };

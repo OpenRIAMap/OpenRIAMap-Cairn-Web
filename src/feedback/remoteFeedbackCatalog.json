@@ -838,5 +838,89 @@
   "BATCH_EXISTING_ID_AMBIGUOUS": {
     "zh": "同世界原数据存在重复 ID，请先确认唯一更新目标。",
     "en": "The source contains duplicate IDs in the same world; resolve the update target first."
+  },
+  "OID_ABOVE_HIGH_WATER": {
+    "en": "The OID exceeds the world's issuance high-water mark.",
+    "zh": "OID 超过所属世界的发号上限。"
+  },
+  "OID_BASELINE_INVALID": {
+    "en": "The formal baseline contains missing, duplicate, or malformed OIDs.",
+    "zh": "正式基线包含缺失、重复或格式无效的 OID。"
+  },
+  "OID_BEFORE_CUTOVER": {
+    "en": "OID backfill has not been activated for the current formal world.",
+    "zh": "当前正式世界尚未完成 OID 补号。"
+  },
+  "OID_DELETE": {
+    "en": "Confirm deletion of the formal feature with this OID.",
+    "zh": "确认删除此 OID 对应的正式要素。"
+  },
+  "OID_DELETED": {
+    "en": "The OID is deleted. Restoring its object requires the authorized history workflow.",
+    "zh": "该 OID 已删除，普通发布无法恢复。"
+  },
+  "OID_DELETE_TARGET_CHANGED": {
+    "en": "The deletion target's ID or class has changed. Select it again.",
+    "zh": "删除目标的业务 ID 或分类已经变化，请重新选择。"
+  },
+  "OID_ID_OCCUPIED": {
+    "en": "The business ID is occupied by a different formal feature.",
+    "zh": "业务 ID 已被另一个正式对象占用。"
+  },
+  "OID_ID_TARGET_AMBIGUOUS": {
+    "en": "The business ID matches more than one formal feature in this world.",
+    "zh": "同世界内有多个同 ID 目标，无法确认替换。"
+  },
+  "OID_INVALID": {
+    "en": "The OID format is invalid.",
+    "zh": "OID 格式无效。"
+  },
+  "OID_MULTIPLE_OPERATIONS": {
+    "en": "More than one change targets this OID. Consolidate or revise the candidates.",
+    "zh": "同一 OID 有多项变更。请合并或修正候选。"
+  },
+  "OID_NOT_ALLOCATED_OR_NOT_CURRENT": {
+    "en": "The OID has not been assigned or has no current feature in this world.",
+    "zh": "该 OID 尚未分配，或当前世界没有对应对象。"
+  },
+  "OID_ORIGINAL_CHANGED": {
+    "en": "The original-record proof is missing or stale. Reopen the formal feature and regenerate the package.",
+    "zh": "原记录摘要缺失或已变化，请重新打开正式对象并生成标准包。"
+  },
+  "OID_PACKAGE_REEXPORT_REQUIRED": {
+    "en": "The current formal data uses OIDs. Regenerate the package with the new Web version and review it again.",
+    "zh": "正式数据已启用 OID，请用新版重新生成标准包并重新审核。"
+  },
+  "OID_REQUIRED_FOR_ORIGINAL": {
+    "en": "Open the formal feature again to retain its OID for an update or deletion.",
+    "zh": "现有要素修改或删除须带原 OID，请重新打开正式要素。"
+  },
+  "OID_RESERVED_OR_INACTIVE": {
+    "en": "The OID was reserved and has not become current.",
+    "zh": "该 OID 已预留，尚未正式生效。"
+  },
+  "OID_SAME_ID_REPLACEMENT": {
+    "en": "The package has no OID and matches an existing feature by world and business ID. Confirmation preserves its OID.",
+    "zh": "标准包未携带 OID，按同世界、同 ID 命中正式要素。确认后沿用原 OID 发布修改。"
+  },
+  "OID_TARGET_AMBIGUOUS": {
+    "en": "The OID is ambiguous in the formal baseline.",
+    "zh": "正式基线中的 OID 不唯一。"
+  },
+  "OID_TARGET_INVALID": {
+    "en": "The matching formal feature has no valid unique OID.",
+    "zh": "同 ID 的正式对象缺少有效且唯一的 OID。"
+  },
+  "OID_UPDATE": {
+    "en": "Confirm the update to the formal feature with this OID.",
+    "zh": "确认更新此 OID 对应的正式要素。"
+  },
+  "OID_WORLD_MISMATCH": {
+    "en": "The OID belongs to a different world.",
+    "zh": "OID 的所属世界与此次提交不一致。"
+  },
+  "oid-ledger-not-initialized": {
+    "zh": "正式 OID 发号登记尚不可读，请核对补号切换状态。",
+    "en": "The formal OID ledger is unavailable. Check the backfill activation state."
   }
 }

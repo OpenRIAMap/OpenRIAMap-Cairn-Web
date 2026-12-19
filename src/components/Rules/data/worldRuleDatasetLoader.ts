@@ -21,7 +21,7 @@ import {
   FormalReleaseReaderError,
   type FormalReleaseSet,
 } from './formalReleaseReader';
-import { isRuleWorldCacheValid, readRuleWorldCache, persistRuleWorldCache, type RuleCacheScope } from './worldRuleCache';
+import { beginWorldCacheAttempt, readStoredWorldRecovery, persistRuleWorldCache, type RuleCacheScope, type WorldCacheAttempt } from './worldRuleCache';
 import type { RuleWorldDataset } from './sourceTypes';
 
 function cacheScope(source: RuleDataSourceSnapshot, releaseId: string, worldId: string,release?:import('./formalReleaseReader').FormalWorldRelease): RuleCacheScope { return {sourceId:source.sourceId,transportId:source.transportId,releaseId,worldId,readerSchemaVersion:source.readerSchemaVersion,...(release?.effectiveReaderProtocol?{effectiveReaderProtocol:release.effectiveReaderProtocol,contentSha256:release.contentSha256}:{})}; }
@@ -87,6 +87,7 @@ async function readWorldRuleDataset(
   }
 
   const fetchJson: import('./formalReleaseReader').FormalReleaseFetchJson = (key, stage, options) => fetchFormalJson(source, key, stage, {...options, signal});
+  const attempt=await beginWorldCacheAttempt(worldId,source,signal).catch(()=>undefined);
   return withStableFormalRelease(async()=>{
   signal.throwIfAborted();
   onProgress?.({ stage: 'world-version', status: 'loading' });
@@ -104,10 +105,10 @@ async function readWorldRuleDataset(
   onProgress?.({ stage: 'world-version', status: 'success' });
   const scope = cacheScope(source, release.releaseId, worldId,release);
   onProgress?.({ stage: 'world-cache-check', status: 'loading' });
-  if (isRuleWorldCacheValid(scope)) {
+  const cached=(await readStoredWorldRecovery(worldId,source,scope))?.dataset;
+  if (cached) {
     onProgress?.({ stage: 'world-cache-check', status: 'success' });
-    const cached = readRuleWorldCache(scope);
-    if (cached && cached.features.length===release.worldManifest.featureCount && await verifyWorldCacheProof(cached)) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated:RuleWorldDataset={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};updated.cachePersistence=await saveVerifiedDataset(scope,updated,source,signal);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:stage==='world-cache-write'&&updated.cachePersistence.status==='memory-only'?'warning':'success',message:updated.cachePersistence.status==='persisted'?'已复用核验通过的缓存':'在线数据已核验；'+updated.cachePersistence.message+'，本次仅在内存使用'});return applicationWorldDataset(updated,source,worldId);}
+    if (cached && cached.features.length===release.worldManifest.featureCount && await verifyWorldCacheProof(cached)) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated:RuleWorldDataset={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};updated.cachePersistence=await saveVerifiedDataset(scope,updated,source,signal,attempt);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:stage==='world-cache-write'&&updated.cachePersistence.status==='memory-only'?'warning':'success',message:updated.cachePersistence.status==='persisted'?'已复用核验通过的缓存':'在线数据已核验；'+updated.cachePersistence.message+'，本次仅在内存使用'});return applicationWorldDataset(updated,source,worldId);}
   } else {
     onProgress?.({ stage: 'world-cache-check', status: 'success', message: 'Cache requires refresh' });
   }
@@ -128,7 +129,7 @@ async function readWorldRuleDataset(
     features,
   };
   signal.throwIfAborted();
-  dataset.cachePersistence=await saveVerifiedDataset(scope,dataset,source,signal);
+  dataset.cachePersistence=await saveVerifiedDataset(scope,dataset,source,signal,attempt);
   onProgress?.({ stage: 'world-cache-write', status: dataset.cachePersistence.status==='persisted'?'success':'warning',message:dataset.cachePersistence.status==='persisted'?'完整世界缓存已保存':'在线数据已核验；'+dataset.cachePersistence.message+'，未保存本地缓存' });
   onProgress?.({ stage: 'world-ready', status: 'success' });
   return applicationWorldDataset(dataset,source,worldId);
@@ -147,17 +148,23 @@ export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallb
 
 // Retain canonical (un-normalized) verified bytes only for a targeted save retry.
 // Bounded by source/world; stale generations can never become the active view.
-const unsaved=new Map<string,{scope:RuleCacheScope;dataset:RuleWorldDataset;source:RuleDataSourceSnapshot}>();
-async function saveVerifiedDataset(scope:RuleCacheScope,dataset:RuleWorldDataset,source:RuleDataSourceSnapshot,signal?:AbortSignal){
-  const result=await persistRuleWorldCache(scope,dataset,signal),key=ruleDatasetSourceKey(dataset.worldId,source);
+const unsaved=new Map<string,{scope:RuleCacheScope;dataset:RuleWorldDataset;source:RuleDataSourceSnapshot;attempt?:WorldCacheAttempt}>();
+async function saveVerifiedDataset(scope:RuleCacheScope,dataset:RuleWorldDataset,source:RuleDataSourceSnapshot,signal?:AbortSignal,attempt?:WorldCacheAttempt){
+  signal?.throwIfAborted();
+  const result=attempt?await persistRuleWorldCache(scope,dataset,signal,attempt):{status:'memory-only' as const,code:'unavailable' as const,message:'浏览器未能建立本地缓存写入事务'};
+  const key=ruleDatasetSourceKey(dataset.worldId,source);
   if(result.status==='memory-only'){
     if(unsaved.size>=8)unsaved.delete(unsaved.keys().next().value!);
-    unsaved.set(key,{scope,dataset,source});
+    unsaved.set(key,{scope,dataset,source,attempt});
   }else unsaved.delete(key);
   return result;
 }
 export async function retryWorldCacheSave(dataset:RuleWorldDataset){
   const source=getRuleDataSourceSnapshot(dataset.worldId),key=ruleDatasetSourceKey(dataset.worldId,source),entry=unsaved.get(key);
   if(!entry||entry.dataset.releaseId!==dataset.releaseId||!datasetMatchesSource(dataset,dataset.worldId,source))throw Error('当前世界或来源已变化，请重新加载后保存。');
-  return saveVerifiedDataset(entry.scope,entry.dataset,entry.source);
+  if(!entry.attempt){
+    const refreshed=await loadWorldRuleDataset(dataset.worldId,undefined,source);
+    return refreshed.cachePersistence??{status:'memory-only' as const,code:'unavailable' as const,message:'浏览器未能提交本地缓存'};
+  }
+  return saveVerifiedDataset(entry.scope,entry.dataset,entry.source,undefined,entry.attempt);
 }

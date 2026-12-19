@@ -69,7 +69,7 @@ import { validateNativeStructure } from './nativeContractValidation';
 
 const GEOMETRIES: GeometryKind[] = ['Point', 'LineString', 'Polygon'];
 const SYSTEM_FIELD_KEYS = new Set([
-  'ID', 'Name', 'World', 'Class', 'Kind', 'Skind', 'Skind2', 'SKind', 'SKind2',
+  'ID', 'OID', 'Name', 'World', 'Class', 'Kind', 'Skind', 'Skind2', 'SKind', 'SKind2',
   'Type', 'CreateBy', 'CreateTime', 'ModifityTime', 'ModifityBy', 'CoordP', 'CoordL', 'CoordG',
 ]);
 /** Name is a V1-configured field in several classes, even though it is also universally selectable. */
@@ -347,6 +347,7 @@ function systemFieldDefinition(key: string): FieldDefinition {
     labels: { zh: key, en: key },
     description: { zh: '运行时系统字段', en: 'Runtime system field' },
     inheritance: 'sealed',
+    ...(key==='OID'?{scenes:{workflow:false}}:{}),
   };
 }
 
@@ -1030,6 +1031,10 @@ export function validateWorkflowOutput(output: WorkflowOutput, _outputIndex: num
   for (const assignment of output.assignments) {
     const assignmentPath = `${base}/assignments/${assignment.id}`;
     validateWorkflowValueCondition(assignment.when, tokens, assignmentPath, issues);
+    if (assignment.target.split('.')[0]==='OID') {
+      issue(issues, 'error', 'workflow-system-target-protected', assignmentPath, 'OID 由正式发布系统分配，工作流不可写入。');
+      continue;
+    }
     if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split('.')[0])) {
       const token = assignment.target === 'SKind' ? 'Skind' : assignment.target === 'SKind2' ? 'Skind2' : assignment.target;
       if (assignment.expression.trim() !== token || !WORKFLOW_SYSTEM_TOKENS.includes(token as typeof WORKFLOW_SYSTEM_TOKENS[number])) issue(issues, 'error', 'workflow-system-target-protected', assignmentPath, `系统字段 ${assignment.target} 不能由字段组装覆盖。`);

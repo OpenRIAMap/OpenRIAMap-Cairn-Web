@@ -34,6 +34,9 @@ export async function materializeRiaReviewPackageForWorkspace(file: File): Promi
 
   const draft = createEmptyRelayPackageDraft();
   const manifest = parsed.manifest ?? {};
+  if(manifest.identityProtocol==='cairnmap.oid.v1'&&manifest.originals&&typeof manifest.originals==='object'){
+    draft.oidOriginals=Object.fromEntries(Object.entries(manifest.originals).filter(([oid,sha])=>/^[A-Z]+[1-9][0-9]*$/.test(oid)&&typeof sha==='string'&&/^[a-f0-9]{64}$/.test(sha)));
+  }
   draft.meta = {
     ...draft.meta,
     operator: String(manifest.operator ?? ''),
@@ -46,6 +49,7 @@ export async function materializeRiaReviewPackageForWorkspace(file: File): Promi
   };
   draft.deleteMarks = parsed.deletes.map((item) => ({
     ID: item.ID,
+    ...(item.OID?{OID:item.OID}:{}),
     Name: item.Name ?? '',
     ...(item.worldId ? { worldId: item.worldId } : {}),
     ...(item.classCode ? { classCode: item.classCode } : {}),

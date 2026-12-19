@@ -16,7 +16,7 @@ import { resolveWorldDirName } from '@/components/Rules/data/sourceResolver';
 import { loadFormalMediaAssets, formalMediaUrl } from '@/components/Rules/data/formalMediaReader';
 import { getRuleDataSourceSnapshot } from '@/components/Rules/data/formalDataSourceRuntime';
 import type { RulePictureSourceDef, SourceKey } from '@/components/Rules/data/sourceTypes';
-import { readRuleWorldCache } from '@/components/Rules/data/worldRuleCache';
+import { readStoredWorldRecovery } from '@/components/Rules/data/worldRuleCache';
 
 export type PictureDirRule = {
   name: string;
@@ -135,7 +135,7 @@ async function resolveFormalMediaPictureEntriesForFeature(feature?: FeatureRecor
   if (!classCode || !featureId) return [];
   try {
     const source = getRuleDataSourceSnapshot(worldId);
-    const dataset = readRuleWorldCache(worldId);
+    const dataset = (await readStoredWorldRecovery(worldId,source))?.dataset;
     const releaseId = String(dataset?.releaseId ?? dataset?.mergeVersion ?? '').trim();
     if (source.readerKind !== 'formal-release-v2' || !source.mediaRootUrl || !releaseId
       || dataset?.sourceId !== source.sourceId || dataset?.transportId !== source.transportId) return [];
