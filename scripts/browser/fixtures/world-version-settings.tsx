@@ -4,13 +4,14 @@ import '../../../src/styles/index.css';
 import ReviewConfirmationHost from '../../../src/components/Review/ReviewConfirmationHost';
 import {getFormalConfiguration,loadFormalConfiguration} from '../../../src/configRuntime/formalConfiguration';
 import {getRuleDataSourceSnapshot} from '../../../src/components/Rules/data/formalDataSourceRuntime';
+import {WORLD_STORAGE} from '../../../src/offline/worldStorage';
 
 await loadFormalConfiguration();
 const {useRuleDataStore}=await import('../../../src/store/ruleDataStore');
 const {useLoadingStore}=await import('../../../src/store/loadingStore');
 const {worldCacheProof}=await import('../../../src/components/Rules/data/worldCacheIntegrity');
 const proof=await worldCacheProof([],0);
-const {writeRuleWorldCache}=await import('../../../src/components/Rules/data/worldRuleCache');
+const {persistRuleWorldCache}=await import('../../../src/components/Rules/data/worldRuleCache');
 document.cookie=`map_settings=${encodeURIComponent(JSON.stringify({currentWorld:'zth'}))};path=/;SameSite=Lax`;
 useLoadingStore.setState({initialized:true,isLoading:false,activeFlowId:null,activeRuleWorldId:null});
 const source=getRuleDataSourceSnapshot('eden'),dataReleaseId='data-eden-first';
@@ -23,13 +24,18 @@ const current=()=>({schemaVersion:'openriamap.current-release-set.v3',releaseId:
   worldId:'eden',authorityGroupId:'openriamap-ria-formal',worldVersion:version,bindingRevision:version===24?1:2,dataReleaseId,
   worldManifestKey:`releases/${dataReleaseId}/manifests/worlds/eden.json`,worldManifestSha256:manifestSha256,contentSha256:'b'.repeat(64),operationId:'world-version-settings',updatedAt:'2026-10-30T00:00:00Z',
 }]});
-// Seed an actually readable persisted pair; the old fixture omitted the
-// protocol/hash and mistakenly asserted the in-memory version as cached.
+// Seed a verified IndexedDB entry before simulating a quota failure on update.
 const dataset=(formalVersion:number)=>({worldId:'eden',resourceGroupId:source.resourceGroupId,remoteWorldId:source.remoteWorldId,effectiveReaderProtocol:'openriamap.formal-release-reader.v3',contentSha256:'b'.repeat(64),cacheProof:proof,mergeVersion:dataReleaseId,releaseId:dataReleaseId,formalVersion,bindingRevision:formalVersion===24?1:2,sourceId:source.sourceId,transportId:source.transportId,readerSchemaVersion:source.readerSchemaVersion,sourceGeneration:source.generation,loadedAt:1,features:[]});
 useRuleDataStore.setState({datasets:{eden:dataset(24)}});
-writeRuleWorldCache({sourceId:source.sourceId,transportId:source.transportId,releaseId:dataReleaseId,worldId:'eden',readerSchemaVersion:source.readerSchemaVersion,effectiveReaderProtocol:'openriamap.formal-release-reader.v3',contentSha256:'b'.repeat(64)},dataset(24));
-const setStored=Storage.prototype.setItem;
-Storage.prototype.setItem=function(key,value){if(memoryOnly&&version===1&&key.startsWith('ria-rule-cache-v3:'))throw new DOMException('isolated fixture quota','QuotaExceededError');return setStored.call(this,key,value);};
+const seeded=await persistRuleWorldCache({sourceId:source.sourceId,transportId:source.transportId,releaseId:dataReleaseId,worldId:'eden',readerSchemaVersion:source.readerSchemaVersion,effectiveReaderProtocol:'openriamap.formal-release-reader.v3',contentSha256:'b'.repeat(64)},dataset(24));
+if(seeded.status!=='persisted')throw new Error('Could not seed the world version fixture');
+const put=IDBObjectStore.prototype.put;
+IDBObjectStore.prototype.put=function(value,key){
+  if(memoryOnly&&version===1&&this.name==='heads'&&this.transaction.db.name===WORLD_STORAGE){
+    throw new DOMException('isolated fixture quota','QuotaExceededError');
+  }
+  return put.call(this,value,key);
+};
 const response=(value:unknown)=>new Response(JSON.stringify(value),{headers:{'content-type':'application/json'}});
 const original=window.fetch.bind(window);
 window.fetch=async(input,init)=>{
