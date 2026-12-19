@@ -64,7 +64,7 @@ export function IntegratedRailCapture({config,workflow,bridge,onExit}:{config:Co
     setDrafts(previous=>previous.filter(d=>key==='line'?false:key==='building'?d.key!=='building':key==='area'?!['area','foot',...platforms].includes(d.key):d.key!==key));
   };
   const rememberParameters=(value:Slots)=>setParameterCache(Object.fromEntries(railParameterSlots.map(key=>[key,value[key]])));
-  const validateInfo=(key:string)=>{pathFor(key);if(key==='line'&&task&&['separate','unified'].includes(task))railCapturePath(config,workflow,'railLine',paths.railLine);const issues=captureInputIssues(config,definition(key),sourceSlots(key));if(issues.length)throw Error(issues.join('\n'));setSlots(previous=>({...previous,[key]:structuredClone(sourceSlots(key))}));};
+  const validateInfo=(key:string)=>{pathFor(key);if(key==='line'&&task&&['separate','unified'].includes(task))railCapturePath(config,workflow,'railLine',paths.railLine);const issues=captureInputIssues(config,definition(key),sourceSlots(key),world);if(issues.length)throw Error(issues.join('\n'));setSlots(previous=>({...previous,[key]:structuredClone(sourceSlots(key))}));};
   const safely=(action:()=>void)=>{try{action();setError('');}catch(e){setError((e as Error).message);}};
   const make=(key:string,geometry:MultipartGeometry,values:Slots):Draft=>{
     const role=roleFor(key),path=pathFor(key),others=[...records,...drafts.filter(d=>d.key!==key).map(d=>d.record)];

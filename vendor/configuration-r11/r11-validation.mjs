@@ -4378,9 +4378,9 @@ var require_trees = __commonJS({
       s.bi_buf = 0;
       s.bi_valid = 0;
     }
-    function copy_block(s, buf, len, header) {
+    function copy_block(s, buf, len, header2) {
       bi_windup(s);
-      if (header) {
+      if (header2) {
         put_short(s, len);
         put_short(s, ~len);
       }
@@ -5564,7 +5564,7 @@ var require_deflate = __commonJS({
             s.status = EXTRA_STATE;
           }
         } else {
-          var header = Z_DEFLATED + (s.w_bits - 8 << 4) << 8;
+          var header2 = Z_DEFLATED + (s.w_bits - 8 << 4) << 8;
           var level_flags = -1;
           if (s.strategy >= Z_HUFFMAN_ONLY || s.level < 2) {
             level_flags = 0;
@@ -5575,13 +5575,13 @@ var require_deflate = __commonJS({
           } else {
             level_flags = 3;
           }
-          header |= level_flags << 6;
+          header2 |= level_flags << 6;
           if (s.strstart !== 0) {
-            header |= PRESET_DICT;
+            header2 |= PRESET_DICT;
           }
-          header += 31 - header % 31;
+          header2 += 31 - header2 % 31;
           s.status = BUSY_STATE;
-          putShortMSB(s, header);
+          putShortMSB(s, header2);
           if (s.strstart !== 0) {
             putShortMSB(s, strm.adler >>> 16);
             putShortMSB(s, strm.adler & 65535);
@@ -8397,21 +8397,21 @@ var require_ZipFileWorker = __commonJS({
         decToHex(unicodeCommentExtraField.length, 2) + // content
         unicodeCommentExtraField;
       }
-      var header = "";
-      header += "\n\0";
-      header += decToHex(bitflag, 2);
-      header += compression.magic;
-      header += decToHex(dosTime, 2);
-      header += decToHex(dosDate, 2);
-      header += decToHex(dataInfo.crc32, 4);
-      header += decToHex(dataInfo.compressedSize, 4);
-      header += decToHex(dataInfo.uncompressedSize, 4);
-      header += decToHex(encodedFileName.length, 2);
-      header += decToHex(extraFields.length, 2);
-      var fileRecord = signature.LOCAL_FILE_HEADER + header + encodedFileName + extraFields;
+      var header2 = "";
+      header2 += "\n\0";
+      header2 += decToHex(bitflag, 2);
+      header2 += compression.magic;
+      header2 += decToHex(dosTime, 2);
+      header2 += decToHex(dosDate, 2);
+      header2 += decToHex(dataInfo.crc32, 4);
+      header2 += decToHex(dataInfo.compressedSize, 4);
+      header2 += decToHex(dataInfo.uncompressedSize, 4);
+      header2 += decToHex(encodedFileName.length, 2);
+      header2 += decToHex(extraFields.length, 2);
+      var fileRecord = signature.LOCAL_FILE_HEADER + header2 + encodedFileName + extraFields;
       var dirRecord = signature.CENTRAL_FILE_HEADER + // version made by (00: DOS)
       decToHex(versionMadeBy, 2) + // file header (common to file and central directory)
-      header + // file comment length
+      header2 + // file comment length
       decToHex(encodedComment.length, 2) + // disk number start
       "\0\0\0\0" + // external file attributes
       decToHex(extFileAttr, 4) + // relative offset of local header
@@ -14669,7 +14669,7 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
   const result = [...railModelRecordIssues(config, records)], ids = /* @__PURE__ */ new Map(), warps = /* @__PURE__ */ new Map();
   const world = (r) => app.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(String(r.World)))?.id ?? String(r.World ?? "");
   const role = (r, key2) => pathsMatch(shared[key2] ?? [], rawClassification(r));
-  const add = (r, message, path2, warning = false, metadata = {}) => result.push({ ...includeIssueTargets ? { worldId: world(r), ...metadata } : {}, severity: warning ? "warning" : "error", code: "mounted-navigation-invalid", path: path2, message, relatedPaths: [sharedBase, navBase, ...path2.startsWith(`${navBase}/road`) ? [`lookupTables/${nav.road.travelModesTableId}`] : path2.startsWith(`${navBase}/teleport`) ? [`lookupTables/${nav.teleport.hubTableId}`] : [], ...config.nodes.filter((n) => pathCovers(n.path, rawClassification(r))).map((n) => `nodes/${n.nodeId}`)], affectedFeatures: [{ id: String(r.ID ?? ""), name: String(r.Name ?? r.ID ?? "") }] });
+  const add = (r, message, path2, warning = false, metadata2 = {}) => result.push({ ...includeIssueTargets ? { worldId: world(r), ...metadata2 } : {}, severity: warning ? "warning" : "error", code: "mounted-navigation-invalid", path: path2, message, relatedPaths: [sharedBase, navBase, ...path2.startsWith(`${navBase}/road`) ? [`lookupTables/${nav.road.travelModesTableId}`] : path2.startsWith(`${navBase}/teleport`) ? [`lookupTables/${nav.teleport.hubTableId}`] : [], ...config.nodes.filter((n) => pathCovers(n.path, rawClassification(r))).map((n) => `nodes/${n.nodeId}`)], affectedFeatures: [{ id: String(r.ID ?? ""), name: String(r.Name ?? r.ID ?? "") }] });
   const insert = (map, key2, r) => {
     const rows = map.get(key2) ?? [];
     rows.push(r);
@@ -32428,8 +32428,22 @@ async function readRawNativePackage(file, options = {}) {
   return raw;
 }
 
+// src/configStudio/featureFieldOrder.ts
+var header = ["OID", "ID", "Name", "World", "Type", "Class", "Kind", "SKind", "Skind", "SKind2", "Skind2"];
+var metadata = ["tags", "extensions", "CreateBy", "Creator", "CreateTime", "ModifityBy", "ModifyBy", "EditBy", "ModifityTime", "ModifyTime", "EditTime"];
+var featureGeometryFields = ["CoordP", "CoordL", "CoordG", "coordinate", "coordinates", "Linepoints", "Conpoints", "Flrpoints", "PLpoints", "Pointpoints", "plpoints", "points"];
+var reserved = /* @__PURE__ */ new Set([...header, ...metadata, ...featureGeometryFields]);
+function orderFeatureFields(value, configuration, origin) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const record = value;
+  const configured = configuration ? resolveEffectiveFields(configuration, recordCategory(origin ?? record)).map((field) => field.key.split(".")[0]).filter((key2) => !reserved.has(key2)) : [];
+  const custom = Object.keys(record).filter((key2) => !reserved.has(key2)).sort();
+  const keys = /* @__PURE__ */ new Set([...header, ...configured, ...custom, ...metadata, ...featureGeometryFields]);
+  return Object.fromEntries([...keys].filter((key2) => Object.prototype.hasOwnProperty.call(record, key2)).map((key2) => [key2, record[key2]]));
+}
+
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c27-production-3";
+var rulesVersion = "cairnmap-c27-production-4";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
@@ -32560,14 +32574,19 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
 }
 export {
   CONTRACT_CAPABILITIES,
+  FeatureRelationSnapshot,
   OID_PROTOCOL,
   SOURCE_CLASSIFICATION_POLICY,
   stableConfigText as configurationSnapshotText,
   describeAuditFields,
   featureIdentityText,
+  formatDataPath,
   indexFeatureIdentity,
+  normalizedRecordWorld,
+  orderFeatureFields,
   parseFeatureOid,
   planRailwayMigration,
+  rawFieldValue,
   resolveFeatureIdentity,
   resolveSourceClassification,
   rulesVersion,

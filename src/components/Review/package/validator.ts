@@ -1,3 +1,4 @@
+import {isFeatureIdSegment} from '@/core/project/featureIdSyntax';
 import {
   REVIEW_PACKAGE_CONTRACT_VERSION,
   REVIEW_PACKAGE_LAYOUT,
@@ -13,7 +14,6 @@ import {
   REVIEW_PACKAGE_PICTURE_BINDINGS_LEGACY_SCHEMA_VERSION,
 } from './contracts';
 
-const SAFE_SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const FORBIDDEN_REVIEW_FIELDS = new Set(['approved', 'decision', 'reviewer', 'reviewedAt', 'history', 'precheck', 'accept', 'publishedAt', 'releaseId']);
 
 function issue(code: ReviewPackageValidationIssue['code'], severity: ReviewPackageValidationIssue['severity'], message: string, path?: string): ReviewPackageValidationIssue {
@@ -21,7 +21,7 @@ function issue(code: ReviewPackageValidationIssue['code'], severity: ReviewPacka
 }
 
 function isSafeSegment(value: unknown): value is string {
-  return typeof value === 'string' && SAFE_SEGMENT.test(value);
+  return isFeatureIdSegment(value);
 }
 
 /** URL-only pictures are browser assets, never proxy/download targets. */
@@ -74,7 +74,7 @@ export function validateReviewPackageDraft(draft: ReviewPackageDraft, profile: R
     const effectiveKindPath = normalizeReviewPackageKindPath(profile, feature.classCode, feature.kindPath);
     const fields = [feature.worldId, feature.classCode, feature.featureId, ...effectiveKindPath];
     if (!fields.every(isSafeSegment) || !feature.record || typeof feature.record !== 'object' || Array.isArray(feature.record)) {
-      issues.push(issue('PACKAGE_FEATURE_INVALID', 'error', 'A feature has an invalid identity or record.'));
+      issues.push(issue('PACKAGE_FEATURE_INVALID', 'error', `要素 ${feature.featureId} 的 ID、目录或记录格式无效。`, String(feature.featureId)));
       continue;
     }
     const key = `${feature.worldId}\u0000${feature.classCode}\u0000${feature.featureId}`;

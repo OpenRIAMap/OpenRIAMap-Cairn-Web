@@ -1,17 +1,7 @@
-const EXPORT_COORD_STEP = 0.1;
+import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
+import {orderFeatureFields} from '@/configStudio/featureFieldOrder';
 
-const GEOMETRY_KEYS = new Set([
-  'CoordP',
-  'CoordL',
-  'CoordG',
-  'coordinate',
-  'coordinates',
-  'Linepoints',
-  'Conpoints',
-  'Flrpoints',
-  'PLpoints',
-  'Pointpoints',
-]);
+const EXPORT_COORD_STEP = 0.1;
 
 const fixNegZero = (n: number) => (Object.is(n, -0) ? 0 : n);
 
@@ -69,27 +59,7 @@ export const roundXZDeep = (v: any): any => {
 
 export const normalizeFeatureJsonForExport = (value: any): any => {
   const rounded = roundXZDeep(value);
-
-  const reorder = (input: any): any => {
-    if (Array.isArray(input)) return input.map(reorder);
-    if (!isPlainObject(input)) return input;
-
-    const normalEntries: Array<[string, unknown]> = [];
-    const geometryEntries: Array<[string, unknown]> = [];
-
-    for (const [key, val] of Object.entries(input)) {
-      if (val === undefined) continue;
-      const normalizedVal = reorder(val);
-      if (normalizedVal === undefined) continue;
-      const pair: [string, unknown] = [key, normalizedVal];
-      if (GEOMETRY_KEYS.has(key)) geometryEntries.push(pair);
-      else normalEntries.push(pair);
-    }
-
-    return Object.fromEntries([...normalEntries, ...geometryEntries]);
-  };
-
-  return reorder(rounded);
+  return isPlainObject(rounded) ? orderFeatureFields(rounded, getRuntimeConfiguration()) : rounded;
 };
 
 const stringifyInlineValue = (value: unknown): string => {

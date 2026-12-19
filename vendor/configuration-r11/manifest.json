@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
-  "rulesVersion": "cairnmap-c27-production-3",
-  "sha256": "976ec1b363245650d6f414c36ad444eb08cd41502fb69ecb8fe41807d8ed0e23",
+  "rulesVersion": "cairnmap-c27-production-4",
+  "sha256": "08ccb4a63571d5691a1879ece2cab549f9637cf4146f9d77fff5f26afbdb7e70",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -78,7 +78,7 @@
     "project-config/packages/openriamap-ria/environment/ruleButtons.json": "57f42999ea08bdbd4be021dbd248b6860fd0cfbecd9e2d528f22d72043239a74",
     "project-config/packages/openriamap-ria/environment/sourceLinkModes.json": "31eaf13b6d376d98193a32f9a8fcf3870f933ac0e222b9d53534293e70e93bbd",
     "project-config/packages/openriamap-ria/environment/worlds.json": "e5b9ee2d1c32f68e0666c39c86e7a950effbe7e85c3a7dd416ffbcb15be7d22e",
-    "scripts/config-tools/server-validation-entry.ts": "cc758952674ca92d785104d7f4ab0d1d748b20eae5e9bd4ce64c53f4faecc462",
+    "scripts/config-tools/server-validation-entry.ts": "f5df1d86e1bcf8684b0fa27ee4db70f272d21539489f80adf7f21f659f81c2c2",
     "src/configRuntime/classificationCompatibility.ts": "eaaac9b6cc14d2d16908a0b2765b65fb2ee939435a3e058e60f19edbfb8e044c",
     "src/configRuntime/configurationFingerprint.ts": "a640d3ab03042ea234f63e20ddf8e3f873364903c8bfb1df97bc9ab38f1d1af9",
     "src/configStudio/archivePolicy.ts": "552b3da2bb87ac3d4ab32411793f88f8a93f1a966e870b1466fa903a3bb1657b",
@@ -102,6 +102,7 @@
     "src/configStudio/externalCapabilities.ts": "5284d9dc280e28030e862aa2707cf6b1190a013086ea945412c0ba27ad6760a5",
     "src/configStudio/externalEditRegistry.ts": "40583a5513f33b9a7975ed8b46edaa364b75d754bf7fb80e593c30d34e058767",
     "src/configStudio/externalLegacyBindings.ts": "af8d21e438cb56db3a0702f05f3d50d1ba4cfb549d71bd0d0a3e2209929236cf",
+    "src/configStudio/featureFieldOrder.ts": "846b684f5f560b2b14cc77878131312540b21931b0c1c0a69aa523e5e340ae75",
     "src/configStudio/featureRelations.ts": "a507872603c1d809087dea027e2bebf99eaf3bdfd4cd97919c6675a1b43f8219",
     "src/configStudio/fieldReuse.ts": "c8de48bb49b2e95b85ef250ac88f7481b2a2fddb934a9c1104d1f8761387f29b",
     "src/configStudio/fieldValueValidation.ts": "00f0262dc1b4e6abb5c0e8652f9be77c778cbb5dc3abefac566ad56201320c77",

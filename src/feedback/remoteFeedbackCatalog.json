@@ -899,6 +899,10 @@
     "en": "The OID was reserved and has not become current.",
     "zh": "该 OID 已预留，尚未正式生效。"
   },
+  "OID_REUSED_ID_REFERENCE_CHANGED": {
+    "en": "An existing reference will resolve to the new feature taking the released ID.",
+    "zh": "已有引用将改指复用该旧 ID 的新要素。"
+  },
   "OID_SAME_ID_REPLACEMENT": {
     "en": "The package has no OID and matches an existing feature by world and business ID. Confirmation preserves its OID.",
     "zh": "标准包未携带 OID，按同世界、同 ID 命中正式要素。确认后沿用原 OID 发布修改。"

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {orderFeatureFields} from '../../src/configStudio/featureFieldOrder';
+import {railCaptureIdIssues} from '../../src/configStudio/railCaptureIdValidation';
 import fs from 'node:fs';
 import {buildC27RailConfiguration} from '../../src/configStudio/c27RailConfiguration';
 import {buildRailUsabilityConfiguration} from '../../src/configStudio/railUsabilityConfiguration';
@@ -71,3 +73,18 @@ const cyclic=[{...records[1],loop:'P'}],cycleView=materializeFeatureCache(new Fe
 assert.equal(cycleView.value.loop,'P');assert(cycleView.diagnostics.some(d=>d.code==='cycle'),'A declared recursive projection reports a cycle without writing an invented object');
 
 console.log('Rail usability: narrow configuration retention, suffix repair, color boundary, complete focus, read-only nested cache projection passed');
+
+const mixed={CoordP:[[1.23456789,-64,2]],ModifityTime:'20261219',extra:0,tags:{order:['b','a']},
+  Kind:'PLF',Class:'RIL',Name:'中文名称',Type:'Points',World:'zth',ID:'P',OID:'Z42',
+  lines:[{ID:'R',Avaliable:false}],CreateBy:'maintainer',CreateTime:'20260101'};
+const ordered=orderFeatureFields(mixed,config);
+assert.deepEqual(Object.keys(ordered).slice(0,8),['OID','ID','Name','World','Type','Class','Kind','lines']);
+assert.deepEqual(ordered,mixed);
+assert.equal(ordered.CoordP,mixed.CoordP);
+assert.equal(Object.keys(ordered).at(-1),'CoordP');
+assert.deepEqual(orderFeatureFields(ordered,config),ordered);
+assert(railCaptureIdIssues(plf,{...values,CAP_SUFFIX:'西'}).length);
+assert(railCaptureIdIssues(plf,{...values,CAP_SUFFIX:'CCA西'}).length);
+assert.equal(railCaptureIdIssues(plf,{...values,CAP_SUFFIX:'CCA'}).length,0);
+assert(captureInputIssues(config,plf,{...values,CAP_SUFFIX:'西'},'zth').some(message=>message.includes('后缀')));
+console.log('Feature JSON key ordering is lossless and idempotent; Chinese ID suffixes fail before drawing and recover on correction.');

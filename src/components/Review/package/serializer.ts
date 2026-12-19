@@ -1,3 +1,5 @@
+import {orderFeatureFields} from '@/configStudio/featureFieldOrder';
+import type {ConfigPackageV3} from '@/configStudio/types';
 import { buildZipStore } from '../../../lib/zipStore';
 import {
   REVIEW_PACKAGE_CONTRACT_VERSION,
@@ -68,10 +70,10 @@ export function createReviewPackageReviewMarker(exportedAt: string): ReviewPacka
   };
 }
 
-export function buildReviewPackageFiles(profile: ReviewPackageProfile, draft: ReviewPackageDraft): { files: ReviewPackageFile[]; manifest: ReviewPackageManifest; reviewMarker: ReviewPackageReviewMarker } {
+export function buildReviewPackageFiles(profile: ReviewPackageProfile, draft: ReviewPackageDraft, configuration?:ConfigPackageV3): { files: ReviewPackageFile[]; manifest: ReviewPackageManifest; reviewMarker: ReviewPackageReviewMarker } {
   profile.validateFeatures?.(draft.features);
   const validation = validateReviewPackageDraft(draft, profile, 'strict-submission');
-  if (!validation.valid) throw new Error(`review-package-invalid:${validation.errors.map((entry) => entry.code).join(',')}`);
+  if (!validation.valid) throw new Error(`review-package-invalid:${validation.errors.map((entry) => entry.code==='PACKAGE_FEATURE_INVALID'&&entry.path ? entry.message : entry.code).join(',')}`);
   const exportedAt = normalizedTime(draft.exportedAt);
   const manifest = createReviewPackageManifest(draft, exportedAt);
   const reviewMarker = createReviewPackageReviewMarker(exportedAt);
@@ -84,7 +86,7 @@ export function buildReviewPackageFiles(profile: ReviewPackageProfile, draft: Re
   for (const feature of draft.features) {
     const path = pathForFeature(profile, feature);
     assertFilePath(path);
-    files.push({ path, content: json(feature.record) });
+    files.push({ path, content: json(orderFeatureFields(feature.record, configuration)) });
     const kindPath = normalizeReviewPackageKindPath(profile, feature.classCode, feature.kindPath);
     pictureBindings.set(`${feature.worldId}\u0000${feature.classCode}\u0000${feature.featureId}`, {
       worldId: feature.worldId,
@@ -139,8 +141,8 @@ export function buildReviewPackageFiles(profile: ReviewPackageProfile, draft: Re
   return { files, manifest, reviewMarker };
 }
 
-export async function buildReviewPackageArtifact(profile: ReviewPackageProfile, draft: ReviewPackageDraft): Promise<ReviewPackageArtifact> {
-  const { files, manifest, reviewMarker } = buildReviewPackageFiles(profile, draft);
+export async function buildReviewPackageArtifact(profile: ReviewPackageProfile, draft: ReviewPackageDraft, configuration?:ConfigPackageV3): Promise<ReviewPackageArtifact> {
+  const { files, manifest, reviewMarker } = buildReviewPackageFiles(profile, draft, configuration);
   const hasBinary = files.some((file) => file.content instanceof Blob);
   let blob: Blob;
   if (!hasBinary) {

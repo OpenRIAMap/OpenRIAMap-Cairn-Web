@@ -1,3 +1,4 @@
+import {orderFeatureFields} from '@/configStudio/featureFieldOrder';
 import type {MountedFeatureRecord} from '@/configStudio/types';
 import {registeredRelationSnapshot,declarationsFor,formatDataPath,type FeatureRelationSnapshot,type RelationDiagnostic} from '@/configStudio/featureRelations';
 import type {FeatureRecord} from '@/components/Rules/rendering/renderPrimitives';
@@ -37,7 +38,8 @@ export function materializeFeatureCache(snapshot:FeatureRelationSnapshot,record:
     if(Array.isArray(value))return value.map((item,index)=>walk(item,source,[...path,index],depth+1));
     if(value&&typeof value==='object'){
       const origin=snapshot.originOf(value);if(origin){source=origin;path=[];}
-      return Object.fromEntries(Object.entries(value).map(([key,child])=>[key,walk(child,source,[...path,key],depth+1)]));
+      const projected=Object.fromEntries(Object.entries(value).map(([key,child])=>[key,walk(child,source,[...path,key],depth+1)]));
+      return origin||value===record ? orderFeatureFields(projected,snapshot.config,source) : projected;
     }
     return value;
   };
