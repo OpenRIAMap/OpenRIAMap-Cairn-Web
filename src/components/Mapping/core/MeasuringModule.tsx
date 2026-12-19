@@ -3275,10 +3275,20 @@ const applyParsedRelayPackage = (parsed: { draft: RelayPackageDraft; jsonItems: 
         if(record.OID!==undefined&&record.OID===prior.OID){
           removed.add(existing.id);
           layer.originalIdentityRecord=existing.originalIdentityRecord;
-        }else if(record.ID===prior.ID){
-          if(record.OID!==undefined&&prior.OID!==undefined)throw Error('业务 ID 已被另一个 OID 占用：'+record.ID);
-          removed.add(existing.id);
         }
+      }
+    }
+    // Match remaining IDs only after all explicit OID replacements have released their draft IDs.
+    const remaining=layersRef.current.filter(layer=>!removed.has(layer.id));
+    for(const layer of incoming){
+      const record=layer.jsonInfo?.featureInfo;
+      if(!record)continue;
+      const world=resolveRelayPackageWorldId(record.World,currentWorldId);
+      for(const existing of remaining){
+        const prior=existing.jsonInfo?.featureInfo;
+        if(!prior||record.ID!==prior.ID||resolveRelayPackageWorldId(prior.World,currentWorldId)!==world)continue;
+        if(record.OID!==undefined&&prior.OID!==undefined)throw Error('业务 ID 已被另一个 OID 占用：'+record.ID);
+        removed.add(existing.id);
       }
     }
     const next=[...layersRef.current.filter(layer=>!removed.has(layer.id)),...incoming];
