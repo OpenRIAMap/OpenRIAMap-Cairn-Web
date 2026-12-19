@@ -1,4 +1,4 @@
-import {OID_PROTOCOL,parseFeatureOid} from '@/core/project/featureIdentity';
+import {OID_PROTOCOL,parseFeatureOid} from '../../../core/project/featureIdentity';
 import {getRuntimeConfiguration} from '../../../configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import type { RuleWorldDataset } from './sourceTypes';
