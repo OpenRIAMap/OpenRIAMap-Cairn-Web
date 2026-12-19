@@ -1,3 +1,4 @@
+import {OID_PROTOCOL,parseFeatureOid} from '@/core/project/featureIdentity';
 import {getRuntimeConfiguration} from '../../../configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import type { RuleWorldDataset } from './sourceTypes';
@@ -152,6 +153,7 @@ export async function resolveFormalWorldRelease(args: {
   if (!['openriamap.world-release-manifest.v2','openriamap.world-release-manifest.v3'].includes(String(worldManifest.schemaVersion))) {
     throw new FormalReleaseReaderError('manifest', 'unsupported world-manifest schema');
   }
+  if(worldManifest.identityProtocol!==undefined&&worldManifest.identityProtocol!==OID_PROTOCOL)throw new FormalReleaseReaderError('manifest','世界要素身份协议不受支持。');
   const configuration=getRuntimeConfiguration(),model=configuration?.application?.preferences.railwayRoles?.model?.version;
   if(worldManifest.schemaVersion==='openriamap.world-release-manifest.v3'){
     const runtime=asRecord(worldManifest.runtime,'manifest','runtime protocol');
@@ -228,6 +230,11 @@ export async function loadFormalWorldFeatures(args: {
       features.push(record as Record<string, unknown>);
     }
     args.onProgress?.({ stage: 'world-chunk-load', status: 'loading', message: `Chunks: ${index + 1}/${chunks.length}` });
+  }
+  if(args.release.worldManifest.identityProtocol===OID_PROTOCOL){
+    const ids=features.map(record=>record.OID);
+    const prefixes=new Set(ids.map(value=>parseFeatureOid(value)?.prefix));
+    if(prefixes.has(undefined)||prefixes.size>1||new Set(ids).size!==ids.length)throw new FormalReleaseReaderError('chunk','世界要素身份缺失、重复或世界前缀不一致。');
   }
   if(features.length!==args.release.worldManifest.featureCount)throw new FormalReleaseReaderError('chunk','世界记录总数与清单不符。');
   if(getRuntimeConfiguration()?.application?.preferences.railwayRoles?.model?.version==='rail-v2'&&args.release.worldManifest.schemaVersion!=='openriamap.world-release-manifest.v3'&&features.some(record=>record.Class==='RIL'))throw new FormalReleaseReaderError('manifest','当前铁路数据仍为旧模型，不能与新配置混用。','configuration-model-mismatch');

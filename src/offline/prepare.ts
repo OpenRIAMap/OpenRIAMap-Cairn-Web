@@ -13,7 +13,7 @@ import { allFixedIconIds, ICON_LIBRARY } from '../configStudio/pointSymbol';
 import { preparePersistentSymbols } from '../components/Rules/rendering/symbolAssetRuntime';
 import { readStoredSymbolVersions, rememberSymbolReferences, symbolDiskInventory, symbolDigest } from '../components/Rules/rendering/symbolAssetStore';
 import type { RuleWorldDataset } from '../components/Rules/data/sourceTypes';
-import {readRecoverableRuleWorldCache} from '../components/Rules/data/worldRuleCache';
+import {readStoredWorldRecovery} from '../components/Rules/data/worldRuleCache';
 import { createOfflineSnapshot, commitOfflineSnapshot, readOfflineSnapshot, type OfflineSnapshot, type SnapshotSymbol } from './snapshotStore';
 import { prepareApplicationShell, registerMapServiceWorker, currentShellBuild, verifyApplicationShell } from './appShell';
 import { assertOnlineOperation } from './mode';
@@ -63,7 +63,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
     const previous=await readOfflineSnapshot(currentShellBuild()).catch(()=>undefined);
     if(previous&&previous.scope!=='world-recovery'&&await resourcesStillCurrent(previous.symbols)&&stableConfigText(previous.configuration.identity)===stableConfigText(formal.identity)
       &&stableConfigText([...previous.enabledWorlds].sort())===stableConfigText(configured.filter(row=>row.enabled).map(row=>row.id).sort())
-      &&previous.worlds.every(row=>{const source=getRuleDataSourceSnapshot(row.worldId),local=readRecoverableRuleWorldCache(row.worldId,source);return stableConfigText(row.source)===stableConfigText(source)&&(!local||local.dataset.releaseId===row.dataset.releaseId&&local.dataset.contentSha256===row.dataset.contentSha256);})){
+      &&(await Promise.all(previous.worlds.map(async row=>{const source=getRuleDataSourceSnapshot(row.worldId),local=await readStoredWorldRecovery(row.worldId,source);return stableConfigText(row.source)===stableConfigText(source)&&(!local||local.dataset.releaseId===row.dataset.releaseId&&local.dataset.contentSha256===row.dataset.contentSha256);}))).every(Boolean)){
       try{report('verification',0,previous.symbols.length,'正在核验已有完整快照（不检查云端更新）');
       await verifyFormalConfiguration(previous.configuration.identity,previous.configuration.bytes,previous.configuration.receipt);
       await verifyApplicationShell(previous.buildId);
@@ -114,7 +114,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   const finalStatuses=await abortable(readWorldPublicationStatuses(configured),signal);
   if(stableConfigText(finalStatuses)!==stableConfigText(statuses))throw Error('缓存期间世界发布状态已改变，请重新缓存。');
   signal.throwIfAborted();if(!await resourcesStillCurrent(symbols))throw Error('缓存期间符号资源版本已变化，请重试准备。');
-  await commitOfflineSnapshot(snapshot);window.dispatchEvent(new Event('cairn-offline-prepared'));report('complete',1,1,'完整本地快照已就绪');return snapshot;
+  await commitOfflineSnapshot(snapshot,signal);window.dispatchEvent(new Event('cairn-offline-prepared'));report('complete',1,1,'完整本地快照已就绪');return snapshot;
 }
 export async function prepareOfflineBundle(listener:Listener,options:{refresh?:boolean}={}):Promise<OfflineSnapshot>{
   const key=stableConfigText({build:currentShellBuild(),configuration:getFormalConfiguration()?.identity,sources:getApplicationSettings().worlds.filter(row=>row.enabled).map(row=>getRuleDataSourceSnapshot(row.id)),refresh:Boolean(options.refresh)});

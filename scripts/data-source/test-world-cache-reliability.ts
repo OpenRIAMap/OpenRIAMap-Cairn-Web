@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {writeRuleWorldCache,readRuleWorldCache,readRuleWorldMeta,pruneRuleWorldCaches,classifyWorldStorageError,persistRuleWorldCache,type RuleCacheScope} from '../../src/components/Rules/data/worldRuleCache';
+import {writeRuleWorldCache,readRuleWorldCache,readRuleWorldMeta,pruneRuleWorldCaches,classifyWorldStorageError,persistLegacyRuleWorldCache as persistRuleWorldCache,type RuleCacheScope} from '../../src/components/Rules/data/worldRuleCache';
 import type {RuleWorldDataset} from '../../src/components/Rules/data/sourceTypes';
 const values=new Map<string,string>();let quota=Infinity,failMeta=false,writes=0;
 Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{get length(){return values.size;},key:(i:number)=>[...values.keys()][i]??null,getItem:(k:string)=>values.get(k)??null,removeItem:(k:string)=>values.delete(k),setItem:(k:string,v:string)=>{

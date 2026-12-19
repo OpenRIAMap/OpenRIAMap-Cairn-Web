@@ -25,7 +25,7 @@ export function normalizeReviewPackageDeleteMarks(
     const explicitWorld = String(deletion.worldId ?? '').trim();
     const explicitClass = String(deletion.classCode ?? '').trim();
     if (explicitWorld && explicitClass) {
-      result.push({ ID, ...(deletion.Name ? { Name: deletion.Name } : {}), worldId: explicitWorld, classCode: explicitClass });
+      result.push({ ID, ...(deletion.OID?{OID:deletion.OID}:{}), ...(deletion.Name ? { Name: deletion.Name } : {}), worldId: explicitWorld, classCode: explicitClass });
       continue;
     }
     const candidates = locations.filter((location) => location.ID === ID

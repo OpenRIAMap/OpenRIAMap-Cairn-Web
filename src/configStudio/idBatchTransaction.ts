@@ -5,7 +5,7 @@ import {rawClassification} from '../core/project/navigationDefinition';
 
 export type IdAssociation={sourceId:string;sourceName:string;world:string;path:string;value:string;renamed:boolean};
 export type IdBatchWrite={before:MountedFeatureRecord;after:MountedFeatureRecord;paths:string[]};
-export type IdBatchPlan={world:string;oldId:string;newId:string;input:string;configuration:ConfigPackageV3;revision:string;writes:IdBatchWrite[];associations:IdAssociation[];deleteOriginal:{ID:string;Name:string;worldId:string;classCode:string}};
+export type IdBatchPlan={world:string;oldId:string;newId:string;input:string;configuration:ConfigPackageV3;revision:string;writes:IdBatchWrite[];associations:IdAssociation[];deleteOriginal?:{ID:string;Name:string;worldId:string;classCode:string}};
 export type IdBatchSnapshot={config:ConfigPackageV3;records:MountedFeatureRecord[];world:string;revision:string};
 const identity=(record:MountedFeatureRecord,config:ConfigPackageV3,world:string)=>normalizedRecordWorld(config,record,world)+'\0'+String(record.ID??'');
 // Preserve ordering and all unknown values in the precondition. No partial or
@@ -30,7 +30,10 @@ export async function prepareIdBatch(snapshot:IdBatchSnapshot,oldId:string,edite
   if(String(source.Class)!==String(editedSource.Class))throw Error('ID 批量修改不能同时改变 Class。');
   if(byIdentity.has(world+'\0'+newId))throw Error('新 ID 已被其他要素占用。');
   const index=new FeatureRelationSnapshot(config,records,snapshot.revision,snapshot.world),associations:IdAssociation[]=[],writes=new Map<MountedFeatureRecord,IdBatchWrite>();
-  writes.set(source,{before:source,after:structuredClone(editedSource),paths:['ID']});
+  const revisedSource=structuredClone(editedSource);
+  if(Object.prototype.hasOwnProperty.call(source,'OID'))revisedSource.OID=source.OID;
+  else delete revisedSource.OID;
+  writes.set(source,{before:source,after:revisedSource,paths:['ID']});
   const slots=index.slots;
   for(let i=0;i<slots.length;i++){
     check();const slot=slots[i];
@@ -51,7 +54,7 @@ export async function prepareIdBatch(snapshot:IdBatchSnapshot,oldId:string,edite
   const final=records.map(record=>writes.get(record)?.after??record),errors=new FeatureRelationSnapshot(config,final,'id-batch-result',snapshot.world).validate('warning').filter(d=>d.severity==='error');
   if(errors.length)throw Error(errors.slice(0,5).map(d=>d.sourceId+'/'+d.path+'：'+d.message).join('\n'));
   check();options.onProgress?.(slots.length,slots.length);
-  return {world,oldId,newId,input,configuration:config,revision:snapshot.revision,writes:[...writes.values()],associations,deleteOriginal:{ID:oldId,Name:String(source.Name??''),worldId:world,classCode:String(source.Class)}};
+  return {world,oldId,newId,input,configuration:config,revision:snapshot.revision,writes:[...writes.values()],associations,...(source.OID===undefined?{deleteOriginal:{ID:oldId,Name:String(source.Name??''),worldId:world,classCode:String(source.Class)}}:{})};
 }
 export function assertIdBatchCurrent(plan:IdBatchPlan,current:IdBatchSnapshot):void{
   if(plan.configuration!==current.config||plan.input!==idBatchInput(current))throw Error('配置、世界、数据或本地草稿已变化；请重新预检，未写入任何修改。');

@@ -8,9 +8,10 @@
     "configuration-review-preflight.mjs",
     "configuration-publication.mjs",
     "review-batch-plan.mjs",
+    "oid-review-plan.mjs",
     "review-batch-history.mjs",
     "review-batch-validation.mjs",
     "review-failed-recovery.mjs"
   ],
-  "catalogSha256": "28e453f71ef76960399f99f24d4a452b566bf3e7c0ecdf4aa63999fb2c971960"
+  "catalogSha256": "273d281aa6a595e9db433d30246c491d4ef4e6a60ec55ceef2ba9689666c6cdb"
 }

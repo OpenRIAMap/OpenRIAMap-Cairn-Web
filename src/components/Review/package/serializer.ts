@@ -54,6 +54,7 @@ export function createReviewPackageManifest(draft: ReviewPackageDraft, exportedA
     featureCount: draft.features.length,
     pictureCount: draft.pictures.length,
     deleteCount: draft.deletes.length,
+    ...(draft.identityProtocol?{identityProtocol:draft.identityProtocol,originals:draft.originals??{}}:{}),
     ...(draft.sourceSnapshot ? { sourceSnapshot: draft.sourceSnapshot } : {}),
   };
 }

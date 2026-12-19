@@ -1,5 +1,5 @@
 import {rawRuntimeDataset} from '@/configRuntime/runtimeDataView';
-import {deleteDraftIdentity} from './relayDeleteIdentity';
+import {deleteDraftIdentity,deleteIdentityKey} from './relayDeleteIdentity';
 import {fixedDrawingColor,workflowOutputColor} from './drawingColor';
 import {projectedFeatureCenter} from '@/core/geometry/featureFocus';
 import {railModelRecordIssues} from '@/configStudio/railModelValidation';
@@ -465,6 +465,7 @@ type LayerType = {
   coords: { x: number; z: number; y?: number }[];
   visible: boolean;
   leafletGroup: L.LayerGroup;
+  originalIdentityRecord?:Record<string,unknown>;
   jsonInfo?: {
     subType: FeatureKey;
     featureInfo: any;
@@ -2285,6 +2286,13 @@ const finishLayer = () => {
     else if(fullCategory.class)throw Error('请先完成分类选择并加载可用编辑方案。');
   }catch(error){const message=`分类 ${workflowPathLabel(configRuntime!,fullCategory)}；${nativeEdit?`编辑方案 ${nativeEdit.plan.workflow.label.zh||nativeEdit.plan.workflow.id}：`:''}${error instanceof Error?error.message:'原生保存失败。'}\n请修正对应字段或设置后重试，当前草稿保持。`;setFullSubmissionError(message);alert(message);return;}
 
+  const before=layersRef.current.find(layer=>layer.id===editingLayerId);
+  const original=nativeEdit?.original??externalEdit?.session.original;
+  const originalIdentityRecord=before?.originalIdentityRecord;
+  if(finalFeatureInfo){
+    if(original?.OID===undefined)delete finalFeatureInfo.OID;
+    else finalFeatureInfo.OID=original.OID;
+  }
   const newLayerId = editingLayerId ?? nextLayerId.current++;
 
   const newGroup = makeLeafletGroup(drawMode as DrawMode, finalCoords, drawColor, finalGeometry);
@@ -2296,6 +2304,7 @@ const finishLayer = () => {
     coords: finalCoords,
     visible: true,
     leafletGroup: newGroup,
+    ...(originalIdentityRecord?{originalIdentityRecord}:{}),
     jsonInfo: {
       subType:finalFeatureInfo?classificationPathKey(recordCategory(finalFeatureInfo)):'默认',
       featureInfo: finalFeatureInfo,
@@ -2943,10 +2952,25 @@ const currentTempOutput = () => {
 };
 
  
+function rawFormalOidRecord(worldId:string,oid:unknown):Record<string,unknown>|undefined {
+  if(typeof oid!=='string')return undefined;
+  const dataset=useRuleDataStore.getState().datasets[worldId];
+  const record=dataset&&rawRuntimeDataset(dataset).features.find(row=>row.OID===oid);
+  return record?structuredClone(record):undefined;
+}
+
+function preserveOid(record:Record<string,unknown>, original?:Record<string,unknown>){
+  const next={...record};
+  if(original?.OID===undefined)delete next.OID;
+  else next.OID=original.OID;
+  return next;
+}
+
 const editLayer = (id: number) => {
   if (guardTempMountReadonly()) return;
   const layer = layers.find(l => l.id === id);
   if (!layer) return;
+  if(!layer.originalIdentityRecord)layer.originalIdentityRecord=rawFormalOidRecord(currentWorldId,layer.jsonInfo?.featureInfo?.OID);
   let nativeContext:typeof nativeEdit=null;
   let externalContext:typeof externalEdit=null;
   if(configRuntime&&layer.jsonInfo?.featureInfo)try {
@@ -3199,8 +3223,8 @@ const buildRelayPackageVersionStamp = (): string => {
 
 const mergeRelayPackageDrafts = (base: RelayPackageDraft, incoming: RelayPackageDraft): RelayPackageDraft => {
   const nextDeleteMarks = new Map<string, any>();
-  for (const item of base.deleteMarks) nextDeleteMarks.set(item.ID, item);
-  for (const item of incoming.deleteMarks) nextDeleteMarks.set(item.ID, item);
+  for (const item of base.deleteMarks) nextDeleteMarks.set(deleteIdentityKey(item), item);
+  for (const item of incoming.deleteMarks) nextDeleteMarks.set(deleteIdentityKey(item), item);
 
   const nextPicturesById = { ...base.picturesById };
   for (const [id, pictures] of Object.entries(incoming.picturesById ?? {})) {
@@ -3223,47 +3247,47 @@ const mergeRelayPackageDrafts = (base: RelayPackageDraft, incoming: RelayPackage
     },
     deleteMarks: Array.from(nextDeleteMarks.values()),
     picturesById: nextPicturesById,
+    oidOriginals:{...base.oidOriginals,...incoming.oidOriginals},
   };
 };
 
 const applyParsedRelayPackage = (parsed: { draft: RelayPackageDraft; jsonItems: any[] }) => {
   if(writeBlocked()){window.alert('当前编辑事务未结束，未导入标准包。');return;}
-  const incomingIdSet = new Set<string>();
-  for (const item of parsed.jsonItems) {
-    if (!item || typeof item !== 'object') continue;
-    const cls = String((item as any)?.Class ?? '').trim();
-    const { idValue } = pickIdFieldValue(item as any, cls);
-    const id = String(idValue ?? '').trim();
-    if (id) incomingIdSet.add(id);
-  }
-
-  if (incomingIdSet.size > 0) {
-    setLayers((prev) => {
-      const removed = prev.filter((l) => {
-        const fi = l.jsonInfo?.featureInfo as any;
-        const cls = String(fi?.Class ?? l.jsonInfo?.subType ?? '').trim();
-        const { idValue } = pickIdFieldValue(fi, cls);
-        const id = String(idValue ?? '').trim();
-        return id && incomingIdSet.has(id);
-      });
-      for (const layer of removed) {
-        fixedRootRef.current?.removeLayer(layer.leafletGroup);
+  try{
+    const incoming=parsed.jsonItems.length?runBatchImportFromText(JSON.stringify(parsed.jsonItems),'标准包导入',true):[];
+    if(!incoming)return;
+    const claimed=new Set<string>(),ids=new Set<string>(),removed=new Set<number>();
+    for(const layer of incoming){
+      const record=layer.jsonInfo?.featureInfo;
+      if(!record)continue;
+      const world=resolveRelayPackageWorldId(record.World,currentWorldId);
+      const idKey=JSON.stringify([world,record.ID]);
+      if(ids.has(idKey))throw Error('包内业务 ID 重复：'+record.ID);
+      ids.add(idKey);
+      if(record.OID!==undefined){
+        const oidKey=JSON.stringify([world,record.OID]);
+        if(claimed.has(oidKey))throw Error('包内 OID 重复：'+record.OID);
+        claimed.add(oidKey);
       }
-      const next = prev.filter((l) => {
-        const fi = l.jsonInfo?.featureInfo as any;
-        const cls = String(fi?.Class ?? l.jsonInfo?.subType ?? '').trim();
-        const { idValue } = pickIdFieldValue(fi, cls);
-        const id = String(idValue ?? '').trim();
-        return !(id && incomingIdSet.has(id));
-      });
-      syncFixedRoot(next, editingLayerId);
-      return next;
-    });
-  }
-
-  setRelayPackageDraft((prev) => mergeRelayPackageDrafts(prev, parsed.draft));
-  if (Array.isArray(parsed.jsonItems) && parsed.jsonItems.length > 0) {
-    runBatchImportFromText(JSON.stringify(parsed.jsonItems, null, 2), '标准包导入');
+      for(const existing of layersRef.current){
+        const prior=existing.jsonInfo?.featureInfo;
+        if(!prior||resolveRelayPackageWorldId(prior.World,currentWorldId)!==world)continue;
+        if(record.OID!==undefined&&record.OID===prior.OID){
+          removed.add(existing.id);
+          layer.originalIdentityRecord=existing.originalIdentityRecord;
+        }else if(record.ID===prior.ID){
+          if(record.OID!==undefined&&prior.OID!==undefined)throw Error('业务 ID 已被另一个 OID 占用：'+record.ID);
+          removed.add(existing.id);
+        }
+      }
+    }
+    const next=[...layersRef.current.filter(layer=>!removed.has(layer.id)),...incoming];
+    syncFixedRoot(next,editingLayerId);
+    layersRef.current=next;
+    setLayers(next);
+    setRelayPackageDraft(prev=>mergeRelayPackageDrafts(prev,parsed.draft));
+  }catch(error){
+    window.alert(String((error as Error)?.message??error));
   }
 };
 
@@ -3429,7 +3453,7 @@ const applyPictureBindingForLayer = (layerId: number | null, pictures: any[]) =>
   setPicturePanelOpen(false);
 };
 
-const buildRelayPackageArtifact = async (operator: string, note: string): Promise<{ blob: Blob; filename: string; nextMeta: RelayPackageDraft['meta'] }> => {
+const buildRelayPackageArtifact = async (operator: string, note: string, confirmedReplacements?:string): Promise<{ blob: Blob; filename: string; nextMeta: RelayPackageDraft['meta'] }> => {
   const visibleList = layersRef.current.filter((l) => l.id !== editingLayerId);
   const packageVersion = buildRelayPackageVersionStamp();
   const nextMeta = {
@@ -3450,6 +3474,7 @@ const buildRelayPackageArtifact = async (operator: string, note: string): Promis
       configuration: configRuntime,
       formalRecords: Object.values(datasets).flatMap(dataset=>rawRuntimeDataset(dataset).features),
       currentWorldId,
+      confirmedReplacements,
       draft: {
         ...relayPackageDraft,
         meta: nextMeta,
@@ -3458,15 +3483,16 @@ const buildRelayPackageArtifact = async (operator: string, note: string): Promis
       note,
     });
   } catch (error) {
+    if((error as {replacementToken?:string})?.replacementToken)throw error;
     throw Object.assign(new Error(`标准包生成失败：${String((error as Error)?.message ?? error ?? '未知错误')}`), {issues:(error as {issues?:unknown})?.issues});
   }
   const filename = relayPackageFilename(operator,currentWorldId);
   return { blob, filename, nextMeta };
 };
 
-const handleExportRelayPackage = async (operator: string, note: string): Promise<{ blob: Blob; filename: string }> => {
+const handleExportRelayPackage = async (operator: string, note: string,confirmedReplacements?:string): Promise<{ blob: Blob; filename: string }> => {
   if(writeBlocked())throw Error('请先完成当前编辑事务再导出标准包。');
-  const artifact = await buildRelayPackageArtifact(operator, note);
+  const artifact = await buildRelayPackageArtifact(operator, note,confirmedReplacements);
   if(writeBlocked())throw Error('编辑上下文已锁定，未应用导出状态。');
   setRelayPackageDraft((prev) => ({ ...prev, meta: { ...prev.meta, ...artifact.nextMeta } }));
   return artifact;
@@ -3941,11 +3967,11 @@ const applyIdBatch=(plan:IdBatchPlan)=>{
     const geometry=read.geometry,mode:DrawMode=kind==='Point'?'point':kind==='LineString'?'polyline':'polygon',coords=geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0];
     const old=next.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(write.before.ID)&&normalizeV3WorldId(String(layer.jsonInfo?.featureInfo?.World??currentWorldId))===normalizeV3WorldId(currentWorldId));
     const id=old?.id??nextId++,color=fixedDrawingColor(old?.color,drawColorRef.current);
-    const layer:LayerType={id,mode,color,coords,visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(write.after)),featureInfo:write.after}};
+    const layer:LayerType={id,mode,color,coords,visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),originalIdentityRecord:old?.originalIdentityRecord??rawFormalOidRecord(currentWorldId,write.before.OID),jsonInfo:{subType:classificationPathKey(recordCategory(write.after)),featureInfo:write.after}};
     next=old?next.map(value=>value.id===old.id?layer:value):[...next,layer];
     if(old){const uid=getLayerTempUid(old.id);nextTemp[currentWorldId]=(nextTemp[currentWorldId]??[]).map(source=>source.uid===uid?{...source,items:[write.after]}:source);}
   }
-  const nextPackage={...beforePackage,deleteMarks:[...beforePackage.deleteMarks.filter(mark=>!(mark.ID===plan.oldId&&normalizeV3WorldId(mark.worldId??currentWorldId)===normalizeV3WorldId(currentWorldId))),plan.deleteOriginal],meta:{...beforePackage.meta,updatedAt:new Date().toISOString()}};
+  const nextPackage={...beforePackage,deleteMarks:[...beforePackage.deleteMarks.filter(mark=>!(mark.ID===plan.oldId&&normalizeV3WorldId(mark.worldId??currentWorldId)===normalizeV3WorldId(currentWorldId))),...(plan.deleteOriginal?[plan.deleteOriginal]:[])],meta:{...beforePackage.meta,updatedAt:new Date().toISOString()}};
   try{
     writeTemporaryRuleSources(nextTemp);layersRef.current=next;setLayers(next);setRelayPackageDraft(nextPackage);nextLayerId.current=nextId;syncFixedRoot(next,null);
   }catch(error){
@@ -3975,7 +4001,7 @@ const commitWorkflowBatch=(args:WorkflowBatchArgs):WorkflowBatchResult=>{
     const replacements=args.writes.map(item=>{
       const old=item.before?before.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(item.before!.ID)):undefined,geometry=item.geometry;
       const color=old?fixedDrawingColor(old.color,drawColorRef.current):workflowOutputColor(args.workflow.external?.componentKey,drawColorRef.current,item.record.color,item.color),mode:DrawMode=geometry.type==='Point'?'point':geometry.type==='LineString'?'polyline':'polygon';
-      const layer:LayerType={id:old?.id??nextId++,mode,color,coords:geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0],visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),jsonInfo:{subType:classificationPathKey(recordCategory(item.record)),featureInfo:item.record}};
+      const layer:LayerType={id:old?.id??nextId++,mode,color,coords:geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0],visible:old?.visible??true,leafletGroup:makeLeafletGroupForGeometry(geometry,color),originalIdentityRecord:old?.originalIdentityRecord??rawFormalOidRecord(currentWorldId,item.before?.OID),jsonInfo:{subType:classificationPathKey(recordCategory(item.record)),featureInfo:preserveOid(item.record,item.before)}};
       return layer;
     });
     const ids=new Set(replacements.map(layer=>layer.id)),next=[...before.filter(layer=>!ids.has(layer.id)),...replacements];
@@ -4318,9 +4344,12 @@ const workflowBridge: WorkflowBridge = {
       .map((l) => ({
         title: getLayerDisplayTitle(l),
         id: getLayerPrimaryIdValue(l),
+        classCode:String(l.jsonInfo?.featureInfo?.Class??''),
+        oid:l.jsonInfo?.featureInfo?.OID,
       }))
       .filter((c) => String(c.id ?? '').trim().length > 0);
 
+    let overrideIds:string[]=[];
     let shown = false;
     const timer = window.setTimeout(() => {
       shown = true;
@@ -4331,6 +4360,7 @@ const workflowBridge: WorkflowBridge = {
     try {
       setTempMountIdCheckText('正在读取全局数据库要素索引...');
       const res = await checkTempMountIdConflictsDetailed({ worldId: currentWorldId, candidates });
+      overrideIds=res.conflictIds;
       if (res.messages.length > 0) {
         if (shown) setTempMountIdCheckOpen(false);
 
@@ -4346,7 +4376,7 @@ const workflowBridge: WorkflowBridge = {
 
         // 全局冲突：提供“返回/更新挂载”两个选项（使用站内弹窗，避免浏览器 confirm 被拦截）
         setTempMountConflictText(
-          `${res.messages.join('\n')}\n\n是否要“更新挂载”？\n- 返回：不挂载\n- 确定：更新挂载（用临时图层覆盖同ID要素）`
+          `${res.messages.join('\n')}\n\n是否要“更新挂载”？\n- 返回：不挂载\n- 确定：更新挂载（按上述确认的正式身份覆盖要素）`
         );
         setTempMountConflictAllowOverride(true);
         setTempMountPendingLayers(layerList);
@@ -4361,7 +4391,8 @@ const workflowBridge: WorkflowBridge = {
 
     // 通过检查：批量挂载所有图层（仅用于测试显示/去重/关联）
     if (!checkTempMountLayers(layerList)) return;
-    clearTempRuleOverrideIdsForWorld();
+    if(overrideIds.length)writeTempRuleOverrideIds({...readTempRuleOverrideIds(),[currentWorldId]:overrideIds});
+    else clearTempRuleOverrideIdsForWorld();
     syncTempRuleDeleteIdsForCurrentWorld();
     mountAllLayersToTempSources(layerList);
     setTempMountAllActive(true);
@@ -5924,7 +5955,14 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
         onConfirm={(items) => {
           setRelayPackageDraft((prev) => ({
             ...prev,
-            deleteMarks: items.map(item=>deleteDraftIdentity(item,currentWorldId)),
+            deleteMarks: items.map(item=>{
+              const prior=prev.deleteMarks.find(row=>deleteIdentityKey(row,currentWorldId)===deleteIdentityKey(item,currentWorldId));
+              if(prior)return prior;
+              const mark=deleteDraftIdentity(item,currentWorldId),dataset=useRuleDataStore.getState().datasets[mark.worldId];
+              const matches=dataset?rawRuntimeDataset(dataset).features.filter(row=>row.ID===mark.ID&&row.Class===mark.classCode):[];
+              const original=matches.length===1?matches[0]:undefined;
+              return typeof original?.OID==='string'?{...mark,OID:original.OID,originalRecord:structuredClone(original)}:mark;
+            }),
             meta: { ...prev.meta, updatedAt: new Date().toISOString() },
           }));
           setDeletePanelOpen(false);

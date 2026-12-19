@@ -8,7 +8,7 @@ import { useRuleDataStore } from '@/store/ruleDataStore';
 import { buildWorkflowSearchOptionsFromFeatures, filterWorkflowSearchOptions, type SearchSelectConfig } from '@/components/Mapping/Workflow/WorkflowFeatureSearchSelect';
 import { pickIdFieldValue } from '@/components/Rules/rendering/renderPrimitives';
 
-export type DeletePanelItem = { ID: string; Name: string; className?: string; classCode?:string; worldId?: string };
+export type DeletePanelItem = { ID: string; OID?:string; originalRecord?:Record<string,unknown>; Name: string; className?: string; classCode?:string; worldId?: string };
 
 const DELETE_SEARCH_CONFIG: SearchSelectConfig = {
   cacheKey: 'delete-panel-all-features',

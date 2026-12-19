@@ -1,9 +1,11 @@
+import {parseFeatureOid} from '../../src/core/project/featureIdentity';
 export {resolveSourceClassification,sourceClassificationClasses,SOURCE_CLASSIFICATION_POLICY} from '../../src/configStudio/sourceClassification';
 export {planRailwayMigration} from '../../src/configStudio/railwayMigration';
 import {c26RelationIssues} from '../../src/configStudio/c26Validation';
 export {validateMediaPolicy} from '../../src/configStudio/mediaPolicy';
 import {CONTRACT_CAPABILITIES,supportsContract} from '../../src/configStudio/contract';
 export {CONTRACT_CAPABILITIES};
+export {featureIdentityText,indexFeatureIdentity,parseFeatureOid,resolveFeatureIdentity,OID_PROTOCOL} from '../../src/core/project/featureIdentity';
 import {recordClassificationEligible} from '../../src/configStudio/workflowClassificationGroup';
 import { validateBusinessJsonRecords } from '../../src/configStudio/businessJsonValidation';
 export { validateBusinessJsonRecords };
@@ -24,7 +26,7 @@ import {assertStructureTargets} from '../../src/configStudio/structureCommit';
 import {resolveNodeFieldSettings} from '../../src/configStudio/nodeFieldSettings';
 import type { ConfigPackageV3, MountedFeatureRecord } from '../../src/configStudio/types';
 
-export const rulesVersion='cairnmap-c27-production-2';
+export const rulesVersion='cairnmap-c27-production-3';
 export const validateConfiguration=validateConfigPackage;
 /** Freeze field meaning with the exact publication configuration, including conditional requiredness. */
 export function describeAuditFields(config:ConfigPackageV3|undefined,record:MountedFeatureRecord) {
@@ -63,7 +65,7 @@ export function validateIncomingRecord(config:ConfigPackageV3,record:MountedFeat
   const output={id:'incoming-record',...(config.contractRevision>=15?{classificationGroup:{selectors:[{id:'record',mode:'self' as const,path:classification}]}}:{classification}),geometry:{selected:geometry},assignments:[]};
   return validateV3WorkflowRecords(config,{outputs:[output]} as any,[{outputId:output.id,classification,geometry,record}] as any).map(issue=>issue.message);
 }
-export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeatureRecord[],existing:MountedFeatureRecord[],deletes:Array<{worldId:string;classCode:string;featureId:string}>=[],options:{checkAffectedStructures?:boolean}={}):void {
+export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeatureRecord[],existing:MountedFeatureRecord[],deletes:Array<{worldId:string;classCode:string;featureId:string}>=[],options:{checkAffectedStructures?:boolean;resolved?:Array<{recordIndex?:number;worldId:string;oid:string}>}={}):void {
   const identity=(record:MountedFeatureRecord)=>`${worldId(config,record.World)}:${record.ID}`;
   const writes=new Map<string,MountedFeatureRecord>();
   for(const record of created){
@@ -72,18 +74,50 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
     writes.set(key,record);
   }
   const removed=new Set(deletes.map(item=>JSON.stringify([item.worldId,item.classCode,item.featureId])));
+  const resolvedTargets = new Map<number,MountedFeatureRecord>();
+  const resolvedRemoved = new Set<MountedFeatureRecord>();
+  if(options.resolved){
+    const current=new Map<string,MountedFeatureRecord>();
+    for(const record of existing){
+      if(record.OID===undefined)continue;
+      const key=JSON.stringify([worldId(config,record.World),record.OID]);
+      if(current.has(key))throw Error('configuration-batch-oid-ambiguous');
+      current.set(key,record);
+    }
+    for(const target of options.resolved){
+      const original=current.get(JSON.stringify([target.worldId,target.oid]));
+      if(!original||resolvedRemoved.has(original))throw Error('configuration-batch-oid-target-invalid');
+      if(target.recordIndex!==undefined){
+        const after=created[target.recordIndex];
+        if(!after||worldId(config,after.World)!==target.worldId||resolvedTargets.has(target.recordIndex)||after.OID!==undefined&&after.OID!==target.oid)throw Error('configuration-batch-oid-plan-invalid');
+        resolvedTargets.set(target.recordIndex,original);
+      }
+      resolvedRemoved.add(original);
+    }
+    for(const [recordIndex,record] of created.entries())if(record.OID!==undefined&&(!parseFeatureOid(record.OID)||!resolvedTargets.has(recordIndex)))throw Error('configuration-batch-oid-plan-invalid');
+  }
   const surviving=existing.filter(record=>readableClassification(config,recordCategory(record))&&!removed.has(JSON.stringify([worldId(config,record.World),record.Class,record.ID]))).filter(record=>{
+    if(options.resolved)return !resolvedRemoved.has(record);
     const update=writes.get(identity(record));if(update&&existing.filter(row=>identity(row)===identity(record)).length!==1)throw Error('configuration-record-id-ambiguous');return !update;
   });
   const final=[...surviving,...created];
+  if(options.resolved){
+    const ids=new Set<string>();
+    for(const record of final){
+      const key=identity(record);
+      if(ids.has(key))throw Error('configuration-batch-id-duplicate');
+      ids.add(key);
+    }
+  }
   const relations=c26RelationIssues(config,final,'error');if(relations.some(issue=>issue.severity==='error'))throw Object.assign(Error('configuration-inheritance-relations-invalid'),{issues:relations});
   // A legal BUD main→area-member edit invalidates untouched incoming relations;
   // it does not turn them into second-level relations or rewrite their records.
   const demotedHosts=new Set<string>();
-  for(const record of created){
+  for(const [recordIndex,record] of created.entries()){
     const category=recordCategory(record),key=identity(record);
     if(category.class!=='BUD'||category.kind!=='SUB'||category.skind!=='BUM'||geometryTypeFromFeatureType(record.Type)!=='Polygon')continue;
-    const prior=existing.filter(row=>identity(row)===key);
+    const matched=resolvedTargets.get(recordIndex);
+    const prior=options.resolved?(matched?[matched]:[]):existing.filter(row=>identity(row)===key);
     if(prior.length!==1||prior[0].Class!=='BUD'||geometryTypeFromFeatureType(prior[0].Type)!=='Polygon')continue;
     const before=resolveNodeFieldSettings(config,recordCategory(prior[0])).value.structure,after=resolveNodeFieldSettings(config,category).value.structure;
     if(!before?.enabled||before.role!=='main'||!after?.enabled||after.role!=='member'||validateIncomingRecord(config,record,worldId(config,record.World)).length)continue;
@@ -93,7 +127,7 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
   if(businessJsonIssues.length)throw Object.assign(Error('configuration-batch-business-json-invalid: '+businessJsonIssues.slice(0,5)
     .map(issue=>issue.path+' · '+issue.message).join(' / ')),{issues:businessJsonIssues});
   if(options.checkAffectedStructures){
-    const touched=new Set([...writes.keys(),...deletes.map(item=>`${item.worldId}:${item.featureId}`)]);
+    const touched=new Set([...writes.keys(),...Array.from(resolvedRemoved,identity),...deletes.map(item=>`${item.worldId}:${item.featureId}`)]);
     const issues=final.flatMap(record=>{
       const role=resolveNodeFieldSettings(config,recordCategory(record)).value.structure;
       if(!role?.enabled||role.role!=='member')return [];

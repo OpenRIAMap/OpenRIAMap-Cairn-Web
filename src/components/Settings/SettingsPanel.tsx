@@ -23,10 +23,9 @@ import { useRuleDataStore } from '@/store/ruleDataStore';
 import { datasetMatchesSource, type RuleWorldVersion } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { compareFormalSourceVersions, readWorldPublicationStatuses, type SourceComparison, type WorldPublicationStatus } from '@/components/Rules/data/formalSourceStatus';
 import {
-  calculateRuleCacheSize,
-  removeRuleWorldCachesForSource,
-  readRecoverableRuleWorldCache,
-  readRuleWorldMeta,
+  storedWorldCacheSize,
+  clearStoredWorldsForSource,
+  readStoredWorldRecovery,
 } from '@/components/Rules/data/worldRuleCache';
 import AppButton from '@/components/ui/AppButton';
 import AppCard from '@/components/ui/AppCard';
@@ -103,7 +102,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   const [isSyncingRules, setIsSyncingRules] = useState(false);
   const [ruleCacheSize, setRuleCacheSize] = useState(0);
   const [ruleWorldRows, setRuleWorldRows] = useState<RuleWorldRow[]>([]);
-  const worldSyncEpoch=useRef(0),comparisonEpoch=useRef(0);
+  const worldSyncEpoch=useRef(0),localRowsEpoch=useRef(0),comparisonEpoch=useRef(0);
   const [sourceComparison,setSourceComparison]=useState<SourceComparison|null>(null);
   const [comparisonBusy,setComparisonBusy]=useState(false);
   const [comparisonOpen,setComparisonOpen]=useState(false),[comparisonError,setComparisonError]=useState('');
@@ -181,11 +180,12 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   };
 
 
-  const buildRuleWorldRow = (worldId: string, remote: RuleWorldVersion, remoteOk: boolean): RuleWorldRow => {
+  const buildRuleWorldRow = async (worldId: string, remote: RuleWorldVersion, remoteOk: boolean): Promise<RuleWorldRow> => {
     const source=getRuleDataSourceSnapshot(worldId);
     // A management callback may predate the completed dataset refresh. Read the
     // live store so a later remote response cannot restore the old local number.
-    const candidate=useRuleDataStore.getState().datasets[worldId],stored=readRecoverableRuleWorldCache(worldId,source);
+    const stored=isOfflineMode()?null:await readStoredWorldRecovery(worldId,source);
+    const candidate=useRuleDataStore.getState().datasets[worldId];
     const meta=stored?.meta??null;
     const loadedDataset=datasetMatchesSource(candidate,worldId,source)?candidate:undefined;
     const cachedDataset = stored?.dataset??null;
@@ -216,26 +216,37 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     setIsSyncingRules(true);
     try {
       if(isOfflineMode()){
-        const rows=(getOfflineSnapshot()?.worlds??[]).map(({worldId,dataset})=>({...buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??'',unpublished:!!dataset.unpublished},false),localVersion:dataset.unpublished?'缓存时尚未发布':String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:dataset.unpublished?'按缓存时已核实的未发布状态进入；未进行联网检查。':'离线快照版本；未进行联网检查。'}));
-        if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(calculateRuleCacheSize());}return rows;
+        const rows=await Promise.all((getOfflineSnapshot()?.worlds??[]).map(async ({worldId,dataset})=>({...await buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??'',unpublished:!!dataset.unpublished},false),localVersion:dataset.unpublished?'缓存时尚未发布':String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:dataset.unpublished?'按缓存时已核实的未发布状态进入；未进行联网检查。':'离线快照版本；未进行联网检查。'})));
+        const size=await storedWorldCacheSize();
+      if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(size);}return rows;
       }
       const statuses=await readWorldPublicationStatuses(RULE_WORLDS);
-      const rows=statuses.map(status=>({...buildRuleWorldRow(status.worldId,status.version,status.state==='published'),publicationState:status.state,errorMessage:status.message}));
-      if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(calculateRuleCacheSize());}
+      const rows=await Promise.all(statuses.map(async status=>({...await buildRuleWorldRow(status.worldId,status.version,status.state==='published'),publicationState:status.state,errorMessage:status.message})));
+      const size=await storedWorldCacheSize();
+      if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(size);}
       return rows;
     } finally {
       if(epoch===worldSyncEpoch.current)setIsSyncingRules(false);
     }
   };
 
-  const syncRuleWorldRowsFromLocal = () => {
-    setRuleWorldRows((prev) => prev.map((row) => ({...row,...buildRuleWorldRow(row.worldId, { formalVersion: row.remoteVersion, releaseId: row.remoteReleaseId ?? '',publicationVersion:row.publicationVersion,bindingRevision:row.bindingRevision }, row.remoteOk)})));
-    setRuleCacheSize(calculateRuleCacheSize());
+  const syncRuleWorldRowsFromLocal = async () => {
+    const epoch=worldSyncEpoch.current, request=++localRowsEpoch.current;
+    if(isOfflineMode()||!ruleWorldRows.length)return;
+    const previous=ruleWorldRows;
+    const rows=await Promise.all(previous.map(async row=>({
+      ...row,
+      ...await buildRuleWorldRow(row.worldId, {formalVersion:row.remoteVersion,releaseId:row.remoteReleaseId??'',publicationVersion:row.publicationVersion,bindingRevision:row.bindingRevision},row.remoteOk),
+    })));
+    const size=await storedWorldCacheSize();
+    if(epoch===worldSyncEpoch.current && request===localRowsEpoch.current){
+      setRuleWorldRows(current=>current===previous?rows:current);
+      setRuleCacheSize(size);
+    }
   };
 
   useEffect(() => {
-    if (ruleWorldRows.length === 0) return;
-    syncRuleWorldRowsFromLocal();
+    void syncRuleWorldRowsFromLocal();
   }, [datasets]);
 
   // 格式化文件大小
@@ -276,9 +287,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
     setRulesRefreshProgress('正在读取云端版本…');
     try {
       const remoteRows = await syncRuleWorldRows();
-      const cachedWorldIds = RULE_WORLDS
-        .map((world) => world.id)
-        .filter((worldId) => !!readRuleWorldMeta(worldId));
+      const cachedWorldIds = remoteRows.filter(row=>row.localReleaseId).map(row=>row.worldId);
       const loadedWorldIds = Object.keys(datasets);
       const outOfDateWorldIds = remoteRows
         .filter((row) => row.remoteOk && (row.remoteReleaseId !== row.localReleaseId||row.remoteVersion!==row.localVersion||row.bindingRevision!==row.localBindingRevision))
@@ -289,7 +298,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
         const worldName = RULE_WORLDS.find((world) => world.id === worldId)?.name ?? worldId;
         setRulesRefreshProgress(`正在同步 ${worldName}（${index + 1}/${targetWorldIds.length}）…`);
         await refreshWorlds([worldId]);
-        syncRuleWorldRowsFromLocal();
+        await syncRuleWorldRowsFromLocal();
       }
       setRulesRefreshProgress('正在核验本地与云端版本…');
       await syncRuleWorldRows();
@@ -302,7 +311,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
   // 清除当前主数据缓存（Rules）
   const handleClearRuleCache = async () => {
     if (!confirm('确定要清除当前世界数据缓存吗？已加载到内存的数据会在后续按需重新缓存。')) return;
-    if(dataSource.worldId)removeRuleWorldCachesForSource(dataSource.worldId,dataSource);
+    if(dataSource.worldId)await clearStoredWorldsForSource(dataSource.worldId,dataSource);
     await syncRuleWorldRows();
   };
 

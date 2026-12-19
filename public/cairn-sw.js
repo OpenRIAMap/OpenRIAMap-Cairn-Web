@@ -5,9 +5,9 @@ const offlineClients=new Set();
 const digest=async body=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body)),n=>n.toString(16).padStart(2,'0')).join('');
 self.addEventListener('install',()=>{});
 // Do not skipWaiting, claim existing clients or delete old lazy code builds.
-async function snapshotContext(){
+async function readSnapshotContext(name){
   return new Promise(resolve=>{
-    const request=indexedDB.open('cairnmap-offline-snapshots-v1',1);let completed=false;
+    const request=indexedDB.open(name);let completed=false;
     const finish=value=>{if(!completed){completed=true;resolve(value);}};
     request.onupgradeneeded=()=>{request.transaction.abort();finish(undefined);};
     request.onerror=request.onblocked=()=>finish(undefined);
@@ -20,6 +20,9 @@ async function snapshotContext(){
     };
     setTimeout(()=>finish(undefined),2000);
   });
+}
+async function snapshotContext(){
+  return await readSnapshotContext('cairnmap-world-storage-v1')??await readSnapshotContext('cairnmap-offline-snapshots-v1');
 }
 function validManifest(value,name){return value?.schemaVersion==='cairnmap.offline-shell.v1'&&name===PREFIX+value.buildId&&/^[a-f0-9]{64}$/.test(value.buildId)&&Array.isArray(value.files)&&value.files.length>0&&value.files.length<1000&&new Set(value.files.map(f=>f.url)).size===value.files.length&&value.files.every(f=>typeof f.url==='string'&&f.url.startsWith('/')&&!f.url.startsWith('//')&&!f.url.includes('..')&&!/^\/(api|configuration|data|pictures|icons)\//.test(f.url)&&/^[a-f0-9]{64}$/.test(f.sha256)&&Number.isSafeInteger(f.byteLength)&&f.byteLength>0&&f.byteLength<=20*1048576)&&value.files.reduce((n,f)=>n+f.byteLength,0)<=64*1048576;}
 function validType(file,response){const type=response.headers.get('content-type')?.toLowerCase()??'';return /\.js$/.test(file.url)?/javascript/.test(type):/\.css$/.test(file.url)?type.startsWith('text/css'):/\.html$/.test(file.url)?type.startsWith('text/html'):/\.png$/.test(file.url)?type.startsWith('image/png'):/\.webmanifest$/.test(file.url)?/json/.test(type):!type.startsWith('text/html');}
