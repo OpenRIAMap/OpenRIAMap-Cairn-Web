@@ -101,6 +101,8 @@ export async function listRailNewStaBuildingsForSearch(opt: {
 }
 
 
+export type RailRideEndpoint = {kind:'station'|'turnout';name:string};
+
 export type NavRailSegmentRail = {
   kind: 'rail';
   /** 该段可能由多条联络线子段拼接（xxx/xxx/xxx）；UI 可以展示多 chip */
@@ -114,6 +116,8 @@ export type NavRailSegmentRail = {
   }>;
   fromStation: string;
   toStation: string;
+  fromEndpoint?:RailRideEndpoint;
+  toEndpoint?:RailRideEndpoint;
   viaStations: string[]; // 可折叠列表（按 Connect=true 的 STA）
   distance: number; // blocks
   timeSeconds: number;
@@ -1737,6 +1741,14 @@ function buildRailPlanOutput(args: {
       const fromStation = fromRideInfo ? stationNameOfPlatform(fromRideInfo.platformId, stas, platformToStation) : '';
       const toStation = toRideInfo ? stationNameOfPlatform(toRideInfo.platformId, stas, platformToStation) : '';
 
+      const endpoint=(info:RideNodeInfo|undefined,station:string):RailRideEndpoint|undefined=>{
+        const turnout=info?.platform.turnout;
+        return turnout ? {kind:'turnout',name:turnout.name||turnout.id} : station ? {kind:'station',name:station} : undefined;
+      };
+
+      const fromEndpoint=endpoint(fromRideInfo,fromStation);
+      const toEndpoint=endpoint(toRideInfo,toStation);
+
       // viaStations：扫描 railEdges 的端点 ride nodes，取 stopAllowed 且 Connect=true 的 STA 名称（去重）
       const via: string[] = [];
       const viaSet = new Set<string>();
@@ -1800,8 +1812,10 @@ function buildRailPlanOutput(args: {
       segments.push({
         kind: 'rail',
         lines,
-        fromStation: fromStation || '(未知车站)',
-        toStation: toStation || '(未知车站)',
+        fromStation: fromEndpoint?.name || '(未知车站)',
+        toStation: toEndpoint?.name || '(未知车站)',
+        fromEndpoint,
+        toEndpoint,
         viaStations: via,
         distance: dist,
         timeSeconds: time,

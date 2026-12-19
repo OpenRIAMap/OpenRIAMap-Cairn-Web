@@ -26,7 +26,7 @@ import {assertStructureTargets} from '../../src/configStudio/structureCommit';
 import {resolveNodeFieldSettings} from '../../src/configStudio/nodeFieldSettings';
 import type { ConfigPackageV3, MountedFeatureRecord } from '../../src/configStudio/types';
 
-export const rulesVersion='cairnmap-c27-production-3';
+export const rulesVersion='cairnmap-c27-production-4';
 export const validateConfiguration=validateConfigPackage;
 /** Freeze field meaning with the exact publication configuration, including conditional requiredness. */
 export function describeAuditFields(config:ConfigPackageV3|undefined,record:MountedFeatureRecord) {
@@ -144,3 +144,5 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
   const navigationIssues=validateNavigationRecords(config,final,options.checkAffectedStructures).filter(issue=>issue.severity==='error');
   if(navigationIssues.length)throw Object.assign(Error('configuration-navigation-relations-invalid'),{issues:navigationIssues});
 }
+export {orderFeatureFields} from '../../src/configStudio/featureFieldOrder';
+export {FeatureRelationSnapshot,formatDataPath,normalizedRecordWorld,rawFieldValue} from '../../src/configStudio/featureRelations';

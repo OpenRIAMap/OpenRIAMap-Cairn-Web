@@ -1,3 +1,5 @@
+import {railCaptureIdIssues} from './railCaptureIdValidation';
+import {isFeatureIdSegment} from '@/core/project/featureIdSyntax';
 import type {ClassificationPath,ConfigPackageV3,ExternalRole,MountedFeatureRecord,WorkflowDefinition} from './types';
 import {externalRolePaths,expandBindingGroup} from './externalBindings';
 import {evaluateWorkflowExpression,workflowConditionMatches} from './workflowExpression';
@@ -55,16 +57,19 @@ export function captureId(config:ConfigPackageV3,workflow:WorkflowDefinition,slo
 export function capturePreview(config:ConfigPackageV3,workflow:WorkflowDefinition,path:ClassificationPath,slots:Record<string,unknown>,world:string):Record<string,unknown>{
   return evaluateV3WorkflowOutputs(workflow,coerceWorkflowValues(workflow,slots),{world,config,classifications:{[workflow.outputs[0].id]:path}})[0]?.record??{};
 }
-export function captureInputIssues(config:ConfigPackageV3,workflow:WorkflowDefinition,slots:Record<string,unknown>):string[]{
+export function captureInputIssues(config:ConfigPackageV3,workflow:WorkflowDefinition,slots:Record<string,unknown>,world?:string):string[]{
   // Classification is selected by the dedicated host from the same declared
   // output range, not by a second hidden classification-picker input.
   const steps=workflow.steps.filter(s=>s.kind==='form').map(s=>({...s,controls:(s.controls??[]).filter(c=>c.kind!=='classificationPicker')}));
-  return validateV3WorkflowInputs(workflow,coerceWorkflowValues(workflow,slots),steps,config).map(issue=>issue.message);
+  const issues=[...railCaptureIdIssues(workflow,slots,steps),...validateV3WorkflowInputs(workflow,coerceWorkflowValues(workflow,slots),steps,config)].map(issue=>issue.message);
+  if(world&&!issues.length&&!isFeatureIdSegment(captureId(config,workflow,slots,world)))issues.push('自动组装的 ID 格式无效，请核对组装输入。');
+  return issues;
 }
 export function buildRailCapture(config:ConfigPackageV3,workflow:WorkflowDefinition,path:ClassificationPath,slots:Record<string,unknown>,geometry:MultipartGeometry,world:string,actor:string,records:MountedFeatureRecord[]):MountedFeatureRecord{
-  if(!actor.trim())throw Error('填写人必填。');const errors=captureInputIssues(config,workflow,slots);if(errors.length)throw Error(errors.join('\n'));
+  if(!actor.trim())throw Error('填写人必填。');const errors=captureInputIssues(config,workflow,slots,world);if(errors.length)throw Error(errors.join('\n'));
   const output=workflow.outputs[0],value=coerceWorkflowValues(workflow,{...slots,actor:actor.trim()}),result=evaluateV3WorkflowOutputs(workflow,value,{world,config,classifications:{[output.id]:path},coordinates:{[output.id]:geometry}})[0];
   if(!result)throw Error('采集表单没有产生有效输出。');
+  if(!isFeatureIdSegment(result.record.ID))throw Error('自动组装的 ID 格式无效，请核对组装输入。');
   return prepareNativeRecordCreate(config,path,geometry,result.record,world,actor,records) as MountedFeatureRecord;
 }
 

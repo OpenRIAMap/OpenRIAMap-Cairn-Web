@@ -1,3 +1,4 @@
+import type {RailRideEndpoint} from './Navigation_RailNewIntegrated';
 import type {TurnoutOperation} from '@/core/project/railTurnouts';
 import {railwayModel} from '@/core/project/railwayModel';
 import { captureNavigationContext, roadTravelProfiles, navigationLabel } from '@/core/project/navigationRuntime';
@@ -305,6 +306,8 @@ interface RailNewRailLeg extends RailNewLegBase {
   timeSeconds: number;
   // 用于联络线“xxx/xxx/xxx”拼接显示
   lineNameChain?: string[];
+  fromEndpoint?:RailRideEndpoint;
+  toEndpoint?:RailRideEndpoint;
 }
 
 type RailNewLeg = RailNewWalkLeg | RailNewRailLeg;
@@ -768,6 +771,8 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
         color: first?.color ?? '#3b82f6',
         fromStation: seg.fromStation,
         toStation: seg.toStation,
+        fromEndpoint: seg.fromEndpoint,
+        toEndpoint: seg.toEndpoint,
         viaStations: seg.viaStations ?? [],
         distance: seg.distance ?? 0,
         timeSeconds: seg.timeSeconds ?? 0,
@@ -1685,7 +1690,7 @@ if (travelMode === 'road') {
         )}
 
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             {(travelMode === 'rail' || travelMode === 'auto' || travelMode === 'rail_new') && (
               <label className="flex items-center gap-1.5 cursor-pointer text-xs">
                 <input
@@ -1720,6 +1725,12 @@ if (travelMode === 'road') {
               <span className="text-gray-600">鞘翅</span>
             </label>
 
+            {travelMode==='rail_new'&&railwayModel(context.configuration)?(
+              <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+                <input type="checkbox" className="w-3 h-3" checked={allowManualTurnouts} onChange={e=>setAllowManualTurnouts(e.target.checked)}/>
+                <span className="text-gray-600">操控道岔</span>
+              </label>
+            ):null}
             {travelMode === 'road' && (
               <>
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs">
@@ -1766,7 +1777,6 @@ if (travelMode === 'road') {
           </AppButton>
         </div>
 
-        {travelMode==='rail_new'&&railwayModel(context.configuration)?<label className="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" checked={allowManualTurnouts} onChange={e=>setAllowManualTurnouts(e.target.checked)}/>操控道岔</label>:null}
 
         {/* teleport_new：返回主城 */}
         {travelMode === 'teleport_new' && (
@@ -1860,7 +1870,6 @@ if (travelMode === 'road') {
                   {/* 详情 timeline */}
                   <div className="space-y-2">
                     {resultRailNew.legs.map((leg, index) => {
-                      if(leg.kind!=='rail'&&leg.turnoutOperation)return <section key={'turnout-'+index} aria-label="道岔人工操作" className="my-2 rounded border border-amber-300 bg-amber-50 p-3"><p className="text-sm font-medium">道岔 {leg.turnoutOperation.name||leg.turnoutOperation.id} 需要进行人工操作：</p><p className="mt-1 whitespace-pre-wrap break-words text-sm">{leg.turnoutOperation.control||'未提供控制说明。'}</p></section>;
 
                       if (leg.kind === 'rail') {
                         const k = `${index}`;
@@ -1872,9 +1881,14 @@ if (travelMode === 'road') {
                         .map((s) => s.trim())
                         .filter(Boolean)
                         .every((k) => k.endsWith(':4'));
-                        const first = stationsList[0] || leg.fromStation;
-                        const last = stationsList[stationsList.length - 1] || leg.toStation;
-                        const mid = stationsList.slice(1, Math.max(1, stationsList.length - 1));
+                        const fromTurnout=leg.fromEndpoint?.kind==='turnout';
+                        const toTurnout=leg.toEndpoint?.kind==='turnout';
+                        const first = fromTurnout ? leg.fromEndpoint!.name : stationsList[0] || leg.fromStation;
+                        const last = toTurnout ? leg.toEndpoint!.name : stationsList[stationsList.length - 1] || leg.toStation;
+                        const mid = fromTurnout||toTurnout
+                          ? (leg.viaStations??[]).filter((name,index,list)=>
+                              (fromTurnout||index!==0||name!==first)&&(toTurnout||index!==list.length-1||name!==last))
+                          : stationsList.slice(1, Math.max(1, stationsList.length - 1));
 
                         return (
                           <div key={`rail-leg-${index}`} className="relative pl-5">
@@ -1901,8 +1915,8 @@ if (travelMode === 'road') {
                                   {!isConnectorLeg && (
   <div className="text-xs text-gray-800 truncate">
     <span className="font-medium">{first}</span>
-    {stationsList.length > 2 ? (
-      <span className="text-gray-400 mx-1">→ {stationsList.length - 2}站 →</span>
+    {mid.length > 0 ? (
+      <span className="text-gray-400 mx-1">→ {mid.length}站 →</span>
     ) : (
       <span className="text-gray-400 mx-1">→</span>
     )}
@@ -1960,10 +1974,16 @@ if (travelMode === 'road') {
                           </div>
 
                           <div className={`${bg} rounded p-2`}>
-                            <div className={`text-[10px] ${fg} font-medium mb-0.5`}>
+                            {leg.turnoutOperation ? (
+                              <div aria-label="道岔人工操作">
+                                <div className="text-[10px] font-medium mb-0.5 text-amber-600">操作道岔</div>
+                                <div className="text-xs font-medium break-words">{leg.turnoutOperation.name||leg.turnoutOperation.id}</div>
+                                <p className="mt-1 whitespace-pre-wrap break-words text-xs">{leg.turnoutOperation.control.trim()||'未提供控制说明。'}</p>
+                              </div>
+                            ) : <div className={`text-[10px] ${fg} font-medium mb-0.5`}>
                               {leg.label} {Math.round(leg.distance)}m
                               <span className="text-gray-400 ml-1">({formatTime(leg.timeSeconds)})</span>
-                            </div>
+                            </div>}
                             {leg.kind !== 'transfer' && (
   <div className="text-xs text-gray-800">
     <AppButton className="hover:underline" onClick={() => onPointClick?.(leg.from)}>

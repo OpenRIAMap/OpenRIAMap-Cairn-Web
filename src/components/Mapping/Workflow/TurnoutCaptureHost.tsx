@@ -1,3 +1,5 @@
+import {isFeatureIdSegment} from '@/core/project/featureIdSyntax';
+import {railCaptureIdIssues} from '@/configStudio/railCaptureIdValidation';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,Plus,Trash2,X} from 'lucide-react';
 import AppButton from '../../ui/AppButton';
@@ -48,7 +50,7 @@ export function TurnoutCaptureHost({config,workflow:source,bridge,records,onSubm
     for(const field of resolveEffectiveFields(config,path).filter(f=>f.key!==defaultKey)){
       const value=rawFieldValue(raw,field.key);if(recordFieldRequired(field,raw)&&emptyFieldValue(value))problems.push(field.labels.zh+' 必填');problems.push(...fieldValueErrors(field,value));
     }
-    const id=String(raw.ID??'').trim();if(!id)problems.push('ID 不能为空。');if(records.some(r=>r.World===world&&r.ID===id))problems.push('ID 已存在：'+id);
+    const id=String(raw.ID??'').trim();if(!isFeatureIdSegment(id))problems.push('自动组装的道岔 ID 格式无效，请核对所属分类代号和简称。');if(records.some(r=>r.World===world&&r.ID===id))problems.push('ID 已存在：'+id);
     if(problems.length)throw Error([...new Set(problems)].join('\n'));
     bridge.setEditorId(actor.trim());setStep(1);
   };
@@ -60,6 +62,7 @@ export function TurnoutCaptureHost({config,workflow:source,bridge,records,onSubm
     const record=buildRailCapture(config,workflow,path,slots,point.geometry,world,actor,records);
     await onSubmit([{outputId:output.id,classification:path,geometry:'Point',record}] as V3WorkflowRunResult);onExit();
   }catch(e){setError((e as Error).message);submitting.current=false;}finally{setBusy(false);}};
+  const formErrors=new Map(railCaptureIdIssues(workflow,slots).map(issue=>[issue.controlId,issue.message]));
   const render=(control:WorkflowControl)=>{
     const key=control.slot??control.id,value=slots[key];
     if(control.kind==='tagsExtensions')return <WorkflowAnnotationsInput config={config} workflow={workflow} control={control} classifications={{[output.id]:path}} value={slots[control.id]} onChange={v=>change(control.id,v)}/>;
@@ -67,7 +70,7 @@ export function TurnoutCaptureHost({config,workflow:source,bridge,records,onSubm
     if(control.kind==='group'&&control.group){const group=control.group,rows=Array.isArray(value)?value as Record<string,unknown>[]:[];while(rowKeys.current.length<rows.length)rowKeys.current.push(crypto.randomUUID());rowKeys.current.length=rows.length;
       return <fieldset data-workflow-control={control.id} className="min-w-0 space-y-3"><legend>{control.label.zh}{control.required?' *':''}</legend>{rows.map((row,i)=><fieldset key={rowKeys.current[i]} className="min-w-0 space-y-3 rounded border p-3"><legend>第 {i+1} 项</legend><div className="cm-flex-grid gap-3">{group.itemFields.map(field=><label key={field.key} className="block min-w-0 space-y-1 text-sm"><span>{field.label.zh}{field.required?' *':''}</span>{input({...field,id:control.id+'-'+field.key,columns:1},row[field.key],v=>change(key,rows.map((r,j)=>j===i?{...r,[field.key]:v}:r)))}</label>)}</div><AppButton className={captureButton} onClick={()=>{rowKeys.current.splice(i,1);change(key,rows.filter((_,j)=>j!==i));}}><Trash2 size={17}/>删除第 {i+1} 项</AppButton></fieldset>)}<AppButton className={captureButton} onClick={()=>change(key,[...rows,Object.fromEntries(group.itemFields.filter(f=>f.defaultValue!==undefined).map(f=>[f.key,structuredClone(f.defaultValue)]))])}><Plus size={17}/>{group.addLabel?.zh??'添加一项'}</AppButton></fieldset>;
     }
-    return <label data-workflow-control={control.id} className="block min-w-0 space-y-1 text-sm"><span>{control.label.zh}{control.required?' *':''}</span>{input(control,value,v=>change(key,v))}</label>;
+    return <label data-workflow-control={control.id} className="block min-w-0 space-y-1 text-sm"><span>{control.label.zh}{control.required?' *':''}</span>{input(control,value,v=>change(key,v))}{formErrors.has(control.id)?<p role="alert" className="text-xs text-red-600">{formErrors.get(control.id)}</p>:null}</label>;
   };
   let id='';try{id=String(preview().ID??'');}catch{/* incomplete form has no preview yet */}
   return <section aria-label="铁路道岔采集" className="config-editor space-y-3"><h3 className="text-sm font-semibold">道岔 {step+1}/3 · {['道岔信息','定位道岔','默认出口与输出'][step]}</h3>{error?<p role="alert" className="whitespace-pre-wrap text-red-700">{error}</p>:null}

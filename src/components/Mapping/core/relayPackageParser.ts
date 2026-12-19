@@ -1,3 +1,4 @@
+import {orderFeatureFields} from '@/configStudio/featureFieldOrder';
 import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
 import {resolveSourceClassification} from '@/configStudio/sourceClassification';
 import type {MountedFeatureRecord} from '@/configStudio/types';
@@ -89,7 +90,7 @@ export async function materializeRiaReviewPackageForWorkspace(file: File): Promi
 
   return {
     draft,
-    jsonItems: parsed.features.map((feature) => feature.record),
+    jsonItems: parsed.features.map((feature) => orderFeatureFields(feature.record, configuration)),
     isRelayPackageLike: parsed.isPackageLike,
     rootPrefix: parsed.rootPrefix,
     parsedFileCount: parsed.paths.length,

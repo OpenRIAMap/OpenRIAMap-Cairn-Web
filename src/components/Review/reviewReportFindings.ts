@@ -1,4 +1,4 @@
-export type ReviewFindingTarget = { worldId?: string; classCode?: string; featureId?: string };
+export type ReviewFindingTarget = { worldId?: string; classCode?: string; featureId?: string; oid?: string; kindPath?: string[] };
 type ReviewFindingOperation = ReviewFindingTarget & { submissionId?: string; revisionId?: string; packageName?: string; action?: string };
 export type ReviewFindingView = {
   code?: string;
@@ -6,6 +6,8 @@ export type ReviewFindingView = {
   message: string;
   packageId?: string;
   target?: ReviewFindingTarget;
+  sourceField?: ReviewFindingTarget & {path?:string};
+  original?: ReviewFindingTarget & {renamedId?:string};
   operations?: ReviewFindingOperation[];
   formalTargets?: ReviewFindingTarget[];
   currentTargets?: ReviewFindingTarget[];
@@ -33,6 +35,8 @@ function readFinding(row: Record<string, unknown>, packageId?: string, depth=0):
     code: string('code'), severity: String(row.severity ?? 'info'),
     message: String(row.message ?? row.code ?? '未提供说明'), packageId,
     target: object(row.target) as ReviewFindingTarget | undefined,
+    sourceField: object(row.sourceField) as ReviewFindingView['sourceField'],
+    original: object(row.original) as ReviewFindingView['original'],
     operations: details<ReviewFindingOperation>(row.operations),
     formalTargets: details<ReviewFindingTarget>(row.formalTargets),
     currentTargets: details<ReviewFindingTarget>(row.currentTargets),

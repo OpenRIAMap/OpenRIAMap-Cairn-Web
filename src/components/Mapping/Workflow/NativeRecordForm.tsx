@@ -1,3 +1,4 @@
+import AppButton from '@/components/ui/AppButton';
 import {c26RelationIssues} from '@/configStudio/c26Validation';
 import {confirmTurnoutLocation} from '@/configStudio/turnoutDraft';
 import {railwayModel} from '@/core/project/railwayModel';
@@ -47,7 +48,7 @@ export function NativeRecordForm({config,plan,draft,onChange,records,world,edito
   </fieldset>;
  return <section aria-label="V3 工作流式编辑" className="config-editor space-y-3 rounded border bg-white p-3">
   <h4 className="font-medium">{isTurnout?`道岔 ${turnoutStep+1}/3 · `:''}{plan.workflow.label.zh} · {mode==='create'?'新建':'编辑'}</h4><RequiredFieldsHint/>
-  {!isTurnout||turnoutStep===0?<><label className="block text-sm">ID<input aria-label={mode==='create'?'新建要素 ID':'编辑要素 ID'} className="mt-1 w-full rounded border px-2 py-1" value={String(draft.slots.EDIT_ID??'')} onChange={event=>change('EDIT_ID',event.target.value)}/></label>{idActions&&mode==='edit'?<div className="flex flex-wrap gap-2 text-sm"><button type="button" onClick={idActions.inspect}>检查关联</button><button type="button" onClick={idActions.batch}>ID 批量修改</button><p className="text-xs text-slate-500">普通保存仅修改本要素；缺失引用可本地保留，审核发布前仍须修复。</p></div>:null}
+  {!isTurnout||turnoutStep===0?<><label className="block text-sm">ID<input aria-label={mode==='create'?'新建要素 ID':'编辑要素 ID'} className="mt-1 w-full rounded border px-2 py-1" value={String(draft.slots.EDIT_ID??'')} onChange={event=>change('EDIT_ID',event.target.value)}/></label>{idActions&&mode==='edit'?<div className="space-y-2 text-sm"><div className="flex flex-wrap gap-2"><AppButton className="border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" onClick={idActions.inspect}>检查关联</AppButton><AppButton className="border border-gray-300 bg-white px-3 py-2 text-gray-900 hover:bg-gray-100" onClick={idActions.batch}>ID 批量修改</AppButton></div><p className="text-xs text-slate-500">普通保存仅修改本要素；缺失引用可本地保留，审核发布前仍须修复。</p></div>:null}
   <p className="text-xs text-slate-600">{mode==='create'?'使用编辑方案填写新要素；保存时生成创建信息。':'原几何已恢复。保存替换当前图层；未修改字段和创建信息保留。'}</p>
   </>:null}
   {/* Legacy editors synthesize this UI control; it is not a persisted layout reference. */}

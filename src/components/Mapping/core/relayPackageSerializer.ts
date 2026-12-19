@@ -184,10 +184,44 @@ export async function buildRelayPackageZip(args: {
     classCode:String(record.Class),featureId:String(record.ID),oid:record.OID,name:String(record.Name??'')}));
   const replacements:Array<{worldId:string;classCode:string;featureId:string;oid:unknown;name?:string;sha256:string}>=[];
   if(baseline.some(row=>row.oid!==undefined)){
-    const claimed=new Set<unknown>();
+    const claimed=new Set<unknown>(),usedIds=new Set<string>();
+    const worldKey=(worldId:string,id:string)=>worldId+'\0'+id;
+    const byWorld=new Map([...new Set(features.map(row=>row.worldId))].map(world=>
+      [world,indexFeatureIdentity(baseline.filter(row=>row.worldId===world))]));
+    const releases=new Map<string,ReviewPackageFeatureInput>();
+    for(const [index,feature] of features.entries()){
+      const id=worldKey(feature.worldId,feature.featureId);
+      if(usedIds.has(id))throw Error('同一世界存在重复候选 ID：'+feature.featureId);
+      usedIds.add(id);
+      const oid=(feature.record as MountedFeatureRecord).OID;
+      if(oid===undefined)continue;
+      const target=resolveFeatureIdentity({worldId:feature.worldId},byWorld.get(feature.worldId)!,{...feature,oid},'write');
+      if(target.kind!=='update')continue;
+      const original=exportLayers[index].originalIdentityRecord;
+      const imported=args.draft.oidOriginals?.[String(oid)];
+      const current=formalRecords.find(row=>row.OID===oid&&resolveRelayPackageWorldId(row.World,args.currentWorldId)===feature.worldId);
+      if(!current||(!imported&&original?.OID!==oid))continue;
+      const expected=imported??await digest(original);
+      if(target.target.featureId!==feature.featureId&&expected===await digest(current)){
+        releases.set(worldKey(feature.worldId,target.target.featureId),feature);
+      }
+    }
+    let changed;
+    do{
+      changed=false;
+      for(const [oldId,feature] of releases){
+        const occupied=byWorld.get(feature.worldId)?.byId.get(feature.featureId)??[];
+        if(occupied.some(record=>!releases.has(worldKey(record.worldId,record.featureId))&&
+          !deletes.some(deletion=>deletion.worldId===record.worldId&&deletion.OID===record.oid))){
+          releases.delete(oldId);
+          changed=true;
+        }
+      }
+    }while(changed);
     for(const [index,feature] of features.entries()){
       const data=feature.record as MountedFeatureRecord;
-      const rows=indexFeatureIdentity(baseline.filter(row=>row.worldId===feature.worldId));
+      const rows=byWorld.get(feature.worldId)!;
+      if(data.OID===undefined&&releases.has(worldKey(feature.worldId,feature.featureId)))continue;
       const match=resolveFeatureIdentity({worldId:feature.worldId},rows,{...feature,oid:data.OID},'write');
       if(match.kind==='conflict')throw Error('无法核对要素 '+feature.featureId+' 的正式身份（'+match.code+'）。');
       if(match.kind==='update'||match.kind==='same-id-replacement'){
@@ -229,6 +263,6 @@ export async function buildRelayPackageZip(args: {
     externalPictures,
     deletes,
     extraFiles: buildReviewPackageToolRefreshFiles(),
-  });
+  },configuration);
   return artifact.blob;
 }
