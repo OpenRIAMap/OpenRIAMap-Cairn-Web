@@ -80,6 +80,8 @@ export default function TRPItemTooltip({ id, anchor, name, brief, itemId, onDism
     };
   }, [anchor, name, brief, itemId, onDismiss]);
 
+  // Stay in the owning window's layer, outside the card's scrolling content.
+  const portalTarget = anchor.closest('.cm-floating-panel') ?? document.body;
   return createPortal(
     <div
       id={id}
@@ -95,6 +97,6 @@ export default function TRPItemTooltip({ id, anchor, name, brief, itemId, onDism
       {brief && <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed">{brief}</p>}
       {itemId && <p className="mt-1 border-t border-white/20 pt-1 font-mono text-[11px]">{itemId}</p>}
     </div>,
-    document.body,
+    portalTarget,
   );
 }
