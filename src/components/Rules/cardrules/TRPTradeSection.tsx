@@ -1,6 +1,6 @@
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import React from 'react';
-import { useMemo, useRef, type WheelEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type WheelEvent } from 'react';
 
 import type { FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 import type { CardFeatureLinkTarget, ResolveFeatureById } from './cardInteractions';
@@ -11,6 +11,8 @@ import {resolveExternalReferenceSource} from '@/configStudio/externalBindings';
 import {migrationReferenceBindings} from '@/configStudio/c16Migration';
 import type {ConfigPackageV3,ExternalReferenceSource} from '@/configStudio/types';
 import { pickFeatureDisplayName } from './fieldRules';
+import { readTradeEntryType, tradeEntryTypeLabels } from '@/components/Mapping/SpecialInput/TradeEntryTypeSelect';
+import TRPItemTooltip from './TRPItemTooltip';
 
 type Props = {
   configuration?: ConfigPackageV3;
@@ -32,6 +34,7 @@ type TradeItem = {
 
 type TradeGroup = {
   TradeNum?: any;
+  EntryType?: unknown;
   Note?: string;
   OfferItems?: TradeItem[];
   ReceiveItems?: TradeItem[];
@@ -48,7 +51,7 @@ function resolveImgSrc(raw: any): string {
   return '/logo.png?v=c18-20261105';
 }
 
-function normalizeTradeList(raw: any): Array<{ key: string; note: string; offers: TradeItem[]; receives: TradeItem[] }> {
+function normalizeTradeList(raw: any): Array<{ key: string; label: string; note: string; offers: TradeItem[]; receives: TradeItem[] }> {
   const arr = Array.isArray(raw) ? raw : [];
   return arr.map((it: TradeGroup, idx: number) => {
     const offers = Array.isArray(it?.OfferItems) ? it.OfferItems : [];
@@ -56,32 +59,34 @@ function normalizeTradeList(raw: any): Array<{ key: string; note: string; offers
     const tradeNum = String(it?.TradeNum ?? idx + 1).trim();
     const key = tradeNum || String(idx + 1);
     const note = String(it?.Note ?? '').trim();
-    return { key, note, offers, receives };
+    return { key, label: tradeEntryTypeLabels[readTradeEntryType(it?.EntryType)], note, offers, receives };
   });
 }
 
-function buildItemTitle(item: TradeItem): string {
-  const lines: string[] = [];
-  const itemId = String(item?.ItemID ?? '').trim();
-  if (itemId) lines.push(itemId);
-  const brief = String(item?.Brief ?? '').trim();
-  if (brief) {
-    // keep user-authored line breaks & literal \n
-    lines.push(brief.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\\n/g, '\n'));
-  }
-  return lines.join('\n');
+function itemBrief(value: unknown): string {
+  return String(value ?? '').trim().replace(/\r\n|\r|\\n/g, '\n');
 }
 
-function TrpItemLine({ item }: { item: TradeItem }) {
-  const title = buildItemTitle(item);
+type ActiveItem = {
+  item: TradeItem;
+  position: string;
+  anchor: HTMLButtonElement;
+  pinned: boolean;
+};
+
+function TrpItemLine({ item, ...trigger }: { item: TradeItem } & ComponentProps<'button'>) {
   const imgSrc = resolveImgSrc(item?.Img);
-  const imgSize = 42; // ~ 2/3 of 64
+  const imgSize = 42;
 
   return (
-    <div className="flex items-center gap-2 min-w-0">
+    <button
+      type="button"
+      className="flex min-w-0 w-full items-center gap-2 rounded text-left cursor-help focus-visible:outline focus-visible:outline-1"
+      {...trigger}
+    >
       <RemoteCardImage
         src={imgSrc}
-        alt={String(item?.Name ?? '')}
+        alt=""
         style={{ width: imgSize, height: imgSize }}
         className="rounded border border-black/10 bg-white object-contain shrink-0"
         draggable={false}
@@ -91,16 +96,8 @@ function TrpItemLine({ item }: { item: TradeItem }) {
         }}
       />
 
-      <div className="min-w-0">
-        {title ? (
-          <abbr title={title} className="no-underline cursor-help">
-            <div className="text-xs font-medium text-gray-800 break-words whitespace-pre-wrap">{item?.Name}</div>
-          </abbr>
-        ) : (
-          <div className="text-xs font-medium text-gray-800 break-words whitespace-pre-wrap">{item?.Name}</div>
-        )}
-      </div>
-    </div>
+      <span className="min-w-0 break-words whitespace-pre-wrap text-xs font-medium text-gray-800">{item?.Name}</span>
+    </button>
   );
 }
 
@@ -135,6 +132,53 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
     : '';
 
   const trades = useMemo(() => normalizeTradeList(fi?.Trade ?? fi?.trade), [fi]);
+  const tooltipId = useId();
+  const [activeItem, setActiveItem] = useState<ActiveItem | null>(null);
+  const dismissTimer = useRef<number | undefined>(undefined);
+  const cancelDismiss = useCallback(() => window.clearTimeout(dismissTimer.current), []);
+  const dismiss = useCallback(() => {
+    cancelDismiss();
+    setActiveItem(null);
+  }, [cancelDismiss]);
+  useEffect(() => cancelDismiss, [cancelDismiss]);
+
+  const scheduleDismiss = () => {
+    if (!activeItem || activeItem.pinned || activeItem.anchor.matches(':focus-visible')) return;
+    cancelDismiss();
+    dismissTimer.current = window.setTimeout(dismiss, 150);
+  };
+
+  const renderItem = (item: TradeItem, position: string) => (
+    <TrpItemLine
+      item={item}
+      aria-describedby={activeItem?.position === position ? tooltipId : undefined}
+      onPointerEnter={event => {
+        if (event.pointerType !== 'mouse') return;
+        cancelDismiss();
+        if (activeItem?.anchor !== event.currentTarget) {
+          setActiveItem({ item, position, anchor: event.currentTarget, pinned: false });
+        }
+      }}
+      onPointerLeave={scheduleDismiss}
+      onFocus={event => {
+        if (!event.currentTarget.matches(':focus-visible')) return;
+        cancelDismiss();
+        setActiveItem({ item, position, anchor: event.currentTarget, pinned: false });
+      }}
+      onBlur={event => {
+        if (activeItem?.anchor === event.currentTarget) dismiss();
+      }}
+      onClick={event => {
+        event.stopPropagation();
+        if (activeItem?.anchor === event.currentTarget && activeItem.pinned) {
+          dismiss();
+        } else {
+          cancelDismiss();
+          setActiveItem({ item, position, anchor: event.currentTarget, pinned: true });
+        }
+      }}
+    />
+  );
 
   // trade list horizontal scroll (wheel-to-x like picture strip)
   const tradeRef = useRef<HTMLDivElement>(null);
@@ -285,21 +329,28 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
 
                     return (
                       <React.Fragment key={`${t.key}-${idx}`}>
+                        <tr className="border-t border-black/10">
+                          <td colSpan={4} className="px-2 pt-2">
+                            <span className="inline-block rounded border border-black/10 px-2 py-0.5 text-[11px] text-gray-700">
+                              {t.label}
+                            </span>
+                          </td>
+                        </tr>
                         {Array.from({ length: lines }).map((_, li) => {
                           const o = offers[li] ?? null;
                           const r = receives[li] ?? null;
                           return (
-                            <tr key={`${t.key}-${idx}-line-${li}`} className={li === 0 ? 'border-t border-black/10' : ''}>
+                            <tr key={`${t.key}-${idx}-line-${li}`}>
                               <td className="px-2 py-2 align-middle">
                                 <div className="min-w-0" style={{ maxWidth: 'calc(42px + 10ch + 24px)' }}>
       {reference.error?<p role="alert" className="text-xs text-rose-700">{reference.error}</p>:null}
-                                  {o ? <TrpItemLine item={o} /> : renderEmptyItem()}
+                                  {o ? renderItem(o, [idx, li, 'offer'].join('-')) : renderEmptyItem()}
                                 </div>
                               </td>
                               <td className="px-2 py-2 align-middle text-center">{renderQty(o?.Count)}</td>
                               <td className="px-2 py-2 align-middle">
                                 <div className="min-w-0" style={{ maxWidth: 'calc(42px + 10ch + 24px)' }}>
-                                  {r ? <TrpItemLine item={r} /> : renderEmptyItem()}
+                                  {r ? renderItem(r, [idx, li, 'receive'].join('-')) : renderEmptyItem()}
                                 </div>
                               </td>
                               <td className="px-2 py-2 align-middle text-center">{renderQty(r?.Count)}</td>
@@ -335,6 +386,18 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
             </table>
           </div>
         </div>
+        {activeItem && (
+          <TRPItemTooltip
+            id={tooltipId}
+            anchor={activeItem.anchor}
+            name={String(activeItem.item.Name ?? '')}
+            brief={itemBrief(activeItem.item.Brief)}
+            itemId={String(activeItem.item.ItemID ?? '').trim()}
+            onDismiss={dismiss}
+            onEnter={cancelDismiss}
+            onLeave={scheduleDismiss}
+          />
+        )}
       </div>
     </div>
   );

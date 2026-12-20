@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import AppButton from '@/components/ui/AppButton';
+import TradeEntryTypeSelect, { type TradeEntryType } from './TradeEntryTypeSelect';
 
 type TradeItem = {
   Name?: string;
@@ -11,8 +12,9 @@ type TradeItem = {
 };
 
 export type TradeGroup = {
-  TradeNum?: number;
-  Note?: string;
+  TradeNum?: number | string;
+  EntryType?: TradeEntryType;
+  Note?: string | number;
   OfferItems?: TradeItem[];
   ReceiveItems?: TradeItem[];
 };
@@ -27,12 +29,12 @@ function ensureTradeItem(): TradeItem {
 }
 
 function ensureGroup(idx: number, g?: TradeGroup): TradeGroup {
-  const tradeNum = Number.isFinite(g?.TradeNum as any) ? Number(g?.TradeNum) : idx + 1;
+  const tradeNum = g?.TradeNum ?? idx + 1;
   const offers = Array.isArray(g?.OfferItems) && g!.OfferItems!.length > 0 ? g!.OfferItems! : [ensureTradeItem()];
   const receives = Array.isArray(g?.ReceiveItems) && g!.ReceiveItems!.length > 0 ? g!.ReceiveItems! : [ensureTradeItem()];
   return {
+    ...(g ?? { EntryType: 'trade', Note: '' }),
     TradeNum: tradeNum,
-    Note: String(g?.Note ?? ''),
     OfferItems: offers,
     ReceiveItems: receives,
   };
@@ -133,6 +135,7 @@ export default function TRPTradeEditor(props: Props) {
                 onChange={(e) => updateGroup(gi, { TradeNum: Number(e.target.value || gi + 1) })}
               />
             </div>
+            <TradeEntryTypeSelect value={g.EntryType} onChange={EntryType => updateGroup(gi, { EntryType })} />
           </div>
 
           <div>

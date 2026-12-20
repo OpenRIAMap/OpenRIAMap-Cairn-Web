@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkflowComponentProps, WorldPoint } from './WorkflowHost';
 import {specializedFormLabels} from './specialized/formLabels';
 import AppButton from '@/components/ui/AppButton';
+import TradeEntryTypeSelect, { type TradeEntryType } from '../SpecialInput/TradeEntryTypeSelect';
 import { EXT_VALUE_TYPE_TEXT, type FeatureKey } from '@/components/Common/featurePrimitives';
 import {externalRolePaths} from '@/configStudio/externalBindings';
 import {workflowCategoryOptions} from '@/configStudio/workflowCategoryOptions';
@@ -56,6 +57,7 @@ type TradeItem = {
 
 type TradeGroup = {
   TradeNum: number;
+  EntryType: TradeEntryType;
   Note?: string;
   OfferItems: TradeItem[];
   ReceiveItems: TradeItem[];
@@ -268,6 +270,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
   const [tradeGroups, setTradeGroups] = useState<TradeGroup[]>(() => [
     {
       TradeNum: 1,
+      EntryType: 'trade',
       Note: '',
       OfferItems: [ensureTradeItem()],
       ReceiveItems: [ensureTradeItem()],
@@ -351,6 +354,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
         ...(prev ?? []),
         {
           TradeNum: nextNum,
+          EntryType: 'trade',
           Note: '',
           OfferItems: [ensureTradeItem()],
           ReceiveItems: [ensureTradeItem()],
@@ -411,6 +415,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
         }));
         const obj: any = {
           TradeNum: Number(tg.TradeNum),
+          EntryType: tg.EntryType,
           OfferItems: offer,
           ReceiveItems: receive,
         };
@@ -606,6 +611,12 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                       return next;
                     })
                   }
+                />
+                <TradeEntryTypeSelect
+                  value={tg.EntryType}
+                  onChange={EntryType => setTradeGroups(groups => groups.map((group, i) =>
+                    i === idx ? { ...group, EntryType } : group
+                  ))}
                 />
               </div>
 
