@@ -4,6 +4,8 @@
 
 普通作者／个人 AI 优先从[配置工作台使用与配置投稿手册](contributor-guide/README.md)进入：[要素设计](contributor-guide/02-feature-design.md)、[工作流设计](contributor-guide/03-workflow-design.md)、[完整控件参考](contributor-guide/reference/README.md)、[预先提示词](contributor-guide/06-ai-instructions.md)。以下 12 分册继续作为技术定义和运营维护的权威入口。
 
+交易点贡献者与采集 AI 可直接查阅 [TRP 数据格式与采集说明](data-collection/trp.md)，其中列出字段、交易／展示条目、物品简介与图片、实际显示、配置及源码位置、采集提示词和标准包验证步骤。说明随相关 TRP 数据格式与显示逻辑同步维护，适用身份在正文中记录。
+
 - [快速开始与版本确认](01-quick-start.md)
 - [工作台与配置生效过程](02-runtime.md)
 - [配置维护原则与风格](03-maintenance-style.md)
