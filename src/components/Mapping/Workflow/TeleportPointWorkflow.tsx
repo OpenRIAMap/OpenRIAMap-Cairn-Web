@@ -44,7 +44,7 @@ type InfoForm = {
 
   // NEW: 目标 Warp 点（可选）
   tgtWarpText?: string; // 输入文本
-  tgtWarpI2D?: string; // 选中的 WRPointI2D（写入 TGTWarp）
+  tgtWarpId?: string; // 选中的 WRP.ID（写入 TGTWarp）
   tgtWarpName?: string; // 仅用于显示
 };
 
@@ -96,7 +96,7 @@ function toNumOrUndefined(raw: string) {
 // WRP pool loader (for typeahead)
 // =====================
 
-type WarpOption = { i2d: string; name: string };
+type WarpOption = { id: string; i2d: string; name: string };
 
 const WRP_POOL_CACHE: Record<string, WarpOption[]> = {};
 
@@ -109,17 +109,18 @@ async function loadWarpPool(worldId: string): Promise<WarpOption[]> {
   for (const item of arr) {
     if (!item || typeof item !== 'object') continue;
     const cls = String((item as any).Class ?? (item as any).class ?? '').trim();
-    if (cls !== 'WRP') continue;
+    if (cls !== 'WRP' && !(cls === 'TPT' && item.Kind === 'WRP')) continue;
 
     const i2d = String((item as any).WRPointI2D ?? (item as any).wrPointI2D ?? '').trim();
     const name = String((item as any).Name ?? (item as any).Name ?? i2d).trim();
-    if (!i2d || !name) continue;
-    out.push({ i2d, name });
+    const id = String(item.ID ?? '').trim();
+    if (!id || !name) continue;
+    out.push({ id, i2d, name });
   }
 
-  // 去重（以 i2d 为主键）
+  // 去重（以 ID 为主键）
   const map = new Map<string, WarpOption>();
-  for (const o of out) map.set(o.i2d, o);
+  for (const o of out) map.set(o.id, o);
   const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
 
   WRP_POOL_CACHE[worldId] = list;
@@ -128,7 +129,7 @@ async function loadWarpPool(worldId: string): Promise<WarpOption[]> {
 
 function matchWarp(o: WarpOption, q: string) {
   const s = q.toLowerCase();
-  return o.i2d.toLowerCase().includes(s) || o.name.toLowerCase().includes(s);
+  return o.id.toLowerCase().includes(s) || o.i2d.toLowerCase().includes(s) || o.name.toLowerCase().includes(s);
 }
 type TopNavProps = {
   title: string;
@@ -226,7 +227,7 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
     uadmg: '',
     wiki: '',
     tgtWarpText: '',
-    tgtWarpI2D: '',
+    tgtWarpId: '',
     tgtWarpName: '',
   });
 
@@ -365,7 +366,7 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
       if (!fi || typeof fi !== 'object') continue;
 
       const cls = String((fi as any).Class ?? (fi as any).class ?? '').trim();
-      if (cls && cls !== 'WRP') continue;
+      if (cls && cls !== 'WRP' && !(cls === 'TPT' && fi.Kind === 'WRP')) continue;
       if (!cls) {
         const st = String((ji as any)?.subType ?? '').trim();
         if (st && st !== 'Warp点') continue;
@@ -394,25 +395,26 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
       const name = String(
         (fi as any).Name ?? (fi as any).Name ?? (fi as any).Name ?? (fi as any).name ?? i2d
       ).trim();
-      if (!i2d) continue;
-      out.push({ i2d, name: name || i2d });
+      const id = String(fi.ID ?? '').trim();
+      if (!id) continue;
+      out.push({ id, i2d, name: name || id });
     }
 
-    // 去重（以 i2d 为主键）
+    // 去重（以 ID 为主键）
     const map = new Map<string, WarpOption>();
-    for (const o of out) map.set(o.i2d, o);
+    for (const o of out) map.set(o.id, o);
     return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
   }, [bridge, worldId]);
 
   const mergedWarpPool = useMemo(() => {
     const map = new Map<string, WarpOption>();
     // 先放预挂载，再用图层内的覆盖（图层通常更新更及时）
-    for (const o of warpPool) map.set(o.i2d, o);
-    for (const o of warpPoolFromLayers) map.set(o.i2d, o);
+    for (const o of warpPool) map.set(o.id, o);
+    for (const o of warpPoolFromLayers) map.set(o.id, o);
     return Array.from(map.values());
   }, [warpPool, warpPoolFromLayers]);
 
-  const useWarpTarget = useMemo(() => nonEmpty(info.tgtWarpI2D), [info.tgtWarpI2D]);
+  const useWarpTarget = useMemo(() => nonEmpty(info.tgtWarpId), [info.tgtWarpId]);
 
   const warpQuery = useMemo(() => String(info.tgtWarpText ?? '').trim(), [info.tgtWarpText]);
 
@@ -513,8 +515,8 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
       const extensions: Array<{ extGroup: string; extKey: string; extType: any; extValue: string }> = [];
       if (wiki) extensions.push({ extGroup: 'link', extKey: 'wiki', extType: EXT_VALUE_TYPE_TEXT, extValue: wiki });
 
-      const tgtWarpI2D = String(info.tgtWarpI2D ?? '').trim();
-      if (!tgtWarpI2D) {
+      const tgtWarpId = String(info.tgtWarpId ?? '').trim();
+      if (!tgtWarpId) {
         setSaveError('未选择目标 Warp 点');
         return;
       }
@@ -531,7 +533,7 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
           SKind: skind,
           hub: String(info.hub ?? '').trim() || '',
           elevation: elevation ?? '',
-          TGTWarp: tgtWarpI2D,
+          TGTWarp: tgtWarpId,
         },
         groupInfo: { tags, extensions },
       });
@@ -745,14 +747,14 @@ const commit = () => {
             <input
               className="w-full border p-1 rounded text-sm"
               value={String(info.tgtWarpText ?? '')}
-              placeholder="输入关键词检索：可匹配 Name 或 WRPointI2D"
+              placeholder="输入关键词检索：可匹配 Name、ID 或 WRPointI2D"
               onChange={(e) => {
                 const v = e.target.value;
                 setInfo((prev) => ({
                   ...prev,
                   tgtWarpText: v,
                   // 只要用户手动改动，就清空选中值，避免“假选中”
-                  tgtWarpI2D: '',
+                  tgtWarpId: '',
                   tgtWarpName: '',
                 }));
               }}
@@ -767,19 +769,19 @@ const commit = () => {
               <div className="border rounded bg-white max-h-40 overflow-auto">
                 {warpSuggestions.map((p) => (
                   <button
-                    key={p.i2d}
+                    key={p.id}
                     type="button"
                     className="w-full text-left px-2 py-1 text-sm hover:bg-gray-50"
                     onClick={() => {
                       setInfo((prev) => ({
                         ...prev,
-                        tgtWarpText: `${p.name}(${p.i2d})`,
-                        tgtWarpI2D: p.i2d,
+                        tgtWarpText: `${p.name}(${p.id})`,
+                        tgtWarpId: p.id,
                         tgtWarpName: p.name,
                       }));
                     }}
                   >
-                    {p.name}(<span className="font-mono">{p.i2d}</span>)
+                    {p.name}(<span className="font-mono">{p.id}</span>)
                   </button>
                 ))}
               </div>
@@ -787,7 +789,7 @@ const commit = () => {
 
             {useWarpTarget ? (
               <div className="text-xs text-gray-600">
-                已选择：<span className="font-mono">{String(info.tgtWarpI2D)}</span>（之后将优先以该 Warp 点坐标作为目标点）
+                已选择：<span className="font-mono">{String(info.tgtWarpId)}</span>（之后将优先以该 Warp 点坐标作为目标点）
               </div>
             ) : null}
           </div>

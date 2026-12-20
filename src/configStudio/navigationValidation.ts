@@ -68,7 +68,7 @@ export function validateNavigationConfiguration(config: ConfigPackageV3, fields:
         field('hub','string'); field('TGTWarp','string'); field('TGTcoordinate','json',false,'target-point');
         for (const key of ['TGT_x','TGT_z','TGTelevation']) field(key,'number');
         if (!byKey.has('TGTWarp') && !byKey.has('TGTcoordinate') && !(byKey.has('TGT_x') && byKey.has('TGT_z'))) add(base, `${node.nodeId} 缺少 Warp 或目标坐标字段。`, related);
-        reference('TGTWarp',nav.teleport.selectors.warpPoints,'WRPointI2D');
+        reference('TGTWarp',nav.teleport.selectors.warpPoints);
       }
       if (role === 'warpPoints') field('WRPointI2D','string',true);
       if (navigation) {
@@ -130,7 +130,7 @@ export function validateNavigationRecords(config: ConfigPackageV3, records: Moun
   for (const r of records) {
     insert(ids, `${world(r)}/${r.ID}`, r);
     if(role(r,'stations')&&stationKey(r)!==String(r.ID))insert(ids,`${world(r)}/${stationKey(r)}`,r);
-    if (pathsMatch(nav.teleport.selectors.warpPoints, rawClassification(r))) insert(warps, `${world(r)}/${r.WRPointI2D ?? r.wrPointI2D ?? ''}`, r);
+    if (pathsMatch(nav.teleport.selectors.warpPoints, rawClassification(r))) insert(warps, `${world(r)}/${String(r.ID ?? '').trim()}`, r);
   }
   const refs = (value: unknown) => Array.isArray(value) ? value.map(v => typeof v === 'object' && v ? String((v as { ID?: unknown }).ID ?? '') : String(v)) : [];
   const field = (record: MountedFeatureRecord, keys: string[]) => config.contractRevision >= 20 ? firstBusinessField(record, keys) : record[keys[0]];
@@ -173,17 +173,17 @@ export function validateNavigationRecords(config: ConfigPackageV3, records: Moun
       }
     }
     if (isWarp) {
-      const key = String(r.WRPointI2D ?? r.wrPointI2D ?? '').trim();
-      if (!key || (warps.get(`${world(r)}/${key}`)?.length ?? 0) > 1) add(r, '同世界 Warp 定位键缺失或重复。', `${navBase}/teleport`,false,{businessKey:key});
+      const key = String(r.ID ?? '').trim();
+      if (!key || (warps.get(`${world(r)}/${key}`)?.length ?? 0) > 1) add(r, '同世界 Warp ID 缺失或重复。', `${navBase}/teleport`,false,{businessKey:key});
     }
     if (isTeleport&&teleportNodeAvailable(r)) {
       const key = String(r.TGTWarp ?? r.tgtWarp ?? '').trim();
       const target = warps.get(`${world(r)}/${key}`) ?? [];
       const explicit = coordinate(r.TGTcoordinate) || finite(r.TGT_x) && finite(r.TGT_z);
-      const excluded = key && records.filter(other => world(other) === world(r) && String(other.WRPointI2D ?? other.wrPointI2D ?? '') === key);
+      const excluded = key && records.filter(other => world(other) === world(r) && String(other.ID ?? '').trim() === key);
       if (key && target.length > 1) add(r, `Warp 目标 ${key} 不唯一。`, `${navBase}/teleport`,false,{businessKey:key});
       else if(key&&target.length===1&&!teleportNodeAvailable(target[0]))add(r,`Warp 目标 ${key} 已停用；排除该传送边。`,`${navBase}/teleport`,true);
-      else if (!(key && target.length === 1) && !explicit) add(r, excluded && excluded.length === 1 ? `Warp 目标 ${key} 不在参与范围；排除该传送边。` : `传送目标无法解析${key ? `：${key}` : ''}。`, `${navBase}/teleport`, Boolean(excluded && excluded.length === 1),{businessKey:key});
+      else if (key ? target.length !== 1 : !explicit) add(r, excluded && excluded.length === 1 ? `传送目标无法解析：Warp ID ${key} 不在参与范围。` : `传送目标无法解析${key ? `：Warp ID ${key}` : ''}。`, `${navBase}/teleport`, false,{businessKey:key});
     }
   }
   return result;

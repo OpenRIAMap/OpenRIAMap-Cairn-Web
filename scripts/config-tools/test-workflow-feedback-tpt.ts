@@ -44,12 +44,14 @@ const warp={Class:'TPT',Kind:'WRP',SKind:'ZTH',SKind2:'LAKz',Type:'Point',World:
 const left={...warp,ID:'left-warp'},right={...warp,ID:'right-warp'};
 assert.doesNotThrow(()=>validateIncomingBatch(c19,[left],[]));
 assert.doesNotThrow(()=>validateIncomingBatch(c19,[right],[]));
-assert.throws(()=>validateIncomingBatch(c19,[left,right],[],[],{checkAffectedStructures:true}),error=>{
-  const issues=(error as {issues:Array<{worldId:string;businessKey:string;affectedFeatures:Array<{id:string}>}>}).issues;
-  assert.deepEqual(issues.map(issue=>[issue.worldId,issue.businessKey,issue.affectedFeatures[0].id]),[
-    ['zth','batch-warp','left-warp'],['zth','batch-warp','right-warp'],
-  ]);
-  return true;
+assert.doesNotThrow(()=>validateIncomingBatch(c19,[left,right],[],[],{checkAffectedStructures:true}),'Game names are searchable data, not the binding identity');
+assert.throws(()=>validateIncomingBatch(c19,[left,{...right,ID:left.ID}],[]),/configuration-record-id-duplicate/);
+const entrances=['left-tpp','right-tpp'].map(ID=>({ID,World:'zth',Class:'TPT',Kind:'TPP',SKind:'NOM',SKind2:'NOM',TGTWarp:'missing-warp-id'}));
+assert.throws(()=>validateIncomingBatch(c19,entrances,[],[],{checkAffectedStructures:true}),error=>{
+ const issues=(error as {issues:Array<{worldId:string;businessKey:string;affectedFeatures:Array<{id:string}>}>}).issues;
+ assert.deepEqual(issues.map(issue=>[issue.worldId,issue.businessKey,issue.affectedFeatures[0].id]),[
+   ['zth','missing-warp-id','left-tpp'],['zth','missing-warp-id','right-tpp'],
+ ]);
+ return true;
 });
-assert.doesNotThrow(()=>validateIncomingBatch(c19,[left,{...right,WRPointI2D:'other-warp'}],[],[],{checkAffectedStructures:true}));
 console.log(JSON.stringify({valid:report.valid,warnings:report.issues.length,designNotes:report.designNotes?.length,originalUnchanged:true}));

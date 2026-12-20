@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><title>Teleport ID and STA acceptance</title><div id="root"></div>
+<script type="module">
+import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
+import '/src/styles/index.css';
+import {NavigationPanel} from '/src/components/Navigation/NavigationPanel.tsx';
+import {NativeRecordForm} from '/src/components/Mapping/Workflow/NativeRecordForm.tsx';
+import {compileWorkflowEditPlan,hydrateWorkflowEdit,buildWorkflowEditRecord} from '/src/configStudio/workflowEditing.ts';
+import {ConfigRuntimePreview} from '/src/configStudio/ConfigRuntimePreview.tsx';
+import {setRuntimeConfiguration} from '/src/configRuntime/runtimeDataView.ts';
+import {applyApplicationSettings} from '/src/core/project/applicationRuntime.ts';
+// Vite serves .json.gz with Content-Encoding: gzip; fetch decodes it once.
+const load=async name=>(await fetch('../fixtures/'+name)).json();
+const config=await load('teleport-id-sta.config.json.gz'),records=await load('teleport-id-sta.records.json.gz');
+for(const group of config.application.sources.groups){group.dataPathTemplate='';for(const source of group.sources.items){source.rootUrl='https://teleport-sta-fixture.invalid';source.transport='direct';}}
+if(location.search.includes('missing=1'))for(const node of config.nodes)if(node.path.class==='RIL'&&node.path.kind==='STA')for(const rule of node.geometryProfiles.Point.zoomPriority.rules)if(rule.style.pointSymbol?.kind==='externalImage')rule.style.pointSymbol.image.entries[0].url='/image-library/qa-missing.png';
+if(location.search.includes('corrupt=1'))for(const node of config.nodes)if(node.path.class==='RIL'&&node.path.kind==='STA')for(const rule of node.geometryProfiles.Point.zoomPriority.rules)if(rule.style.pointSymbol?.kind==='externalImage')rule.style.pointSymbol.image.entries[0].url='/image-library/qa-corrupt.png';
+const documents=new Map(),put=async(key,value)=>{const text=JSON.stringify(value),bytes=new TextEncoder().encode(text);documents.set(key,text);return {sha256:[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join(''),byteLength:bytes.length};};
+const rid='teleport-sta-fixture',chunk=`releases/${rid}/data-merge/zth/data.json`,catalog=`releases/${rid}/manifests/worlds/zth-catalog.json`,manifest=`releases/${rid}/manifests/worlds/zth.json`;
+const integrity=await put(chunk,{schemaVersion:'openriamap.world-merge-chunk.v2',worldId:'zth',features:records.map(record=>({featureId:record.ID,record})),featureCount:records.length});
+await put(catalog,{schemaVersion:'openriamap.world-chunk-catalog.v2',worldId:'zth',releaseId:rid,chunks:[{key:chunk,...integrity,featureCount:records.length}]});
+const hash=await put(manifest,{schemaVersion:'openriamap.world-release-manifest.v3',runtime:{railwayModel:'rail-v2',minimumConfigurationContract:26,configurationSha256:'2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a',readerProtocol:'openriamap.formal-release-reader.v4'},worldId:'zth',releaseId:rid,chunkCatalogKeys:[catalog],featureCount:records.length,chunkCount:1});
+await put('current/worlds/_release-set.json',{schemaVersion:'openriamap.current-release-set.v3',releaseId:rid,publicationId:rid,formalVersion:1,publicationVersion:1,indexRevision:1,worlds:['zth'],worldBindings:[{worldId:'zth',authorityGroupId:'isolated-browser',worldVersion:1,bindingRevision:1,dataReleaseId:rid,worldManifestKey:manifest,worldManifestSha256:hash.sha256,contentSha256:integrity.sha256,operationId:rid,updatedAt:'2026-12-21T00:00:00Z'}]});
+await put('current/worlds/zth.json',{schemaVersion:'openriamap.current-world.v2',worldId:'zth',releaseId:rid,formalVersion:1,worldManifestKey:manifest,worldManifestSha256:hash.sha256});
+const originalFetch=window.fetch.bind(window);window.fetch=async(input,init)=>{const url=new URL(String(input),location.href);if(url.pathname==='/image-library/qa-corrupt.png')return new Response('invalid-image-bytes',{headers:{'content-type':'image/png'}});if(url.hostname!=='teleport-sta-fixture.invalid')return originalFetch(input,init);const body=documents.get(decodeURIComponent(url.pathname.slice(1)));if(!body)throw Error('Unexpected isolated fixture request '+url);return new Response(body,{headers:{'content-type':'application/json'}});};
+setRuntimeConfiguration(config);applyApplicationSettings(config.application);
+const h=React.createElement,plan=compileWorkflowEditPlan(config.workflows.find(w=>w.id==='v3-editor-tpp'),config),entrance=records.find(r=>r.Kind==='TPP');
+const staNode=config.nodes.find(n=>n.path.class==='RIL'&&n.path.kind==='STA');
+function App(){const [tab,setTab]=useState('target'),[draft,setDraft]=useState(()=>hydrateWorkflowEdit(plan,entrance)),[saved,setSaved]=useState(false),[bureau,setBureau]=useState('T');
+const sta=records.find(r=>r.Class==='RIL'&&r.Kind==='STA'&&r.bureau===bureau)||records.find(r=>r.Class==='RIL'&&r.Kind==='STA'&&r.bureau==='T');
+window.teleportStaAcceptance={config,records,draft,saved,entrance,plan,bureau};
+return h('main',{className:'config-editor cm-editor-design p-4',style:{maxWidth:1100}},
+ h('nav',{className:'flex gap-3 mb-3'},...['target','navigation','preview'].map(id=>h('button',{key:id,className:'border rounded px-3 py-2',onClick:()=>setTab(id)},id))),
+ tab==='target'?h(NativeRecordForm,{config,plan,draft,onChange:setDraft,records,world:'zth',editor:'QA',onEditorChange:()=>{},onCancel:()=>{},onSave:()=>setSaved(true)}):null,
+ tab==='navigation'?h(NavigationPanel,{configRuntime:config,stations:[],lines:[],landmarks:[],worldId:'zth',onRouteFound:()=>{}}):null,
+ tab==='preview'?h('section',{},h('nav',{className:'flex gap-3 mb-3'},...['T','H','UNKNOWN','ABSENT'].map(value=>h('button',{key:value,className:'border rounded px-3 py-2',onClick:()=>setBureau(value)},'bureau '+value))),
+ h(ConfigRuntimePreview,{key:bureau,config,node:staNode,scenario:'singlePoint',fixture:{features:[...records.filter(r=>r.Kind==='DPL'),{...sta,bureau:bureau==='ABSENT'?undefined:bureau,CoordP:[[0,-64,0]]}]}})):null);
+}
+createRoot(document.getElementById('root')).render(h(App));
+</script>

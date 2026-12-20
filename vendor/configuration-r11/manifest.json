@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
-  "rulesVersion": "cairnmap-c27-production-4",
-  "sha256": "08ccb4a63571d5691a1879ece2cab549f9637cf4146f9d77fff5f26afbdb7e70",
+  "rulesVersion": "cairnmap-c27-production-5",
+  "sha256": "f1777f9025b17fbd77de1d5238a7780f39535b6d26a864d5b5161cadc58b6d4a",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -78,7 +78,7 @@
     "project-config/packages/openriamap-ria/environment/ruleButtons.json": "57f42999ea08bdbd4be021dbd248b6860fd0cfbecd9e2d528f22d72043239a74",
     "project-config/packages/openriamap-ria/environment/sourceLinkModes.json": "31eaf13b6d376d98193a32f9a8fcf3870f933ac0e222b9d53534293e70e93bbd",
     "project-config/packages/openriamap-ria/environment/worlds.json": "e5b9ee2d1c32f68e0666c39c86e7a950effbe7e85c3a7dd416ffbcb15be7d22e",
-    "scripts/config-tools/server-validation-entry.ts": "f5df1d86e1bcf8684b0fa27ee4db70f272d21539489f80adf7f21f659f81c2c2",
+    "scripts/config-tools/server-validation-entry.ts": "4da3d9f2ba2c512c634cb75a0ed16416c5de76ae1f9544bafa35c3c14a500544",
     "src/configRuntime/classificationCompatibility.ts": "eaaac9b6cc14d2d16908a0b2765b65fb2ee939435a3e058e60f19edbfb8e044c",
     "src/configRuntime/configurationFingerprint.ts": "a640d3ab03042ea234f63e20ddf8e3f873364903c8bfb1df97bc9ab38f1d1af9",
     "src/configStudio/archivePolicy.ts": "552b3da2bb87ac3d4ab32411793f88f8a93f1a966e870b1466fa903a3bb1657b",
@@ -117,7 +117,7 @@
     "src/configStudio/native-contract-schema.generated.json": "b7078fc4397d5d45d7c91e0e7d10d4529fc61f0b1b2265d9b38becea4e9ca57f",
     "src/configStudio/nativeArchive.ts": "a5f2ce63d756d8dd44ae465ae6b3d34b80811c5afa3c0edbf0857ced897dc8be",
     "src/configStudio/nativeContractValidation.ts": "e1be3281f1efc76d21acc8dda5e00dedb551797fcc6cc96c7c206664564c9bcb",
-    "src/configStudio/navigationValidation.ts": "cc50613e44160ed319aca6aceaf70ca6b5e9e1b0aa5226d19fdad31bd2c681c4",
+    "src/configStudio/navigationValidation.ts": "a5b738dce2742920b74a234e06759fecae9dda3a15a964e8027d55d4addd1144",
     "src/configStudio/nodeFieldSettings.ts": "1868cbcd599dfaf57c16a474bcf972d95e6975627450f2afa556841c95931c56",
     "src/configStudio/optionalFieldValues.ts": "86e0fdb7d6d31c400f983bc535ca87a0789a08c8616f0cccd0f16a73cc32d997",
     "src/configStudio/ordinaryTable.ts": "8bbae1ab67241285823f4f02d7dd45c7977248b4112c6c4f80c18f35d5f60005",

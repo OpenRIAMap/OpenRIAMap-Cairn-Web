@@ -72,6 +72,24 @@ const records=JSON.parse(fs.readFileSync('scripts/config-tools/fixtures/navigati
 for(const r of records)if(r.lines)r.lines=r.lines.filter((v:any)=>v.ID!=='line-extra');
 assert(!validateNavigationRecords(config,records).some(i=>i.severity==='error'));
 const bad=structuredClone(records);bad.find((r:any)=>r.Class==='TPP').TGTWarp='missing';assert(validateNavigationRecords(config,bad).some(i=>i.message.includes('传送目标无法解析')));
+// Teleport binding uses the immutable destination selection ID, never its game name.
+const teleportIssues=(rows:any[])=>validateNavigationRecords(config,rows).filter(i=>i.path?.endsWith('/teleport'));
+const warpByID=structuredClone(records);warpByID.find((r:any)=>r.ID==='warp-main').WRPointI2D='renamed-game-warp';
+assert(!teleportIssues(warpByID).some(i=>i.severity==='error'),'Changing a game name must not retarget TGTWarp');
+const legacyTarget=structuredClone(records);Object.assign(legacyTarget.find((r:any)=>r.ID==='teleport-main'),{TGTWarp:'warp-key',TGTcoordinate:{x:1000,z:0}});
+assert(teleportIssues(legacyTarget).some(i=>i.severity==='error'),'A nonempty legacy target cannot be masked by coordinates');
+const coordinateOnly=structuredClone(legacyTarget);coordinateOnly.find((r:any)=>r.ID==='teleport-main').TGTWarp='';
+assert(!teleportIssues(coordinateOnly).some(i=>i.severity==='error'));
+const duplicateGameName=structuredClone(records);duplicateGameName.push({...duplicateGameName.find((r:any)=>r.ID==='warp-main'),ID:'second-warp'});
+assert(!teleportIssues(duplicateGameName).some(i=>i.severity==='error'),'Distinct WRP IDs may share a searchable game name');
+const wrongWorld=structuredClone(records);wrongWorld.find((r:any)=>r.ID==='warp-main').World='eden';
+assert(teleportIssues(wrongWorld).some(i=>i.severity==='error'));
+const wrongRole=structuredClone(records);wrongRole.find((r:any)=>r.ID==='warp-main').Class='NGF';
+assert(teleportIssues(wrongRole).some(i=>i.severity==='error'));
+const unavailableWarp=structuredClone(records);unavailableWarp.find((r:any)=>r.ID==='warp-main').Situation=false;
+assert(teleportIssues(unavailableWarp).some(i=>i.severity==='warning'&&i.message.includes('停用')));
+assert(!teleportIssues(unavailableWarp).some(i=>i.severity==='error'));
+
 const broken=structuredClone(records);broken.find((r:any)=>r.Class==='STA').STBuilding='missing';assert(validateNavigationRecords(config,broken).some(i=>i.severity==='error'));
 const duplicate=structuredClone(records);duplicate.push(structuredClone(duplicate.find((r:any)=>r.Class==='WRP')));assert(validateNavigationRecords(config,duplicate).some(i=>i.message.includes('重复')));
 const renamedConfig=structuredClone(config);renamedConfig.application!.navigation!.rail.name.zh='新名称';setRuntimeConfiguration(config);applyApplicationSettings(config.application);const graphBefore=captureNavigationContext().graphSignature;setRuntimeConfiguration(renamedConfig);applyApplicationSettings(renamedConfig.application);assert.equal(captureNavigationContext().graphSignature,graphBefore);

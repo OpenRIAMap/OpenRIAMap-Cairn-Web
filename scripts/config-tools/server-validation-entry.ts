@@ -26,7 +26,7 @@ import {assertStructureTargets} from '../../src/configStudio/structureCommit';
 import {resolveNodeFieldSettings} from '../../src/configStudio/nodeFieldSettings';
 import type { ConfigPackageV3, MountedFeatureRecord } from '../../src/configStudio/types';
 
-export const rulesVersion='cairnmap-c27-production-4';
+export const rulesVersion='cairnmap-c27-production-5';
 export const validateConfiguration=validateConfigPackage;
 /** Freeze field meaning with the exact publication configuration, including conditional requiredness. */
 export function describeAuditFields(config:ConfigPackageV3|undefined,record:MountedFeatureRecord) {
@@ -65,7 +65,7 @@ export function validateIncomingRecord(config:ConfigPackageV3,record:MountedFeat
   const output={id:'incoming-record',...(config.contractRevision>=15?{classificationGroup:{selectors:[{id:'record',mode:'self' as const,path:classification}]}}:{classification}),geometry:{selected:geometry},assignments:[]};
   return validateV3WorkflowRecords(config,{outputs:[output]} as any,[{outputId:output.id,classification,geometry,record}] as any).map(issue=>issue.message);
 }
-export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeatureRecord[],existing:MountedFeatureRecord[],deletes:Array<{worldId:string;classCode:string;featureId:string}>=[],options:{checkAffectedStructures?:boolean;resolved?:Array<{recordIndex?:number;worldId:string;oid:string}>}={}):void {
+export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeatureRecord[],existing:MountedFeatureRecord[],deletes:Array<{worldId:string;classCode:string;featureId:string}>=[],options:{checkAffectedStructures?:boolean;resolved?:Array<{recordIndex?:number;worldId:string;oid:string}>;reviewTeleportWorlds?:readonly string[]}={}):void {
   const identity=(record:MountedFeatureRecord)=>`${worldId(config,record.World)}:${record.ID}`;
   const writes=new Map<string,MountedFeatureRecord>();
   for(const record of created){
@@ -141,7 +141,14 @@ export function validateIncomingBatch(config:ConfigPackageV3,created:MountedFeat
     });
     if(issues.length)throw Object.assign(Error('configuration-batch-structure-invalid'),{issues});
   }else assertStructureTargets(config,created,surviving);
-  const navigationIssues=validateNavigationRecords(config,final,options.checkAffectedStructures).filter(issue=>issue.severity==='error');
+  // Individual review may check complete affected worlds while other worlds
+  // are still awaiting the same conversion. The final publication passes no
+  // scope and validates the whole set. The caller cannot hide a touched world.
+  const touchedWorlds=new Set([...created.map(record=>worldId(config,record.World)),...deletes.map(row=>row.worldId),...(options.resolved??[]).map(row=>row.worldId)]);
+  const reviewWorlds=options.reviewTeleportWorlds===undefined?undefined:new Set(options.reviewTeleportWorlds);
+  if(reviewWorlds&&(!Array.isArray(options.reviewTeleportWorlds)||reviewWorlds.size!==options.reviewTeleportWorlds.length||reviewWorlds.size!==touchedWorlds.size||[...touchedWorlds].some(world=>!reviewWorlds.has(world))))throw Error('configuration-review-world-scope-invalid');
+  const navigationIssues=validateNavigationRecords(config,final,Boolean(options.checkAffectedStructures||reviewWorlds)).filter(issue=>issue.severity==='error'&&
+    (!reviewWorlds||!issue.path?.endsWith('/teleport')||reviewWorlds.has(issue.worldId!)));
   if(navigationIssues.length)throw Object.assign(Error('configuration-navigation-relations-invalid'),{issues:navigationIssues});
 }
 export {orderFeatureFields} from '../../src/configStudio/featureFieldOrder';

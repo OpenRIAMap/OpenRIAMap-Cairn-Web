@@ -14604,7 +14604,7 @@ function validateNavigationConfiguration(config, fields) {
         field("TGTcoordinate", "json", false, "target-point");
         for (const key2 of ["TGT_x", "TGT_z", "TGTelevation"]) field(key2, "number");
         if (!byKey.has("TGTWarp") && !byKey.has("TGTcoordinate") && !(byKey.has("TGT_x") && byKey.has("TGT_z"))) add(base, `${node.nodeId} \u7F3A\u5C11 Warp \u6216\u76EE\u6807\u5750\u6807\u5B57\u6BB5\u3002`, related);
-        reference("TGTWarp", nav.teleport.selectors.warpPoints, "WRPointI2D");
+        reference("TGTWarp", nav.teleport.selectors.warpPoints);
       }
       if (role === "warpPoints") field("WRPointI2D", "string", true);
       if (navigation) {
@@ -14679,7 +14679,7 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
   for (const r of records) {
     insert(ids, `${world(r)}/${r.ID}`, r);
     if (role(r, "stations") && stationKey(r) !== String(r.ID)) insert(ids, `${world(r)}/${stationKey(r)}`, r);
-    if (pathsMatch(nav.teleport.selectors.warpPoints, rawClassification(r))) insert(warps, `${world(r)}/${r.WRPointI2D ?? r.wrPointI2D ?? ""}`, r);
+    if (pathsMatch(nav.teleport.selectors.warpPoints, rawClassification(r))) insert(warps, `${world(r)}/${String(r.ID ?? "").trim()}`, r);
   }
   const refs = (value) => Array.isArray(value) ? value.map((v) => typeof v === "object" && v ? String(v.ID ?? "") : String(v)) : [];
   const field = (record, keys) => config.contractRevision >= 20 ? firstBusinessField(record, keys) : record[keys[0]];
@@ -14729,17 +14729,17 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
       }
     }
     if (isWarp) {
-      const key2 = String(r.WRPointI2D ?? r.wrPointI2D ?? "").trim();
-      if (!key2 || (warps.get(`${world(r)}/${key2}`)?.length ?? 0) > 1) add(r, "\u540C\u4E16\u754C Warp \u5B9A\u4F4D\u952E\u7F3A\u5931\u6216\u91CD\u590D\u3002", `${navBase}/teleport`, false, { businessKey: key2 });
+      const key2 = String(r.ID ?? "").trim();
+      if (!key2 || (warps.get(`${world(r)}/${key2}`)?.length ?? 0) > 1) add(r, "\u540C\u4E16\u754C Warp ID \u7F3A\u5931\u6216\u91CD\u590D\u3002", `${navBase}/teleport`, false, { businessKey: key2 });
     }
     if (isTeleport && teleportNodeAvailable(r)) {
       const key2 = String(r.TGTWarp ?? r.tgtWarp ?? "").trim();
       const target = warps.get(`${world(r)}/${key2}`) ?? [];
       const explicit = coordinate(r.TGTcoordinate) || finite(r.TGT_x) && finite(r.TGT_z);
-      const excluded = key2 && records.filter((other) => world(other) === world(r) && String(other.WRPointI2D ?? other.wrPointI2D ?? "") === key2);
+      const excluded = key2 && records.filter((other) => world(other) === world(r) && String(other.ID ?? "").trim() === key2);
       if (key2 && target.length > 1) add(r, `Warp \u76EE\u6807 ${key2} \u4E0D\u552F\u4E00\u3002`, `${navBase}/teleport`, false, { businessKey: key2 });
       else if (key2 && target.length === 1 && !teleportNodeAvailable(target[0])) add(r, `Warp \u76EE\u6807 ${key2} \u5DF2\u505C\u7528\uFF1B\u6392\u9664\u8BE5\u4F20\u9001\u8FB9\u3002`, `${navBase}/teleport`, true);
-      else if (!(key2 && target.length === 1) && !explicit) add(r, excluded && excluded.length === 1 ? `Warp \u76EE\u6807 ${key2} \u4E0D\u5728\u53C2\u4E0E\u8303\u56F4\uFF1B\u6392\u9664\u8BE5\u4F20\u9001\u8FB9\u3002` : `\u4F20\u9001\u76EE\u6807\u65E0\u6CD5\u89E3\u6790${key2 ? `\uFF1A${key2}` : ""}\u3002`, `${navBase}/teleport`, Boolean(excluded && excluded.length === 1), { businessKey: key2 });
+      else if (key2 ? target.length !== 1 : !explicit) add(r, excluded && excluded.length === 1 ? `\u4F20\u9001\u76EE\u6807\u65E0\u6CD5\u89E3\u6790\uFF1AWarp ID ${key2} \u4E0D\u5728\u53C2\u4E0E\u8303\u56F4\u3002` : `\u4F20\u9001\u76EE\u6807\u65E0\u6CD5\u89E3\u6790${key2 ? `\uFF1AWarp ID ${key2}` : ""}\u3002`, `${navBase}/teleport`, false, { businessKey: key2 });
     }
   }
   return result;
@@ -32443,7 +32443,7 @@ function orderFeatureFields(value, configuration, origin) {
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c27-production-4";
+var rulesVersion = "cairnmap-c27-production-5";
 var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
@@ -32569,7 +32569,10 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
     });
     if (issues.length) throw Object.assign(Error("configuration-batch-structure-invalid"), { issues });
   } else assertStructureTargets(config, created, surviving);
-  const navigationIssues = validateNavigationRecords(config, final, options.checkAffectedStructures).filter((issue2) => issue2.severity === "error");
+  const touchedWorlds = /* @__PURE__ */ new Set([...created.map((record) => worldId(config, record.World)), ...deletes.map((row2) => row2.worldId), ...(options.resolved ?? []).map((row2) => row2.worldId)]);
+  const reviewWorlds = options.reviewTeleportWorlds === void 0 ? void 0 : new Set(options.reviewTeleportWorlds);
+  if (reviewWorlds && (!Array.isArray(options.reviewTeleportWorlds) || reviewWorlds.size !== options.reviewTeleportWorlds.length || reviewWorlds.size !== touchedWorlds.size || [...touchedWorlds].some((world) => !reviewWorlds.has(world)))) throw Error("configuration-review-world-scope-invalid");
+  const navigationIssues = validateNavigationRecords(config, final, Boolean(options.checkAffectedStructures || reviewWorlds)).filter((issue2) => issue2.severity === "error" && (!reviewWorlds || !issue2.path?.endsWith("/teleport") || reviewWorlds.has(issue2.worldId)));
   if (navigationIssues.length) throw Object.assign(Error("configuration-navigation-relations-invalid"), { issues: navigationIssues });
 }
 export {

@@ -31,3 +31,7 @@ STB.VirtualTransfer 可指向另一个 STB 或 SBP，粗搜索排除自身；本
 ## 要素 JSON 的字段顺序
 
 普通 JSON 的查看、复制和下载使用统一的顶层字段顺序。头部为 `OID → ID → Name → World → Type → Class → Kind → SKind → SKind2`，随后按有效分类字段顺序排列自定义字段，再放 `tags`、`extensions`、创建与修改信息和几何。未声明的历史字段仍会保留。「查看缓存」按同一规则排列要素与已展开的继承引用，开启时继续锁定复制和下载。缺少 OID 的新建草稿在正式发号前继续省略它。
+
+## TGTWarp 的 ID 引用（本轮候选）
+
+目标保存同世界 WRP.ID。WRPointI2D 保留游戏内名称和检索用途，不能再作为目标绑定键。TPT/TPP 的 TGTWarp 字段在现有引用区声明 `classCode: TPT`、`matchField: ID`、`displayField: Name`，导航角色进一步限制为 WRP。由此接入已有检查关联和 ID 批量修改，不改变其操作框架。STA.DPLALL 列全部展示线，DPLID 仍选主线颜色；bureau 是单值路局代号。配置与存量数据的切换见[配套步骤](../teleport-id-sta-deployment.md)。

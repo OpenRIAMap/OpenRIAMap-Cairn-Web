@@ -1138,6 +1138,8 @@ useEffect(() => {
 
   // rail_new：每段展开状态
   const [expandedRailLegs, setExpandedRailLegs] = useState<Record<string, boolean>>({});
+  const [expandedTurnouts, setExpandedTurnouts] = useState<Record<number, boolean>>({});
+  useEffect(() => { setExpandedTurnouts({}); }, [resultRailNew]);
 
   // SearchBar 同源：用于“线路彩色标签”与过滤逻辑
   const [railIndex, setRailIndex] = useState<RailNewIndex | null>(null);
@@ -1976,9 +1978,20 @@ if (travelMode === 'road') {
                           <div className={`${bg} rounded p-2`}>
                             {leg.turnoutOperation ? (
                               <div aria-label="道岔人工操作">
-                                <div className="text-[10px] font-medium mb-0.5 text-amber-600">操作道岔</div>
-                                <div className="text-xs font-medium break-words">{leg.turnoutOperation.name||leg.turnoutOperation.id}</div>
-                                <p className="mt-1 whitespace-pre-wrap break-words text-xs">{leg.turnoutOperation.control.trim()||'未提供控制说明。'}</p>
+                                <AppButton
+                                  className="flex w-full items-start gap-2 text-left text-gray-600 hover:text-gray-800"
+                                  aria-expanded={!!expandedTurnouts[index]}
+                                  aria-controls={`turnout-instruction-${index}`}
+                                  title="展开/收起道岔操作说明"
+                                  onClick={() => setExpandedTurnouts(previous => ({ ...previous, [index]: !previous[index] }))}
+                                >
+                                  <span className="flex-1 min-w-0">
+                                    <span className="block text-[10px] font-medium mb-0.5 text-amber-600">操作道岔</span>
+                                    <span className="block text-xs font-medium break-words">{leg.turnoutOperation.name||leg.turnoutOperation.id}</span>
+                                  </span>
+                                  {expandedTurnouts[index] ? <ChevronDown className="w-3 h-3 flex-shrink-0" /> : <ChevronRight className="w-3 h-3 flex-shrink-0" />}
+                                </AppButton>
+                                {expandedTurnouts[index] && <p id={`turnout-instruction-${index}`} className="mt-1 whitespace-pre-wrap break-words text-xs">{leg.turnoutOperation.control.trim()||'未提供控制说明。'}</p>}
                               </div>
                             ) : <div className={`text-[10px] ${fg} font-medium mb-0.5`}>
                               {leg.label} {Math.round(leg.distance)}m
