@@ -21,5 +21,28 @@ for(const test of fixture.cases){
 }
 for(const mutate of [(w:any)=>w.external.componentKey='tradePointWorkflow',(w:any)=>w.external.version=99,(w:any)=>w.external.purpose='capture',(w:any)=>w.quickMapping=true,(w:any)=>w.editor.scope={class:'RLE'}]){const bad=structuredClone(workflow);mutate(bad);assert(validateExternalEditBinding(bad).length);assert(!validateConfigPackage({...config,workflows:[...config.workflows.filter(w=>w.id!==workflow.id),bad]}).valid);}
 const incompatible=structuredClone(config);incompatible.nodes.find(n=>n.path.class==='TRP'&&!n.path.kind)!.fields.find(f=>f.key==='elevation')!.type='string';assert(validateConfigPackage(incompatible).issues.some(i=>i.code==='external-editor-field-contract-conflict'));
+// Pin the c27 fixture by content hash so the test also covers a range-based editor without scope/target.
+const current=JSON.parse(fs.readFileSync('public/configuration/releases/73103beb6d7caa7fe57adf5fcbd7a2f164964bd2042a9cff2974c5e706ad0bda/config.json','utf8')) as typeof config;
+const oldRecord=structuredClone(fixture.cases[0].original);
+const rangeEditor=findEditingWorkflow(current,oldRecord)!;
+assert(rangeEditor.editor?.range);
+assert.equal(rangeEditor.editor.scope,undefined);
+assert.equal(rangeEditor.target,undefined);
+const rangeSession=createTrpExternalEditSession(current,rangeEditor,oldRecord);
+const priorTrade=oldRecord.Trade[0];
+const trade=[
+ {...priorTrade,OfferItems:priorTrade.OfferItems.map((item:Record<string,unknown>)=>({...item,Brief:'说明之一\n说明之二'}))},
+ {...priorTrade,TradeNum:1,EntryType:'display'},
+];
+rangeSession.values.Trade=trade;
+const rangeSaved=prepareTrpExternalEdit(current,rangeEditor,rangeSession,rangeSession.originalGeometry,'zth','editing-user',[]);
+assert.deepEqual(rangeSaved.Trade,trade);
+assert.deepEqual(createTrpExternalEditSession(current,rangeEditor,rangeSaved).values.Trade,trade);
+const exclusion=structuredClone(rangeEditor);
+const range=exclusion.editor!.range!;
+assert(!Array.isArray(range));
+range.rows.push({id:'exclude-nom',condition:'exclude',path:{class:'TRP',kind:'NOM'}});
+assert.throws(()=>createTrpExternalEditSession(current,exclusion,oldRecord),/编辑范围/);
+assert.throws(()=>prepareTrpExternalEdit(current,exclusion,rangeSession,rangeSession.originalGeometry,'zth','editing-user',[]),/编辑范围/);
 const archived=await readConfigPackage(await buildConfigPackageArchive(config));assert.deepEqual(archived.workflows.find(w=>w.id===workflow.id),workflow);
 console.log('r9-trp-external-editing: registered purpose/version, no onsite standard conversion, three frozen V1 Trade/editor records (explicit finite numeric-string normalization), alias migration, type/height/classification/ID, creation and unknown metadata preservation, guards and ZIP roundtrip: OK');
