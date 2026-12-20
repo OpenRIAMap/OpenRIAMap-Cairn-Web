@@ -42,20 +42,32 @@ export function effectiveMappingRecords(config: ConfigPackageV3, formal: readonl
     if (remaining.length) baseline.set(key, remaining);
     else baseline.delete(key);
   }
-  for (const [key, local] of group(config, saved)) {
+  const savedGroups = group(config, saved);
+  const originalKeys = new Map<string, string>();
+  const claimedOriginals = new Map<string, number>();
+  // Find OID matches against the same baseline, before an unnumbered draft can reuse an old ID.
+  for (const [key, local] of savedGroups) {
     if(local.length===1&&local[0].OID!==undefined){
       const [record]=local,world=mappingRecordWorld(config,record.World);
       const originals=[...baseline.entries()].filter(([,items])=>items.some(row=>row.OID===record.OID&&mappingRecordWorld(config,row.World)===world));
       if(originals.length===1){
         const [originalKey,items]=originals[0];
         if(items.length===1){
-          baseline.delete(originalKey);
-          baseline.set(key,[...(baseline.get(key)??[]),record]);
-          continue;
+          originalKeys.set(key, originalKey);
+          claimedOriginals.set(originalKey, (claimedOriginals.get(originalKey) ?? 0) + 1);
         }
       }
     }
+  }
+  for (const originalKey of originalKeys.values()) {
+    if (claimedOriginals.get(originalKey) === 1) baseline.delete(originalKey);
+  }
+  for (const [key, local] of savedGroups) {
     const current = baseline.get(key) ?? [];
+    if (originalKeys.has(key)) {
+      baseline.set(key, [...current, ...local]);
+      continue;
+    }
     // Keep ambiguity visible to the existing validators. A cross-Class write
     // is not a classification edit within one feature's Class.
     baseline.set(key, current.length <= 1 && local.length === 1 && (!current.length || current[0].Class === local[0].Class || current[0].OID!==undefined&&local[0].OID===undefined)

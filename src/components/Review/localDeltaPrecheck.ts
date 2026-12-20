@@ -1,12 +1,13 @@
 import type { ReviewPackagePrecheckReport } from './contracts';
+import { indexFeatureIdentity, resolveFeatureIdentity, type IdentityRow } from '../../core/project/featureIdentity';
 
-export type LocalFeatureIdentity = { worldId: string; classCode: string; featureId: string };
+export type LocalFeatureIdentity = IdentityRow;
 type Finding = ReviewPackagePrecheckReport['findings'][number];
 const idKey = (item: LocalFeatureIdentity) => JSON.stringify([item.worldId, item.featureId]);
 const exactKey = (item: LocalFeatureIdentity) => JSON.stringify([item.worldId, item.classCode, item.featureId]);
 
 /** Browser snapshot advice only; the server rechecks the final atomic delta. */
-export function checkLocalReviewDelta(upserts: LocalFeatureIdentity[], deletes: LocalFeatureIdentity[], snapshots: Map<string, LocalFeatureIdentity[]>): Finding[] {
+export function checkLocalReviewDelta(upserts: LocalFeatureIdentity[], deletes: LocalFeatureIdentity[], snapshots: Map<string, LocalFeatureIdentity[]>, originals?: Readonly<Record<string, string>>): Finding[] {
   const findings: Finding[] = [];
   const add = (code: Finding['code'], severity: Finding['severity'], message: string) => findings.push({ code, severity, message });
   const seenUpserts = new Set<string>();
@@ -29,10 +30,41 @@ export function checkLocalReviewDelta(upserts: LocalFeatureIdentity[], deletes: 
     else if (removed.has(exactKey(matches[0]))) add('UPSERT_DUPLICATE', 'blocker', `多个删除标记指向同一记录：${item.worldId}/${item.featureId}`);
     else removed.add(exactKey(matches[0]));
   }
+  const renamed = new Map<string, LocalFeatureIdentity>();
+  if (originals) {
+    const indexes = new Map([...snapshots].map(([world, rows]) => [world, indexFeatureIdentity(rows)]));
+    const oidClaims = new Map<string, number>();
+    const oidKey = (row: LocalFeatureIdentity) => JSON.stringify([row.worldId, row.oid]);
+    for (const row of [...upserts, ...deletes]) {
+      if (row.oid !== undefined) oidClaims.set(oidKey(row), (oidClaims.get(oidKey(row)) ?? 0) + 1);
+    }
+    for (const row of upserts) {
+      const index = indexes.get(row.worldId);
+      if (!index || typeof row.oid !== 'string' || oidClaims.get(oidKey(row)) !== 1) continue;
+      const expectedSha256 = originals[row.oid];
+      const result = resolveFeatureIdentity({worldId:row.worldId}, index, row, 'write', {expectedSha256, requireEvidence:true});
+      if (result.kind === 'update' && result.target.featureId !== row.featureId &&
+          index.byId.get(result.target.featureId)?.length === 1 && !removed.has(exactKey(result.target))) {
+        renamed.set(exactKey(result.target), row);
+      }
+    }
+    // A rename releases its old ID only if its destination is free in the whole batch.
+    let changed;
+    do {
+      changed = false;
+      for (const [key, row] of renamed) {
+        const occupants = indexes.get(row.worldId)?.byId.get(row.featureId) ?? [];
+        if (occupants.some(target => !renamed.has(exactKey(target)) && !removed.has(exactKey(target)))) {
+          renamed.delete(key);
+          changed = true;
+        }
+      }
+    } while (changed);
+  }
   for (const item of upserts) {
     const source = snapshots.get(item.worldId);
     if (!source) continue;
-    const current = source.filter(record => record.featureId === item.featureId);
+    const current = source.filter(record => record.featureId === item.featureId && !renamed.has(exactKey(record)));
     const remaining = current.filter(record => !removed.has(exactKey(record)));
     if (remaining.some(record => record.classCode !== item.classCode) || remaining.length > 1) {
       add('UPSERT_DUPLICATE', 'blocker', `新增/修改 ID 与未删除的正式记录冲突：${item.worldId}/${item.featureId}`);

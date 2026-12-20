@@ -90,6 +90,7 @@ export type ReviewInboxItem = {
   errors: string[];
   features: any[];
   deleteMarks: RelayDeleteMarkItem[];
+  oidOriginals?: Record<string, string>;
   picturesById: Record<string, ReviewPictureEntry[]>;
   source: 'sample' | 'local-file';
   /** Present only for a package loaded from the remote review submission list. */

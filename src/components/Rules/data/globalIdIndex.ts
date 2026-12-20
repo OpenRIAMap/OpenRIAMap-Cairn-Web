@@ -136,8 +136,12 @@ export async function checkTempMountIdConflictsDetailed(params: {
   const items=await loadRuleItemsForWorld(worldId);
   if(items.some(row=>row.OID!==undefined)||candidates.some(row=>row.oid!==undefined)){
     const rows=items.map(row=>({worldId,classCode:String(row.Class??''),featureId:String(row.ID??''),oid:row.OID,name:pickAnyName(row)}));
-    const index=indexFeatureIdentity(rows),replacementOids=new Set<unknown>();
-    for(const candidate of candidates){
+    const index=indexFeatureIdentity(rows),replacementOids=new Set<unknown>(),releasedIds=new Set<string>();
+    const withOid=candidates.filter(candidate=>candidate.oid!==undefined);
+    const withoutOid=candidates.filter(candidate=>candidate.oid===undefined);
+    // Resolve explicit renames against the formal snapshot before matching unnumbered drafts by ID.
+    for(const candidate of [...withOid,...withoutOid]){
+      if(candidate.oid===undefined&&releasedIds.has(candidate.id))continue;
       const result=resolveFeatureIdentity({worldId},index,{worldId,classCode:candidate.classCode??'',featureId:candidate.id,oid:candidate.oid},'write');
       if(result.kind==='conflict'){
         messages.push(candidate.title+'：正式身份核验失败（'+result.code+'）。');
@@ -150,6 +154,9 @@ export async function checkTempMountIdConflictsDetailed(params: {
         }
         replacementOids.add(target.oid);
         conflictIds.push(target.featureId);
+        if(result.kind==='update'&&target.featureId!==candidate.id&&index.byId.get(target.featureId)?.length===1){
+          releasedIds.add(target.featureId);
+        }
         if(result.kind==='same-id-replacement')messages.push('草稿无 OID，将按相同 ID 临时替换正式要素 '+target.name+'（'+target.classCode+' / '+target.featureId+' / '+String(target.oid)+'）。');
       }
     }

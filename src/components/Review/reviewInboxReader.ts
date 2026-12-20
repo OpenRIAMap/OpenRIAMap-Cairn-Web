@@ -146,6 +146,7 @@ export function createReviewItemFromParsedRelayPackage(fileName: string, parsed:
     errors: [],
     features: parsed.jsonItems,
     deleteMarks: parsed.draft.deleteMarks,
+    oidOriginals: parsed.draft.oidOriginals,
     picturesById,
     source: 'local-file',
   };
