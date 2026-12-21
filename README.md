@@ -25,6 +25,8 @@ CairnMap 是面向虚拟世界的结构化地图、测绘与配置框架。配�
 
 Web 负责工作台与显示，[Pipeline](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Pipeline)负责 SCF 审核发布、归档和镜像。维护前核对当前生产配置身份及 freshly fetched main，不把文档日期、候选或本机保存视为已部署。
 
+本轮传送目标 ID、道岔折叠与 STA 图像的[分轮部署说明](docs/teleport-id-sta-deployment.md)列出四函数包、配置与数据顺序。
+
 ## 历史背景
 
 原 CM_INIT_1 是从 OpenRIAMap 提取框架的初始化阶段，不是当前能力清单。历史背景见[框架抽出路线](docs/FrameworkExtractionRoadmap.md)与[项目包结构](docs/ProjectPackageStructure.md)；旧分文件、preset 和 r11／r12 手册按原日期追溯，不覆盖当前原生配置。

@@ -63,7 +63,7 @@ try{
  records=[tp('state-a',0,0,100000,0,'state-hub')];release++;rebuild();assert((await query()).ok);
  records[0].Situation=false;release++;rebuild();const disabled=await query();assert(!disabled.ok);assert.match(disabled.reason??'',/停用/);
  delete records[0].Situation;release++;rebuild();assert((await query()).ok);
- records[0].TGTWarp='named-warp';records.push({ID:'warp-state',Name:'warp',World:'zth',Class:'WRP',Kind:'NOM',SKind:'NOM',Type:'Points',CoordP:[[100000,64,0]],WRPointI2D:'named-warp',Situation:false});release++;rebuild();assert(!(await query()).ok,'explicit disabled Warp must not fall back to valid legacy coordinates');
+ records[0].TGTWarp='warp-state';records.push({ID:'warp-state',Name:'warp',World:'zth',Class:'WRP',Kind:'NOM',SKind:'NOM',Type:'Points',CoordP:[[100000,64,0]],WRPointI2D:'named-warp',Situation:false});release++;rebuild();assert(!(await query()).ok,'explicit disabled Warp must not fall back to valid legacy coordinates');
  records[1].Situation=true;release++;rebuild();assert((await query()).ok);
  records.push({...tp('other-route',0,0,100000,0),Situation:true});records[1].Situation=false;release++;rebuild();const alternate=await query();assert(alternate.ok);assert(alternate.segments.some(s=>s.kind==='teleport'&&s.tpId==='other-route'));
  const metrics=[];

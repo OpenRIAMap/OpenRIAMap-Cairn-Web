@@ -96,7 +96,7 @@ export const CARD_REGISTRY_LAYOUTS: CardRegistryLayout[] = [
         kind: 'registryField',
         path: 'TGTWarp',
         transform: 'featureLink',
-        linkTarget: { classCode: 'WRP', matchField: 'WRPointI2D', displayField: 'Name', fallbackDisplay: 'raw' },
+        linkTarget: { classCode: 'WRP', matchField: 'ID', displayField: 'Name', fallbackDisplay: 'raw' },
       },
       { kind: 'registryDefaultGroup' },
     ],

@@ -1,6 +1,6 @@
-# CairnMap 配置维护与设计手册 v1.5
+# CairnMap 配置维护与设计手册 v1.6
 
-适用日期：2026-12-16。已只读核对 Web 与业务配置指针一致为 r175/c27，摘要见[普通作者手册基线](contributor-guide/examples/verification/baseline.json)。[配置参考身份](reference/identity.json)与[历史功能生成记录](functional-baseline.json)分别保留其原检验范围；历史记录中的“候选”不是当前实时状态。本次为文档更新，不修改运行能力、配置或正式数据。
+适用说明：技术手册继续以已核对的 r175/c27 为正式基线；本轮 r176/c27 候选及 cairnmap-c27-production-5 源码的切换见[部署说明](../teleport-id-sta-deployment.md)。候选验证不代表生产激活。历史[普通作者基线](contributor-guide/examples/verification/baseline.json)、[配置参考身份](reference/identity.json)和[功能生成记录](functional-baseline.json)保留原检验范围。
 
 普通作者／个人 AI 优先从[配置工作台使用与配置投稿手册](contributor-guide/README.md)进入：[要素设计](contributor-guide/02-feature-design.md)、[工作流设计](contributor-guide/03-workflow-design.md)、[完整控件参考](contributor-guide/reference/README.md)、[预先提示词](contributor-guide/06-ai-instructions.md)。以下 12 分册继续作为技术定义和运营维护的权威入口。
 

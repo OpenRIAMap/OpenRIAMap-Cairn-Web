@@ -2217,7 +2217,8 @@
       "sourcePath": "scripts/config-tools/test-navigation-r13.ts",
       "owner": "Web render",
       "covers": [
-        "scripts/config-tools/test-navigation-r13.ts"
+        "scripts/config-tools/test-navigation-r13.ts",
+        "strict WRP.ID targets, renamed and duplicate game names, no legacy-coordinate masking, world/role/availability guards"
       ],
       "modules": [
         "render",
@@ -2247,7 +2248,8 @@
       "sourcePath": "scripts/config-tools/test-navigation-runtime-r13.ts",
       "owner": "Web render",
       "covers": [
-        "scripts/config-tools/test-navigation-runtime-r13.ts"
+        "scripts/config-tools/test-navigation-runtime-r13.ts",
+        "strict WRP.ID targets, renamed and duplicate game names, no legacy-coordinate masking, world/role/availability guards"
       ],
       "modules": [
         "render",
@@ -2256,7 +2258,7 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 4,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
@@ -2612,7 +2614,8 @@
       "sourcePath": "scripts/config-tools/test-navigation-runtime-r13.ts",
       "owner": "Web render",
       "covers": [
-        "scripts/config-tools/test-navigation-runtime-r13.ts"
+        "scripts/config-tools/test-navigation-runtime-r13.ts",
+        "strict WRP.ID targets, renamed and duplicate game names, no legacy-coordinate masking, world/role/availability guards"
       ],
       "modules": [
         "render",
@@ -2621,7 +2624,7 @@
       "shard": "code-runtime-review-cache",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 5,
+      "expectedSeconds": 8,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
@@ -6688,6 +6691,74 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "teleport-id-sta-browser-cdp",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/teleport-id-sta-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/teleport-id-sta-acceptance.py",
+      "owner": "Web navigation and symbols",
+      "covers": [
+        "native ID hydrate/search/save",
+        "real airport TOJ collapse/reset/name/control",
+        "STA 12px image and 0.5px halo",
+        "unknown/absent/missing/corrupt image fallback and original low-zoom hiding"
+      ],
+      "modules": [
+        "render",
+        "capture",
+        "studio"
+      ],
+      "shard": "browser-render-navigation",
+      "baseline": false,
+      "fixture": "isolated reviewed r176/c27 configuration and zth records gzip snapshots; local fake formal-source host; external HTTPS blocked",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 30-second estimate including decompression and native source loading; final receipts measure both engines.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "id": "teleport-id-sta-browser-bidi",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/teleport-id-sta-acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/teleport-id-sta-acceptance.py",
+      "owner": "Web navigation and symbols",
+      "covers": [
+        "native ID hydrate/search/save",
+        "real airport TOJ collapse/reset/name/control",
+        "STA 12px image and 0.5px halo",
+        "unknown/absent/missing/corrupt image fallback and original low-zoom hiding"
+      ],
+      "modules": [
+        "render",
+        "capture",
+        "studio"
+      ],
+      "shard": "firefox",
+      "baseline": false,
+      "fixture": "isolated reviewed r176/c27 configuration and zth records gzip snapshots; local fake formal-source host; external HTTPS blocked",
+      "expectedSeconds": 30,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Initial 30-second estimate including decompression and native source loading; final receipts measure both engines.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -8339,6 +8410,11 @@
     {
       "path": "scripts/config-tools/browser/studio-publication-followup-acceptance.py",
       "testId": "studio-publication-followup-browser-cdp"
+    },
+    {
+      "path": "scripts/config-tools/browser/teleport-id-sta-acceptance.py",
+      "testId": "teleport-id-sta-browser-cdp",
+      "legacyInvocations": 1
     }
   ],
   "exclusions": {

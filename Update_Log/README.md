@@ -2,6 +2,7 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [传送目标 ID、道岔折叠与 STA 候选](20261221-teleport-id-sta.md)
 - [TRP 数据采集说明与手册入口](20261220-trp-capture-guide.md)
 - [交易点条目标签与物品简介](20261220-trp-trade-display.md)
 - [临时挂载与标准包入口的同批 ID 复用修复](20261219-oid-reuse-temp-mount.md)

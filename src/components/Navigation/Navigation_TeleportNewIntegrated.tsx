@@ -231,14 +231,14 @@ async function loadTeleportPoints(worldId: string, opt: {
     if (!item || typeof item !== 'object') continue;
 
     if (matchesRaw(context.settings.teleport.selectors.warpPoints,item)) {
-      const i2d = String((item as any).WRPointI2D ?? (item as any).wrPointI2D ?? '').trim();
-      if(!teleportNodeAvailable(item)){if(i2d)disabledWarps.add(i2d);continue;}
+      const warpId = String((item as any).ID ?? '').trim();
+      if(!teleportNodeAvailable(item)){if(warpId)disabledWarps.add(warpId);continue;}
       const c = navigationPoint(item);
-      if (!i2d) throw Error(`${String(item.ID ?? 'Warp')} 缺少 Warp 定位键。`);
+      if (!warpId) throw Error('Warp 缺少 ID。');
       const cy = Number((c as any).y);
       const elev = (item as any).elevation;
       const y = Number.isFinite(cy) ? cy : (isFiniteNum(elev) ? Number(elev) : DEFAULT_Y);
-      wrpMap.set(i2d, { coord: normCoord({ x: c.x, z: c.z, y }), elevation: y });
+      wrpMap.set(warpId, { coord: normCoord({ x: c.x, z: c.z, y }), elevation: y });
       continue;
     }
 
@@ -263,7 +263,7 @@ async function loadTeleportPoints(worldId: string, opt: {
 
     if (warp && wrpMap.has(warp)) {
       tgt = wrpMap.get(warp)!.coord;
-    } else {
+    } else if (!warp) {
       const tc = (item as any).TGTcoordinate;
       if (tc && isFiniteNum(tc.x) && isFiniteNum(tc.z)) {
         const tcy = Number((tc as any).y);
@@ -276,7 +276,7 @@ async function loadTeleportPoints(worldId: string, opt: {
       }
     }
 
-    if (!id || !tgt) throw Error(`${id || '传送点'} 的传送目标无法解析${warp ? `：Warp ${warp} 不存在且没有有效目标坐标` : '：缺少有效目标坐标或 Warp'}。`);
+    if (!id || !tgt) throw Error(`${id || '传送点'} 的传送目标无法解析${warp ? `：Warp ID ${warp} 不存在或不在参与范围` : '：缺少有效目标坐标或 Warp'}。`);
 
     const srcy = Number((c as any).y);
     const selev = (item as any).elevation;

@@ -69,6 +69,16 @@ try{
   const scoped=structuredClone(faster);scoped.application!.navigation!.road.selectors.roads=[{class:'XRD'}];activate(scoped);
   const scopedRoad=await computeRoadPlanFromCoords({worldId:'zth',startCoord:{x:0,y:64,z:0},endCoord:{x:100,y:64,z:0},defaultSpeed:999,travelModeCode:'WALK'});assert(scopedRoad.ok);assert(scopedRoad.segments.filter(s=>s.kind==='road').every(s=>s.roadId==='road-other'));activate(faster);
   const teleport=await computeTeleportNewPlanFromCoords({worldId:'zth',startCoord:{x:0,y:64,z:0},endCoord:{x:1000,y:64,z:0},useElytra:false});assert(teleport.ok,teleport.reason);assert.equal(teleport.teleportCount,1);
+  const destination=records.find(record=>record.ID==='warp-main')!,entrance=records.find(record=>record.ID==='teleport-main')!;
+  const oldGameName=destination.WRPointI2D;
+  destination.WRPointI2D='updated-game-name';release++;rebuild();
+  assert.equal((await computeTeleportNewPlanFromCoords({worldId:'zth',startCoord:{x:0,z:0},endCoord:{x:1000,z:0},useElytra:false})).teleportCount,1);
+  entrance.TGTWarp=oldGameName;entrance.TGTcoordinate={x:1000,z:0};release++;rebuild();
+  await assert.rejects(computeTeleportNewPlanFromCoords({worldId:'zth',startCoord:{x:0,z:0},endCoord:{x:1000,z:0}}),/传送目标无法解析/);
+  entrance.TGTWarp='warp-main';destination.Situation=false;release++;rebuild();
+  assert.equal((await computeTeleportNewPlanFromCoords({worldId:'zth',startCoord:{x:0,z:0},endCoord:{x:1000,z:0},useElytra:false})).teleportCount,0,'Disabled WRP cannot use coordinate fallback');
+  delete entrance.TGTcoordinate;delete destination.Situation;destination.WRPointI2D=oldGameName;release++;rebuild();
+
   if(process.argv.includes('--canonical-only')){
     assert(records.every(r=>!['coordinate','PLpoints','Linepoints','Conpoints','Flrpoints'].some(key=>Object.hasOwn(r,key))));
     assert.equal((await listRailNewStaBuildingsForSearch({worldId:'zth'})).length,2);

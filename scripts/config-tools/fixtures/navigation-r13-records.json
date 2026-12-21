@@ -9,5 +9,5 @@
   {"ID":"building-b","Class":"SBP","World":"zth","Type":"Points","Name":"B车站","coordinate":{"x":100,"y":64,"z":0},"CoordP":[[100,64,0]],"stations":[{"ID":"station-b"}]},
   {"ID":"road-main","Class":"ROD","Kind":"NOM","World":"zth","Type":"Lines","Name":"测试道路","Level":0,"Oneway":false,"Enter":true,"Exit":true,"Linepoints":[[0,64,0],[100,64,0]],"CoordL":[[[0,64,0],[100,64,0]]],"Mode":[{"code":"WALK"}]},
   {"ID":"warp-main","Class":"WRP","Kind":"NOM","SKind":"NOM","World":"zth","Type":"Points","Name":"测试Warp","WRPointI2D":"warp-key","coordinate":{"x":1000,"y":64,"z":0},"CoordP":[[1000,64,0]]},
-  {"ID":"teleport-main","Class":"TPP","Kind":"NOM","SKind":"NOM","World":"zth","Type":"Points","Name":"测试传送点","coordinate":{"x":0,"y":64,"z":0},"CoordP":[[0,64,0]],"TGTWarp":"warp-key"}
+  {"ID":"teleport-main","Class":"TPP","Kind":"NOM","SKind":"NOM","World":"zth","Type":"Points","Name":"测试传送点","coordinate":{"x":0,"y":64,"z":0},"CoordP":[[0,64,0]],"TGTWarp":"warp-main"}
 ]
