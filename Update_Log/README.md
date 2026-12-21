@@ -2,6 +2,8 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [Vercel 生产核验候选](../docs/configuration-maintenance/09-validation-release.md#vercel-生产核验候选)。Web 提供实时部署身份，供 Pipeline 按正式域名复验配置和图库。
+
 - [COS 配置图库与跨网导航候选](20261221-configuration-gallery-cross-network.md)
 - [传送目标 ID、道岔折叠与 STA 候选](20261221-teleport-id-sta.md)
 - [TRP 数据采集说明与手册入口](20261220-trp-capture-guide.md)
