@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { sign, verify } from '../../api/_reviewAuth.mjs';
 import configuration from '../../api/configuration.mjs';
+import deploymentIdentity from '../../api/deployment-identity.mjs';
+import bundledMirror from '../../public/project-assets-web.json' with { type: 'json' };
 import publicationHandler from '../../api/config-publication.mjs';
 import oauthStart from '../../api/auth/github/start.mjs';
 import oauthCallback from '../../api/auth/github/callback.mjs';
@@ -23,6 +25,24 @@ console.log('configuration-publication-api: separate signed fresh session, expir
 function response(){return {headers:{},setHeader(key,value){this.headers[key]=value;return this;},status(code){this.statusCode=code;return this;},json(body){this.body=body;return this;},send(body){this.body=body;return this;},redirect(code,url){this.statusCode=code;this.url=url;return this;}};}
 const oldEnv={...process.env},oldFetch=globalThis.fetch;
 try{
+  Object.assign(process.env,{VERCEL_PROJECT_ID:'prj_Test',VERCEL_DEPLOYMENT_ID:'dpl_Test',VERCEL_GIT_COMMIT_SHA:'b'.repeat(40),VERCEL_ENV:'production',VERCEL_URL:'cairn-current.vercel.app'});
+  globalThis.fetch=async()=>{throw Error('deployment identity must use bundled data');};
+  const nonce='c'.repeat(32),proofUrl='/api/deployment-identity?nonce='+nonce;
+  const proof=response();deploymentIdentity({method:'GET',url:proofUrl},proof);
+  assert.equal(proof.statusCode,200);assert.equal(proof.headers['Cache-Control'],'no-store');assert.equal(proof.headers['Vercel-CDN-Cache-Control'],'no-store');
+  assert.deepEqual(proof.body,{schemaVersion:'cairnmap.web-deployment-identity.v1',nonce,projectId:'prj_Test',deploymentId:'dpl_Test',commitSha:'b'.repeat(40),
+    environment:'production',configurationSha256:bundledMirror.configurationSha256,gallerySha256:bundledMirror.gallerySha256,
+    deploymentUrl:'https://cairn-current.vercel.app'});
+  delete process.env.VERCEL_URL;
+  const protectedDeployment=response();deploymentIdentity({method:'GET',url:proofUrl},protectedDeployment);
+  assert.equal(protectedDeployment.statusCode,200);assert.equal(protectedDeployment.body.deploymentUrl,null);
+  process.env.VERCEL_ENV='preview';
+  const preview=response();deploymentIdentity({method:'GET',url:proofUrl},preview);assert.equal(preview.body.environment,'preview');
+  const invalidNonce=response();deploymentIdentity({method:'GET',url:'/api/deployment-identity'},invalidNonce);assert.equal(invalidNonce.statusCode,400);
+  const method=response();deploymentIdentity({method:'POST',url:proofUrl},method);assert.equal(method.statusCode,405);
+  delete process.env.VERCEL_DEPLOYMENT_ID;
+  const noIdentity=response();deploymentIdentity({method:'GET',url:proofUrl},noIdentity);assert.equal(noIdentity.statusCode,503);
+
   process.env.CAIRN_CONFIGURATION_RUNTIME_ENABLED='true';process.env.CAIRN_CONFIGURATION_PUBLICATION_ENABLED='true';
   process.env.CAIRN_CONTROL_API_BASE='https://dispatcher.example.test';process.env.CAIRN_BROKER_TO_DISPATCHER_SECRET='test-broker-secret';
   process.env.CAIRN_SESSION_SIGNING_SECRET=env.CAIRN_SESSION_SIGNING_SECRET;
