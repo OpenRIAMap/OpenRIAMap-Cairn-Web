@@ -1,3 +1,4 @@
+import {verifyFixedGalleryImages,verifyCachedProjectGallery,activateProjectGallery,projectAssetsEnabled,projectConfigurationUrl,readProjectGallery,type ProjectGallery,type ProjectMap} from './projectGallery';
 import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {useLoadingStore} from '../store/loadingStore';
 import {supportsContract} from '../configStudio/contract';
@@ -16,8 +17,10 @@ export type ConfigurationIdentity = {
   releaseId: string; packageId: string; projectId: string; revision: number;
   contractRevision: number; configSha256: string; manifestSha256: string; configUrl: string;
 };
-export type FormalConfiguration = { config: ConfigPackageV3; identity: ConfigurationIdentity; warning?: string; availableIdentity?: ConfigurationIdentity };
+export type FormalConfiguration = { config: ConfigPackageV3; identity: ConfigurationIdentity; warning?: string; availableIdentity?: ConfigurationIdentity; gallery?: ProjectGallery };
 export const CONFIGURATION_RULES_VERSION = 'cairnmap-c27-production-5';
+const projectVersions=new Map<string,{map:ProjectMap;gallery?:ProjectGallery}>();
+export const configReadUrl=(identity:ConfigurationIdentity)=>projectVersions.get(identity.configSha256)?.map.mode==='cos'?projectConfigurationUrl(identity.configSha256):identity.configUrl;
 let snapshot: FormalConfiguration | undefined, pending: Promise<FormalConfiguration> | undefined;
 export type ConfigurationRecovery = {message: string; cached?: FormalConfiguration; target?: ConfigurationIdentity};
 let recovery: ConfigurationRecovery | undefined, acceptCached: (() => void) | undefined;
@@ -57,21 +60,33 @@ export async function verifyFormalConfiguration(identity: ConfigurationIdentity,
 export async function readFormalIdentity(signal?: AbortSignal): Promise<ConfigurationIdentity> {
   const timeout = AbortSignal.timeout(18000);
   assertOnlineOperation('configuration-update');
-  const response = await fetch('/configuration/current.json', { cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+  const response = await fetch(projectAssetsEnabled()?'/api/configuration?purpose=map':'/configuration/current.json', { cache: 'no-store', signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   if (!response.ok) throw Error(`正式配置静态索引读取失败（${response.status}）。`);
-  const value = await response.json(); assertConfigurationIdentity(value); return value;
+  const body = await response.json();
+  const value=projectAssetsEnabled()?body.identity:body;
+  assertConfigurationIdentity(value);
+  if(projectAssetsEnabled()){
+    const map=body.projectAssets as ProjectMap;
+    if(!map||!['cos','web'].includes(map.mode))throw Error('正式配置与图库读取模式未就绪。');
+    const gallery=map.gallery?await readProjectGallery(map.gallery,signal):undefined;
+    if(!gallery&&map.mode==='cos')throw Error('COS 图库尚未建立正式基线。');
+    projectVersions.set(value.configSha256,{map,gallery});
+  }
+  return value;
 }
 async function fetchVersion(identity: ConfigurationIdentity): Promise<{ value: FormalConfiguration; bytes: Uint8Array }> {
   assertOnlineOperation('configuration-update');
-  const response = await fetch(identity.configUrl, { cache: 'force-cache', signal: AbortSignal.timeout(30000) });
+  const response = await fetch(configReadUrl(identity), { cache: 'force-cache', signal: AbortSignal.timeout(30000) });
   if (!response.ok) throw Error(`正式配置读取失败（${response.status}）。`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   useLoadingStore.getState().configurationProgress('verifying');
-  return { value: await verifyFormalConfiguration(identity, bytes), bytes };
+  const value=await verifyFormalConfiguration(identity,bytes),gallery=projectVersions.get(identity.configSha256)?.gallery;
+  const failures=gallery?await verifyFixedGalleryImages(value.config,gallery):[];
+  return {value:{...value,gallery,...(failures.length?{warning:'部分图库图片读取失败，使用已配置的符号回退。 '+failures.join(' ')}:{})},bytes};
 }
 async function persist(identity: ConfigurationIdentity, bytes: Uint8Array) {
   try {
-    await writeFormalCache({ identity, bytes, receipt: receiptFor(identity), savedAt: new Date().toISOString() });
+    await writeFormalCache({ identity, bytes, receipt: receiptFor(identity), savedAt: new Date().toISOString(),gallery:snapshot?.gallery });
     try { localStorage.removeItem('cairnmap-formal-trusted-v1'); } catch { /* unrelated storage remains untouched */ }
   } catch { /* Optional cache: never block the map or alter an editing draft. */ }
 }
@@ -79,7 +94,8 @@ async function cachedVersion(onVerified?:(value:FormalConfiguration,bytes:Uint8A
   try {
     const cached = await readFormalCache();
     if (cached) {
-      const value = await verifyFormalConfiguration(cached.identity, cached.bytes, cached.receipt);
+      await verifyCachedProjectGallery(cached.gallery);
+      const value = {...await verifyFormalConfiguration(cached.identity, cached.bytes, cached.receipt),gallery:cached.gallery};
       onVerified?.(value,cached.bytes);
       return value;
     }
@@ -96,6 +112,7 @@ async function cachedVersion(onVerified?:(value:FormalConfiguration,bytes:Uint8A
   return undefined;
 }
 function activate(value: FormalConfiguration): FormalConfiguration {
+  activateProjectGallery(value.gallery);
   setRuntimeConfiguration(value.config); applyApplicationSettings(value.config.application); snapshot = value;
   useLoadingStore.getState().configurationProgress('ready');
   performance.mark('cairn:formal-ready',{detail:{configSha256:value.identity.configSha256,revision:value.identity.revision,contractRevision:value.identity.contractRevision}}); notify(); return value;
@@ -111,7 +128,7 @@ export function loadFormalConfiguration(): Promise<FormalConfiguration> {
       readIdentity: () => readFormalIdentity(),
       // Even the legacy explicit-refresh URL retains a verified fallback.
       readCache: () => withStartupTimeout(cachedVersion((value,bytes)=>{local={value,bytes};}), 35000, '本地正式配置核验超时。'),
-      matches: (cached, identity) => stableConfigText(cached.identity) === stableConfigText(identity),
+      matches: (cached, identity) => stableConfigText(cached.identity) === stableConfigText(identity)&&(!projectAssetsEnabled()||cached.gallery?.sha256===projectVersions.get(identity.configSha256)?.gallery?.sha256),
       download: async identity => {
         useLoadingStore.getState().configurationProgress('downloading');
         downloaded = await fetchVersion(identity); return downloaded.value;
@@ -144,14 +161,14 @@ export async function checkForFormalUpdate(): Promise<ConfigurationIdentity | un
 export async function readLatestVerifiedFormalConfiguration(signal?:AbortSignal):Promise<FormalConfiguration>{
   if(isOfflineMode())return snapshot??await loadFormalConfiguration();
   const identity=await readFormalIdentity(signal);
-  if(snapshot&&stableConfigText(snapshot.identity)===stableConfigText(identity))return snapshot;
+  if(snapshot&&stableConfigText(snapshot.identity)===stableConfigText(identity))return {...snapshot,gallery:projectVersions.get(identity.configSha256)?.gallery??snapshot.gallery};
   const cached=await readFormalCache().catch(()=>undefined);
   signal?.throwIfAborted();
-  if(cached?.identity.configSha256===identity.configSha256)return verifyFormalConfiguration(identity,cached.bytes,cached.receipt);
+  if(cached?.identity.configSha256===identity.configSha256)return {...await verifyFormalConfiguration(identity,cached.bytes,cached.receipt),gallery:projectVersions.get(identity.configSha256)?.gallery??cached.gallery};
   assertOnlineOperation('configuration-update');
-  const response=await fetch(identity.configUrl,{cache:'force-cache',signal});
+  const response=await fetch(configReadUrl(identity),{cache:'force-cache',signal});
   if(!response.ok)throw Error(`正式配置读取失败（${response.status}）。`);
   const value=await verifyFormalConfiguration(identity,new Uint8Array(await response.arrayBuffer()));
-  signal?.throwIfAborted();return value;
+  signal?.throwIfAborted();return {...value,gallery:projectVersions.get(identity.configSha256)?.gallery};
 }
 export const seedConfigSha256 = seed.sha256;

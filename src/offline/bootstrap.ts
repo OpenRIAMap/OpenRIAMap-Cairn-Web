@@ -1,3 +1,4 @@
+import {verifyCachedProjectGallery,activateProjectGallery} from '../configRuntime/projectGallery';
 import { currentShellBuild, verifyApplicationShell } from './appShell';
 import { readOfflineSnapshot, createOfflineSnapshot, commitOfflineSnapshot, type OfflineSnapshot } from './snapshotStore';
 import { activateOfflineSnapshot } from './context';
@@ -27,6 +28,7 @@ function targetWorld():string{
 }
 async function recoverWorldFragment(buildId:string):Promise<OfflineSnapshot>{
   const cached=await readFormalCache();if(!cached)throw Error('没有本地正式配置，请联网缓存。');
+  await verifyCachedProjectGallery(cached.gallery);activateProjectGallery(cached.gallery);
   const verified=await verifyFormalConfiguration(cached.identity,cached.bytes,cached.receipt);
   // These settings remain behind the startup gate; the map has not mounted.
   setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
@@ -50,6 +52,7 @@ export async function loadOfflineConfiguration(){
       if(!snapshot)snapshot=await recoverWorldFragment(buildId);
       if(snapshot.scope!=='world-recovery')await verifyApplicationShell(buildId);
       let verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);
+      await verifyCachedProjectGallery(snapshot.configuration.gallery);activateProjectGallery(snapshot.configuration.gallery);
       setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
       const world=targetWorld();
       if(!snapshot.worlds.some(row=>row.worldId===world)){
@@ -58,7 +61,7 @@ export async function loadOfflineConfiguration(){
       }
       stage='地图符号资源';await verifySnapshotSymbols(snapshot.symbols);
       activateOfflineSnapshot(snapshot);
-      return {config:verified.config,identity:verified.identity,warning:undefined};
+      return {config:verified.config,identity:verified.identity,warning:undefined,gallery:snapshot.configuration.gallery};
     }catch(error){await waitForOfflineRetry(stage,error);}
   }
 }

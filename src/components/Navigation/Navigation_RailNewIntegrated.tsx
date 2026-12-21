@@ -1,3 +1,5 @@
+import {yieldCrossNetwork,discoverTransfers,estimateTransfer,planarDistance,type TransferPoint} from '@/core/project/crossNetwork';
+import {createRoadFootTransfers,loadRoadNetwork} from '@/core/project/roadNetwork';
 import {railwayModel,railwayNextOTEnabled} from '@/core/project/railwayModel';
 import {rawFieldValue} from '@/configStudio/featureRelations';
 import {parseTurnout,turnoutTransitions,type ParsedTurnout,type TurnoutPort,type TurnoutOperation} from '@/core/project/railTurnouts';
@@ -56,7 +58,7 @@ export type TransferType =
   | 'mergeMainline'
   | 'leaveMainline'
   | 'enterConnector'
-  | 'interComponentFly'
+  | 'interComponentFly' | 'interComponentRoadWalk' | 'interComponentEstimatedWalk' | 'interComponentEstimatedFly'
   | 'turnoutOperation';
 
 export type RailNewStaBuildingSearchItem = {
@@ -130,6 +132,7 @@ export type NavRailSegmentTransfer = {
   transferType: TransferType;
 
   /** 出/入站点（用于截图式“进入车站/离开车站/站内换乘”描述） */
+  destinationStation?: string;
   atStation: string; // 发生换乘的车站名（尽量取 STA.stationName；缺失则用 building 名）
   fromLineName?: string;
   toLineName?: string;
@@ -918,6 +921,7 @@ type EdgeKind = 'ride' | 'walk' | 'switch' | 'board' | 'alight';
 type Edge = {
   turnoutOperation?:TurnoutOperation;
   sameStationArea?:boolean;
+  destinationStation?: string;
   from: NodeKey;
   to: NodeKey;
   kind: EdgeKind;
@@ -1578,12 +1582,14 @@ type DistState = {
   transfers: number;
 };
 
-function dijkstra(
+async function dijkstra(
   graph: Graph,
   startNodes: NodeKey[],
   isGoal: (n: NodeKey) => boolean,
-  mode: RailSearchMode
-): { goal: NodeKey | null; prev: Map<NodeKey, Prev>; dist: Map<NodeKey, DistState> } {
+  mode: RailSearchMode,
+  transfers?: ReadonlyMap<NodeKey, Edge[]>|((node:NodeKey)=>Promise<Edge[]>),
+  signal?: AbortSignal,
+): Promise<{ goal: NodeKey | null; prev: Map<NodeKey, Prev>; dist: Map<NodeKey, DistState> }> {
   const prev = new Map<NodeKey, Prev>();
   const dist = new Map<NodeKey, DistState>();
   const heap = new MinHeap<NodeKey>();
@@ -1597,6 +1603,7 @@ function dijkstra(
   }
 
   let goal: NodeKey | null = null;
+  let visitedCount=0;
 
   while (heap.size > 0) {
     const top = heap.pop()!;
@@ -1612,8 +1619,11 @@ function dijkstra(
       break;
     }
 
-    const outs = graph.edgesFrom.get(u) ?? [];
-    for (const e of outs) {
+    signal?.throwIfAborted();
+    if(signal&&++visitedCount%512===0)await yieldCrossNetwork();
+    const base = graph.edgesFrom.get(u) ?? [];
+    const extra=typeof transfers==='function'?await transfers(u):transfers?.get(u);
+    for (const e of extra?[...base,...extra]:base) {
       const v = e.to;
       const dv = dist.get(v);
 
@@ -1866,6 +1876,7 @@ function buildRailPlanOutput(args: {
         atStation,
         fromLineName,
         toLineName,
+        destinationStation:e.destinationStation,
         distance: e.distance,
         timeSeconds: e.physicalTimeSeconds,
         countsAsTransfer,
@@ -2327,7 +2338,7 @@ async function computeRailPlanWithinGraph(args: {
   const startNodes = startPlatforms.map(platformNode);
   const isGoal = (n: NodeKey) => n.startsWith('P:') && endPlatforms.has(n.slice(2));
 
-  const { goal, prev, dist } = dijkstra(args.graph, startNodes, isGoal, args.mode);
+  const { goal, prev, dist } = await dijkstra(args.graph, startNodes, isGoal, args.mode);
   if (!goal) return null;
 
   const edges = reconstructEdges(prev, goal);
@@ -2432,7 +2443,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
   // 终点：到达 end building 的任一 passenger 平台节点即可
   const isGoal = (n: NodeKey) => n.startsWith('P:') && endPlatforms.has(n.slice(2));
 
-  const { goal, prev, dist } = dijkstra(graph, startNodes, isGoal, mode);
+  const { goal, prev, dist } = await dijkstra(graph, startNodes, isGoal, mode);
 
   if (!goal) {
     // ------------------------------
@@ -2647,6 +2658,8 @@ export type NavigationRailNewIntegratedComputeOptions = Omit<
    * 可选：若你已知起终点就是某个 STB/SBP，可直接给 ID，避免最近搜索
    * - startBuildingId / endBuildingId 的优先级高于最近搜索
    */
+  useElytra?: boolean;
+  signal?: AbortSignal;
   startBuildingId?: string;
   endBuildingId?: string;
 };
@@ -2751,7 +2764,54 @@ export async function computeRailPlanFromCoords(opt: NavigationRailNewIntegrated
   // 终点：到达 end building 的任一 passenger 平台节点即可
   const isGoal = (n: NodeKey) => n.startsWith('P:') && endPlatforms.has(n.slice(2));
 
-  const { goal, prev, dist } = dijkstra(graph, startNodes, isGoal, mode);
+  let route = await dijkstra(graph,startNodes,isGoal,mode,undefined,opt.signal);
+  if(!route.goal&&opt.interCompEnabled!==false){
+    const canAlight=new Set<NodeKey>();
+    for(const edges of graph.edgesFrom.values())for(const edge of edges)if(edge.kind==='alight')canAlight.add(edge.to);
+    const ports=new Map<NodeKey,TransferPoint>();
+    for(const [id,platforms] of buildingPlatforms){
+      const building=buildings.get(id);
+      if(!building)continue;
+      for(const pid of platforms){
+        const node=platformNode(pid);
+        const point=building.representativePoint;
+        ports.set(node,{id:node,point,enter:!!graph.edgesFrom.get(node)?.some(edge=>edge.kind==='board'),exit:canAlight.has(node)});
+      }
+    }
+    for(const alternatives of [4,8]){
+    if(route.goal)break;
+    const extras=new Map<NodeKey,Edge[]>();
+    const candidates=await discoverTransfers(graph.edgesFrom,[...ports.values()],!!opt.useElytra,edge=>edge.kind!=='walk',alternatives,'rail',opt.signal);
+    const canUseRoad=[...candidates].some(([id,to])=>to.some(point=>planarDistance(ports.get(id)!.point,point.point)<=1200));
+    const foot=canUseRoad?createRoadFootTransfers(await loadRoadNetwork(opt.worldId,{navigationContext:context}),context.settings.common.walkSpeed,opt.signal):undefined;
+    let extraProcessed=0;
+    const pairLegs=new Map<string,ReturnType<typeof estimateTransfer>>();
+    const queryTransfers=async(id:NodeKey)=>{
+      if(extras.has(id))return extras.get(id)!;
+      const targets=candidates.get(id),from=ports.get(id);
+      if(!targets||!from)return [];
+      const edges:Edge[]=[];
+      for(const to of targets){
+        opt.signal?.throwIfAborted();if(++extraProcessed%32===0)await yieldCrossNetwork();
+        const key=JSON.stringify([from.point,to.point]);
+        let legs=pairLegs.get(key);
+        if(!legs){
+          const estimates=estimateTransfer(from,to,context.settings.common.walkSpeed,opt.useElytra?context.settings.common.elytraSpeed:undefined);
+          const footPath=estimates.some(leg=>leg.mode==='estimatedWalk')?foot?.(from.point,to.point):undefined;
+          legs=footPath?[footPath,...estimates.filter(leg=>leg.mode!=='estimatedWalk')]:estimates;pairLegs.set(key,legs);
+        }
+        for(const leg of legs){
+          const transferType=leg.mode==='roadWalk'?'interComponentRoadWalk':leg.mode==='estimatedWalk'?'interComponentEstimatedWalk':'interComponentEstimatedFly';
+          edges.push({from:id,to:to.id,kind:'walk',transferType,distance:leg.distance,timeSeconds:leg.seconds,
+            physicalTimeSeconds:leg.seconds,transferInc:1,overlayCoords:leg.coordinates,destinationStation:stationNameOfPlatform(to.id.slice(2),stas,platformToStation)});
+        }
+      }
+      extras.set(id,edges);return edges;
+    };
+    if(candidates.size)route=await dijkstra(graph,startNodes,isGoal,mode,queryTransfers,opt.signal);
+    }
+  }
+  const {goal,prev,dist}=route;
 
   if (!goal) {
     return {

@@ -1,3 +1,4 @@
+import {crossNetworkLabel,discoverTransfers,estimateTransfer,planarDistance,type CrossNetworkLeg,type CrossNetworkMode,type TransferPoint} from './crossNetwork';
 import { navigationLine } from '@/core/project/navigationGeometry';
 import { assertNavigationInput, captureNavigationContext, roadTravelProfiles, type NavigationContext } from './navigationRuntime';
 import { matchesRaw } from './navigationDefinition';
@@ -57,6 +58,8 @@ export type RoadTurnAction = 'start' | 'continue' | 'slight_left' | 'left' | 'sl
 
 export type RoadTurnInstruction = {
   action: RoadTurnAction;
+  transfer?:RoadSegment;
+  transferEnd?:boolean;
   /** 当前道路名（若缺失则使用“道路”） */
   roadName: string;
   /** 本段距离（blocks） */
@@ -76,6 +79,7 @@ export type RoadSegment = {
   timeSeconds: number;
   /** 仅用于 kind=access：用于 UI 展示“步行/鞘翅”接驳（若不填则由面板全局开关兜底） */
   accessMode?: 'walk' | 'elytra';
+  crossNetwork?: CrossNetworkMode;
   roadId?: string;
   roadName?: string;
   level?: number;
@@ -112,6 +116,7 @@ export type NavigationRoadComputeOptions = {
 
   /** 面板是否开启“鞘翅接驳”（仅影响起终点接驳段） */
   useElytra?: boolean;
+  signal?: AbortSignal;
   /** 鞘翅接驳速度（blocks/s） */
   elytraSpeed?: number;
   /** 当 useElytra=true 时，距离进入点超过该阈值（blocks）则默认使用鞘翅接驳，否则仍视作步行 */
@@ -431,6 +436,7 @@ type NodeId = string;
 
 export type Edge = {
   to: NodeId;
+  crossNetwork?: CrossNetworkMode;
   distance: number;
   roadId: string;
   roadName: string;
@@ -1190,6 +1196,9 @@ function dijkstra(args: {
   goal: NodeId;
   defaultSpeed: number;
   modeCode?: string;
+  transfers?: ReadonlyMap<NodeId, Edge[]>;
+  uniformSpeed?: boolean;
+  signal?: AbortSignal;
 }): { ok: boolean; dist: number; prev: Map<NodeId, { from: NodeId; edge: Edge }> } {
   const { graph, start, goal, defaultSpeed, modeCode } = args;
   const dist = new Map<NodeId, number>();
@@ -1204,10 +1213,12 @@ function dijkstra(args: {
     const du = cur.k;
     if (du !== (dist.get(u) ?? Infinity)) continue;
     if (u === goal) return { ok: true, dist: du, prev };
-    const edges = graph.edgesFrom.get(u) ?? [];
-    for (const e of edges) {
+    args.signal?.throwIfAborted();
+    const base = graph.edgesFrom.get(u) ?? [];
+    const transfers = args.transfers?.get(u);
+    for (const e of transfers ? [...base,...transfers] : base) {
       if (modeCode && e.modeSet && !e.modeSet.has(modeCode)) continue;
-      const sp = Number.isFinite(Number(e.speed)) ? Number(e.speed) : defaultSpeed;
+      const sp = !args.uniformSpeed && Number.isFinite(Number(e.speed)) ? Number(e.speed) : defaultSpeed;
       const w = e.distance / Math.max(1e-6, sp);
       const nd = du + w;
       if (nd < (dist.get(e.to) ?? Infinity)) {
@@ -1449,6 +1460,44 @@ function buildInstructions(args: {
 // main compute
 // ------------------------------
 
+/** Query only the base walking network, without estimated cross-network links. */
+const footPathCache=new WeakMap<RoadGraphCache,Map<string,CrossNetworkLeg|undefined>>();
+export function createRoadFootTransfers(graph:RoadGraphCache,speed:number,signal?:AbortSignal){
+  const memo=footPathCache.get(graph)??new Map<string,CrossNetworkLeg|undefined>();footPathCache.set(graph,memo);
+  const base={...graph,segIndex:graph.segIndex.filter(s=>!s.edgeRef.modeSet||s.edgeRef.modeSet.has('WALK'))};
+  const snaps=new Map<string,ReturnType<typeof findNearestCandidates>>();
+  const snap=(p:Coordinate,end:boolean)=>{
+    const key=JSON.stringify([p.x,p.y,p.z,end]);
+    if(!snaps.has(key))snaps.set(key,findNearestCandidates(base,p,{forEnd:end,k:3}).filter(c=>c.accessDist<=64));
+    return snaps.get(key)!;
+  };
+  return (from:Coordinate,to:Coordinate):CrossNetworkLeg|undefined=>{
+    signal?.throwIfAborted();
+    const key=JSON.stringify([from,to,speed]);if(memo.has(key))return memo.get(key);
+    let best:CrossNetworkLeg|undefined;
+    for(const start of snap(from,false))for(const end of snap(to,true)){
+      signal?.throwIfAborted();
+      const a=start.seg,b=end.seg;
+      const starts=a.edgeRef.oneway?[a.n2]:[a.n1,a.n2],ends=b.edgeRef.oneway?[b.n1]:[b.n1,b.n2];
+      const use=(line:Coordinate[])=>{
+        const coordinates=[from,start.entry,...line,end.entry,to];
+        const distance=coordinates.slice(1).reduce((sum,p,i)=>sum+planarDistance(coordinates[i],p),0);
+        if(distance>0.01&&(!best||distance<best.distance))best={mode:'roadWalk',coordinates,distance,seconds:distance/speed};
+      };
+      if(a.n1===b.n1&&a.n2===b.n2&&(!a.edgeRef.oneway||dist2D(a.a,start.entry)<=dist2D(a.a,end.entry)))use([]);
+      for(const entry of starts)for(const exit of ends){
+        const path=dijkstra({graph,start:entry,goal:exit,defaultSpeed:speed,uniformSpeed:true,modeCode:'WALK',signal});
+        if(!path.ok)continue;
+        const points=[graph.nodes.get(exit)!];
+        for(let at=exit;at!==entry;){const step=path.prev.get(at)!;points.push(step.edge.geom[0]);at=step.from;}
+        use(points.reverse());
+      }
+    }
+    if(memo.size>=512)memo.delete(memo.keys().next().value!);memo.set(key,best);
+    return best;
+  };
+}
+
 export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOptions): Promise<NavRoadPlan> {
   const context=opt.navigationContext??captureNavigationContext();
   if(!context.settings.road.enabled)throw Error('道路导航未启用。');
@@ -1491,8 +1540,10 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
   const g=cachedRoadNetwork(worldId,loadedRoads,eps);
 
   // 3) map matching: Top-K candidates (per road) + 3x3 Dijkstra evaluation
-  const startCands = findNearestCandidates(g, start, { forEnd: false, k: CAND_K });
-  const endCands = findNearestCandidates(g, end, { forEnd: true, k: CAND_K });
+  const rawStartCands = findNearestCandidates(g, start, { forEnd: false, k: CAND_K });
+  const startCands=rawStartCands.filter(row=>row.accessDist<=(rawStartCands[0]?.accessDist??0)+64);
+  const rawEndCands = findNearestCandidates(g, end, { forEnd: true, k: CAND_K });
+  const endCands=rawEndCands.filter(row=>row.accessDist<=(rawEndCands[0]?.accessDist??0)+64);
   if (!startCands.length || !endCands.length) {
     return {
       ok: false,
@@ -1571,7 +1622,7 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
     eCand: MatchCand;
   };
 
-  const evalOne = (sCand: MatchCand, eCand: MatchCand): EvalRes => {
+  const evalOne = (sCand: MatchCand, eCand: MatchCand, transfers?: ReadonlyMap<NodeId,Edge[]>): EvalRes => {
     const qg = cloneGraphForQuery(g);
 
     const startNode: NodeId = `__start__`;
@@ -1626,7 +1677,7 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
       goal: endNode,
       defaultSpeed,
       // ROD.Mode 过滤：若 edge.modeSet 存在且不包含该 code，则该边不可进入
-      modeCode: String(opt.travelModeCode ?? ''),
+      modeCode: String(opt.travelModeCode ?? ''),transfers,signal:opt.signal,
     });
     if (!dj.ok) return { ok: false, score: Infinity, edgePath: [], totalTime: Infinity, totalDist: Infinity, sCand, eCand };
 
@@ -1664,10 +1715,38 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
     }
   }
 
+  for(const alternatives of [4,8]) {
+    if(best)break;
+    const mode=opt.travelModeCode;
+    const fits=(edge:Edge)=>!mode||!edge.modeSet||edge.modeSet.has(mode);
+    const ports=new Map<string,TransferPoint>();
+    for(const segment of g.segIndex){
+      const edge=segment.edgeRef;
+      if(!fits(edge)||(!edge.enter&&!edge.exit))continue;
+      for(const id of [segment.n1,segment.n2]){
+        const old=ports.get(id),point=g.nodes.get(id)!;
+        ports.set(id,{id,point,level:segment.level,enter:edge.enter||!!old?.enter,exit:edge.exit||!!old?.exit});
+      }
+    }
+    const transfers=new Map<string,Edge[]>();
+    for(const [id,targets] of await discoverTransfers(g.edgesFrom,[...ports.values()],useElytra,fits,alternatives,mode??'all',opt.signal)){
+      const from=ports.get(id)!;
+      const edges:Edge[]=[];
+      for(const to of targets)for(const leg of estimateTransfer(from,to,context.settings.common.walkSpeed,useElytra?elytraSpeed:undefined)){
+        edges.push({to:to.id,distance:leg.distance,roadId:'',roadName:crossNetworkLabel[leg.mode],level:from.level??0,speed:leg.distance/leg.seconds,geom:[from.point,to.point],oneway:true,enter:true,exit:true,crossNetwork:leg.mode});
+      }
+      if(edges.length)transfers.set(id,edges);
+    }
+    if(transfers.size)for(const a of startCands)for(const b of endCands){
+      const result=evalOne(a,b,transfers);
+      if(result.ok&&(!best||result.score<best.score))best=result;
+    }
+  }
+
   if (!best) {
     return {
       ok: false,
-      reason: '道路网络不可达（可能起终点处于不同断网区域/不同层级且无连接）',
+      reason: useElytra?'道路网络不可达，未找到可用的跨网接驳。':'道路网络不可达，未找到可用的步行接驳。',
       worldId,
       profileCode: String(opt.travelModeCode ?? ''),
       profileName: '',
@@ -1710,10 +1789,12 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
     const sp = Number.isFinite(Number(e.speed)) ? Number(e.speed) : defaultSpeed;
     const t = e.distance / Math.max(1e-6, sp);
     segments.push({
-      kind: 'road',
+      kind: e.crossNetwork?'access':'road',
+      crossNetwork:e.crossNetwork,
+      accessMode:e.crossNetwork==='estimatedElytra'?'elytra':e.crossNetwork?'walk':undefined,
       from: e.geom[0],
       to: e.geom[1],
-      coords: [e.geom[0], e.geom[1]],
+      coords: e.geom,
       distance: e.distance,
       timeSeconds: t,
       roadId: e.roadId,
@@ -1737,16 +1818,21 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
 
   // highlight segments
   const styledSegments: RouteStyledSegment[] = [];
-  const roadCoords: Coordinate[] = [];
-  for (const s of segments) {
-    if (s.kind === 'road') {
-      if (!roadCoords.length) roadCoords.push(...s.coords);
-      else roadCoords.push(s.coords[1]);
+  let roadCoords:Coordinate[]=[];
+  const flushRoad=()=>{
+    if(roadCoords.length>=2)styledSegments.push({kind:'generic',coords:roadCoords,color:'#FF9800',dashed:false,tooltip:'道路路线'});
+    roadCoords=[];
+  };
+  for(const segment of segments){
+    if(segment.kind==='road'){
+      if(!roadCoords.length)roadCoords.push(...segment.coords);
+      else roadCoords.push(segment.to);
+    }else if(segment.crossNetwork){
+      flushRoad();
+      styledSegments.push({kind:'access',coords:segment.coords,color:'#9E9E9E',dashed:true,tooltip:crossNetworkLabel[segment.crossNetwork]});
     }
   }
-  if (roadCoords.length >= 2) {
-    styledSegments.push({ kind: 'generic', coords: roadCoords, color: '#FF9800', dashed: false, tooltip: '道路路线' });
-  }
+  flushRoad();
   if (accessStartDist > 1e-6) styledSegments.push({ kind: 'access', coords: [start, startProj], color: '#9E9E9E', dashed: true, tooltip: startAccessMode === 'elytra' ? '鞘翅接驳至道路' : '步行接驳至道路' });
   if (accessEndDist > 1e-6) styledSegments.push({ kind: 'access', coords: [endProj, end], color: '#9E9E9E', dashed: true, tooltip: endAccessMode === 'elytra' ? '鞘翅从道路接驳' : '步行从道路接驳' });
 
@@ -1755,7 +1841,21 @@ export async function computeRoadPlanFromCoords(opt: NavigationRoadComputeOption
     { coord: end, kind: 'end', label: '终点', color: '#F44336' },
   ];
 
-  const instructions = buildInstructions({ edgePath, defaultSpeed });
+  const instructions:RoadTurnInstruction[]=[];
+  let roadRun:Edge[]=[];
+  for(const edge of edgePath){
+    if(!edge.crossNetwork)roadRun.push(edge);
+    else {
+      if(roadRun.length){
+        const run=buildInstructions({edgePath:roadRun,defaultSpeed});
+        for(const row of run)if(row.action==='arrive')row.transferEnd=true;
+        instructions.push(...run);roadRun=[];
+      }
+      const transfer=segments.find(segment=>segment.crossNetwork===edge.crossNetwork&&segment.coords===edge.geom);
+      instructions.push({action:'continue',roadName:crossNetworkLabel[edge.crossNetwork],distance:edge.distance,timeSeconds:edge.distance/(edge.speed||defaultSpeed),at:edge.geom?.[0]??start,transfer});
+    }
+  }
+  if(roadRun.length)instructions.push(...buildInstructions({edgePath:roadRun,defaultSpeed}));
 
   const routeHighlight: RouteHighlightData = {
     styledSegments,

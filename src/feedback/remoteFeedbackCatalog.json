@@ -926,5 +926,13 @@
   "oid-ledger-not-initialized": {
     "zh": "正式 OID 发号登记尚不可读，请核对补号切换状态。",
     "en": "The formal OID ledger is unavailable. Check the backfill activation state."
+  },
+  "configuration-project-assets-required": {
+    "zh": "配置与图库发布服务尚未就绪，请维护者检查部署绑定。",
+    "en": "The configuration and gallery publication service is not ready. Check the trusted deployment bindings."
+  },
+  "configuration-project-gallery-changed": {
+    "zh": "图库正式版本在配置激活前发生变化，正在重新核验对应版本。",
+    "en": "The active gallery changed before configuration activation. The publication will recheck the matching version."
   }
 }

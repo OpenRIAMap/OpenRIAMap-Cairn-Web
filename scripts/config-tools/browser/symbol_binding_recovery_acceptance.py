@@ -19,9 +19,6 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         body=PNG+(b'\0'*1024 if '/mutable.png' in self.path else b'');
         self.send_response(200);self.send_header('Content-Type','image/png');self.send_header('Access-Control-Allow-Origin','*');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(body)));self.end_headers();self.wfile.write(body)
-server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
-BASE='http://127.0.0.1:'+str(server.server_port)
-
 class Driver:
     def __init__(self):
         self.seq=0;self.blocked=0;self.errors=[]
@@ -76,17 +73,23 @@ class Driver:
             else:self.call('Page.close')
         finally:self.ws.close()
 
-b=None;checks=[]
+b=None;checks=[];servers=[]
 try:
     b=Driver()
     for mode in ['basic','nohalo']:
-        b.navigate(APP+'/scripts/browser/fixtures/map-symbol-cache.html?server='+BASE+'&mode='+mode)
+        # Each mode warms its own cached resource. Reusing the first mode's
+        # image can make the second check start during background revalidation.
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        servers.append(server)
+        threading.Thread(target=server.serve_forever,daemon=True).start()
+        asset_base='http://127.0.0.1:'+str(server.server_port)
+        b.navigate(APP+'/scripts/browser/fixtures/map-symbol-cache.html?server='+asset_base+'&mode='+mode)
         b.wait('Boolean(window.symbolTest?.map)&&symbolTest.symbolCacheStatus("zth").ready')
         b.wait('[...document.images].filter(e=>e.isConnected&&e.dataset.mapSymbolSource?.endsWith("/mutable.png")&&e.naturalWidth>0).length>=2')
         if ENGINE=='bidi':
             b.call('session.subscribe',{'events':['network.beforeRequestSent']})
             intercept=b.call('network.addIntercept',{'phases':['beforeRequestSent'],'urlPatterns':[{'type':'pattern','protocol':'http','hostname':'127.0.0.1','port':str(server.server_port)}]})['intercept']
-        else:b.call('Network.setBlockedURLs',{'urls':[BASE+'/*',APP+'/icons/pinhead/*']})
+        else:b.call('Network.setBlockedURLs',{'urls':[asset_base+'/*',APP+'/icons/pinhead/*']})
         # Only the local resource boundary is perturbed. Preloading still uses
         # a real Blob and genuine decoding; the final bound IMG receives a
         # one-time invalid handle. Its normal load/error listeners stay intact.
@@ -124,4 +127,6 @@ except Exception:
     raise
 finally:
     if b:b.close()
-    server.shutdown();server.server_close()
+    for server in servers:
+        server.shutdown()
+        server.server_close()

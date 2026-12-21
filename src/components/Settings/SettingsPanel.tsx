@@ -1,3 +1,5 @@
+import {GalleryMaintenance} from './GalleryMaintenance';
+import {projectAssetsEnabled} from '../../configRuntime/projectGallery';
 import {OfflineModeSettings} from './OfflineModeSettings';
 import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import {getOfflineSnapshot} from '../../offline/context';
@@ -16,7 +18,7 @@ import {getRuntimeDataDiagnostics} from '@/configRuntime/runtimeDataView';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { setAppearancePreferences, useAppearancePreferences, type ColorPreference, type PanelLayout } from '@/store/appearancePreferences';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
-import { X, RefreshCw, Trash2, Database, Smartphone, Image, UserRound, Info, ShieldCheck, CheckCircle, AlertCircle, Loader2, Palette, SlidersHorizontal } from 'lucide-react';
+import { X, RefreshCw, Trash2, Database, Smartphone, UserRound, Info, ShieldCheck, CheckCircle, AlertCircle, Loader2, Palette, SlidersHorizontal } from 'lucide-react';
 
 import { useLoadingStore } from '@/store/loadingStore';
 import { useRuleDataStore } from '@/store/ruleDataStore';
@@ -331,17 +333,9 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
 
       {/* 内容 */}
       <div className="space-y-4 p-4 sm:flex-1 sm:overflow-y-auto">
-        {reviewAuth ? (
-          <SettingsModule title="登录状态"><fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection
-            auth={reviewAuth}
-            title={reviewAuthTitle}
-            loginLabel={reviewAuthLoginLabel}
-            onSessionChange={setVersionSession}
-          /></fieldset></SettingsModule>
-        ) : null}
-        <SettingsModule title="地图符号资源"><MapSymbolCacheSettings world={dataSource.worldId}/></SettingsModule>
+        <SettingsModule title="登录状态">{reviewAuth?<fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection auth={reviewAuth} title={reviewAuthTitle} loginLabel={reviewAuthLoginLabel} onSessionChange={setVersionSession}/></fieldset>:null}<h4 className="mt-3 text-sm font-medium">用户预填设置</h4><UserPrefillSettings/></SettingsModule>
         {/* 世界数据版本 */}
-        <SettingsModule title="世界数据版本"><div className="space-y-3">
+        <SettingsModule title="数据和符号资源"><div className="space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
             <Database className="w-4 h-4" />
             <span>世界数据版本</span>
@@ -395,7 +389,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                         </div>
                       </div>
                       {row.shownVersion?<p className="text-xs text-gray-600">当前显示版本：{row.shownVersion}</p>:null}
-                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}；当前在线数据可用，本版本尚未保存。完整离线就绪请以“运行模式与离线缓存”的核验结果为准。</p>:null}
+                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}；当前在线数据可用，本版本尚未保存。完整离线就绪请以“PWA 和离线模式”中“运行模式与离线缓存”的核验结果为准。</p>:null}
                       {row.localRecovery?<p className="text-xs text-amber-700">已使用同来源本地完整版本，尚未确认远端最新状态。</p>:null}
                       {row.errorMessage?<p className="text-xs text-orange-700 break-words [overflow-wrap:anywhere]">{row.errorMessage}</p>:null}
                       {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>数据发布身份</summary><p>远端技术数据 ID：{row.remoteReleaseId||'—'}</p><p>本地技术数据 ID：{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>发布批次：{row.publicationVersion} · 绑定修订：{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={!isOfflineMode()&&versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}
@@ -497,12 +491,9 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
           ) : null}
         </div>
 
+        <h4 className="mt-4 text-sm font-medium">地图符号资源</h4><MapSymbolCacheSettings world={dataSource.worldId}/>
         </SettingsModule>
-        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId}/>:null}
-        <SettingsModule title="运行模式与离线缓存"><OfflineModeSettings/></SettingsModule>
-        <SettingsModule title="PWA 与离线应用"><PwaSettings/></SettingsModule>
-
-        <SettingsModule title="用户预填设置"><UserPrefillSettings/></SettingsModule>
+        <SettingsModule title="PWA 和离线模式"><h4 className="mb-2 text-sm font-medium">运行模式与离线缓存</h4><OfflineModeSettings/><h4 className="mb-2 mt-4 text-sm font-medium">PWA 与离线应用</h4><PwaSettings/></SettingsModule>
         <SettingsModule title="界面外观"><section className="space-y-3" aria-labelledby="appearance-settings-heading">
           <h3 id="appearance-settings-heading" className="flex items-center gap-2 text-sm font-medium text-gray-700">
             <Palette className="h-4 w-4" />
@@ -569,15 +560,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
           <details><summary>配置摘要</summary><p>{formal.configSha256}</p></details>
           <p>本地工作台草稿与试运行版本独立保存，不作为主地图正式配置。</p>
         </div></SettingsModule>:null}
-        {/* 关于 */}
-        <SettingsModule title="关于"><div className="text-xs text-gray-400 text-center pt-2">
-          <p>主地图使用正式配置及当前正式数据发布。</p>
-          <p>旧渲染规则通过独立的 V1 兼容分包进入。</p>
-        </div></SettingsModule>
+        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsModule title="管理员设置"><GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure={versionSession.roles?.some(role=>['maintainer','admin'].includes(role))??false}/>{projectAssetsEnabled()&&versionSession.roles?.some(role=>['maintainer','admin'].includes(role))?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsModule>:null}
       </div>
     </AppCard>
   );
 }
 
-function SettingsModule({title,children}:{title:string;children:import('react').ReactNode}){const Icon=({登录状态:ShieldCheck,地图符号资源:Image,世界数据版本:Database,'PWA 与离线应用':Smartphone,用户预填设置:UserRound,界面外观:Palette,配置文件工作台:SlidersHorizontal,正式配置身份:SlidersHorizontal,运行模式与离线缓存:Database,关于:Info} as Record<string,typeof Info>)[title]??Info;const icon=<Icon className="h-4 w-4"/>;return <details className="cm-settings-module"><summary className="cursor-pointer py-1 text-sm font-medium text-gray-700"><span className="inline-flex items-center gap-2">{icon}{title}</span></summary><div className="pt-2 [&_h3]:hidden [&>section>h3]:hidden">{children}</div></details>;}
+function SettingsModule({title,children}:{title:string;children:import('react').ReactNode}){const Icon=({登录状态:ShieldCheck,'数据和符号资源':Database,'PWA 和离线模式':Smartphone,管理员设置:ShieldCheck,'PWA 与离线应用':Smartphone,用户预填设置:UserRound,界面外观:Palette,配置文件工作台:SlidersHorizontal,正式配置身份:SlidersHorizontal,运行模式与离线缓存:Database,关于:Info} as Record<string,typeof Info>)[title]??Info;const icon=<Icon className="h-4 w-4"/>;return <details className="cm-settings-module"><summary className="cursor-pointer py-1 text-sm font-medium text-gray-700"><span className="inline-flex items-center gap-2">{icon}{title}</span></summary><div className="pt-2 [&_h3]:hidden [&>section>h3]:hidden">{children}</div></details>;}
 export default SettingsPanel;

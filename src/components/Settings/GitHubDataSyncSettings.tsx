@@ -7,10 +7,12 @@ import {dataSyncCommand,dataSyncState,type DataSyncJob,type DataSyncStatus} from
 
 const time=(value:string|null|undefined)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'—';
 function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded bg-slate-50 p-3 text-xs [overflow-wrap:anywhere]">
- <p className="font-semibold">#{job.sequence} · {job.trigger==='daily'?'每日自动':'手动'} · {dataSyncState(job.state)}</p>
+ <p className="font-semibold">{job.syncTarget==='web'?'配置和图库':'项目数据'} · #{job.sequence} · {job.trigger==='daily'?'每日自动':'手动'} · {dataSyncState(job.state)}</p>
  <p>请求：{time(job.requestedAt)} · 操作者：{job.actor.principalId}</p>
  {job.scheduledFor?<p>原定时间：{time(job.scheduledFor)}</p>:null}
  {job.target?<><p>实际捕获：{time(job.snapshotCapturedAt)}（北京时间）</p><p>发布集：{job.target.releaseId} · 批次 {job.target.publicationVersion} · 绑定修订 {job.target.indexRevision}</p><p>{job.target.worlds.map(w=>`${w.worldId} v${w.worldVersion}`).join('；')}</p></>:<p>轮到执行时读取最新 COS 数据，当前尚未确定目标版本。</p>}
+ {job.project?<p>配置 r{job.project.configuration.revision} · 图库 {job.project.gallerySha256.slice(0,12)}</p>:null}
+ {job.web?<p>生产部署 {job.web.state==='production-verified'?'已核验':'等待核验'} · {job.web.commitSha??'内容已匹配'}</p>:null}
  {job.progress?<p>进度：{Object.entries(job.progress).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>:null}
  <p>执行轮次：{job.attempts}{job.nextAttemptAt?` · 下次尝试：${time(job.nextAttemptAt)}`:''}</p>
  {job.mirrorConfirmedAt?<p>镜像确认：{time(job.mirrorConfirmedAt)}</p>:null}
@@ -21,9 +23,10 @@ function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded b
 /** Mounted only for an authenticated reviewer in this service's source group.
  * The panel owns polling, never the server job. A lost enqueue response keeps
  * its request ID until an accepted response is received. */
-export function GitHubDataSyncSettings({worldId}:{worldId:string}){
+export function GitHubDataSyncSettings({worldId,canConfigure=false}:{worldId:string;canConfigure?:boolean}){
  const [open,setOpen]=useState(false),[minimized,setMinimized]=useState(false),[busy,setBusy]=useState(false),[denied,setDenied]=useState(false);
  const [status,setStatus]=useState<DataSyncStatus|null>(null),[message,setMessage]=useState('');
+ const action=useRef<'enqueue'|'enqueue-web'>('enqueue');
  const requestId=useRef<string|null>(null),enqueueLock=useRef(false),request=useRef<AbortController|null>(null),epoch=useRef(0);
  const close=()=>{epoch.current++;request.current?.abort();setOpen(false);setMinimized(false);};
  useEffect(()=>()=>{epoch.current++;request.current?.abort();},[]);
@@ -38,13 +41,13 @@ export function GitHubDataSyncSettings({worldId}:{worldId:string}){
    };
    void poll();return()=>{active=false;clearTimeout(timer);request.current?.abort();};
  },[open,minimized,denied,worldId]);
- const enqueue=async()=>{
+ const enqueue=async(target:'enqueue'|'enqueue-web'='enqueue')=>{
    if(enqueueLock.current||!status?.enabled||status.admissionPaused)return;enqueueLock.current=true;setBusy(true);setMessage('');
-   const generation=epoch.current;requestId.current??='manual-'+crypto.randomUUID();
+   const generation=epoch.current;if(requestId.current&&action.current!==target){setBusy(false);enqueueLock.current=false;return;}action.current=target;requestId.current??='manual-'+crypto.randomUUID();
    try{
     await requireBusinessConfiguration();
     if(generation!==epoch.current)return;
-    const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:'enqueue',requestId:requestId.current});
+    const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:action.current,requestId:requestId.current});
     requestId.current=null;
     if(generation!==epoch.current)return;
     setMessage(`已入队 #${result.job.sequence}。调度器将按队列顺序处理；关闭面板不取消任务。`);
@@ -52,6 +55,7 @@ export function GitHubDataSyncSettings({worldId}:{worldId:string}){
    }catch(error){if(generation===epoch.current)setMessage(`${error instanceof Error?error.message:String(error)} 下次重试将使用同一请求身份。`);}
    finally{enqueueLock.current=false;setBusy(false);}
  };
+ const retry=async(jobId:string)=>{setBusy(true);try{await dataSyncCommand(worldId,{action:'retry',jobId});setStatus(await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'}));}catch(error){setMessage(String(error));}finally{setBusy(false);}};
  if(denied)return null;
  return <details className="cm-settings-module" onToggle={event=>{if(!event.currentTarget.open)close();}}>
   <summary className="cursor-pointer py-1 text-sm font-medium text-gray-700"><span className="inline-flex items-center gap-2"><Github className="h-4 w-4"/>GitHub 数据镜像</span></summary>
@@ -66,10 +70,11 @@ export function GitHubDataSyncSettings({worldId}:{worldId:string}){
     {status.admissionPaused?<p role="status" className="text-amber-800">同步新请求暂已暂停，当前队首仍可继续执行。</p>:null}
     {status.dailyAdmissionDeferred?<p role="status" className="text-amber-800">队列容量已满，{status.dailyAdmissionDeferred.date} 的自动入队暂缓；已受理项继续按序执行。</p>:null}
     <div className="rounded bg-slate-50 p-3 text-sm"><p>最近成功：{time(status.lastSuccess?.completedAt)}</p><p>已同步：批次 {status.lastSuccess?.source?.publicationVersion??'—'} · {status.lastSuccess?.source?.releaseId??'尚无记录'}</p><p>COS 当前：批次 {status.currentCos?.publicationVersion??'待核实'} · {status.currentCos?.releaseId??'—'}</p>{status.currentCosUnavailable?<p>暂未核实 COS 当前状态；不改变已完成同步的结果。</p>:status.lagging?<p>GitHub 尚未包含当前 COS 发布集，等待下次同步；正常发布不受影响。</p>:<p>GitHub 已与当前 COS 快照一致。</p>}</div>
+    {status.webSyncEnabled?<div className="space-y-2 rounded border p-3 text-sm"><p className="font-medium">配置同步</p><p>COS 配置 r{status.currentProject?.configuration.revision??'—'} · 图库 {status.currentProject?.gallerySha256.slice(0,12)??'—'}</p><p>最近生产核验 {time(status.lastWebSuccess?.completedAt)} · {status.lastWebSuccess?.web?.deploymentId??'—'}</p><p>Data 同步等待对应配置和图库在 Vercel 生产站点核验通过。</p>{canConfigure?<AppButton disabled={busy||!status.enabled||status.admissionPaused} className="rounded border px-3 py-2 disabled:opacity-50" onClick={()=>void enqueue('enqueue-web')}>配置同步</AppButton>:null}</div>:null}
     <p className="text-sm">当前执行与排队：{status.current?1:0} 项执行头，{status.waiting.filter(j=>j.jobId!==status.current?.jobId).length} 项等待</p>
     {status.current?<Job job={status.current}/>:<p>当前空闲。</p>}
     <div className="max-h-60 space-y-2 overflow-auto" aria-label="镜像等待队列">{status.waiting.filter(j=>j.jobId!==status.current?.jobId).map(j=><Job key={j.jobId} job={j}/>)}</div>
-    <details><summary>最近任务</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><Job key={j.jobId} job={j}/>)}</div></details>
+    <details><summary>最近任务</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><div key={j.jobId}><Job job={j}/>{canConfigure&&j.state==='failed'?<AppButton className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={()=>void retry(j.jobId)}>重试本次同步</AppButton>:null}</div>)}</div></details>
    </>:<p>正在读取同步状态…</p>}
    {message?<p role="status" className="whitespace-pre-wrap text-sm text-amber-800 [overflow-wrap:anywhere]">{message}</p>:null}
    <div className="sticky bottom-0 border-t bg-white pt-3"><AppButton disabled={!status?.enabled||status.admissionPaused||busy} onClick={()=>void enqueue()} className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">{busy?'正在提交…':requestId.current?'重试本次请求':status?.current?'加入同步队列':'同步当前 COS 数据'}</AppButton><p className="mt-2 text-xs text-gray-500">只请求同步，不修改 COS 数据。关闭、缩小、退出登录均不取消已受理任务。</p></div>

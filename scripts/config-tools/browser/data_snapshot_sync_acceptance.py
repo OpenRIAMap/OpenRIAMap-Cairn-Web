@@ -18,7 +18,7 @@ for scenario in ['reviewer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
  assert b.evaluate('window.dataSyncFixture.calls.length')==0
- b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
  b.wait("document.body.innerText.includes('当前执行与排队')")
  assert b.evaluate("document.body.innerText.includes('当前尚未确定目标版本')")
  assert b.evaluate("document.body.innerText.includes('批次 49')")

@@ -21,7 +21,7 @@ async function open():Promise<IDBDatabase>{
     request.onblocked=()=>{clearTimeout(timer);settled=true;reject(Error('离线快照存储被其他页面占用。'));};
   });
 }
-const identity=(snapshot:Omit<OfflineSnapshot,'id'>)=>({buildId:snapshot.buildId,scope:snapshot.scope??'full',configuration:snapshot.configuration.identity,
+const identity=(snapshot:Omit<OfflineSnapshot,'id'>)=>({buildId:snapshot.buildId,scope:snapshot.scope??'full',configuration:snapshot.configuration.identity,...(snapshot.configuration.gallery?{gallery:snapshot.configuration.gallery.sha256}:{}),
   worlds:snapshot.worlds.map(({worldId,sha256})=>({worldId,sha256})).sort((a,b)=>a.worldId.localeCompare(b.worldId)),
   symbols:[...snapshot.symbols].sort((a,b)=>a.key.localeCompare(b.key)),enabledWorlds:[...snapshot.enabledWorlds].sort(),...(snapshot.unpublishedWorlds?.length?{unpublishedWorlds:[...snapshot.unpublishedWorlds].sort()}:{})});
 export async function createOfflineSnapshot(input:{buildId:string;scope?:'full'|'world-recovery';configuration:FormalCacheRecord;worlds:RuleWorldDataset[];sources:Record<string,RuleDataSourceSnapshot>;symbols:SnapshotSymbol[];enabledWorlds:string[];unpublishedWorlds?:string[]}):Promise<OfflineSnapshot>{

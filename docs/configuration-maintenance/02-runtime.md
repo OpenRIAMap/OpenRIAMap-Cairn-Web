@@ -13,3 +13,8 @@
 缓存分层维护配置编译、有效来源快照、精确引用、继承投影、铁路几何定位／运行图和私有绘图草稿。相同快照的视口变化可复用引用索引；TOJ 的名称、颜色或策略变化可复用未变线几何，策略重新解释而不改变坐标。数据、世界、角色定义或几何改变使相关结果失效。缓存是实现方式，不能引入工作台未声明的显示阈值、颜色或标签规则。
 
 源码入口：[formalConfiguration](../../src/configRuntime/formalConfiguration.ts)、[正式数据读取](../../src/components/Rules/data/formalReleaseReader.ts)、[共享引用视图](../../src/configStudio/featureRelations.ts)、[运行解析器](../../src/configStudio/runtime.ts)。
+
+
+## COS 配置图库与跨网导航候选
+
+本轮候选增加 COS 配置及图库读取。启动固定正式配置与图库摘要，图片按摘要读取和缓存。SCF 发布模式控制 COS 路径或 Web 静态兼容路径。配置工作台草稿继续单独保存。 [逐轮部署与验收](../configuration-gallery-cross-network-deployment.md)
