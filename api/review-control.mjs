@@ -3,7 +3,7 @@ import { requireReviewAutomation } from './_reviewAutomation.mjs';
 import { signDispatcherRequest, verifySession } from './review-relay-transfer.mjs';
 
 const operations = new Set([
-  'data-snapshot-sync',
+  'project-gallery', 'data-snapshot-sync',
   'world-version', 'failed-recovery-precheck', 'failed-recovery-confirm',
   'detail', 'list', 'revision-upload-request', 'revision-upload-complete', 'revision-upload-progress', 'save',
   'precheck', 'approve', 'reject', 'request-changes', 'reopen', 'save-and-approve',
@@ -89,11 +89,18 @@ function requireStatusBoardSave(request) {
 export function normalizeReviewControlRequest(input, actor) {
   const operation = input?.operation;
   if (!operations.has(operation)) throw new Error('invalid-review-control-operation');
+  if(operation==='project-gallery'){
+    const request=input.request;
+    const fields=request?.action==='begin'?['action','id','add','remove']:['action','id'];
+    if(!request||!['begin','precheck','publish','inspect'].includes(request.action)||Object.keys(request).some(key=>!fields.includes(key))||!/^gallery-[a-f0-9-]{36}$/.test(request.id??''))throw Error('invalid-project-gallery-request');
+    if(request.action==='begin'&&(!Array.isArray(request.add)||request.add.length>30||!Array.isArray(request.remove)||request.remove.length>256||JSON.stringify(request).length>64000))throw Error('invalid-project-gallery-request');
+    return {operation,actor,request};
+  }
   if(operation==='data-snapshot-sync'){
-    const request=input.request,fields=request?.action==='inspect'?['action']:request?.action==='enqueue'?['action','requestId']:request?.action==='progress'?['action','jobId']:[];
+    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:[];
     if(!request||!fields.length||Object.keys(request).sort().join()!==fields.sort().join())throw Error('invalid-data-sync-request');
-    if(request.action==='enqueue'&&!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId??''))throw Error('invalid-data-sync-request');
-    if(request.action==='progress'&&!/^data-sync-[a-f0-9]{32}$/.test(request.jobId??''))throw Error('invalid-data-sync-request');
+    if(['enqueue','enqueue-web'].includes(request.action)&&!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId??''))throw Error('invalid-data-sync-request');
+    if(['progress','retry'].includes(request.action)&&!/^data-sync-[a-f0-9]{32}$/.test(request.jobId??''))throw Error('invalid-data-sync-request');
     return {operation,actor,request:{...request}};
   }
   if(['public-release-history-query','contribution-audit-coverage','contribution-audit-query','contribution-audit-detail'].includes(operation)){

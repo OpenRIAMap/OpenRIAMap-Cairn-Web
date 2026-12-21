@@ -1,6 +1,6 @@
 import type { ConfigurationIdentity } from './formalConfiguration';
 export type ValidationReceipt = { configSha256: string; contractRevision: number; validatorFingerprint: string; resourceFingerprint: string };
-export type FormalCacheRecord = { identity: ConfigurationIdentity; bytes: Uint8Array; receipt: ValidationReceipt; savedAt: string };
+export type FormalCacheRecord = { identity: ConfigurationIdentity; bytes: Uint8Array; receipt: ValidationReceipt; savedAt: string; gallery?: import('./projectGallery').ProjectGallery };
 const databaseName = 'cairnmap-formal-configuration-v2', storeName = 'verified-snapshots';
 async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {

@@ -2249,7 +2249,9 @@
       "owner": "Web render",
       "covers": [
         "scripts/config-tools/test-navigation-runtime-r13.ts",
-        "strict WRP.ID targets, renamed and duplicate game names, no legacy-coordinate masking, world/role/availability guards"
+        "strict WRP.ID targets, renamed and duplicate game names, no legacy-coordinate masking, world/role/availability guards",
+        "same-world rail road-walking and planar fallback",
+        "road cross-network instruction sequence and elytra cancellation"
       ],
       "modules": [
         "render",

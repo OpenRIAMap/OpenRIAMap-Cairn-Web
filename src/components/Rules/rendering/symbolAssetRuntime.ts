@@ -1,3 +1,4 @@
+import {projectImageUrl} from '../../../configRuntime/projectGallery';
 import {reportOfflineIntegrityLoss} from '../../../offline/recovery';
 import {isOfflineMode} from '../../../offline/mode';
 import {offlineSymbolHash,verifiedOfflineSymbol,invalidateOfflineSymbols} from '../../../offline/context';
@@ -38,7 +39,13 @@ function iconDescriptor(id: string, library: Library = ICON_LIBRARY): Descriptor
   const version = `${library.library}:${library.version}:${library.manifestSha256}`;
   return { key: `${version}:${id}`, kind: 'icon', version, url: `/icons/pinhead/v${library.version.replace(/^v/, '')}/${id}.svg` };
 }
+function expectedProjectImageHash(descriptor:Descriptor):string|undefined{
+  if(descriptor.kind!=='image')return;
+  const url=new URL(descriptor.url,location.href);
+  return url.origin===location.origin?url.pathname.match(/^\/project-assets\/images\/([a-f0-9]{64})\//)?.[1]:undefined;
+}
 function imageDescriptor(url: string): Descriptor {
+  url=projectImageUrl(url);
   const normalized = new URL(url, location.href).href;
   return { key: 'image:' + normalized, kind: 'image', url: normalized, version: 'url-content-v1' };
 }
@@ -129,6 +136,7 @@ async function load(entry: Entry) {
     prior = pinned ? await readStoredSymbolVersion(descriptor.key,pinned) : await readStoredSymbol(descriptor.key);
     if (storageEpoch !== symbolStorageGeneration() || assets.get(descriptor.key) !== entry) return;
     if (prior) {
+      if (expectedProjectImageHash(descriptor)&&prior.sha256!==expectedProjectImageHash(descriptor))throw Error('图库缓存摘要与所选版本不一致');
       if (prior.key !== descriptor.key || prior.id !== descriptor.key + '|' + prior.sha256 || prior.version !== descriptor.version || prior.bytes !== prior.blob.size || await symbolDigest(await prior.blob.arrayBuffer()) !== prior.sha256) throw Error('缓存内容校验失败');
       if (entry.phase !== 'success' || entry.rebindNeeded) await displayContent(entry, prior);
       entry.persisted = true; inventory.set(descriptor.key, prior); publish();
@@ -158,6 +166,7 @@ async function load(entry: Entry) {
       const blob = await response.blob(), mime = blob.type.split(';')[0].toLowerCase();
       if (!blob.size || descriptor.kind === 'image' && !mime.startsWith('image/')) throw Error('资源为空或不是有效图片');
       const sha256 = await symbolDigest(await blob.arrayBuffer());
+      if(expectedProjectImageHash(descriptor)&&sha256!==expectedProjectImageHash(descriptor))throw Error('图库图片摘要与所选版本不一致');
       record = { ...descriptor, blob, sha256, mime, bytes: blob.size, checkedAt: requestedAt, usedAt: Date.now(), etag: response.headers.get('etag') ?? undefined, lastModified: response.headers.get('last-modified') ?? undefined };
     }
     if (assets.get(descriptor.key) !== entry || storageEpoch !== symbolStorageGeneration()) return;

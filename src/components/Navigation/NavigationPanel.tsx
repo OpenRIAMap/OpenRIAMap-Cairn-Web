@@ -1,3 +1,4 @@
+import {crossNetworkLabel} from '@/core/project/crossNetwork';
 import type {RailRideEndpoint} from './Navigation_RailNewIntegrated';
 import type {TurnoutOperation} from '@/core/project/railTurnouts';
 import {railwayModel} from '@/core/project/railwayModel';
@@ -650,6 +651,9 @@ function transferTypeLabel(t: TransferType): string {
       return '驶入联络线';
     case 'interComponentFly':
       return '跨网飞行';
+    case 'interComponentRoadWalk': return crossNetworkLabel.roadWalk;
+    case 'interComponentEstimatedWalk': return crossNetworkLabel.estimatedWalk;
+    case 'interComponentEstimatedFly': return crossNetworkLabel.estimatedElytra;
     default:
       return '换乘';
   }
@@ -786,7 +790,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
 
       legs.push({
         kind: 'transfer',
-        label: transferTypeLabel(seg.transferType),
+        label: seg.destinationStation?`${transferTypeLabel(seg.transferType)} · ${seg.atStation} → ${seg.destinationStation}`:transferTypeLabel(seg.transferType),
         turnoutOperation:seg.turnoutOperation,
         from,
         to,
@@ -851,6 +855,7 @@ export function NavigationPanel({
   const context=useMemo(()=>captureNavigationContext(),[navigationRevision]);
   const roadProfiles=useMemo(()=>roadTravelProfiles(context),[context]);
   const modes=TRAVEL_MODES.filter(item=>item.mode==='walk'||context.settings[item.mode==='rail_new'?'rail':item.mode==='teleport_new'?'teleport':'road'].enabled).map(item=>({...item,label:item.mode==='walk'?item.label:navigationLabel(context,item.mode==='rail_new'?'rail':item.mode==='teleport_new'?'teleport':'road')}));
+  const searchAbort=useRef<AbortController|null>(null);
   const requestGeneration=useRef(0),routeFoundRef=useRef(onRouteFound);routeFoundRef.current=onRouteFound;
   const [navigationError,setNavigationError]=useState('');
   const nativeSearch=Boolean(configRuntime&&configRuntime.contractRevision>=10);
@@ -1282,9 +1287,10 @@ useEffect(() => {
   };
 
   // 搜索
-  useEffect(()=>{requestGeneration.current++;setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId]);
+  useEffect(()=>{searchAbort.current?.abort();requestGeneration.current++;setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{searchAbort.current?.abort();requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId]);
   const handleSearch = async () => {
     if (!startPoint || !endPoint) return;
+    searchAbort.current?.abort();const abort=new AbortController();searchAbort.current=abort;
     const runContext=captureNavigationContext(),token=++requestGeneration.current,datasetVersion=getRuleSearchPoolVersion(worldId);
     const current=()=>token===requestGeneration.current&&runContext.signature===captureNavigationContext().signature&&datasetVersion===getRuleSearchPoolVersion(worldId);
     setNavigationError('');
@@ -1322,12 +1328,14 @@ useEffect(() => {
 
 if (travelMode === 'rail_new') {
   const raw = await computeRailPlanFromCoords({
+    signal:abort.signal,
     navigationContext:runContext,
     worldId,
     startCoord: startPoint.coord,
     endCoord: endPoint.coord,
     mode: preferLessTransfer ? 'transfers' : 'time',
     allowManualTurnouts,
+    useElytra,
 
     // 参数映射：保持你原 UI config 不动
     transferWalkSpeed: runContext.settings.rail.parameters.transferWalkSpeed,
@@ -1384,6 +1392,7 @@ if (travelMode === 'teleport_new') {
 if (travelMode === 'road') {
   const profile = roadProfiles.find(p => p.code === roadProfileCode) ?? roadProfiles[0];
   const raw = await computeRoadPlanFromCoords({
+    signal:abort.signal,
     navigationContext:runContext,
     worldId,
     startCoord: startPoint.coord,
@@ -2163,8 +2172,8 @@ if (travelMode === 'road') {
 
                   {(() => {
                     const segs = Array.isArray(resultRoad.segments) ? resultRoad.segments : [];
-                    const startAcc = segs.length && segs[0]?.kind === 'access' ? segs[0] : null;
-                    const endAcc = segs.length >= 2 && segs[segs.length - 1]?.kind === 'access' ? segs[segs.length - 1] : null;
+                    const startAcc = segs.length && segs[0]?.kind === 'access' && !segs[0].crossNetwork ? segs[0] : null;
+                    const endAcc = segs.length >= 2 && segs[segs.length - 1]?.kind === 'access' && !segs[segs.length - 1].crossNetwork ? segs[segs.length - 1] : null;
 
                     const AccessCard = (p: { seg: any; title: string; border: string }) => (
                       <div className={`bg-white border rounded p-2 border-l-4 ${p.border}`}> 
@@ -2173,7 +2182,7 @@ if (travelMode === 'road') {
                             <div className="text-xs text-gray-800">
                               <span className="font-medium">{p.title}</span>
                               <span className="text-gray-400 mx-1">·</span>
-                              <span className="text-gray-700">{p.seg?.accessMode === 'elytra' ? '鞘翅接驳' : '步行接驳'}</span>
+                              <span className="text-gray-700">{p.seg.crossNetwork ? crossNetworkLabel[p.seg.crossNetwork as keyof typeof crossNetworkLabel] : p.seg.accessMode === 'elytra' ? '鞘翅接驳' : '步行接驳'}</span>
                             </div>
                             <div className="text-[10px] text-gray-500 mt-0.5">
                               {Math.round(p.seg?.distance ?? 0)}m · {formatTime(p.seg?.timeSeconds ?? 0)}
@@ -2195,12 +2204,13 @@ if (travelMode === 'road') {
                         ) : null}
                         <div className="space-y-2">
                           {resultRoad.instructions.map((it, idx) => {
+                            if(it.transfer)return <AccessCard key={`road-transfer-${idx}`} seg={it.transfer} title="跨网接驳" border="border-l-gray-400"/>;
                             const label = (() => {
                               switch (it.action) {
                                 case 'start':
                                   return '出发';
                                 case 'arrive':
-                                  return '到达终点';
+                                  return it.transferEnd?'到达接驳点':'到达终点';
                                 case 'slight_left':
                                   return '向左前方';
                                 case 'left':

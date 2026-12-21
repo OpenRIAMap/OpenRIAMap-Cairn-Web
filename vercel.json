@@ -13,6 +13,10 @@
       "destination": "https://satellite.ria.red/map/:path*"
     },
     {
+      "source": "/project-assets/:path*",
+      "destination": "https://openriamap-cairn-data-1433163128.cos.ap-shanghai.myqcloud.com/project-assets/:path*"
+    },
+    {
       "source": "/",
       "has": [
         {
@@ -150,6 +154,24 @@
         {
           "key": "Cache-Control",
           "value": "no-cache"
+        }
+      ]
+    },
+    {
+      "source": "/project-assets-web.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
+      "source": "/image-library-manifest.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
         }
       ]
     }
