@@ -9,7 +9,8 @@ for scenario in ['persisted','memory-only']:
  os.environ['CAIRNMAP_CDP_TARGET']=target['id'];b=Browser()
  b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/world-version-settings.html?scenario='+scenario})
  b.wait('Boolean(window.worldVersionSettingsFixture)',40)
- b.click('世界数据版本')
+ b.click('数据和符号资源')
+ assert b.evaluate("document.body.innerText.includes('世界数据版本')")
  card="[...document.querySelectorAll('details')].find(e=>e.querySelector(':scope>summary')?.textContent==='数据发布身份'&&e.textContent.includes('data-eden-first')).parentElement"
  versions="[...("+card+").querySelectorAll('span[title^=\"正式版本：\"]')].map(e=>e.textContent.trim())"
  b.wait('(()=>{try{return JSON.stringify('+versions+')===JSON.stringify(["24","24"])}catch{return false}})()',40)
