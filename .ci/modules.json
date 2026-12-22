@@ -4055,7 +4055,8 @@
       "sourcePath": "scripts/config-tools/test-c25-offline.ts",
       "owner": "Web data",
       "covers": [
-        "scripts/config-tools/test-c25-offline.ts"
+        "scripts/config-tools/test-c25-offline.ts",
+        "Offline snapshot preserves verified world rows through classification and world alias projections"
       ],
       "modules": [
         "data",
