@@ -12,6 +12,7 @@ import {subscribeFormalConfiguration,getConfigurationRecovery,confirmLocalFormal
 export function LoadingOverlay({initial=true}:{initial?:boolean}){
   const state=useLoadingStore(),failure=useRuleDataStore(s=>s.dataSourceFailure);
   const recovery=useSyncExternalStore(subscribeFormalConfiguration,getConfigurationRecovery);
+  const dualSources = projectAssetsEnabled() && !isOfflineMode();
   const floor=useRef({task:'',progress:0}),task=initial&&!state.initialized?'startup':state.activeFlowId??'idle';
   if(floor.current.task!==task)floor.current={task,progress:0};
   const configurationPending=initial&&!state.initialized&&state.configurationStatus!=='ready';
@@ -35,7 +36,7 @@ export function LoadingOverlay({initial=true}:{initial?:boolean}){
       {recovery?.confirmation?<div className="cm-modal-actions mt-3 flex gap-2">
         <button className="rounded border px-3 py-2" onClick={()=>confirmStartupConfigurationSource(true)}>确认，使用 Web 部署副本</button>
         <button className="rounded border px-3 py-2" onClick={()=>confirmStartupConfigurationSource(false)}>返回 COS</button>
-      </div>:state.configurationError?<div className="cm-modal-actions flex flex-wrap gap-2"><button className="mt-3 rounded border px-3 py-2 disabled:opacity-50" disabled={!recovery?.cached} onClick={confirmLocalFormalConfiguration}>{english?'Confirm, use local configuration':'确认，使用本地配置'}</button><button className="mt-3 rounded border px-3 py-2" onClick={()=>recovery ? retryFormalConfiguration() : location.reload()}>{recovery ? `重试 ${configurationSourceLabel(recovery.source)}` : english?'Try again':'再次尝试'}</button>{recovery&&projectAssetsEnabled()&&!isOfflineMode()?<button className="mt-3 rounded border px-3 py-2" onClick={switchStartupConfigurationSource}>{recovery.source==='cos'?'改用 Web 部署副本':'切回 COS'}</button>:null}<button className="mt-3 rounded border px-3 py-2" onClick={()=>void navigateMapMode('offline')}>启用离线模式</button></div>:null}
+      </div>:state.configurationError?<div className="cm-modal-actions flex flex-wrap gap-2"><button className="mt-3 rounded border px-3 py-2 disabled:opacity-50" disabled={!recovery?.cached} onClick={confirmLocalFormalConfiguration}>{english?'Confirm, use local configuration':'确认，使用本地配置'}</button><button className="mt-3 rounded border px-3 py-2" onClick={()=>dualSources && recovery ? retryFormalConfiguration() : location.reload()}>{dualSources && recovery ? `重试 ${configurationSourceLabel(recovery.source)}` : english?'Try again':'再次尝试'}</button>{recovery&&dualSources?<button className="mt-3 rounded border px-3 py-2" onClick={switchStartupConfigurationSource}>{recovery.source==='cos'?'改用 Web 部署副本':'切回 COS'}</button>:null}<button className="mt-3 rounded border px-3 py-2" onClick={()=>void navigateMapMode('offline')}>启用离线模式</button></div>:null}
     </section>
   </div>;
 }
