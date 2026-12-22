@@ -5,7 +5,7 @@ import { receiptFor } from '../configRuntime/configurationVerification';
 import { getApplicationSettings } from '../core/project/applicationRuntime';
 import { readWorldPublicationStatuses } from '../components/Rules/data/formalSourceStatus';
 import { getRuleDataSourceSnapshot, type RuleDataSourceSnapshot } from '../components/Rules/data/formalDataSourceRuntime';
-import { loadWorldRuleDataset } from '../components/Rules/data/worldRuleDatasetLoader';
+import { loadWorldRuleDataset, worldDatasetForSnapshot } from '../components/Rules/data/worldRuleDatasetLoader';
 import { buildRecordsFromJson } from '../components/Rules/data/buildRecordsFromJson';
 import { FeatureStore } from '../components/Rules/data/featureStore';
 import { collectSymbolDemands } from '../components/Rules/configRuntime/symbolAssetSources';
@@ -92,7 +92,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
     signal.throwIfAborted();
     const source=getRuleDataSourceSnapshot(world);sources[world]=source;
     report('worlds',datasets.length,enabledWorlds.length,'正在缓存世界：'+world);
-    const dataset=await loadWorldRuleDataset(world,undefined,source,{signal});datasets.push(dataset);
+    const dataset=await loadWorldRuleDataset(world,undefined,source,{signal});datasets.push(worldDatasetForSnapshot(dataset));
     const expected=statuses.find(row=>row.worldId===world)!.version;
     if(dataset.unpublished?!statuses.some(row=>row.worldId===world&&row.state==='unpublished'):dataset.releaseId!==expected.releaseId)throw Error('缓存期间世界版本已变化，请重试：'+world);
     const records=buildRecordsFromJson(dataset.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:formal.config});

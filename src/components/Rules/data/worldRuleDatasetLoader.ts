@@ -6,7 +6,7 @@ import {offlineWorld} from '../../../offline/context';
 import {waitForOfflineRetry} from '../../../offline/recovery';
 import { createSharedReadPool } from '@/lib/sharedRead';
 import type { LoadingProgress } from '@/lib/fetchWithMirror';
-import {runtimeDatasetView,getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
+import {runtimeDatasetView,getRuntimeConfiguration,rawRuntimeDataset} from '@/configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import { getRuleDataSourceSnapshot, type RuleDataSourceSnapshot } from './formalDataSourceRuntime';
 import {
@@ -25,12 +25,22 @@ import { beginWorldCacheAttempt, readStoredWorldRecovery, persistRuleWorldCache,
 import type { RuleWorldDataset } from './sourceTypes';
 
 function cacheScope(source: RuleDataSourceSnapshot, releaseId: string, worldId: string,release?:import('./formalReleaseReader').FormalWorldRelease): RuleCacheScope { return {sourceId:source.sourceId,transportId:source.transportId,releaseId,worldId,readerSchemaVersion:source.readerSchemaVersion,...(release?.effectiveReaderProtocol?{effectiveReaderProtocol:release.effectiveReaderProtocol,contentSha256:release.contentSha256}:{})}; }
+const snapshotInputs = new WeakMap<RuleWorldDataset, RuleWorldDataset>();
+/** Keep the features covered by the chunk proof, before application projections. */
+export function worldDatasetForSnapshot(dataset: RuleWorldDataset): RuleWorldDataset {
+  return snapshotInputs.get(dataset) ?? rawRuntimeDataset(dataset);
+}
+
 /** A view normalizes World for the app; cache/warehouse records stay untouched. */
 export function applicationWorldDataset(dataset:RuleWorldDataset,source:RuleDataSourceSnapshot,worldId:string):RuleWorldDataset {
   if(!datasetRailwayModelCompatible(dataset))throw new FormalReleaseReaderError('manifest','缓存数据与当前铁路模型版本不匹配，请联网完成对应版本缓存。','configuration-model-mismatch');
   dataset={...dataset,sourceGeneration:source.generation};
   if(!source.resourceGroupId)return runtimeDatasetView(dataset);
-  return runtimeDatasetView({...dataset,worldId,resourceGroupId:source.resourceGroupId,remoteWorldId:source.remoteWorldId,features:source.remoteWorldId&&source.remoteWorldId!==worldId?dataset.features.map(feature=>({...feature,World:worldId})):dataset.features});
+  const original = {...dataset, worldId, resourceGroupId: source.resourceGroupId, remoteWorldId: source.remoteWorldId};
+  if (!source.remoteWorldId || source.remoteWorldId === worldId) return runtimeDatasetView(original);
+  const view = runtimeDatasetView({...original, features: original.features.map(feature => ({...feature, World: worldId}))});
+  snapshotInputs.set(view, original);
+  return view;
 }
 export type RuleWorldVersion = {
   unpublished?: boolean;
