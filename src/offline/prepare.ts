@@ -87,7 +87,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   if(!enabledWorlds.length)throw Error('当前没有已启用的世界。');
   const datasets:RuleWorldDataset[]=[],sources:Record<string,RuleDataSourceSnapshot>={};
   const resources:Array<{kind:'icon';id:string}|{kind:'image';url:string}>=allFixedIconIds().map(id=>({kind:'icon',id}));
-  const problems:string[]=[];
+  const problems:string[]=[],fallbacks:string[]=[];
   for(const world of enabledWorlds){
     signal.throwIfAborted();
     const source=getRuleDataSourceSnapshot(world);sources[world]=source;
@@ -96,7 +96,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
     const expected=statuses.find(row=>row.worldId===world)!.version;
     if(dataset.unpublished?!statuses.some(row=>row.worldId===world&&row.state==='unpublished'):dataset.releaseId!==expected.releaseId)throw Error('缓存期间世界版本已变化，请重试：'+world);
     const records=buildRecordsFromJson(dataset.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:formal.config});
-    const demand=collectSymbolDemands(formal.config,records,world,store);resources.push(...demand.resources);problems.push(...demand.problems);
+    const demand=collectSymbolDemands(formal.config,records,world,store);resources.push(...demand.resources);problems.push(...demand.problems);fallbacks.push(...demand.fallbacks);
   }
   const symbols=await preparePersistentSymbols({configuration:formal.identity.configSha256,resources,problems,library:ICON_LIBRARY},(done,total)=>report('symbols',done,total,'正在缓存地图符号资源'),signal);
   const snapshot=await createOfflineSnapshot({buildId:shell.buildId,configuration:{...cached,gallery:formal.gallery},worlds:datasets,sources,symbols,enabledWorlds,unpublishedWorlds:statuses.filter(row=>row.state==='unpublished').map(row=>row.worldId)});
@@ -107,7 +107,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   const finalStatuses=await abortable(readWorldPublicationStatuses(configured),signal);
   if(stableConfigText(finalStatuses)!==stableConfigText(statuses))throw Error('缓存期间世界发布状态已改变，请重新缓存。');
   signal.throwIfAborted();if(!await resourcesStillCurrent(symbols))throw Error('缓存期间符号资源版本已变化，请重试准备。');
-  await commitOfflineSnapshot(snapshot,signal);window.dispatchEvent(new Event('cairn-offline-prepared'));report('complete',1,1,'完整本地快照已就绪');return snapshot;
+  await commitOfflineSnapshot(snapshot,signal);window.dispatchEvent(new Event('cairn-offline-prepared'));report('complete',1,1,'完整本地快照已就绪'+(fallbacks.length?`；${new Set(fallbacks).size} 项动态图片使用已配置的基础符号回退`:''));return snapshot;
 }
 export async function prepareOfflineBundle(listener:Listener,options:{refresh?:boolean}={}):Promise<OfflineSnapshot>{
   const key=stableConfigText({build:currentShellBuild(),configuration:getFormalConfiguration()?.identity,gallery:getFormalConfiguration()?.gallery?.sha256,sources:getApplicationSettings().worlds.filter(row=>row.enabled).map(row=>getRuleDataSourceSnapshot(row.id)),refresh:Boolean(options.refresh)});

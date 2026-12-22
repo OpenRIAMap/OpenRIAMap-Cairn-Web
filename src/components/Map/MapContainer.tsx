@@ -30,6 +30,7 @@ import { DynmapTileLayer, createDynmapTileLayer } from '@/lib/DynmapTileLayer';
 import { createSketchTileLayer } from '@/lib/SketchTileLayer';
 import { createWatercolorTileLayer } from '@/lib/SketchTileLayer';
 import { PlayerLayer } from './PlayerLayer';
+import {panToManualPlayer} from './playerFocus';
 import { nextPlayerPollDelayMs } from '@/lib/playerPollingPolicy';
 import { RouteHighlightLayer, type RouteHighlightData } from './RouteHighlightLayer';
 import { LineHighlightLayer } from './LineHighlightLayer';
@@ -1617,7 +1618,9 @@ if (mapStyle === 'sketch') {
     const proj = projectionRef.current;
     if (!map || !proj) return;
     const latLng = proj.locationToLatLng(player.x, player.y, player.z);
-    map.setView(latLng, 5);
+    // Player list and avatar clicks share this focus action. Keep the user's
+    // current scale; searches, share links and route fitting have their own policy.
+    panToManualPlayer(map,latLng);
   }, []);
 
   // 计算附近点位

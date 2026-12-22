@@ -15,5 +15,17 @@ try{
   pointer={...expected,revision:12};assert.equal((await checkPublicationWebDeployment(expected)).state,'superseded');
   pointer=expected;changeAfterBody=true;assert.equal((await checkPublicationWebDeployment(expected)).state,'superseded','concurrent later release cannot be reported ready');changeAfterBody=false;
   status=503;assert.equal((await checkPublicationWebDeployment(expected)).state,'error');
+  const cosCalls:string[]=[];let gallery='c'.repeat(64),cosReads=0;
+  globalThis.fetch=async input=>{
+    const url=String(input);cosCalls.push(url);
+    if(url==='/api/configuration?purpose=map')return Response.json({identity:expected,projectAssets:{mode:'cos',gallery:cosReads++>0?gallery:'c'.repeat(64)}});
+    assert(url.startsWith('https://')&&url.endsWith('/configuration/'+hash+'.json'),'COS confirmation reads the authoritative immutable body, not a Web deployment');
+    return new Response(bytes);
+  };
+  const cos=await checkPublicationWebDeployment(expected,undefined,true);
+  assert.equal(cos.state,'ready');assert.equal(cos.source,'cos');assert(cos.message.includes('COS 正式配置回读'));assert(!cos.message.includes('等待'));
+  assert.equal(cosCalls.length,3,'two authoritative identity reads bracket the exact content hash');
+  gallery='d'.repeat(64);cosReads=0;
+  assert.equal((await checkPublicationWebDeployment(expected,undefined,true)).state,'error','gallery changes during COS confirmation remain blocked');
   console.log(`Publication deployment: old pointer, complete identity, content hash, HTTP failure and concurrent/superseding releases passed (${reads} static reads; zero SCF calls).`);
 }finally{globalThis.fetch=fetcher;}

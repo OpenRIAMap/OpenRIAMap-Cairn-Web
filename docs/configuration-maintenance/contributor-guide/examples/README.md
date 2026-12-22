@@ -12,6 +12,7 @@
 | 04 共享模板下的局部覆盖 | [操作](04-local-override.md)、[单分类包](native/04-local-template-override.cairn-category.zip) | 本地 Label 文本覆盖，完整引擎保持、导入与核验 |
 | 05 声明继承取色与回退 | [操作](05-inheritance-color.md)、[单分类包](native/05-inheritance-fallback.cairn-category.zip) | 原生投影读色且原始 ID 不变；实际验证器缺引用时取显式回退色 |
 | 06 不能表达的需求 | [处理范例](06-capability-gap.md) | 不生成虚构配置文件 |
+| 07 预览切换与固定符号 | [操作](07-rule-preview-and-fixed-symbol.md) | 真实命中与跨规则状态由新增回归覆盖；UI 人工复验和浏览器测量分别留证，不修改历史原生教学包 |
 
 原生分类包的 ZIP 是当前导入格式，不是新的投稿协议。工作流 JSON 独立；实验室完整候选仅为本次本地测试中间产物，不作为上述最小交付的一部分。`02-local-records.json` 为输出对照记录，含说明包装，不可当标准传递包上传。
 

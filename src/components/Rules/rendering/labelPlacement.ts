@@ -27,6 +27,23 @@ export function iconBoundsAtAnchor(anchor: { x: number; y: number }, size: [numb
 }
 
 export type SymbolCollisionBounds = { radius:number;offsetX:number;offsetY:number;box?:{x:number;y:number;w:number;h:number};anchorPx?:{x:number;y:number} };
+export function symbolRect(anchor:{x:number;y:number},symbol:SymbolCollisionBounds) {
+  const origin=symbol.anchorPx??anchor,box=symbol.box??{x:symbol.offsetX-symbol.radius,y:symbol.offsetY-symbol.radius,w:symbol.radius*2,h:symbol.radius*2};
+  return {...box,x:origin.x+box.x,y:origin.y+box.y};
+}
+/** Absolute compass candidates around the geometry, cancelling the authored base offset. */
+export function aroundAnchorShift(candidate:Parameters<typeof labelCandidateShift>[0],placement:LabelPlacement,size:{w:number;h:number},gap:number,offsetX=0,offsetY=0,screenOffsets=true,symbol?:SymbolCollisionBounds) {
+  const base=placeLabel({x:0,y:0},size,placement,offsetX,offsetY,screenOffsets);
+  const box=symbol?symbolRect({x:0,y:0},{...symbol,anchorPx:undefined}):{x:0,y:0,w:0,h:0};
+  const x=candidate.includes('E')?box.x+box.w+gap:candidate.includes('W')?box.x-gap-size.w:box.x+(box.w-size.w)/2;
+  const y=candidate.includes('N')?box.y-gap-size.h:candidate.includes('S')?box.y+box.h+gap:box.y+(box.h-size.h)/2;
+  return {dx:x-base.x,dy:y-base.y};
+}
+export function labelOverlapsOwnSymbol(label:{x:number;y:number;w:number;h:number},anchor:{x:number;y:number},symbol?:SymbolCollisionBounds,gap=0) {
+  if(!symbol)return false;
+  const box=symbolRect(anchor,symbol);
+  return label.x<box.x+box.w+gap&&label.x+label.w>box.x-gap&&label.y<box.y+box.h+gap&&label.y+label.h>box.y-gap;
+}
 /** Exact image rectangle; a geometry-anchored symbol stays fixed as Label candidates move. */
 export function mergeLabelSymbolBounds(label:{x:number;y:number;w:number;h:number},anchor:{x:number;y:number},symbol:SymbolCollisionBounds) {
   const origin=symbol.anchorPx??anchor,box=symbol.box??{x:symbol.offsetX-symbol.radius,y:symbol.offsetY-symbol.radius,w:symbol.radius*2,h:symbol.radius*2};

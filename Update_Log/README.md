@@ -2,6 +2,7 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [SBP／STA 显示、工作台与离线缓存 v1.4 候选](20261223-station-layout-offline-v14.md)
 - [COS 配置与图库直连、工作台基线及设置整理](20261222-cos-project-assets-direct-read.md)
 - [Vercel 生产核验候选](../docs/configuration-maintenance/09-validation-release.md#vercel-生产核验候选)。Web 提供实时部署身份，供 Pipeline 按正式域名复验配置和图库。
 

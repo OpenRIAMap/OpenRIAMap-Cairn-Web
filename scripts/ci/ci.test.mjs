@@ -8,10 +8,11 @@ test('real registry has complete immutable baseline coverage and distinct canoni
  validate(actual);
  if(actual.repository==='Web'){
   // Keep the original coverage plus registered snapshot, resource-performance
-  // and c26/c27 railway, studio/publication and teleport-ID/STA suites.
+  // and c26/c27 railway, studio/publication and teleport-ID/STA suites,
+  // plus the bounded shell runtime and fixed station DOM regressions.
   // Distinct browser engines share one source path.
-  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,42);
-  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,170);
+  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,43);
+  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   for(const id of ['data-snapshot-sync-contract','data-snapshot-sync-browser'])assert(actual.tests.some(t=>t.id===id));
   const modes=actual.tests.filter(x=>x.sourcePath==='scripts/config-tools/test-navigation-runtime-r13.ts');assert.equal(modes.length,2);assert(modes.some(x=>x.command.includes('--canonical-only')));
  }

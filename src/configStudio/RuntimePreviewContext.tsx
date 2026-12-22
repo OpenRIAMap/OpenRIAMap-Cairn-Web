@@ -6,7 +6,7 @@ import type { PreviewPin } from './conditionWitness';
 import { solveConditionWitness } from './conditionWitness';
 import { resolveGeometryProfile } from './runtime';
 import { ConfigRuntimePreview, makeConfigPreviewFixture, PREVIEW_SCENARIOS } from './ConfigRuntimePreview';
-import { buildPreview, chooseConditionZoom, pinsConflict, toggleMapping, previewWrite, type MappingPreview, type PreviewNameMode } from './previewState';
+import { buildPreview, choosePreviewZoom, samePreviewRule, pinsConflict, toggleMapping, previewWrite, type MappingPreview, type PreviewNameMode } from './previewState';
 import { HelpLabel } from './SettingHelp';
 
 type Scope = { ruleId: string; geometry: GeometryKind; pins?: PreviewPin[]; fallback?: boolean };
@@ -29,12 +29,18 @@ export function RuntimePreviewProvider({ config, node, scenario, onShow, childre
   const [zoom, setZoom] = useState(4), [zoomRequest, setZoomRequest] = useState({ value: 4, token: 0 });
   useEffect(() => { const value = PREVIEW_SCENARIOS.find(item => item.id === scenario)?.zoom ?? 4; setMappings([]); setCondition(undefined); setNotice(''); setZoom(value); setZoomRequest(v => ({ value, token: v.token + 1 })); }, [node?.nodeId, scenario, resetKey]);
   const chooseMapping = useCallback((next: MappingPreview) => {
-    if(config.contractRevision>=19&&mappings.some(item=>item.group!==next.group&&pinsConflict(item.pins,next.pins))){
+    const compatible = mappings.filter(item => samePreviewRule(item.ruleId, next.ruleId));
+    if(config.contractRevision>=19&&compatible.some(item=>item.group!==next.group&&pinsConflict(item.pins,next.pins))){
       setNotice('该映射与其他已开启的预览行设置了冲突字段值。请先取消冲突行。');
       return;
     }
-    setMappings(current=>toggleMapping(current,next));setNotice('');onShow();
-  },[config.contractRevision,mappings,onShow]);
+    const selected = toggleMapping(compatible, next);
+    const nextCondition = samePreviewRule(condition, next.ruleId) ? condition : undefined;
+    if (!node || !scenario || !next.ruleId) return;
+    const nextZoom = choosePreviewZoom(config,node,makeConfigPreviewFixture(config,node,scenario),`config-preview-${scenario}`,name,selected,nextCondition,next.ruleId,zoom);
+    if (nextZoom === undefined) { setNotice('该映射没有可安全构造且实际生效的样例；原选择已保留。'); return; }
+    setMappings(selected);setCondition(nextCondition);setZoom(nextZoom);setZoomRequest(v=>({value:nextZoom,token:v.token+1}));setNotice('');onShow();
+  },[config,mappings,condition,node,scenario,name,zoom,onShow]);
   const removeMapping = useCallback((group: string) => setMappings(current => current.some(item => item.group === group) ? current.filter(item => item.group !== group) : current), []);
   const syncMapping = useCallback((group: string, rows: Array<{ id: string; pins: PreviewPin[] }>) => setMappings(current => {
     const item = current.find(item => item.group === group); if (!item) return current;
@@ -45,17 +51,18 @@ export function RuntimePreviewProvider({ config, node, scenario, onShow, childre
   }), []);
   const chooseCondition = useCallback((scope: Scope) => {
     if (condition === scope.ruleId) { setCondition(undefined); setNotice(''); return; }
-    if (!node) return;
-    const next = chooseConditionZoom(config, node, scope.geometry, scope.ruleId, zoom);
+    if (!node || !scenario) return;
+    const selected = mappings.filter(item => samePreviewRule(item.ruleId, scope.ruleId));
+    const next = choosePreviewZoom(config,node,makeConfigPreviewFixture(config,node,scenario),`config-preview-${scenario}`,name,selected,scope.ruleId,scope.ruleId,zoom);
     if (next === undefined) { setNotice('该规则没有可安全构造且实际生效的样例（可能被后续规则覆盖）；原选择已保留。'); return; }
-    setCondition(scope.ruleId); setZoom(next); setZoomRequest(v => ({ value: next, token: v.token + 1 })); setNotice(''); onShow();
-  }, [condition, config, node, zoom, onShow]);
+    setMappings(selected); setCondition(scope.ruleId); setZoom(next); setZoomRequest(v => ({ value: next, token: v.token + 1 })); setNotice(''); onShow();
+  }, [condition, config, node, scenario, mappings, name, zoom, onShow]);
   useEffect(() => {
     if (!condition || !node || !scenario) return;
     const geometry = PREVIEW_SCENARIOS.find(item => item.id === scenario)?.geometry;
     if (!geometry || !resolveGeometryProfile(config,node.path,geometry)?.zoomPriority.rules.some(rule => rule.id === condition && rule.when?.fields)) setCondition(undefined);
   },[config,node,scenario,condition]);
-  const result = useMemo(() => enabled && node && scenario ? buildPreview(config, node, makeConfigPreviewFixture(config, node, scenario), `config-preview-${scenario}`, name, mappings, condition, zoom) : undefined, [enabled, config, node, scenario, name, mappings, condition, zoom]);
+  const result = useMemo(() => enabled && node && scenario ? buildPreview(config, node, makeConfigPreviewFixture(config, node, scenario), `config-preview-${scenario}`, name, mappings, condition, zoom, mappings[0]?.ruleId) : undefined, [enabled, config, node, scenario, name, mappings, condition, zoom]);
   return <PreviewContext.Provider value={{ mappings, condition, name, zoom, notice, chooseMapping, syncMapping, removeMapping, chooseCondition, setName, result, setZoom, zoomRequest }}>{children}</PreviewContext.Provider>;
 }
 /** Stable UI-only row identities follow object moves; editing a row keeps its position identity. */
@@ -73,7 +80,7 @@ export function useMappingPreview(rows: Array<{ id: string; pins: PreviewPin[] }
   useEffect(() => { sync?.(group, rowsWithScope); }, [sync, group, signature]); // values, not callback identity
   useEffect(() => () => remove?.(group), [remove, group]);
   return { available: Boolean(controller && scope), active: controller?.mappings.find(item => item.group === group)?.row, toggle: (id: string) => {
-    const row = rowsWithScope.find(row => row.id === id); if (row) controller?.chooseMapping({ group, row: id, pins: row.pins, ruleId: scope?.ruleId, fallback: scope?.fallback });
+    const row = rowsWithScope.find(row => row.id === id); if (row) controller?.chooseMapping({ group, row: id, pins: row.pins, ruleId: scope?.ruleId, geometry: scope?.geometry, fallback: scope?.fallback });
   } };
 }
 export function MappingPreviewButton({ preview, row, index }: { preview: ReturnType<typeof useMappingPreview>; row: string; index: number }) {

@@ -404,7 +404,8 @@
       "sourcePath": "scripts/config-tools/test-label-placement.ts",
       "owner": "Web render",
       "covers": [
-        "scripts/config-tools/test-label-placement.ts"
+        "scripts/config-tools/test-label-placement.ts",
+        "Absolute around-anchor compass placement and fixed own image/halo clearance"
       ],
       "modules": [
         "render"
@@ -2010,7 +2011,8 @@
       "sourcePath": "scripts/config-tools/test-r12-preview.ts",
       "owner": "Web review",
       "covers": [
-        "scripts/config-tools/test-r12-preview.ts"
+        "scripts/config-tools/test-r12-preview.ts",
+        "Cross-rule preview selection must admit a genuine winning fixture without stale conditions"
       ],
       "modules": [
         "review",
@@ -3964,7 +3966,8 @@
       "sourcePath": "scripts/config-tools/test-map-symbol-cache.ts",
       "owner": "Web data",
       "covers": [
-        "scripts/config-tools/test-map-symbol-cache.ts"
+        "scripts/config-tools/test-map-symbol-cache.ts",
+        "Dynamic images only from reachable winning rules; authored base fallbacks retained"
       ],
       "modules": [
         "data",
@@ -6767,6 +6770,72 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "test-shell-runtime-v14",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-shell-runtime.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-shell-runtime.ts",
+      "owner": "Web data",
+      "covers": [
+        "Current-build shell cache reuse and exact verification",
+        "Bounded HTTP retrieval, Retry-After and terminal errors",
+        "Shared core/full subscriber cancellation and idempotent completion markers"
+      ],
+      "modules": [
+        "data",
+        "review"
+      ],
+      "shard": "code-runtime-review-cache",
+      "baseline": false,
+      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "expectedSeconds": 2,
+      "timeoutSeconds": 120,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Local Node 24 run: 0.396s; mock timers exercise real deadlines without waiting; conservative 2s budget.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "station-layout-acceptance-v14",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/station_layout_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/station_layout_acceptance.py",
+      "owner": "Web render",
+      "covers": [
+        "Actual geometry-fixed images and own-label clearance after pan and size changes",
+        "Real image failure falls back to authored shape without label overlap",
+        "Normal PWA install without full preparation; offline qualification retained",
+        "Cross-rule preview buttons clear old selection and show the actual winning style",
+        "Desktop/mobile player list, avatar, shared focus and detail card preserve current zoom"
+      ],
+      "modules": [
+        "render",
+        "studio",
+        "data",
+        "review"
+      ],
+      "shard": "browser-render-navigation",
+      "baseline": false,
+      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "expectedSeconds": 40,
+      "timeoutSeconds": 150,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Measured local station portion about 10s; full interaction expansion budget 40s; isolated Chromium shard.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -8423,6 +8492,16 @@
       "path": "scripts/config-tools/browser/teleport-id-sta-acceptance.py",
       "testId": "teleport-id-sta-browser-cdp",
       "legacyInvocations": 1
+    },
+    {
+      "path": "scripts/config-tools/test-shell-runtime.ts",
+      "testId": "test-shell-runtime-v14",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/station_layout_acceptance.py",
+      "testId": "station-layout-acceptance-v14",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {

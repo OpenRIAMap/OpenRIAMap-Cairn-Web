@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { buildPreview, chooseConditionZoom, pinsConflict, previewWrite, toggleMapping, type MappingPreview } from '../../src/configStudio/previewState';
+import { buildPreview, chooseConditionZoom, choosePreviewZoom, samePreviewRule, pinsConflict, previewWrite, toggleMapping, type MappingPreview } from '../../src/configStudio/previewState';
 import { migrateConfigToR12, r12RenderRule, r12PointStyle } from '../../src/configStudio/r12Migration';
 import { validateConfigPackage } from '../../src/configStudio/runtime';
 import { basePointFromLegacy, defaultSymbolPlacement, placementAnchor, pointSymbolProblems, pointSymbolReach, supportedIconId } from '../../src/configStudio/pointSymbol';
@@ -31,6 +31,10 @@ assert(conflict.error); assert.equal(conflict.fixture.features.length,0,'an impo
 assert.equal(JSON.stringify(source),before,'preview never writes the base fixture');
 assert.equal((buildPreview(config,node,source,selectedId,'zh',[],undefined,3).fixture.features[1] as any).previewFlag,undefined,'cancel rebuilds base without residue');
 assert.equal(chooseConditionZoom(config,node,'Point','preview-false',0),2);
+assert(samePreviewRule('preview-true:midpoint','preview-true'));
+const otherRow:MappingPreview={group:'image',row:'T',ruleId:'preview-true',pins:[{field:'previewFlag',value:true}]};
+assert.equal(choosePreviewZoom(config,node,source,selectedId,'zh',[otherRow],undefined,'preview-true',0),2,'cross-rule row must build a genuine winning fixture without the old condition');
+assert.equal(choosePreviewZoom(config,node,source,selectedId,'zh',[otherRow],'preview-false','preview-false',3),undefined,'same-rule contradictory pins remain rejected');
 profile.zoomPriority.rules.push({...template,id:'cover',when:{zoom:{min:0,max:8}}}); assert.equal(chooseConditionZoom(config,node,'Point','preview-false',0),undefined,'cannot disable a higher real rule to fake target visibility'); profile.zoomPriority.rules.pop();
 assert(pinsConflict([{field:'x',value:0}],[{field:'x',value:false}]));
 let selections=toggleMapping([],mappings[0]);selections=toggleMapping(selections,mappings[0]);assert.equal(selections.length,0);

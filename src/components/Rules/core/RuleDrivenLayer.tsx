@@ -3685,14 +3685,17 @@ export default function RuleDrivenLayer(props: Props) {
             req.worldId = worldId;
             req.displayMode = context.inFloorView ? 'floor' : 'normal';
             req.geometrySignature = configRuntime ? JSON.stringify(sourceRecord.multipartGeometry ?? sourceRecord.coords3 ?? sourceRecord.p3) : undefined;
-            if (!req.symbolDensityBlocked && nativeBundle?.nativeSymbol?.visibility === 'withLabel' && (nativeSymbolPlan as any)?.assetStatus !== 'pending') {
+            if (!req.symbolDensityBlocked && nativeBundle?.nativeSymbol && (nativeSymbolPlan as any)?.assetStatus !== 'pending') {
               const offset=nativeBundle.nativeSymbol.screenOffsetPx??{x:0,y:0},plan=nativeSymbolPlan as any;
-              req.symbolBounds={radius:pointSymbolMetrics(plan).extent,offsetX:offset.x,offsetY:offset.y};
+              const reference=map.latLngToContainerPoint(req.anchorLatLng);
+              let bounds={radius:pointSymbolMetrics(plan).extent,offsetX:offset.x,offsetY:offset.y,anchorPx:nativeBundle.nativeSymbol.followLabelAnchor?undefined:reference} as import('../rendering/labelPlacement').SymbolCollisionBounds;
               if(plan?.kind==='icon'||plan?.assetStatus||symbolAnchors.length>1&&Number(plan?.halo?.widthPx??0)>0){
-                const reference=map.latLngToContainerPoint(req.anchorLatLng),parts=req.partIndex===undefined?(symbolAnchors.length?symbolAnchors:[req.anchorLatLng]):[symbolAnchors[req.partIndex]??req.anchorLatLng];
-                const boxes=parts.map(part=>{const p=map.latLngToContainerPoint(part),origin={x:p.x-reference.x+offset.x,y:p.y-reference.y+offset.y};return plan.kind==='icon'?iconBoundsAtAnchor(origin,plan.iconSize??[24,24],plan.iconAnchor??[12,12],plan.imageHalo?.widthPx??0):{x:origin.x-req.symbolBounds!.radius,y:origin.y-req.symbolBounds!.radius,w:2*req.symbolBounds!.radius,h:2*req.symbolBounds!.radius};});
-                req.symbolBounds={...req.symbolBounds,box:unionScreenRects(boxes),anchorPx:nativeBundle.nativeSymbol.followLabelAnchor?undefined:reference};
+                const parts=req.partIndex===undefined?(symbolAnchors.length?symbolAnchors:[req.anchorLatLng]):[symbolAnchors[req.partIndex]??req.anchorLatLng];
+                const boxes=parts.map(part=>{const p=map.latLngToContainerPoint(part),origin={x:p.x-reference.x+offset.x,y:p.y-reference.y+offset.y};return plan.kind==='icon'?iconBoundsAtAnchor(origin,plan.iconSize??[24,24],plan.iconAnchor??[12,12],plan.imageHalo?.widthPx??0):{x:origin.x-bounds.radius,y:origin.y-bounds.radius,w:2*bounds.radius,h:2*bounds.radius};});
+                bounds={...bounds,box:unionScreenRects(boxes)};
               }
+              if(nativeBundle.nativeSymbol.visibility==='withLabel')req.symbolBounds=bounds;
+              if(sourceRecord.type==='Points'&&!nativeBundle.nativeSymbol.followLabelAnchor&&req.candidatePlacement==='aroundAnchor'&&req.placement!=='center'&&(plan.kind==='icon'||pointSymbolMetrics(plan).visible))req.ownSymbolBounds=bounds;
             }
             if (auditRow) {
               auditRow.expectedLabel = true;
@@ -3840,7 +3843,7 @@ export default function RuleDrivenLayer(props: Props) {
         const fresh: LabelRequest[] = [];
         const signatures = new Map<string,string>();
         for (const req of declutterLabelRequests) {
-          const signature = JSON.stringify([stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidateOffsetsPx, req.symbolBounds, req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
+          const signature = JSON.stringify([stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidatePlacement,req.candidateOffsetsPx, req.symbolBounds, req.ownSymbolBounds,req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
           signatures.set(req.id, signature);
           const previous = nativePlacementRef.current.get(req.id);
           const panDistancePx = previous ? map.latLngToContainerPoint(previous.center).distanceTo(map.latLngToContainerPoint(map.getCenter())) : Infinity;

@@ -4,7 +4,7 @@ import {remoteError,remoteState} from '../feedback/remoteFeedback';
 import {ConfigurationDifferences,type ConfigurationDifference} from './ConfigurationDifferences';
 import {DiagnosticGroups} from './DiagnosticGroups';
 import {editVersionName} from './editAudit';
-import { checkPublicationWebDeployment, type PublicationWebState } from './publicationDeployment';
+import { checkPublicationWebDeployment, publicationTargetLabel, type PublicationWebState } from './publicationDeployment';
 import {HelpLabel} from './SettingHelp';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfigDialog } from './ConfigDialog';
@@ -65,7 +65,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       if(abort.signal.aborted)return;setWeb(result);
       const value=candidate.current;
       if(result.state==='ready'&&value&&server.identity)try{
-        const saved=await acknowledgePublishedWorkspace(server.identity,value.config,result.source,result.gallerySha256);onSaved(saved);setBase(server.identity);inform('最终 Web 正式身份已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
+        const saved=await acknowledgePublishedWorkspace(server.identity,value.config,result.source,result.gallerySha256);onSaved(saved);setBase(server.identity);inform('正式发布身份与正文摘要已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
       }catch(error){inform(String(error));}
     }).finally(()=>{if(!abort.signal.aborted)setWebChecking(false);});
     return()=>abort.abort();
@@ -179,7 +179,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       {downloadReady && !baselineMatches && !server?.identity ? <p role="status" className="text-amber-800">本机稿的编辑基线与当前权威身份不一致或尚未确认。可先下载本机稿，待基线确认后比较、合入并重新核验。</p> : null}
       <div className="flex flex-wrap gap-2"><button type="button" className="rounded border px-3 py-2" disabled={busy||!downloadReady} onClick={()=>void download()}>下载配置整包</button><button type="button" className="rounded bg-violet-600 px-3 py-2 text-white" disabled={isOfflineMode()||busy||!valid} onClick={()=>void login()}>重新登录并准备上传</button>{authenticated?<button type="button" className="rounded border px-3 py-2" disabled={busy||!valid} onClick={()=>void preflight()}>再次核验</button>:null}</div>
       {server?<section className="space-y-2 rounded border bg-slate-50 p-3"><p>操作者：{server.actor??'等待服务端确认'} · 服务端阶段：{remoteState(server.state??'',language)}</p><p>候选：r{server.revision} · {server.jobId}</p><p className="break-all text-xs">JSON SHA-256: {server.configSha256}</p><p className="break-all text-xs">Manifest SHA-256: {server.manifestSha256}</p><p className="break-all text-xs">ZIP SHA-256: {server.archiveSha256}</p><ConfigurationDifferences value={server.differences} summary={server.summary} language={language}/>{server.report?<DiagnosticGroups report={server.report} language={language}/>:null}{warning?<HelpLabel context="GlobalPackageControls" className="flex gap-2"><input type="checkbox" checked={warningsAccepted} onChange={event=>setWarningsAccepted(event.target.checked)}/>已检查以上警告</HelpLabel>:null}<button type="button" className="rounded border px-3 py-2" disabled={busy} onClick={()=>void refresh()}>查询进度</button><button type="button" className="ml-2 rounded bg-emerald-600 px-3 py-2 text-white disabled:bg-slate-300" disabled={busy||!valid||!authenticated||server.report?.valid!==true||!server.receipt||warning&&!warningsAccepted} onClick={()=>void publish()}>上传并发布</button></section>:null}
-      {server?.state==='complete'?<section className="space-y-2 rounded border bg-slate-50 p-3 text-sm" role="status"><p>{webChecking?'正在确认最终 Web 部署…':web?.message??'服务端发布完成，等待确认最终 Web 部署。'}</p><button type="button" className="rounded border px-3 py-2" disabled={webChecking} onClick={()=>setWebCheck(value=>value+1)}>检查最终 Web 部署</button></section>:null}
+      {server?.state==='complete'?<section className="space-y-2 rounded border bg-slate-50 p-3 text-sm" role="status"><p>{webChecking?'正在核验正式发布来源与正文…':web?.message??'服务端发布完成，等待正式配置回读。'}</p><button type="button" className="rounded border px-3 py-2" disabled={webChecking} onClick={()=>setWebCheck(value=>value+1)}>{publicationTargetLabel(web?.source)}</button></section>:null}
       <p role="status" className="text-sm">{message}</p>
     </ConfigDialog>
   </>;
