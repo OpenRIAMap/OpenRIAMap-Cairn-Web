@@ -16,3 +16,34 @@
 .cm-modal-actions { flex-wrap: wrap; }
 .cm-modal-actions > button { min-width: min(8rem, 100%); max-width: 100%; white-space: normal; }
 .cm-modal-frame :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+
+/* Match the native disclosure hit area while aligning all settings titles. */
+.cm-settings-disclosures details > summary {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  list-style: none;
+  cursor: pointer;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cm-settings-disclosures details > summary::-webkit-details-marker { display: none; }
+.cm-settings-disclosures details > summary::before {
+  content: '';
+  flex: 0 0 .5rem;
+  height: .5rem;
+  margin-block-start: calc(.75em - .25rem);
+  background: currentColor;
+  clip-path: polygon(18% 0, 100% 50%, 18% 100%);
+}
+.cm-settings-disclosures details[open] > summary::before { transform: rotate(90deg); }
+.cm-settings-disclosures details > summary > svg { margin-block-start: calc(.75em - .5rem); }
+.cm-settings-disclosures details > summary:focus-visible { outline-offset: 3px; }
+.cm-config-dialog .cm-dialog-footer {
+  flex: 0 0 auto;
+  max-height: 40dvh;
+  overflow: auto;
+  padding: .75rem 1rem 1rem;
+  border-top: 1px solid var(--cm-panel-line, #cbd5e1);
+  background-color: var(--cm-panel-bg, #fff);
+}

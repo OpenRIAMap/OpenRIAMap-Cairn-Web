@@ -2737,10 +2737,12 @@
       "sourcePath": "scripts/config-tools/test-studio-formal-default.ts",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/test-studio-formal-default.ts"
+        "scripts/config-tools/test-studio-formal-default.ts",
+        "COS and static Web gallery integrity, source paths and legacy gallery cache"
       ],
       "modules": [
-        "studio"
+        "studio",
+        "data"
       ],
       "shard": "code-studio-migrations",
       "baseline": false,

@@ -1,18 +1,20 @@
 import {HelpControl} from './SettingHelp';
 import {useEffect,useRef,useState} from 'react';
-import {fetchFormalDefaultConfig} from './formalDefault';
+import {configurationSourceLabel} from '../configRuntime/formalConfiguration';
+import type {ProjectGallery} from '../configRuntime/projectGallery';
+import {fetchFormalDefault} from './formalDefault';
 import {readConfigPackageWithDiagnostics} from './package';
 import {validateConfigPackage} from './runtime';
 import type {ConfigPackageV3} from './types';
-type Entry={id:string;name:string;config:ConfigPackageV3};
+type Entry={id:string;name:string;config:ConfigPackageV3;gallery?:ProjectGallery};
 /** This pool belongs to this page. The iframe owns its runtime and derived caches. */
 export function ConfigLab({onClose}:{onClose:()=>void}){
  const [entries,setEntries]=useState<Entry[]>([]),[selected,setSelected]=useState('formal'),[message,setMessage]=useState('正在读取当前正式配置…'),[ready,setReady]=useState(false),input=useRef<HTMLInputElement>(null),frame=useRef<HTMLIFrameElement>(null);
  const entry=entries.find(item=>item.id===selected),entryRef=useRef(entry);entryRef.current=entry;
- useEffect(()=>{let live=true;void fetchFormalDefaultConfig().then(config=>{if(live){setEntries(current=>[{id:'formal',name:`当前正式配置 r${config.revision} / c${config.contractRevision}`,config},...current.filter(item=>item.id!=='formal')]);setMessage(current=>current==='正在读取当前正式配置…'?'运行环境独立于配置编辑工作区；导入版本仅保留于当前页面。':current);}}).catch(error=>{if(live)setMessage(current=>current==='正在读取当前正式配置…'?String(error):current);});return()=>{live=false;};},[]);
+ useEffect(()=>{let live=true;void fetchFormalDefault().then(({config,gallery,source})=>{if(live){setEntries(current=>[{id:'formal',name:`${configurationSourceLabel(source)} r${config.revision} / c${config.contractRevision}`,config,gallery},...current.filter(item=>item.id!=='formal')]);setMessage(current=>current==='正在读取当前正式配置…'?'运行环境独立于配置编辑工作区；导入版本仅保留于当前页面。':current);}}).catch(error=>{if(live)setMessage(current=>current==='正在读取当前正式配置…'?String(error):current);});return()=>{live=false;};},[]);
  const editRef=useRef<()=>void>();
- useEffect(()=>{const receive=(event:MessageEvent)=>{if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==='cairnmap-lab-ready'){setReady(true);if(entryRef.current)frame.current?.contentWindow?.postMessage({type:'cairnmap-lab-config',config:entryRef.current.config},location.origin);}else if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==='cairnmap-lab-edit')editRef.current?.();};window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);},[]);
- useEffect(()=>{if(ready&&entry)frame.current?.contentWindow?.postMessage({type:'cairnmap-lab-config',config:entry.config},location.origin);},[ready,entry]);
+ useEffect(()=>{const receive=(event:MessageEvent)=>{if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==='cairnmap-lab-ready'){setReady(true);if(entryRef.current)frame.current?.contentWindow?.postMessage({type:'cairnmap-lab-config',config:entryRef.current.config,gallery:entryRef.current.gallery},location.origin);}else if(event.origin===location.origin&&event.source===frame.current?.contentWindow&&event.data?.type==='cairnmap-lab-edit')editRef.current?.();};window.addEventListener('message',receive);return()=>window.removeEventListener('message',receive);},[]);
+ useEffect(()=>{if(ready&&entry)frame.current?.contentWindow?.postMessage({type:'cairnmap-lab-config',config:entry.config,gallery:entry.gallery??entries.find(item=>item.id==='formal')?.gallery},location.origin);},[ready,entry,entries]);
  const importFile=async(file?:File)=>{if(!file)return;try{const imported=await readConfigPackageWithDiagnostics(file),report=validateConfigPackage(imported.config);if(!report.valid)throw Error('此配置尚不能运行，请先在工作台修复：'+report.issues.filter(issue=>issue.severity==='error').map(issue=>issue.message).join('；'));const id=crypto.randomUUID();setEntries(values=>[...values,{id,name:file.name,config:imported.config}]);setSelected(id);setMessage('已添加实验室版本；未改写正式配置或本机编辑缓存。');}catch(error){setMessage(String(error));}finally{if(input.current)input.current.value='';}};
  const edit=()=>{if(!entry)return;const id=crypto.randomUUID();sessionStorage.setItem('cairnmap-config-lab-handoff:'+id,JSON.stringify(entry.config));const url=new URL(location.href);url.searchParams.set('workspace','config-studio');url.searchParams.set('labHandoff',id);location.assign(url);};
  editRef.current=edit;

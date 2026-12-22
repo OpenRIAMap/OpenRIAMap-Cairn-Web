@@ -8,7 +8,9 @@ import {UserPrefillSettings} from './UserPrefillSettings';
 import {MapSymbolCacheSettings} from './MapSymbolCacheSettings';
 import {ConfigDialog} from '@/configStudio/ConfigDialog';
 import { retiredSourceNotice } from '@/components/Rules/data/formalDataSourceRuntime';
-import {getFormalConfiguration,subscribeFormalConfiguration} from '@/configRuntime/formalConfiguration';
+import {ConfigurationSourceSettings} from './ConfigurationSourceSettings';
+import {SettingsDisclosure,SettingsSection} from './SettingsSection';
+import {getFormalConfiguration,subscribeFormalConfiguration,configurationSourceLabel} from '@/configRuntime/formalConfiguration';
 import {getRuntimeDataDiagnostics} from '@/configRuntime/runtimeDataView';
 /**
  * 设置面板组件
@@ -18,7 +20,7 @@ import {getRuntimeDataDiagnostics} from '@/configRuntime/runtimeDataView';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { setAppearancePreferences, useAppearancePreferences, type ColorPreference, type PanelLayout } from '@/store/appearancePreferences';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
-import { X, RefreshCw, Trash2, Database, Smartphone, UserRound, Info, ShieldCheck, CheckCircle, AlertCircle, Loader2, Palette, SlidersHorizontal } from 'lucide-react';
+import { X, RefreshCw, Trash2, Database, Smartphone, UserRound, Layers, Archive, ShieldCheck, CheckCircle, AlertCircle, Loader2, Palette, SlidersHorizontal } from 'lucide-react';
 
 import { useLoadingStore } from '@/store/loadingStore';
 import { useRuleDataStore } from '@/store/ruleDataStore';
@@ -47,6 +49,7 @@ import {
 
 interface SettingsPanelProps {
   onClose: () => void;
+  guardConfigurationChange?: () => Promise<boolean>;
   onOpenConfigStudio?: () => void;
   onOpenConfigLab?: () => void;
   /** Optional application-owned identity provider; generic settings remain unchanged when absent. */
@@ -83,7 +86,7 @@ function compactFormalVersion(value: string | null): string {
   return `${version.slice(0, 6)}…`;
 }
 
-export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, reviewAuth, reviewAuthTitle, reviewAuthLoginLabel }: SettingsPanelProps) {
+export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigStudio, onOpenConfigLab, reviewAuth, reviewAuthTitle, reviewAuthLoginLabel }: SettingsPanelProps) {
   const appearance = useAppearancePreferences();
   const [versionSession,setVersionSession]=useState<ReviewAuthSessionState>({status:'anonymous'});
   const formalConfiguration=useSyncExternalStore(subscribeFormalConfiguration,getFormalConfiguration);
@@ -332,15 +335,13 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
       </div>
 
       {/* 内容 */}
-      <div className="space-y-4 p-4 sm:flex-1 sm:overflow-y-auto">
-        <SettingsModule title="登录状态">{reviewAuth?<fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection auth={reviewAuth} title={reviewAuthTitle} loginLabel={reviewAuthLoginLabel} onSessionChange={setVersionSession}/></fieldset>:null}<h4 className="mt-3 text-sm font-medium">用户预填设置</h4><UserPrefillSettings/></SettingsModule>
+      <div className="cm-settings-disclosures space-y-4 p-4 sm:flex-1 sm:overflow-y-auto">
+        <SettingsDisclosure title="登录状态" icon={ShieldCheck}>
+          {reviewAuth ? <SettingsSection title={reviewAuthTitle ?? '登录状态'} icon={ShieldCheck} grouped={false}><fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection auth={reviewAuth} hideTitle loginLabel={reviewAuthLoginLabel} onSessionChange={setVersionSession}/></fieldset></SettingsSection> : null}
+          <SettingsSection title="用户预填设置" icon={UserRound}><UserPrefillSettings/></SettingsSection>
+        </SettingsDisclosure>
         {/* 世界数据版本 */}
-        <SettingsModule title="数据和符号资源"><div className="space-y-3">
-          <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <Database className="w-4 h-4" />
-            <span>世界数据版本</span>
-          </div>
-
+        <SettingsDisclosure title="数据和符号资源" icon={Database}><SettingsSection title="世界数据版本" icon={Database} grouped={false}>
           <div className="bg-gray-50 rounded-lg p-3 space-y-3 text-sm">
             <div className="flex items-center justify-between text-xs text-gray-500">
               <span>缓存大小</span>
@@ -400,6 +401,8 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             )}
           </div>
 
+          </SettingsSection>
+          <SettingsSection title="运行数据读取来源" icon={Layers} grouped={false}>
           <fieldset disabled={isOfflineMode()} className="min-w-0"><DataSourceSelectionSection
             sources={dataSourceController.getSources()}
             policy={dataSourcePolicy}
@@ -409,7 +412,7 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             status={dataSourceStatus??(retiredSourceNotice(dataSource.worldId)?{tone:'info',text:retiredSourceNotice(dataSource.worldId)}:null)}
             onDraftSourceIdChange={setDataSourceDraft}
             onApply={() => { void handleApplyDataSource(); }}
-            title="运行数据读取来源"
+            title="运行数据读取来源" hideTitle
             applyLabel="应用"
             appliedLabel="当前已应用"
             defaultSuffix="（默认）"
@@ -460,7 +463,9 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
           </fieldset><div className="flex gap-2"><AppButton disabled={isOfflineMode()||comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?'正在比较…':'比较权威来源和镜像'}</AppButton></div>
           <ConfigDialog open={comparisonOpen} title="权威来源和镜像对比" onClose={()=>setComparisonOpen(false)}><p role="status">{comparisonBusy?'正在读取并比较来源版本…':comparisonError||sourceComparison?.text||'尚未获得比较结果。'}</p></ConfigDialog>
 
-          <div className="flex gap-2">
+          </SettingsSection>
+          <SettingsSection title="数据缓存" icon={Archive}>
+          <div className="flex flex-wrap gap-2">
             <AppButton
               onClick={handleRefreshRules}
               disabled={rulesRefreshBlocked}
@@ -489,17 +494,14 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
               <div className="mt-2 h-1.5 overflow-hidden rounded bg-blue-100"><div className="h-full w-2/3 animate-pulse rounded bg-blue-500" /></div>
             </div>
           ) : null}
-        </div>
-
-        <h4 className="mt-4 text-sm font-medium">地图符号资源</h4><MapSymbolCacheSettings world={dataSource.worldId}/>
-        </SettingsModule>
-        <SettingsModule title="PWA 和离线模式"><h4 className="mb-2 text-sm font-medium">运行模式与离线缓存</h4><OfflineModeSettings/><h4 className="mb-2 mt-4 text-sm font-medium">PWA 与离线应用</h4><PwaSettings/></SettingsModule>
-        <SettingsModule title="界面外观"><section className="space-y-3" aria-labelledby="appearance-settings-heading">
-          <h3 id="appearance-settings-heading" className="flex items-center gap-2 text-sm font-medium text-gray-700">
-            <Palette className="h-4 w-4" />
-            界面外观
-          </h3>
-          <div className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm">
+        </SettingsSection>
+        <MapSymbolCacheSettings world={dataSource.worldId}/>
+        </SettingsDisclosure>
+        <SettingsDisclosure title="PWA 和离线模式" icon={Smartphone}>
+          <SettingsSection title="运行模式与离线缓存" icon={Archive}><OfflineModeSettings/></SettingsSection>
+          <SettingsSection title="PWA 与离线应用" icon={Smartphone}><PwaSettings/></SettingsSection>
+        </SettingsDisclosure>
+        <SettingsDisclosure title="界面外观" icon={Palette}><SettingsSection title="界面外观" icon={Palette}>
             <label className="flex flex-wrap items-center justify-between gap-2">
               <span>页面配色</span>
               <select className="max-w-full rounded border px-2 py-1" value={appearance.color}
@@ -518,16 +520,11 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
                 <option value="compact">紧凑型与边栏</option>
               </select>
             </label>
-          </div>
-        </section></SettingsModule>
+        </SettingsSection></SettingsDisclosure>
 
         {/* 配置编辑入口 */}
         {onOpenConfigStudio ? (
-          <SettingsModule title="配置文件工作台"><div className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-gray-700">
-              <SlidersHorizontal className="w-4 h-4" />
-              <span>配置文件工作台</span>
-            </div>
+          <SettingsDisclosure title="配置文件工作台" icon={SlidersHorizontal}><SettingsSection title="配置文件工作台" icon={SlidersHorizontal}>
             <div className="bg-blue-50 rounded-lg p-3 space-y-2 text-sm text-blue-900">
               <p>本地可视化编辑分类、字段、渲染规则、交互基线与通用包含关系。</p>
               <p className="text-xs">主地图使用正式发布配置。工作台保存本地编辑版本，实验室用于试运行；正式发布需通过全局核验和维护者身份确认。</p>
@@ -550,21 +547,25 @@ export function SettingsPanel({ onClose, onOpenConfigStudio, onOpenConfigLab, re
             <AppButton disabled={isOfflineMode()} onClick={() => window.location.assign('/legacy-v1/')} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm rounded-lg">
               <SlidersHorizontal className="w-4 h-4" /><span>旧渲染规则入口</span>
             </AppButton>
-          </div></SettingsModule>
+          </SettingsSection></SettingsDisclosure>
         ) : null}
 
-        {formal?<SettingsModule title="正式配置身份"><div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs text-blue-900 space-y-1 break-words [overflow-wrap:anywhere]">
-          <p className="font-semibold">正式配置身份</p>
+        {formal&&formalConfiguration?<SettingsDisclosure title="正式配置身份" icon={SlidersHorizontal}>
+          <SettingsSection title="正式配置身份" icon={SlidersHorizontal}>
+          <p>当前使用：{configurationSourceLabel(formalConfiguration.source)}</p>
+          <p>权威正式配置：{formalConfiguration.authority ? `r${formalConfiguration.authority.revision} / c${formalConfiguration.authority.contractRevision}` : '云端最新版本未确认'}</p>
+          {formalConfiguration.gallery ? <p className="break-all">实际图库：{formalConfiguration.gallery.sha256}</p> : null}
           <p>{formal.packageId} · 契约c{formal.contractRevision} / 修订r{formal.revision}</p>
           <p>{formal.releaseId}</p>
           <details><summary>配置摘要</summary><p>{formal.configSha256}</p></details>
           <p>本地工作台草稿与试运行版本独立保存，不作为主地图正式配置。</p>
-        </div></SettingsModule>:null}
-        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsModule title="管理员设置"><GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure={versionSession.roles?.some(role=>['maintainer','admin'].includes(role))??false}/>{projectAssetsEnabled()&&versionSession.roles?.some(role=>['maintainer','admin'].includes(role))?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsModule>:null}
+          </SettingsSection>
+          {projectAssetsEnabled() ? <SettingsSection title="配置和图库读取来源" icon={Layers} grouped={false}><ConfigurationSourceSettings formal={formalConfiguration} guardConfigurationChange={guardConfigurationChange}/></SettingsSection> : null}
+        </SettingsDisclosure>:null}
+        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsDisclosure title="管理员设置" icon={ShieldCheck}><SettingsSection title="管理员设置" icon={ShieldCheck}><GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure={versionSession.roles?.some(role=>['maintainer','admin'].includes(role))??false}/>{projectAssetsEnabled()&&versionSession.roles?.some(role=>['maintainer','admin'].includes(role))?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsSection></SettingsDisclosure>:null}
       </div>
     </AppCard>
   );
 }
 
-function SettingsModule({title,children}:{title:string;children:import('react').ReactNode}){const Icon=({登录状态:ShieldCheck,'数据和符号资源':Database,'PWA 和离线模式':Smartphone,管理员设置:ShieldCheck,'PWA 与离线应用':Smartphone,用户预填设置:UserRound,界面外观:Palette,配置文件工作台:SlidersHorizontal,正式配置身份:SlidersHorizontal,运行模式与离线缓存:Database,关于:Info} as Record<string,typeof Info>)[title]??Info;const icon=<Icon className="h-4 w-4"/>;return <details className="cm-settings-module"><summary className="cursor-pointer py-1 text-sm font-medium text-gray-700"><span className="inline-flex items-center gap-2">{icon}{title}</span></summary><div className="pt-2 [&_h3]:hidden [&>section>h3]:hidden">{children}</div></details>;}
 export default SettingsPanel;

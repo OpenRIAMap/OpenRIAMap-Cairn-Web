@@ -1,6 +1,6 @@
 import {stableConfigText} from '../configRuntime/configurationFingerprint';
-import { getFormalConfiguration,configReadUrl, readFormalIdentity, verifyFormalConfiguration } from '../configRuntime/formalConfiguration';
-import { readFormalCache, writeFormalCache, type FormalCacheRecord } from '../configRuntime/formalCache';
+import { getFormalConfiguration, readAppliedConfigurationBytes, verifyFormalConfiguration } from '../configRuntime/formalConfiguration';
+import { type FormalCacheRecord } from '../configRuntime/formalCache';
 import { receiptFor } from '../configRuntime/configurationVerification';
 import { getApplicationSettings } from '../core/project/applicationRuntime';
 import { readWorldPublicationStatuses } from '../components/Rules/data/formalSourceStatus';
@@ -73,16 +73,9 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
     }
   }
   report('configuration',0,1,'正在核验正式配置');
-  const remote=await abortable(readFormalIdentity(),signal);
-  if(stableConfigText(remote)!==stableConfigText(formal.identity))throw Error('云端配置已更新，请重新打开联网地图后准备缓存。');
-  let cached=await readFormalCache();
-  if(!cached||stableConfigText(cached.identity)!==stableConfigText(formal.identity)){
-    const response=await fetch(configReadUrl(formal.identity),{cache:'reload',signal:AbortSignal.any([signal,AbortSignal.timeout(30000)])});
-    if(!response.ok)throw Error('正式配置缓存读取失败。');
-    const bytes=new Uint8Array(await response.arrayBuffer());await verifyFormalConfiguration(formal.identity,bytes);
-    cached={identity:formal.identity,bytes,receipt:receiptFor(formal.identity),savedAt:new Date().toISOString(),gallery:formal.gallery} satisfies FormalCacheRecord;
-    await writeFormalCache(cached);
-  }else await verifyFormalConfiguration(cached.identity,cached.bytes,cached.receipt);
+  const bytes = await readAppliedConfigurationBytes(formal, signal);
+  const cached: FormalCacheRecord = {identity: formal.identity, bytes, receipt: receiptFor(formal.identity),
+    savedAt: new Date().toISOString(), gallery: formal.gallery, source: formal.source};
   report('configuration',1,1,'正式配置已核验');
   const registration=await registerMapServiceWorker();
   const shell=await prepareApplicationShell((done,total)=>report('code',done,total,'正在缓存应用代码'),'full',signal);
@@ -110,7 +103,7 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   await rememberSymbolReferences({scope:'offline:'+snapshot.id,configuration:formal.identity.configSha256,keys:symbols.map(row=>row.key),ids:symbols.map(row=>row.key+'|'+row.sha256),updatedAt:Date.now(),preview:false});
   await verifySnapshotSymbols(symbols,(done,total)=>report('verification',done,total,'正在核验完整离线资源'),signal);
   signal.throwIfAborted();
-  if(stableConfigText(getFormalConfiguration()?.identity)!==stableConfigText(formal.identity)||enabledWorlds.some(world=>JSON.stringify(getRuleDataSourceSnapshot(world))!==JSON.stringify(sources[world])))throw Error('缓存期间配置或数据来源已改变，请重试。');
+  if(getFormalConfiguration()!==formal||enabledWorlds.some(world=>JSON.stringify(getRuleDataSourceSnapshot(world))!==JSON.stringify(sources[world])))throw Error('缓存期间配置或数据来源已改变，请重试。');
   const finalStatuses=await abortable(readWorldPublicationStatuses(configured),signal);
   if(stableConfigText(finalStatuses)!==stableConfigText(statuses))throw Error('缓存期间世界发布状态已改变，请重新缓存。');
   signal.throwIfAborted();if(!await resourcesStillCurrent(symbols))throw Error('缓存期间符号资源版本已变化，请重试准备。');

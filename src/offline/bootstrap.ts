@@ -61,7 +61,7 @@ export async function loadOfflineConfiguration(){
       }
       stage='地图符号资源';await verifySnapshotSymbols(snapshot.symbols);
       activateOfflineSnapshot(snapshot);
-      return {config:verified.config,identity:verified.identity,warning:undefined,gallery:snapshot.configuration.gallery};
+      return {config:verified.config,identity:verified.identity,warning:undefined,gallery:snapshot.configuration.gallery,source:snapshot.configuration.source};
     }catch(error){await waitForOfflineRetry(stage,error);}
   }
 }

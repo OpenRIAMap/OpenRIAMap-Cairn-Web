@@ -1,15 +1,17 @@
-import {getProjectGallery,subscribeProjectGallery,projectLibraryImages,readProjectGallery,projectAssetsEnabled,projectImageUrl} from '../configRuntime/projectGallery';
+import {getProjectGallery,subscribeProjectGallery,projectLibraryImages,projectAssetsEnabled} from '../configRuntime/projectGallery';
+import {readLatestVerifiedFormalConfiguration} from '../configRuntime/formalConfiguration';
 import images from 'virtual:image-library';
 import type { LibraryImage } from './imageLibrary';
 
 let catalogueGallery=getProjectGallery();
-export const catalogueImageUrl=(url:string)=>projectImageUrl(url,catalogueGallery);
+export const getCatalogueGallery=()=>catalogueGallery;
 export async function refreshImageLibrary(){
-  if(!projectAssetsEnabled())return;
-  const response=await fetch("/api/configuration?purpose=map",{cache:"no-store"});
-  const body=await response.json();if(response.ok&&body.projectAssets?.mode==='web'&&!body.projectAssets.gallery)return;
-  if(!response.ok||!body.projectAssets?.gallery)throw Error("正式图库尚未就绪。");
-  catalogueGallery=await readProjectGallery(body.projectAssets.gallery);libraryImages=projectLibraryImages(catalogueGallery);for(const listener of listeners)listener(libraryImages);
+  if(!projectAssetsEnabled() || catalogueGallery) return;
+  const value = await readLatestVerifiedFormalConfiguration();
+  if (catalogueGallery || !value.gallery) return;
+  catalogueGallery = value.gallery;
+  libraryImages = projectLibraryImages(catalogueGallery);
+  for (const listener of listeners) listener(libraryImages);
 }
 export let libraryImages: LibraryImage[] = getProjectGallery()?projectLibraryImages(getProjectGallery()!):images;
 const listeners = new Set<(images: LibraryImage[]) => void>();

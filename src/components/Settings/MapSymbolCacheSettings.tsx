@@ -1,6 +1,7 @@
 import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Image, RefreshCw, Trash2 } from 'lucide-react';
+import {SettingsSection} from './SettingsSection';
 import AppButton from '@/components/ui/AppButton';
 import { requestReviewConfirmation } from '@/components/Review/ReviewConfirmationHost';
 import { clearSymbolResources, refreshSymbolInventory, repairSymbolResources, repairSymbolBindings, subscribeSymbolCacheStatus, symbolCacheStatus } from '@/components/Rules/rendering/symbolAssets';
@@ -18,9 +19,7 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
     finally { setBusy(false); }
   };
   const label = state.error ? '本地存储不可用' : state.awaitingWorld ? '等待世界数据后确认完整资源' : state.ready ? '已就绪' : state.paused ? '已清除，待重新补齐' : state.pending ? '正在补齐' : state.required ? '部分资源未就绪' : '尚无地图资源引用';
-  return <section className="space-y-3" aria-labelledby="map-symbol-cache-heading">
-    <h3 id="map-symbol-cache-heading" className="flex items-center gap-2 text-sm font-medium text-gray-700"><Image className="h-4 w-4"/>地图符号资源</h3>
-    <div className="space-y-2 rounded-lg bg-gray-50 p-3 text-sm">
+  return <SettingsSection title="地图符号资源" icon={Image}>
       <p role="status">{label}</p>
       <p>所需：{state.required} · 已缓存：{state.cached} · 等待：{state.pending}</p>
       <p>失败：{state.failed} · 无法缓存：{state.uncacheable} · 全局占用：{(state.bytes / 1048576).toFixed(2)} MiB</p>
@@ -32,6 +31,5 @@ export function MapSymbolCacheSettings({ world = '' }: { world?: string }) {
       </div>
       {state.error || state.details.length ? <details><summary>未就绪详情（{state.details.length}）</summary><div className="max-h-40 overflow-auto break-all text-xs" tabIndex={0}>{state.error ? <p>{state.error}</p> : null}{state.details.map((detail, index) => <p key={index}>{detail}</p>)}</div></details> : null}
       {message ? <p role="status" className="break-words text-xs">{message}</p> : null}
-    </div>
-  </section>;
+  </SettingsSection>;
 }

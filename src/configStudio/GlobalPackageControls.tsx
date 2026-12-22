@@ -50,7 +50,9 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
   const live = useRef({snapshot,recordText,hasDraft,base}); live.current={snapshot,recordText,hasDraft,base};
   const baseKey=base?stableConfigText(base):'';
   const checked = !!gate && !hasDraft && gate.snapshot===snapshot && gate.records===recordText && gate.rules===CONFIGURATION_RULES_VERSION && currentValidation(gate.run,workspace.generation);
-  const valid = checked && !formalBlocked && gate.run.report.valid && !!base && gate.base===baseKey;
+  const downloadReady = checked && !formalBlocked && gate.run.report.valid;
+  const baselineMatches = Boolean(base && workspace.baselineIdentity && stableConfigText(workspace.baselineIdentity) === baseKey);
+  const valid = downloadReady && baselineMatches && gate.base === baseKey;
   const inform = (value:string)=>{const text=remoteError(value,language);setMessage(text);onMessage(text);};
   useEffect(()=>{if(isOfflineMode()){const local=()=>setBase(getFormalConfiguration()?.identity);local();return subscribeFormalConfiguration(local);}let active=true;const check=()=>void readFormalIdentity().then(value=>{if(active)setBase(value);}).catch(error=>{if(active){setBase(undefined);setGate(undefined);inform(String(error));}});check();const timer=setInterval(check,60000);window.addEventListener('focus',check);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',check);};},[]);
   useEffect(()=>{setGate(current=>current&&!hasDraft&&current.snapshot===snapshot&&current.records===recordText&&current.run.generation===workspace.generation?current:undefined);},[snapshot,recordText,hasDraft,workspace.generation]);
@@ -63,7 +65,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       if(abort.signal.aborted)return;setWeb(result);
       const value=candidate.current;
       if(result.state==='ready'&&value&&server.identity)try{
-        const saved=await acknowledgePublishedWorkspace(server.identity,value.config);onSaved(saved);setBase(server.identity);inform('最终 Web 正式身份已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
+        const saved=await acknowledgePublishedWorkspace(server.identity,value.config,result.source,result.gallerySha256);onSaved(saved);setBase(server.identity);inform('最终 Web 正式身份已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
       }catch(error){inform(String(error));}
     }).finally(()=>{if(!abort.signal.aborted)setWebChecking(false);});
     return()=>abort.abort();
@@ -97,8 +99,17 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       setTemporaryOpen(false);inform('已发起临时诊断包下载；仅用于继续编辑与排查，不代表正式核验通过。');
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
+  const verifyUploadBaseline = async () => {
+    const current = await readFormalIdentity();
+    if (!base || stableConfigText(current) !== baseKey) {
+      setBase(current);
+      throw Error('权威正式配置已更新。请保留本机稿，在新正式基线上比较并合入后重新核验。');
+    }
+  };
   const prepare = async()=>{
     const assertCurrent=()=>{if(!valid||live.current.hasDraft||live.current.snapshot!==snapshot||live.current.recordText!==recordText||stableConfigText(live.current.base)!==baseKey)throw Error('全局核验已失效，请重新核验。');};
+    assertCurrent();
+    await verifyUploadBaseline();
     assertCurrent();
     if(candidate.current&&candidate.current.baseKey!==baseKey)throw Error('正式基线已改变，请重新登录并准备新候选。');
     if(candidate.current)return candidate.current;
@@ -149,10 +160,10 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       inform(result.report?.valid?'服务端核验通过，请检查版本、摘要和提示后确认发布。':'服务端正在核验；可查询进度。');
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
-  const publish = async()=>{setBusy(true);try{const result=await command('confirm',{jobId:server?.jobId,receipt:server?.receipt,requestId:candidate.current?.requestId,warningsAccepted});setServer(result);inform(`配置发布任务：${remoteState(result.state??'queued',language)}。`);}catch(error){inform(String(error));}finally{setBusy(false);}};
+  const publish = async()=>{setBusy(true);try{await verifyUploadBaseline();const result=await command('confirm',{jobId:server?.jobId,receipt:server?.receipt,requestId:candidate.current?.requestId,warningsAccepted});setServer(result);inform(`配置发布任务：${remoteState(result.state??'queued',language)}。`);}catch(error){inform(String(error));}finally{setBusy(false);}};
   const refresh = async()=>{setBusy(true);try{const result=await command('status',{jobId:server?.jobId,requestId:candidate.current?.requestId});setServer(result);inform(`发布阶段：${remoteState(result.state??'',language)}${result.error?'；'+remoteError(result.error,language):''}`);}catch(error){inform(String(error));}finally{setBusy(false);}};
   const warning=server?.report?.issues.some(issue=>issue.severity==='warning');
-  return <><button type="button" className="rounded border px-3 py-1.5 text-sm disabled:opacity-40" disabled={busy||hasDraft} onClick={()=>void validate()}>全局核验</button><button type="button" className="rounded border border-violet-300 px-3 py-1.5 text-sm disabled:opacity-40" disabled={!checked||busy} onClick={()=>{setCacheFailure('');setTemporaryOpen(true);}}>临时保存和下载</button><button type="button" className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={!valid||busy} onClick={()=>setOpen(true)}>整包下载/上传</button>
+  return <><button type="button" className="rounded border px-3 py-1.5 text-sm disabled:opacity-40" disabled={busy||hasDraft} onClick={()=>void validate()}>全局核验</button><button type="button" className="rounded border border-violet-300 px-3 py-1.5 text-sm disabled:opacity-40" disabled={!checked||busy} onClick={()=>{setCacheFailure('');setTemporaryOpen(true);}}>临时保存和下载</button><button type="button" className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={!downloadReady||busy} onClick={()=>setOpen(true)}>整包下载/上传</button>
     <ConfigDialog open={temporaryOpen} title="临时保存和下载" onClose={()=>setTemporaryOpen(false)} busy={busy}>
       <p>{config.packageId} · 配置 r{config.revision} · 契约 c{config.contractRevision}</p>
       <p>错误 {gate?.run.report.issues.filter(item=>item.severity==='error').length??0} 项，警告 {gate?.run.report.issues.filter(item=>item.severity==='warning').length??0} 项。</p>
@@ -164,8 +175,9 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     <ConfigDialog open={open} title="整包下载/上传" onClose={()=>setOpen(false)} busy={busy}>
       <p className="text-sm">正式基线：{base?.packageId} r{base?.revision} · 契约 c{base?.contractRevision}</p><p className="break-all text-xs">SHA-256：{base?.configSha256}</p>
       <p className="text-sm">下载保留正式基线 r，以保存检查点时间标识本机稿。正式上传由服务端分配新的 r。</p>
-      {!valid?<p role="alert" className="text-rose-700">全局核验已失效，请关闭并重新核验。</p>:null}
-      <div className="flex flex-wrap gap-2"><button type="button" className="rounded border px-3 py-2" disabled={busy||!valid} onClick={()=>void download()}>下载配置整包</button><button type="button" className="rounded bg-violet-600 px-3 py-2 text-white" disabled={isOfflineMode()||busy||!valid} onClick={()=>void login()}>重新登录并准备上传</button>{authenticated?<button type="button" className="rounded border px-3 py-2" disabled={busy||!valid} onClick={()=>void preflight()}>再次核验</button>:null}</div>
+      {!downloadReady?<p role="alert" className="text-rose-700">全局核验已失效，请关闭并重新核验。</p>:null}
+      {downloadReady && !baselineMatches && !server?.identity ? <p role="status" className="text-amber-800">本机稿的编辑基线与当前权威身份不一致或尚未确认。可先下载本机稿，待基线确认后比较、合入并重新核验。</p> : null}
+      <div className="flex flex-wrap gap-2"><button type="button" className="rounded border px-3 py-2" disabled={busy||!downloadReady} onClick={()=>void download()}>下载配置整包</button><button type="button" className="rounded bg-violet-600 px-3 py-2 text-white" disabled={isOfflineMode()||busy||!valid} onClick={()=>void login()}>重新登录并准备上传</button>{authenticated?<button type="button" className="rounded border px-3 py-2" disabled={busy||!valid} onClick={()=>void preflight()}>再次核验</button>:null}</div>
       {server?<section className="space-y-2 rounded border bg-slate-50 p-3"><p>操作者：{server.actor??'等待服务端确认'} · 服务端阶段：{remoteState(server.state??'',language)}</p><p>候选：r{server.revision} · {server.jobId}</p><p className="break-all text-xs">JSON SHA-256: {server.configSha256}</p><p className="break-all text-xs">Manifest SHA-256: {server.manifestSha256}</p><p className="break-all text-xs">ZIP SHA-256: {server.archiveSha256}</p><ConfigurationDifferences value={server.differences} summary={server.summary} language={language}/>{server.report?<DiagnosticGroups report={server.report} language={language}/>:null}{warning?<HelpLabel context="GlobalPackageControls" className="flex gap-2"><input type="checkbox" checked={warningsAccepted} onChange={event=>setWarningsAccepted(event.target.checked)}/>已检查以上警告</HelpLabel>:null}<button type="button" className="rounded border px-3 py-2" disabled={busy} onClick={()=>void refresh()}>查询进度</button><button type="button" className="ml-2 rounded bg-emerald-600 px-3 py-2 text-white disabled:bg-slate-300" disabled={busy||!valid||!authenticated||server.report?.valid!==true||!server.receipt||warning&&!warningsAccepted} onClick={()=>void publish()}>上传并发布</button></section>:null}
       {server?.state==='complete'?<section className="space-y-2 rounded border bg-slate-50 p-3 text-sm" role="status"><p>{webChecking?'正在确认最终 Web 部署…':web?.message??'服务端发布完成，等待确认最终 Web 部署。'}</p><button type="button" className="rounded border px-3 py-2" disabled={webChecking} onClick={()=>setWebCheck(value=>value+1)}>检查最终 Web 部署</button></section>:null}
       <p role="status" className="text-sm">{message}</p>

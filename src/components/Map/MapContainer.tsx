@@ -808,13 +808,14 @@ useEffect(() => {
     await activateWorkspaceTarget(transition);
   }, [activateWorkspaceTarget, clearReviewWorkspaceState, measuringModuleLoaded, requestFeatureModuleActivation, reviewModuleLoaded, syncWorkspaceCoordinator]);
 
-  useEffect(()=>registerApplicationGuard(async()=>{
+  const guardConfigurationChange = useCallback(async()=>{
     if(workspaceTransitionCoordinatorRef.current.snapshot().phase!=='idle')return false;
     const reason='应用总体规则';
     const accepted=activeWorkspace==='measurement'?await (measurementToolsRef.current?.requestCloseAndClear(reason)??Promise.resolve(true)):activeWorkspace==='mapping'||activeWorkspace==='review'?await (measuringModuleRef.current?.requestCloseAndClear(reason)??Promise.resolve(true)):true;
     if(accepted){clearReviewWorkspaceState();if(activeWorkspace!=='runtime')workspaceTransitionCoordinatorRef.current.reportInactive(activeWorkspace);}
     return accepted;
-  }),[activeWorkspace,clearReviewWorkspaceState]);
+  },[activeWorkspace,clearReviewWorkspaceState]);
+  useEffect(()=>registerApplicationGuard(guardConfigurationChange),[guardConfigurationChange]);
 
   async function openNavigation(){
     if(!moduleEnabled('navigation'))return;
@@ -1999,7 +2000,7 @@ map.on('mousemove', handleMouseMove);
       case 'about':
         return <AboutCard content={configRuntime?.application?.about} onClose={closeMobileSheet} />;
       case 'settings':
-        return <SettingsPanel onClose={closeMobileSheet} onOpenConfigStudio={() => { closeMobileSheet(); openConfigStudio(); }} onOpenConfigLab={configLab ? undefined : () => { closeMobileSheet(); openConfigLab(); }} reviewAuth={openriamapGithubReviewAuth} reviewAuthTitle="登录状态" reviewAuthLoginLabel="使用 GitHub 登录" />;
+        return <SettingsPanel guardConfigurationChange={guardConfigurationChange} onClose={closeMobileSheet} onOpenConfigStudio={() => { closeMobileSheet(); openConfigStudio(); }} onOpenConfigLab={configLab ? undefined : () => { closeMobileSheet(); openConfigLab(); }} reviewAuth={openriamapGithubReviewAuth} reviewAuthTitle="登录状态" reviewAuthLoginLabel="使用 GitHub 登录" />;
       case 'releaseRecords':
         return <PublicReleaseRecordsPanel showNativeClose showInlineRefresh onClose={closeMobileSheet} onOpenAudit={()=>void openContributionAudit()} />;
       case 'navigation':
@@ -2427,7 +2428,7 @@ case 'players':
           id="settings"
           defaultPosition={{ x: 16, y: 240 }}
         >
-          <SettingsPanel onClose={() => setShowSettings(false)} onOpenConfigStudio={() => { setShowSettings(false); openConfigStudio(); }} onOpenConfigLab={configLab ? undefined : () => { setShowSettings(false); openConfigLab(); }} reviewAuth={openriamapGithubReviewAuth} reviewAuthTitle="登录状态" reviewAuthLoginLabel="使用 GitHub 登录" />
+          <SettingsPanel guardConfigurationChange={guardConfigurationChange} onClose={() => setShowSettings(false)} onOpenConfigStudio={() => { setShowSettings(false); openConfigStudio(); }} onOpenConfigLab={configLab ? undefined : () => { setShowSettings(false); openConfigLab(); }} reviewAuth={openriamapGithubReviewAuth} reviewAuthTitle="登录状态" reviewAuthLoginLabel="使用 GitHub 登录" />
         </DraggablePanel>
         </div>
       )}
