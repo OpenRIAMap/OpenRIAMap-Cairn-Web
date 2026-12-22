@@ -7,7 +7,13 @@
 ## 第一轮：Web
 
 1. 等 Web PR 必需检查及 full 检查通过后合并。等待对应 Vercel Production Ready。
-2. 打开正式域名 `/api/deployment-identity` 与 `/api/configuration?purpose=map`，核对实际合并提交和 `projectAssets.mode=cos`。本轮 Web 合并不会主动发布配置；r 以当时正式基线为准。
+2. 打开正式域名 `/api/configuration?purpose=map`，核对 `projectAssets.mode=cos`。部署身份接口必须携带本次随机的 32 位十六进制 `nonce`；不带参数会返回预期的 `400 invalid-nonce`。可在正式站点控制台执行下列只读代码，核对回显 nonce、`environment=production` 及实际合并提交 `commitSha`。本轮 Web 合并不会主动发布配置；r 以当时正式基线为准。部署身份中的配置摘要代表 Web 静态副本，COS 当前摘要以配置接口为准，两者在镜像前可能不同。
+
+   ```js
+   const nonce = crypto.randomUUID().replaceAll('-', '');
+   const identity = await fetch('/api/deployment-identity?nonce=' + nonce, {cache: 'no-store'}).then(r => r.json());
+   console.log({nonceMatches: identity.nonce === nonce, ...identity});
+   ```
 3. 保留原浏览器资料。已有未保存草稿先使用原导出入口备份；不要清理站点存储、注销 Worker 或卸载应用来完成升级。正常 Worker 等待／接管规则保持，页面不被强制刷新。
 4. 分别核验下列项目。任一通过不代表其他项目通过。
 
