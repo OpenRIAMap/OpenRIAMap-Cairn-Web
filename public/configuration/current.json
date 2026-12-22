@@ -1,10 +1,10 @@
 {
-  "releaseId": "config-fba4c7db-efcb-4aea-af2b-f6199d22e8ec",
+  "releaseId": "config-d279ad31-4055-4621-b058-1a7db135f9e2",
   "packageId": "cairnmap-config-v32-semantic",
   "projectId": "openriamap-ria",
-  "revision": 178,
+  "revision": 181,
   "contractRevision": 27,
-  "configSha256": "dee5847232ef41e81fb6d3284c0ab83cd321b2248ddb9098d91a8aa88564788d",
-  "manifestSha256": "8d299b57e6295e6696e865710947c8e4ea98b3738d95bf42dbcf1afe5fd00baa",
-  "configUrl": "/configuration/releases/dee5847232ef41e81fb6d3284c0ab83cd321b2248ddb9098d91a8aa88564788d/config.json"
+  "configSha256": "6212548b0c16f5c39db6fa8b51dc240bfc9ca00aa239b201fda7ec637de09eac",
+  "manifestSha256": "13e14a1e1dea9741c53a38be31bd5861b504645ac1ecdde5afd649cbd789d466",
+  "configUrl": "/configuration/releases/6212548b0c16f5c39db6fa8b51dc240bfc9ca00aa239b201fda7ec637de09eac/config.json"
 }
