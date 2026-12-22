@@ -3,7 +3,7 @@ import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveW
 import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
 import { customPillMetrics } from '../../../configStudio/customPill';
-import { placeLabel, labelCandidateShift, mergeLabelSymbolBounds, type SymbolCollisionBounds } from './labelPlacement';
+import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, mergeLabelSymbolBounds, type SymbolCollisionBounds } from './labelPlacement';
 import * as L from "leaflet";
 import {
   LabelDensityLimiter,
@@ -298,6 +298,8 @@ export type LabelRequest = {
   screenOffsets?: boolean;
   /** A true point may participate in its label's combined collision box. */
   symbolBounds?: SymbolCollisionBounds;
+  /** Fixed point footprint: only the separate label must clear its own symbol. */
+  ownSymbolBounds?: SymbolCollisionBounds;
   candidatePlacement?: 'relativeToPlacement' | 'aroundAnchor';
   candidateOffsetsPx?: Array<{ name: string; x: number; y: number }>;
   anchorOffsetPx?: { x: number; y: number };
@@ -671,7 +673,7 @@ function normalizeCandidates(
   return list.map((c, idx) => {
     if (typeof c.dx === "number" && typeof c.dy === "number") return { ...c, dx: c.dx + (req.anchorOffsetPx?.x ?? 0), dy: c.dy + (req.anchorOffsetPx?.y ?? 0) };
 
-    const { dx, dy } = (req.screenOffsets && req.candidatePlacement !== 'aroundAnchor' ? labelCandidateShift : candidateShift)(
+    const { dx, dy } = req.candidatePlacement === 'aroundAnchor' ? aroundAnchorShift(c.name,req.placement,size,params.gapPx,req.offsetX,req.offsetY,req.screenOffsets,req.ownSymbolBounds) : (req.screenOffsets ? labelCandidateShift : candidateShift)(
       c.name,
       req.placement,
       size,
@@ -956,7 +958,7 @@ function rectForCandidate(
   measured: Measured,
   anchorPxCand: L.Point,
   candidate: LabelCandidate,
-): { rect: Rect; dx: number; dy: number } {
+): { rect: Rect; labelRect: Rect; dx: number; dy: number } {
   const baseReq = item.req;
   const baseDeltaX = anchorPxCand.x - item.anchorPx.x;
   const baseDeltaY = anchorPxCand.y - item.anchorPx.y;
@@ -972,10 +974,11 @@ function rectForCandidate(
     Number(baseReq.offsetX ?? 0),
     baseReq.screenOffsets,
   );
+  const labelRect=rect;
   if (baseReq.symbolBounds) rect=mergeLabelSymbolBounds(rect,anchor,baseReq.symbolBounds);
   const adjustment = baseReq.collisionBoundsAdjustment;
   rect = adjustedCollisionRect(rect, adjustment);
-  return { rect, dx, dy };
+  return { rect, labelRect, dx, dy };
 }
 
 function indexedLabelRect(rect: Rect, item: LayoutItem): IndexedRect {
@@ -1964,7 +1967,7 @@ export function layoutLabelsOnMap(
         placementInvalidateWhen: baseReq.declutter?.placementInvalidateWhen,
         worldId: baseReq.worldId,
         displayMode: baseReq.displayMode,
-        geometrySignature: baseReq.geometrySignature,
+        geometrySignature: JSON.stringify([baseReq.geometrySignature,measured,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,baseReq.symbolBounds,baseReq.ownSymbolBounds]),
       }) ?? item.placementCache;
 
     const cachedPlacement = placementCache.get(placementCacheConfig);
@@ -2074,6 +2077,9 @@ export function layoutLabelsOnMap(
 
         if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const trial = rectForCandidate(item, measured, anchorPxCand, c);
+        if(labelOverlapsOwnSymbol(trial.labelRect,item.anchorPx,baseReq.ownSymbolBounds,params.gapPx)){
+          item.lastFailureReason='collisionSymbol';continue;
+        }
         if(canDeferGeometry&&!inViewport(trial.rect,size,item.viewportPaddingPx)){
           deferredGeometry.push(()=>baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand)?undefined:baseReq.acceptsRect&&!baseReq.acceptsRect(trial.rect)?'notPlaced':'viewport');
           continue;

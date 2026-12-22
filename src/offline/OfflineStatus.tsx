@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {isOfflineMode,mapModeUrl} from './mode';
 import {getOfflineSnapshot} from './context';
-import {currentShellBuild,prepareApplicationShell,registerMapServiceWorker} from './appShell';
+import {scheduleBackgroundShell} from './shellScheduler';
 import {subscribeSymbolCacheStatus,refreshSymbolInventory} from '../components/Rules/rendering/symbolAssets';
 import {readStoredSymbolVersions} from '../components/Rules/rendering/symbolAssetStore';
 import {reportOfflineIntegrityLoss} from './recovery';
@@ -9,10 +9,7 @@ export function OfflineStatus(){
   const [message,setMessage]=useState('');
   useEffect(()=>{
     if(!isOfflineMode()){
-      // Cache the exact code build during ordinary use too, so verified world
-      // fragments can recover without installing a PWA first.
-      if(currentShellBuild())void registerMapServiceWorker().then(()=>prepareApplicationShell(undefined,'core')).catch(error=>setMessage('应用离线代码未能缓存：'+String(error)));
-      return;
+      return scheduleBackgroundShell(setMessage);
     }
     let disposed=false,checking=false;
     const check=async()=>{

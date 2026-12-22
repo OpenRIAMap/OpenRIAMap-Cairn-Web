@@ -2,7 +2,8 @@ import {readConfiguredField} from '@/configStudio/featureRelations';
 import type { ConfigPackageV3, ImageSource, ImageReference, ImagePresentation, GeometryKind, PointSymbol, ZoomPriorityRule } from '@/configStudio/types';
 import { acceptableImageUrl } from '@/configStudio/pointSymbol';
 import { imageSourceFormProblems } from '@/configStudio/imageLibrary';
-import { resolveGeometryProfile } from '@/configStudio/runtime';
+import { resolveGeometryProfile, resolveZoomRule } from '@/configStudio/runtime';
+import { renderRuleRange } from '@/configStudio/renderRuleConditions';
 import type { FeatureRecord } from '../rendering/renderPrimitives';
 import type { FeatureStore } from '../data/featureStore';
 import { uniqueImageTarget } from './imageTargetIndex';
@@ -43,7 +44,7 @@ export function resolveSymbolImage(source: ImageSource, record: FeatureRecord, s
   return acceptableImageUrl(candidate) ? { url: candidate, presentation } : { reason: '图片来源为空或地址不合法' };
 }
 export type SymbolDemand = { kind: 'icon'; id: string } | { kind: 'image'; url: string };
-export type CollectedSymbols = { resources: SymbolDemand[]; problems: string[] };
+export type CollectedSymbols = { resources: SymbolDemand[]; problems: string[]; fallbacks: string[] };
 function paintSymbols(rule: ZoomPriorityRule): PointSymbol[] {
   const representations = new Set([rule.representation, ...(rule.conditionalOverrides ?? []).map(override => override.representation ?? rule.representation)]);
   if ([...representations].every(representation => representation === 'hidden' || representation === 'labelOnly')) return [];
@@ -55,7 +56,7 @@ function paintSymbols(rule: ZoomPriorityRule): PointSymbol[] {
 }
 /** Enumerates authored paint branches, not card images, and never downloads another world. */
 export function collectSymbolDemands(config: ConfigPackageV3, records: FeatureRecord[], world: string, store: FeatureStore): CollectedSymbols {
-  const result: SymbolDemand[] = [], problems: string[] = [];
+  const result: SymbolDemand[] = [], problems: string[] = [], fallbacks: string[] = [];
   const staticSymbol = (symbol: PointSymbol | undefined, at: string) => {
     if (symbol?.kind === 'icon') {
       for (const item of symbol.icon.mode === 'single' ? [symbol.icon.item] : symbol.icon.entries.map(row => row.item)) result.push({ kind: 'icon', id: item.id });
@@ -80,13 +81,21 @@ export function collectSymbolDemands(config: ConfigPackageV3, records: FeatureRe
     const geometry: GeometryKind = record.type === 'Points' ? 'Point' : record.type === 'Polyline' ? 'LineString' : 'Polygon';
     const profile = resolveGeometryProfile(config, path, geometry);
     if (!profile?.enabled) continue;
-    for (const rule of profile.zoomPriority.rules) {
+    // All supported zoom branches matter offline, but an authored rule that
+    // never wins for this record must not turn its optional fields into errors.
+    const edges = [...new Set([0, 8, ...profile.zoomPriority.rules.flatMap(rule => {
+      const range = renderRuleRange(rule); return [range.min, range.max];
+    })])].filter(value => value >= 0 && value <= 8).sort((a, b) => a - b);
+    const zooms = [...edges, ...edges.slice(1).map((value, i) => (edges[i] + value) / 2)];
+    const reachable = new Set(zooms.map(zoom => resolveZoomRule(profile, zoom, field => symbolField(record, field))).filter((rule): rule is ZoomPriorityRule => Boolean(rule)));
+    for (const rule of reachable) {
       for (const symbol of paintSymbols(rule)) if (symbol.kind === 'externalImage' && ['fieldUrl', 'externalFieldUrl'].includes(symbol.image.mode)) {
         const image = resolveSymbolImage(symbol.image, record, store, world, config.contractRevision);
         if (image.url) result.push({ kind: 'image', url: image.url });
+        else if (symbol.fallback) fallbacks.push(`${record.uid}/${rule.id}：${image.reason}；使用已配置的基础符号回退`);
         else problems.push(`${record.uid}/${rule.id}：${image.reason}`);
       }
     }
   }
-  return { resources: result, problems: [...new Set(problems)] };
+  return { resources: result, problems: [...new Set(problems)], fallbacks: [...new Set(fallbacks)] };
 }

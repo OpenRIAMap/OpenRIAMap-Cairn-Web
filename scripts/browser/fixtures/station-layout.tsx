@@ -1,0 +1,50 @@
+import {createRoot} from 'react-dom/client';
+import type {Map as LeafletMap} from 'leaflet';
+import {ConfigRuntimePreview} from '../../../src/configStudio/ConfigRuntimePreview';
+import {basePointFromLegacy,defaultSymbolPlacement} from '../../../src/configStudio/pointSymbol';
+import {DynmapProjection,getWorldConfig} from '../../../src/lib/DynmapProjection';
+import {validateConfigPackage} from '../../../src/configStudio/runtime';
+import type {ConfigPackageV3} from '../../../src/configStudio/types';
+
+const identity=await fetch('/configuration/current.json').then(r=>r.json());
+const config=await fetch(new URLSearchParams(location.search).get('config')??identity.configUrl).then(r=>r.json()) as ConfigPackageV3;
+const root=createRoot(document.querySelector('#root')!);
+const source=config.nodes.find(node=>node.path.class==='RIL'&&node.path.kind==='STA')!;
+const base=source.geometryProfiles.Point!.zoomPriority.rules.find(rule=>rule.representation!=='hidden')!;
+let map:LeafletMap|undefined;
+const errors:string[]=[];
+const projection=new DynmapProjection(getWorldConfig('zth'));
+const wait=async(predicate:()=>boolean)=>{const end=Date.now()+12000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,40));}throw Error('station fixture timed out: '+JSON.stringify({html:document.querySelector('.leaflet-container')?.innerHTML.slice(-1500),errors}));};
+function mount(width:number,placement:'E'|'W'|'near'='E',missing=false){
+  const candidate=structuredClone(config),node=candidate.nodes.find(n=>n.nodeId===source.nodeId)!;
+  const rule=structuredClone(base);
+  rule.id='station-fixture';rule.when={zoom:{min:0,max:8}};rule.representation='geometry';
+  rule.label={...rule.label!,visible:true,source:'Name',placement,offsetX:10,offsetY:3.7,candidatePlacement:'aroundAnchor',withDot:false};
+  rule.style={pointSymbol:{kind:'externalImage',image:{mode:'fixed',sourceForm:'url',url:missing?'/missing-station-symbol.png':'/favicon-196.png',presentation:{sizePx:{width,height:width},placement:defaultSymbolPlacement(),halo:{enabled:true,widthPx:.5,color:{mode:'fixed',color:'#000000'}},behavior:{anchor:'geometry',offsetPx:{x:0,y:0},visibility:'independent'}}},fallback:{...basePointFromLegacy({},27),size:5,weight:2,behavior:{anchor:'geometry',offsetPx:{x:0,y:0},visibility:'independent'}}}};
+  node.geometryProfiles.Point!.zoomPriority.rules=[rule];
+  const report=validateConfigPackage(candidate);if(!report.valid)throw Error(JSON.stringify(report.issues.filter(i=>i.severity==='error').slice(0,5)));
+  root.render(<ConfigRuntimePreview config={candidate} node={node} scenario="singlePoint" fixture={{features:[{ID:'station-fixture',Class:'RIL',Kind:'STA',Name:'本站标签',World:'zth',Type:'Points',CoordP:[[0,-64,-32]]}]}} onMapReady={value=>{map=value;}} onRuntimeError={error=>errors.push(error.message)}/>);
+}
+const label=()=>map&&[...map.getPane('ria-label')?.querySelectorAll<HTMLElement>('*')??[]].find(e=>e.textContent==='本站标签'&&!e.children.length);
+const symbol=()=>[...document.querySelectorAll<HTMLElement>('.ria-config-image-marker,.ria-config-shape-marker')].find(e=>e.getBoundingClientRect().width>0);
+const rect=(element:Element)=>{const r=element.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
+const overlap=(a:ReturnType<typeof rect>,b:ReturnType<typeof rect>)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+Object.assign(window,{runStationLayoutChecks:async()=>{
+  const results=[];
+  for(const width of [15,35,70])for(const placement of ['E','W','near'] as const){
+    mount(width,placement);
+    await new Promise(r=>setTimeout(r,350));
+    await wait(()=>Boolean(map&&label()&&symbol()&&Math.abs(symbol()!.getBoundingClientRect().width-width)<2));
+    await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
+    const l=rect(label()!),s=rect(symbol()!);if(overlap(l,s))throw Error('label covers own symbol '+JSON.stringify({width,placement,l,s}));
+    const container=map!.getContainer().getBoundingClientRect(),anchor=map!.latLngToContainerPoint(projection.locationToLatLng(0,-64,-32));
+    if(Math.abs(s.x+s.w/2-container.x-anchor.x)>1||Math.abs(s.y+s.h/2-container.y-anchor.y)>1)throw Error('geometry symbol moved with label');
+    map!.panBy([24,13],{animate:false});await new Promise(r=>setTimeout(r,250));await wait(()=>Boolean(label()&&symbol()));
+    if(overlap(rect(label()!),rect(symbol()!)))throw Error('cached pan layout covers own symbol');
+    results.push({width,placement,label:l,symbol:s,zoom:map!.getZoom()});
+  }
+  mount(35,'E',true);await wait(()=>Boolean(label()&&document.querySelector('.ria-config-shape-marker')));
+  if(overlap(rect(label()!),rect(symbol()!)))throw Error('failed image fallback covers label');
+  if(errors.length)throw Error(errors.join(';'));
+  return {results,fallback:true,errors};
+}});

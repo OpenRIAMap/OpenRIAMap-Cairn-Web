@@ -1,3 +1,4 @@
+import {SHELL_LIMITS,ShellTransferError,ShellPause,checkShellSignal,abortableShell,shellDeadline,shellWait,retrieveShell,sharedShellFile,foregroundShell,shellForegroundActive,shellCanRetry,shellRetryDelay} from './shellTransfer';
 export type ShellFile={url:string;sha256:string;byteLength:number};
 export type ShellManifest={schemaVersion:'cairnmap.offline-shell.v1';buildId:string;files:ShellFile[];coreFiles?:string[]};
 export const SHELL_CACHE_PREFIX='cairn-shell-v1:';
@@ -19,34 +20,62 @@ async function verified(file:ShellFile,response:Response|undefined){
   if(!response?.ok||!contentTypeMatches(file,response))return false;
   const bytes=await response.arrayBuffer();return bytes.byteLength===file.byteLength&&await digest(bytes)===file.sha256;
 }
-export async function readShellManifest(buildId=currentShellBuild()):Promise<ShellManifest>{
+export async function readShellManifest(buildId=currentShellBuild(),signal?:AbortSignal):Promise<ShellManifest>{
   if(!buildId)throw Error('当前为开发页面，离线应用需要构建后的正式应用壳。');
-  const cache=await caches.open(SHELL_CACHE_PREFIX+buildId),stored=await cache.match(marker)??await cache.match(coreMarker);
-  if(stored){const value=await stored.json() as ShellManifest;assertManifest(value,buildId);return value;}
-  const response=await fetch('/offline-shell-manifest.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});
-  if(!response.ok)throw Error('应用壳清单读取失败。');const value=await response.json() as ShellManifest;assertManifest(value,buildId);return value;
+  const budget=shellDeadline(SHELL_LIMITS.manifest,signal);
+  try{
+    const cache=await abortableShell(caches.open(SHELL_CACHE_PREFIX+buildId),budget.signal),stored=await abortableShell(cache.match(marker),budget.signal)??await abortableShell(cache.match(coreMarker),budget.signal);
+    if(stored){try{const value=await abortableShell(stored.json(),budget.signal) as ShellManifest;assertManifest(value,buildId);return value;}catch{budget.signal.throwIfAborted();/* Preserve snapshots until a valid replacement passes. */}}
+    const response=await abortableShell(fetch('/offline-shell-manifest.json',{cache:'no-store',signal:budget.signal}),budget.signal);
+    if(!response.ok)throw new ShellTransferError('应用壳清单读取失败。',[408,429,500,502,503,504].includes(response.status));
+    const value=await abortableShell(response.json(),budget.signal) as ShellManifest;assertManifest(value,buildId);return value;
+  }catch(error){if(signal?.aborted)throw signal.reason;if(error instanceof ShellTransferError)throw error;throw new ShellTransferError('应用壳清单读取失败：'+String(error),error instanceof TypeError||error instanceof DOMException&&error.name==='TimeoutError');}
+  finally{budget.close();}
 }
-const preparations=new Map<string,Promise<ShellManifest>>();
-export function prepareApplicationShell(onProgress?:(done:number,total:number)=>void,mode:'core'|'full'='full',signal?:AbortSignal):Promise<ShellManifest>{
-  const buildId=currentShellBuild(),key=buildId+':'+mode;let flight=preparations.get(key);if(flight)return flight;
-  flight=(async()=>{
-    const manifest=await readShellManifest(buildId),cache=await caches.open(SHELL_CACHE_PREFIX+buildId);
-    let done=0;
+export async function prepareApplicationShell(onProgress?:(done:number,total:number)=>void,mode:'core'|'full'='full',signal?:AbortSignal,options:{background?:boolean}={}):Promise<ShellManifest>{
+  const buildId=currentShellBuild(),started=Date.now(),budget=shellDeadline(options.background?SHELL_LIMITS.background:SHELL_LIMITS.explicit,signal);
+  const release=options.background?undefined:foregroundShell();
+  try{
+    const manifest=await abortableShell(readShellManifest(buildId,budget.signal),budget.signal),cache=await abortableShell(caches.open(SHELL_CACHE_PREFIX+buildId),budget.signal);
     const files=mode==='core'&&manifest.coreFiles?manifest.files.filter(row=>manifest.coreFiles!.includes(row.url)):manifest.files;
-    for(const file of files){
-      signal?.throwIfAborted();
-      const stored=await cache.match(file.url);
-      if(!await verified(file,stored?.clone())){
-        const response=await fetch(file.url,{cache:'reload',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000)});
-        if(!await verified(file,response.clone()))throw Error('应用代码或资源校验失败：'+file.url);
-        await cache.put(file.url,response);
-      }
-      onProgress?.(++done,files.length);
-    }
-    // Complete marker is written only after all exact hashes have passed.
-    await cache.put(mode==='core'?coreMarker:marker,new Response(JSON.stringify(manifest),{headers:{'content-type':'application/json'}}));
-    return manifest;
-  })().finally(()=>preparations.delete(key));preparations.set(key,flight);return flight;
+    let done=0,index=0;
+    const worker=async()=>{for(;;){
+      checkShellSignal(budget.signal);
+      const file=files[index++];if(!file)return;
+      if(options.background&&shellForegroundActive())throw new ShellPause('后台代码缓存让出资源，手动准备继续复用已校验文件。');
+      if(options.background&&Date.now()-started>=SHELL_LIMITS.soft)throw new ShellPause('后台代码缓存已暂停，将在下次合适时继续。');
+      await sharedShellFile(buildId+':'+file.url,async fileSignal=>{
+        const stored=await cache.match(file.url);
+        if(await verified(file,stored?.clone()))return;
+        for(let attempt=0;attempt<2;attempt++){
+          checkShellSignal(fileSignal);
+          let response:Response;
+          try{response=await retrieveShell(file.url,attempt===0?'default':'reload',fileSignal);}
+          catch(error){
+            if(attempt||!shellCanRetry(error))throw error;
+            await shellWait(shellRetryDelay(error),fileSignal);continue;
+          }
+          if(!await verified(file,response.clone())){
+            if(!attempt)continue; // One forced retrieval may repair a stale HTTP cache entry.
+            throw new ShellTransferError('应用代码或资源校验失败：'+file.url);
+          }
+          checkShellSignal(fileSignal);await cache.put(file.url,response);return;
+        }
+      },budget.signal);
+      checkShellSignal(budget.signal);onProgress?.(++done,files.length);
+    }};
+    await Promise.all(Array.from({length:options.background?1:2},worker));
+    // Idempotent commit: valid current marker is retained. No delete-before-put.
+    checkShellSignal(budget.signal);
+    const key=mode==='core'?coreMarker:marker;
+    await sharedShellFile(buildId+':'+key,async commitSignal=>{
+      const existing=await cache.match(key);
+      let same=false;try{same=Boolean(existing&&JSON.stringify(await existing.json())===JSON.stringify(manifest));}catch{/* repair only the invalid marker */}
+      checkShellSignal(commitSignal);
+      if(!same)await cache.put(key,new Response(JSON.stringify(manifest),{headers:{'content-type':'application/json'}}));
+    },budget.signal);
+    checkShellSignal(budget.signal);return manifest;
+  }finally{budget.cancel();budget.close();release?.();}
 }
 export async function verifyApplicationShell(buildId=currentShellBuild(),coreOnly=false):Promise<void>{
   const cache=await caches.open(SHELL_CACHE_PREFIX+buildId),markerResponse=await cache.match(marker)??(coreOnly?await cache.match(coreMarker):undefined);
