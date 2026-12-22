@@ -1,4 +1,5 @@
 import {OID_PROTOCOL,parseFeatureOid} from '../../../core/project/featureIdentity';
+import type {ConfigPackageV3} from '../../../configStudio/types';
 import {getRuntimeConfiguration} from '../../../configRuntime/runtimeDataView';
 import type { ProgressCallback } from '@/lib/fetchWithMirror';
 import type { RuleWorldDataset } from './sourceTypes';
@@ -120,6 +121,7 @@ export async function resolveFormalWorldRelease(args: {
   worldId: string;
   fetchJson?: FormalReleaseFetchJson;
   releaseSet?: FormalReleaseSet;
+  configuration?: ConfigPackageV3;
 }): Promise<FormalWorldRelease> {
   const worldId = String(args.source.remoteWorldId ?? args.worldId ?? '').trim();
   if (!worldId) throw new FormalReleaseReaderError('world-pointer', 'worldId is required');
@@ -154,7 +156,7 @@ export async function resolveFormalWorldRelease(args: {
     throw new FormalReleaseReaderError('manifest', 'unsupported world-manifest schema');
   }
   if(worldManifest.identityProtocol!==undefined&&worldManifest.identityProtocol!==OID_PROTOCOL)throw new FormalReleaseReaderError('manifest','世界要素身份协议不受支持。');
-  const configuration=getRuntimeConfiguration(),model=configuration?.application?.preferences.railwayRoles?.model?.version;
+  const configuration=args.configuration??getRuntimeConfiguration(),model=configuration?.application?.preferences.railwayRoles?.model?.version;
   if(worldManifest.schemaVersion==='openriamap.world-release-manifest.v3'){
     const runtime=asRecord(worldManifest.runtime,'manifest','runtime protocol');
     if(runtime.readerProtocol!=='openriamap.formal-release-reader.v4'||runtime.railwayModel!=='rail-v2'||runtime.minimumConfigurationContract!==26||!/^[a-f0-9]{64}$/.test(String(runtime.configurationSha256??''))||!configuration||configuration.contractRevision<26||model!=='rail-v2')throw new FormalReleaseReaderError('manifest','数据要求 c26 铁路模型，请更新对应配置后重新加载。','configuration-model-mismatch');

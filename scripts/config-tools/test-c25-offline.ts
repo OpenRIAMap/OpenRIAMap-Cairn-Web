@@ -4,6 +4,10 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createOfflineSnapshot,verifyOfflineSnapshot} from '../../src/offline/snapshotStore';
 import {modeFromUrl,mapModeUrl} from '../../src/offline/mode';
+import {applicationWorldDataset,worldDatasetForSnapshot} from '../../src/components/Rules/data/worldRuleDatasetLoader';
+import type {RuleDataSourceSnapshot} from '../../src/components/Rules/data/formalDataSourceRuntime';
+import type {RuleWorldDataset} from '../../src/components/Rules/data/sourceTypes';
+import {setRuntimeConfiguration} from '../../src/configRuntime/runtimeDataView';
 import {worldCacheProof,verifyWorldCacheProof} from '../../src/components/Rules/data/worldCacheIntegrity';
 
 const bytes=new Uint8Array(fs.readFileSync('public/configuration/releases/a5e596f1d02169f0aeb4e8f74be4b9eb39de4f38924f1063434284b8457939c1/config.json'));
@@ -20,6 +24,24 @@ for(const corrupt of [
   (x:any)=>{x.enabledWorlds.push('eden');},
   (x:any)=>{x.buildId='other';},
 ]){const value=structuredClone(snapshot);corrupt(value);await assert.rejects(verifyOfflineSnapshot(value,input.buildId));}
+// Visible classifications and application-world aliases can both change a display view.
+const configuration=JSON.parse(new TextDecoder().decode(bytes));
+setRuntimeConfiguration(configuration);
+const path=configuration.nodes[0].path;
+const rawFeatures=[
+  {ID:'same', World:'remote-zth', Class:path.class, Kind:path.kind, SKind:path.skind, SKind2:path.skind2},
+  {ID:'unconfigured', World:'remote-zth', Class:'UNCONFIGURED-FIXTURE'},
+];
+const projectedSource={...source, resourceGroupId:'fixture', remoteWorldId:'remote-zth'} as RuleDataSourceSnapshot;
+const original={...dataset,features:rawFeatures,cacheProof:await worldCacheProof(rawFeatures,2)} as RuleWorldDataset;
+const view=applicationWorldDataset(original, projectedSource, 'zth');
+assert.equal(view.features.length,1);
+assert.equal(view.features[0].World,'zth');
+assert.equal(await verifyWorldCacheProof(view),false);
+const forSnapshot=worldDatasetForSnapshot(view);
+assert.deepEqual(forSnapshot.features,rawFeatures);
+assert.equal(await verifyWorldCacheProof(forSnapshot),true);
+await verifyOfflineSnapshot(await createOfflineSnapshot({...input,worlds:[forSnapshot],sources:{zth:projectedSource}}),input.buildId);
 const changed=structuredClone(dataset);changed.features[0].Name='damaged';assert.equal(await verifyWorldCacheProof(changed as any),false);
 await assert.rejects(createOfflineSnapshot({...input,scope:'full'}));
 await assert.rejects(createOfflineSnapshot({...input,worlds:[dataset,dataset]}));

@@ -6,6 +6,7 @@ import type { ReviewAuthPort, ReviewAuthSessionState } from '@/components/Review
 export type ReviewAuthSettingsSectionProps = {
   auth: ReviewAuthPort;
   title?: string;
+  hideTitle?: boolean;
   loginLabel?: string;
   onSessionChange?:(session:ReviewAuthSessionState)=>void;
 };
@@ -32,7 +33,7 @@ function presentation(session: ReviewAuthSessionState): { tone: string; text: st
  * Provider-neutral settings section.  The application supplies its own auth
  * port, labels and routes; no provider or OAuth details enter core UI code.
  */
-export function ReviewAuthSettingsSection({ auth, title = '登录状态', loginLabel = '登录',onSessionChange }: ReviewAuthSettingsSectionProps) {
+export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTitle, loginLabel = '登录',onSessionChange }: ReviewAuthSettingsSectionProps) {
   const [session, setSession] = useState<ReviewAuthSessionState>({ status: 'anonymous' });
   useEffect(()=>{onSessionChange?.(session);},[session,onSessionChange]);
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', loginL
   const isAuthenticated = session.status === 'authenticated';
   return (
     <div ref={sectionRef} tabIndex={-1} className="rounded-lg border border-gray-200 bg-white px-3 py-3 space-y-2 outline-none">
-      <div className="text-xs font-semibold text-gray-700">{title}</div>
+      {hideTitle ? null : <div className="text-xs font-semibold text-gray-700">{title}</div>}
       <div className={`text-[11px] leading-relaxed ${view.tone}`}>{loading ? '正在读取登录状态…' : view.text}</div>
       {isAuthenticated && session.roles?.length ? <div className="text-[11px] text-gray-500">最高权限：{highestRole(session.roles) ?? session.roles.join('、')}</div> : null}
       <div className="flex gap-2">

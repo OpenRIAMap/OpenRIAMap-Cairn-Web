@@ -22,3 +22,5 @@
 第一次修改从 01、03、08 册开始；查字段用 11 册；AI 接手读 10 册。历史手册见 [原文档索引](../README.md)。上一轮 TOJ／道路／退役更新追溯见[历史部署说明](../turnout-road-retirement-deployment.md)和[更新索引](../../Update_Log/README.md)。铁路迁移与目录调拨均已完成；本轮删除两套一次性工具，历史维护说明仅供追溯，不重跑。
 
 本轮 COS 配置、图库及跨网导航候选的开关、四个 SCF、权限、初始化和逐项验收见[逐轮部署说明](../configuration-gallery-cross-network-deployment.md)。候选测试结果与正式部署状态分别记录。
+
+COS 配置与图库直连、Web 部署副本切换及设置整理见[本轮部署和验收说明](../cos-project-assets-direct-read-deployment.md)。

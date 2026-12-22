@@ -22,11 +22,12 @@ for scenario in ['reviewer','lost','disabled']:
  b.wait("document.body.innerText.includes('当前执行与排队')")
  assert b.evaluate("document.body.innerText.includes('当前尚未确定目标版本')")
  assert b.evaluate("document.body.innerText.includes('批次 49')")
+ assert b.evaluate("![...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步')")
  if scenario=='disabled':
-  assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='加入同步队列').disabled")
+  assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='数据同步').disabled")
  else:
-  b.click('加入同步队列')
-  if scenario=='lost':b.wait("document.body.innerText.includes('下次重试将使用同一请求身份')");b.click('重试本次请求')
+  b.click('数据同步')
+  if scenario=='lost':b.wait("document.body.innerText.includes('下次重试将使用同一请求身份')");b.click('重试数据同步请求')
   b.wait("document.body.innerText.includes('已入队 #2')")
   assert b.evaluate('window.dataSyncFixture.accepted()')==1
   ids=b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='enqueue').map(c=>c.request.requestId)")
@@ -42,6 +43,35 @@ for scenario in ['reviewer','lost','disabled']:
  checks.append({'scenario':scenario,'errors':b.errors,'calls':b.evaluate('window.dataSyncFixture.calls')})
  assert not b.errors,b.errors
  b.screenshot('data-sync-'+scenario+'.png');b.call('Page.close');b.ws.close()
+
+# The maintainer's configuration request keeps its target after a lost response.
+b=page('scenario=config-lost')
+b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+b.wait("document.body.innerText.includes('配置状态')")
+assert b.evaluate("""(()=>{
+ const dialog=document.querySelector('[role=dialog][aria-label="GitHub 数据镜像"]');
+ const body=dialog.querySelector('.cm-dialog-body'),footer=dialog.querySelector('.cm-dialog-footer');
+ const buttons=[...footer.querySelectorAll('button')];
+ const groups=[...body.querySelectorAll('section')].filter(section=>['数据状态','配置状态'].includes(section.querySelector('h3')?.textContent));
+ return buttons.length===2&&buttons[0].textContent==='数据同步'&&buttons[1].textContent==='配置同步'
+   &&buttons[0].className===buttons[1].className&&groups.length===2
+   &&groups[0].lastElementChild.className===groups[1].lastElementChild.className
+   &&![...body.querySelectorAll('button')].some(button=>button.textContent==='配置同步')
+   &&body.getBoundingClientRect().bottom<=footer.getBoundingClientRect().top+1;
+})()""")
+b.click('配置同步');b.wait("document.body.innerText.includes('重试配置同步请求')")
+assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='数据同步').disabled")
+b.click('重试配置同步请求');b.wait("document.body.innerText.includes('已入队 #2')")
+assert b.evaluate('window.dataSyncFixture.accepted()')==1
+requests=b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='enqueue-web').map(c=>c.request)")
+assert len(requests)==2 and requests[0]['requestId']==requests[1]['requestId'],requests
+b.click('数据同步');b.wait("document.body.innerText.includes('已入队 #3')")
+assert b.evaluate('window.dataSyncFixture.accepted()')==2
+assert b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='enqueue').every(c=>c.request.requestId!=="+json.dumps(requests[0]['requestId'])+")")
+checks.append({'scenario':'config-lost','separateActions':True,'sameRequestOnRetry':True,'errors':b.errors})
+assert not b.errors,b.errors
+b.screenshot('data-sync-config-lost.png');b.call('Page.close');b.ws.close()
+
 b=page('scenario=reviewer')
 b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=cos-archive'})
 b.wait("document.body.innerText.includes('继续登记与归档')",30)

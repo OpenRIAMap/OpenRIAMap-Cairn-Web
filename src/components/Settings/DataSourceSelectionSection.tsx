@@ -20,6 +20,7 @@ export type DataSourceSelectionSectionProps = {
   onDraftSourceIdChange(sourceId: string): void;
   onApply(): void;
   title?: string;
+  hideTitle?: boolean;
   applyLabel?: string;
   appliedLabel?: string;
   defaultSuffix?: string;
@@ -52,6 +53,7 @@ export function DataSourceSelectionSection({
   onDraftSourceIdChange,
   onApply,
   title = 'Data source',
+  hideTitle,
   applyLabel = 'Apply',
   appliedLabel = 'Applied',
   defaultSuffix = ' (default)',
@@ -76,10 +78,11 @@ export function DataSourceSelectionSection({
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white px-3 py-3 space-y-2">
-      <div className="text-xs font-semibold text-gray-700">{title}</div>
+      {hideTitle ? null : <div className="text-xs font-semibold text-gray-700">{title}</div>}
       <div className="flex items-center gap-2">
         <select
           className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 disabled:bg-gray-100 disabled:text-gray-500"
+          aria-label={title}
           value={draftSourceId}
           disabled={!selectionAllowed || isApplying}
           onChange={handleChange}
@@ -108,7 +111,7 @@ export function DataSourceSelectionSection({
       {policy.selectionMode === 'fixed' ? (
         <div className="text-[11px] leading-relaxed text-gray-500">This selection is fixed by the application policy.</div>
       ) : null}
-      {status ? <div className={`text-[11px] ${toneClassName[status.tone]}`}>{status.text}</div> : null}
+      {status ? <div role="status" className={`text-[11px] ${toneClassName[status.tone]}`}>{status.text}</div> : null}
     </div>
   );
 }

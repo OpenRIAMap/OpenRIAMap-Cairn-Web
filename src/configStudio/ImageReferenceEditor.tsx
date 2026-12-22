@@ -1,4 +1,5 @@
-import {projectImageUrl} from '../configRuntime/projectGallery';
+import {getProjectGallery, type ProjectGallery} from '../configRuntime/projectGallery';
+import {VerifiedGalleryImage} from '../configRuntime/VerifiedGalleryImage';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import type { ImageReference, ImageSourceForm } from './types';
 import { imageLibraryFilename } from './imageLibrary';
@@ -10,15 +11,15 @@ type PickerProps = { url: string; onConfirm: (url: string) => void; onClose: () 
 export function ImageReferenceEditor({ value, contractRevision, onChange }: { value: ImageReference; contractRevision: number; onChange: (value: ImageReference) => void }) {
   const drafts = useRef<Partial<Record<ImageSourceForm, string>>>({});
   const [Picker, setPicker] = useState<ComponentType<PickerProps>>(), [open, setOpen] = useState(false), [loading, setLoading] = useState(false);
-  const [loadProblem, setLoadProblem] = useState(''), [resourceProblem, setResourceProblem] = useState(''),[resolvedPreview,setResolvedPreview]=useState('');
+  const [loadProblem, setLoadProblem] = useState(''), [resourceProblem, setResourceProblem] = useState(''),[previewGallery,setPreviewGallery]=useState<ProjectGallery | undefined>(getProjectGallery);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
     let alive = true, unsubscribe: (() => void) | undefined;
-    setResourceProblem('');setResolvedPreview('');
+    setResourceProblem('');
     if (contractRevision >= 17 && value.sourceForm === 'library' && value.url) {
-      import('./imageLibraryCatalogue').then(({ subscribeImageLibrary,catalogueImageUrl }) => {
-        if (alive) unsubscribe = subscribeImageLibrary(catalogue => {setResolvedPreview(catalogueImageUrl(value.url));setResourceProblem(catalogue.some(image => image.url === value.url) ? '' : '图片不存在于当前图片库，原引用已保留；加载失败时使用全局回退。');});
+      import('./imageLibraryCatalogue').then(({ subscribeImageLibrary,getCatalogueGallery }) => {
+        if (alive) unsubscribe = subscribeImageLibrary(catalogue => {setPreviewGallery(getCatalogueGallery());setResourceProblem(catalogue.some(image => image.url === value.url) ? '' : '图片不存在于当前图片库，原引用已保留；加载失败时使用全局回退。');});
       }).catch(error => { if (alive) setResourceProblem(`无法读取图片库列表：${String(error)}`); });
     }
     return () => { alive = false; unsubscribe?.(); };
@@ -42,7 +43,7 @@ export function ImageReferenceEditor({ value, contractRevision, onChange }: { va
     </select></HelpLabel> : <p className="text-xs text-slate-500">当前契约使用 URL；图片库选择需先迁移至 c17。</p>}
     {sourceForm === 'library' ? <>
       <button type="button" disabled={loading} className="flex w-full items-center gap-2 rounded border border-violet-300 bg-violet-50 px-3 py-2 text-sm text-violet-800 disabled:opacity-40" onClick={choose}>
-        {value.url && imageLibraryFilename(value.url) ? <img src={resolvedPreview||projectImageUrl(value.url)} alt="" className="h-9 w-9 shrink-0 object-contain" onError={() => setResourceProblem('图片加载失败，原引用已保留；使用全局回退。')} /> : null}
+        {value.url && imageLibraryFilename(value.url) ? <VerifiedGalleryImage url={value.url} gallery={previewGallery} alt="" className="h-9 w-9 shrink-0 object-contain" onError={() => setResourceProblem('图片加载失败，原引用已保留；使用全局回退。')} /> : null}
         <span className="min-w-0 break-all">{loading ? '正在打开图片库…' : value.url ? `图片选择：${imageLibraryFilename(value.url) ?? value.url}` : '从图片库选择'}</span>
       </button>
       {resourceProblem ? <p role="status" className="text-xs text-amber-800">{resourceProblem}</p> : null}

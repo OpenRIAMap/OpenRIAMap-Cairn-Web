@@ -73,7 +73,8 @@ package-lock.json text
 *.xlsx binary
 *.zip binary
 
-# Published config resources have byte hashes; checkout must preserve UTF-8 LF.
+# Published config and gallery resources have byte hashes; preserve UTF-8 LF.
+public/image-library-manifest.json text eol=lf
 src/configStudio/defaults/*.json text eol=lf
 docs/90_roadmap-and-history/runtime-v32-final-execution-20261012/*.config.json text eol=lf
 docs/90_roadmap-and-history/runtime-v32-final-execution-20261012/r9-r5-delivery-manifest.json text eol=lf

@@ -7,6 +7,7 @@ import { migrateConfigToR12 } from '../../src/configStudio/r12Migration';
 import {migratePackageToC14} from '../../src/configStudio/contractMigration';
 import { migrateConfigToR13 } from '../../src/configStudio/r13Migration';
 import { hasStudioDraft, type StudioEditingSession } from '../../src/configStudio/studioSession';
+import {projectConfigurationUrl,projectAssetsReadRoot,projectImageUrl,readProjectGallery,readVerifiedGalleryImage,verifyCachedProjectGallery} from '../../src/configRuntime/projectGallery';
 import { getFormalConfiguration, type ConfigurationIdentity } from '../../src/configRuntime/formalConfiguration';
 
 Object.assign(globalThis, { location: new URL('https://cmap.ria9.top/') });
@@ -54,6 +55,35 @@ try {
   select(migrateConfigToR13(seed).config);status = 200;
   assert.equal((await loadDefaultConfig()).contractRevision, 13, 'a failed default load is retryable');
   assert.equal(getFormalConfiguration(), undefined, 'reading the editor default must not activate or replace the map');
+  const galleryBytes = fs.readFileSync('public/image-library-manifest.json');
+  const galleryHash = createHash('sha256').update(galleryBytes).digest('hex');
+  const imageBytes = fs.readFileSync('public/image-library/N4.png');
+  const requestsForPair: string[] = [];
+  let damaged = false;
+  globalThis.fetch = async (input, options) => {
+    const url = String(input);
+    requestsForPair.push(url);
+    assert.equal(options?.redirect, 'error');
+    if (url.endsWith('/N4.png') || url.includes('/N4.png?v=')) return new Response(damaged ? new Uint8Array(imageBytes.length) : imageBytes);
+    return new Response(damaged ? '{}' : galleryBytes);
+  };
+  const cosGallery = await readProjectGallery(galleryHash);
+  const webGallery = await readProjectGallery(galleryHash, undefined, 'web');
+  assert.equal(requestsForPair[0], projectAssetsReadRoot() + '/galleries/' + galleryHash + '.json');
+  assert.equal(requestsForPair[1], '/image-library-manifest.json');
+  assert.equal(projectConfigurationUrl(pointer.configSha256), projectAssetsReadRoot() + '/configuration/' + pointer.configSha256 + '.json');
+  const image = webGallery.images.find(row => row.name === 'N4.png')!;
+  assert.equal(projectImageUrl('/image-library/N4.png', cosGallery), projectAssetsReadRoot() + '/images/' + image.sha256 + '/N4.png');
+  assert.equal(projectImageUrl('/image-library/N4.png', webGallery), '/image-library/N4.png?v=' + image.sha256);
+  await verifyCachedProjectGallery(webGallery);
+  const canonical = JSON.stringify({schemaVersion:'cairnmap.project-gallery.v1',images:cosGallery.images}) + '\n';
+  await verifyCachedProjectGallery({sha256:createHash('sha256').update(canonical).digest('hex'),images:cosGallery.images});
+  await assert.rejects(verifyCachedProjectGallery({...webGallery,images:[]}), /清单不一致/);
+  assert.equal((await readVerifiedGalleryImage(image, webGallery)).size, image.byteLength);
+  damaged = true;
+  await assert.rejects(readVerifiedGalleryImage(image, webGallery), /摘要/);
+  await assert.rejects(readProjectGallery(galleryHash, undefined, 'web'), /摘要/);
+
   const session: StudioEditingSession = { baseline: seed, draft: null, tree: null, selectedId: '', editing: false };
   assert.equal(hasStudioDraft(session), false);
   for (const field of ['draft', 'tree', 'editing', 'lookupDraft', 'engineDraft', 'packageCandidate', 'workflowSession', 'generalDrafts']) {

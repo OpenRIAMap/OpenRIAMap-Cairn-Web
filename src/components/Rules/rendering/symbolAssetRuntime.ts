@@ -1,4 +1,4 @@
-import {projectImageUrl} from '../../../configRuntime/projectGallery';
+import {resolveProjectImage} from '../../../configRuntime/projectGallery';
 import {reportOfflineIntegrityLoss} from '../../../offline/recovery';
 import {isOfflineMode} from '../../../offline/mode';
 import {offlineSymbolHash,verifiedOfflineSymbol,invalidateOfflineSymbols} from '../../../offline/context';
@@ -9,7 +9,7 @@ import { createSymbolObjectUrl, releaseSymbolObjectUrl, rebindSymbolImages, setS
 export type SymbolAsset<T = string> = { phase: 'pending' | 'success' | 'failure'; value?: T; reason?: string; persisted?: boolean; cacheReason?: string };
 export const SYMBOL_ASSET_BUDGET = { cached: 1024, pending: 128, concurrent: 8, background: 2, deadlineMs: 12000 } as const;
 type Library = { library: 'pinhead'; version: string; manifestSha256: string };
-type Descriptor = { key: string; kind: 'icon' | 'image'; url: string; version: string };
+type Descriptor = { key: string; kind: 'icon' | 'image'; url: string; version: string; expectedHash?: string; expectedBytes?: number };
 type Entry = SymbolAsset & { displayWanted?: boolean; controller?:AbortController; descriptor: Descriptor; usedAt: number; attempts: number; retryAt: number; rebindNeeded?: boolean; bindingAttempts?: number; flight?: boolean; revalidateAfterFlight?: boolean; configuration?: string; verifiedOnline?: boolean; ownedUrl?: string; sha256?: string; token: number };
 type Scope = { world: string; preview: boolean; configuration: string; complete: boolean; descriptors: Map<string, Descriptor>; problems: string[] };
 const assets = new Map<string, Entry>(), listeners = new Set<() => void>(), statusListeners = new Set<() => void>(), scopes = new Map<string, Scope>();
@@ -40,14 +40,17 @@ function iconDescriptor(id: string, library: Library = ICON_LIBRARY): Descriptor
   return { key: `${version}:${id}`, kind: 'icon', version, url: `/icons/pinhead/v${library.version.replace(/^v/, '')}/${id}.svg` };
 }
 function expectedProjectImageHash(descriptor:Descriptor):string|undefined{
+  if (descriptor.expectedHash) return descriptor.expectedHash;
   if(descriptor.kind!=='image')return;
   const url=new URL(descriptor.url,location.href);
   return url.origin===location.origin?url.pathname.match(/^\/project-assets\/images\/([a-f0-9]{64})\//)?.[1]:undefined;
 }
 function imageDescriptor(url: string): Descriptor {
-  url=projectImageUrl(url);
-  const normalized = new URL(url, location.href).href;
-  return { key: 'image:' + normalized, kind: 'image', url: normalized, version: 'url-content-v1' };
+  const resolved = resolveProjectImage(url);
+  const normalized = new URL(resolved.url, location.href).href;
+  // Keep the historical immutable key so old snapshots and either transport share verified bytes.
+  const key = resolved.legacyUrl ? new URL(resolved.legacyUrl, location.href).href : normalized;
+  return { key: 'image:' + key, kind: 'image', url: normalized, version: 'url-content-v1', expectedHash: resolved.image?.sha256, expectedBytes: resolved.image?.byteLength };
 }
 function drop(entry: Entry) { if (entry.ownedUrl) releaseSymbolObjectUrl(entry.ownedUrl); assets.delete(entry.descriptor.key); }
 function reserve(descriptor: Descriptor): Entry | undefined {
@@ -61,6 +64,14 @@ function reserve(descriptor: Descriptor): Entry | undefined {
 }
 function queue(descriptor: Descriptor, priority: 'display' | 'background', force = false) {
   const entry = assets.get(descriptor.key);
+  if (entry && entry.descriptor.url !== descriptor.url) {
+    entry.controller?.abort();
+    entry.descriptor = descriptor;
+    entry.verifiedOnline = false;
+    entry.attempts = 0;
+    entry.retryAt = 0;
+    force = true;
+  }
   if (entry?.flight) { if (force) entry.revalidateAfterFlight = true; return; }
   if (entry?.phase === 'success' && !entry.rebindNeeded && (!force || entry.verifiedOnline) || entry?.phase === 'failure' && !force && entry.retryAt > Date.now()) return;
   if (priority === 'background' && paused) return;
@@ -136,6 +147,7 @@ async function load(entry: Entry) {
     prior = pinned ? await readStoredSymbolVersion(descriptor.key,pinned) : await readStoredSymbol(descriptor.key);
     if (storageEpoch !== symbolStorageGeneration() || assets.get(descriptor.key) !== entry) return;
     if (prior) {
+      if (descriptor.expectedBytes !== undefined && prior.bytes !== descriptor.expectedBytes) throw Error('图库缓存大小与所选版本不一致');
       if (expectedProjectImageHash(descriptor)&&prior.sha256!==expectedProjectImageHash(descriptor))throw Error('图库缓存摘要与所选版本不一致');
       if (prior.key !== descriptor.key || prior.id !== descriptor.key + '|' + prior.sha256 || prior.version !== descriptor.version || prior.bytes !== prior.blob.size || await symbolDigest(await prior.blob.arrayBuffer()) !== prior.sha256) throw Error('缓存内容校验失败');
       if (entry.phase !== 'success' || entry.rebindNeeded) await displayContent(entry, prior);
@@ -153,18 +165,19 @@ async function load(entry: Entry) {
   const controller = entry.controller = new AbortController(), timer = setTimeout(() => controller.abort(), SYMBOL_ASSET_BUDGET.deadlineMs);
   try {
     const headers: Record<string, string> = {};
-    if (prior && new URL(descriptor.url, location.href).origin === location.origin) {
+    if (prior?.url === descriptor.url && new URL(descriptor.url, location.href).origin === location.origin) {
       if (prior.etag) headers['If-None-Match'] = prior.etag;
       else if (prior.lastModified) headers['If-Modified-Since'] = prior.lastModified;
     }
     const requestedAt = Date.now();
-    const response = await fetch(descriptor.url, { signal: controller.signal, cache: 'no-cache', headers, credentials: 'same-origin' });
+    const response = await fetch(descriptor.url, { signal: controller.signal, cache: 'no-cache', headers, credentials: 'same-origin', ...(descriptor.expectedHash ? {redirect: 'error' as const} : {}) });
     let record: Omit<StoredSymbol, 'id'>;
     if (response.status === 304 && prior) record = { ...prior, checkedAt: requestedAt, usedAt: Date.now() };
     else {
       if (!response.ok || response.type === 'opaque') throw Error('资源读取失败：' + response.status);
       const blob = await response.blob(), mime = blob.type.split(';')[0].toLowerCase();
       if (!blob.size || descriptor.kind === 'image' && !mime.startsWith('image/')) throw Error('资源为空或不是有效图片');
+      if (descriptor.expectedBytes !== undefined && blob.size !== descriptor.expectedBytes) throw Error('图库图片大小与所选版本不一致');
       const sha256 = await symbolDigest(await blob.arrayBuffer());
       if(expectedProjectImageHash(descriptor)&&sha256!==expectedProjectImageHash(descriptor))throw Error('图库图片摘要与所选版本不一致');
       record = { ...descriptor, blob, sha256, mime, bytes: blob.size, checkedAt: requestedAt, usedAt: Date.now(), etag: response.headers.get('etag') ?? undefined, lastModified: response.headers.get('last-modified') ?? undefined };
@@ -182,7 +195,7 @@ async function load(entry: Entry) {
   } catch (error) {
     if (assets.get(descriptor.key) !== entry || storageEpoch !== symbolStorageGeneration()) return;
     if (entry.phase === 'success') { entry.cacheReason = '本次网络校验失败，使用最近成功缓存'; entry.retryAt = Date.now() + 30000; return; }
-    if (descriptor.kind === 'image' && new URL(descriptor.url).origin !== location.origin) {
+    if (descriptor.kind === 'image' && !expectedProjectImageHash(descriptor) && new URL(descriptor.url).origin !== location.origin) {
       try {
         await decodeImage(descriptor.url);
         setSuccess(entry, descriptor.url); entry.persisted = false;
@@ -218,7 +231,8 @@ function read(descriptor: Descriptor): SymbolAsset {
   if (hit) {
     hit.displayWanted=true;
     hit.usedAt = Date.now();
-    if (hit.phase === 'pending' && background.has(descriptor.key)) queue(descriptor, 'display');
+    if (hit.descriptor.url !== descriptor.url) queue(descriptor, 'display');
+    else if (hit.phase === 'pending' && background.has(descriptor.key)) queue(descriptor, 'display');
     else if (hit.phase === 'failure' && hit.retryAt <= Date.now() && hit.attempts <= 3) queue(descriptor, 'display');
     return hit;
   }

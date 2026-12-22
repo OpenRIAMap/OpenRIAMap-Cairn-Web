@@ -16,5 +16,7 @@ export type WorkspaceCheckpoint = {
   importedEditAudit?:{audit:import('./editAudit').EditAudit;sourceConfig:ConfigPackageV3};
   editAudit?:import('./editAudit').EditAudit;
   baselineIdentity?:import('../configRuntime/formalConfiguration').ConfigurationIdentity;
+  baselineSource?: import('../configRuntime/projectGallery').ProjectAssetSource;
+  baselineGallery?: import('../configRuntime/projectGallery').ProjectGallery;
   inputBuffers?:Record<string,string>;
 };
