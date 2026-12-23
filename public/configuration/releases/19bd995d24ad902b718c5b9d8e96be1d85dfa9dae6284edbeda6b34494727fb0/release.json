@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "cairnmap.configuration-release.v1",
+  "identity": {
+    "releaseId": "config-d8533f6b-0b99-40df-8d51-3ca5236e0d6d",
+    "packageId": "cairnmap-config-v32-semantic",
+    "projectId": "openriamap-ria",
+    "revision": 185,
+    "contractRevision": 27,
+    "configSha256": "19bd995d24ad902b718c5b9d8e96be1d85dfa9dae6284edbeda6b34494727fb0",
+    "manifestSha256": "01de1fb3e86d7dcac13dad975f58f7664ef1ae0f7dd0a03bd64866ffb9fb8845",
+    "configUrl": "/configuration/releases/19bd995d24ad902b718c5b9d8e96be1d85dfa9dae6284edbeda6b34494727fb0/config.json"
+  },
+  "archiveSha256": "0e924d7a2490afff40da4997bc530dc00387918218c3ceb20f00620c3716f656",
+  "controlCommit": "66bd9377204a89a49383b45c2a520098d294d08c",
+  "confirmedAt": "2026-12-23T17:41:31.134Z"
+}
