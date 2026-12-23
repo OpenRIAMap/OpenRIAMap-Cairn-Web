@@ -1,8 +1,10 @@
 # CairnMap 配置维护与设计手册 v1.6
 
-通用 C／偏移和布局缓存修复，以及 SBP＋指定 BUD 的完整原生配置合包候选，见[逐轮部署说明](../label-placement-geometry-deployment.md)。BUD 只改符号锚点，原偏移与显隐保留；STA 配置不改。以下上一轮说明和历史参考仍保留原范围。
+截至 2026-12-23，本轮已核验生产收尾：Web [#116](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Web/pull/116) 已部署，正式配置为 **COS r183／c27**。**BUD 保留原锚点、原偏移和原显隐，不执行旧候选中的 BUD 锚点修改或 SBP＋BUD 合包方案。** 当前状态、STA 配置发布和验收范围见[本轮生产收尾记录](../../Update_Log/20261223-point-label-primary-priority.md#生产收尾补记)。这是本轮核验快照，历史参考身份仍按原日期保留。
 
-本轮基于 COS r181/c27 的 SBP／STA 布局、工作台预览／发布反馈、PWA 与代码缓存及玩家定位候选见[逐轮部署说明](../station-layout-offline-v14-deployment.md)。配置采用最小 SBP 单分类包，STA 的现有路局与换乘尺寸保留。候选验证与生产激活分别记录；下方历史参考基线不改写为已部署状态。
+通用 C／偏移和布局缓存修复的[历史候选部署说明](../label-placement-geometry-deployment.md)完整保留，其中 BUD 改锚点及合包设想已被后续决定替代，不作为当前执行指引；旧文中的“STA 配置不改”也仅代表当时范围，当前 STA 状态以本轮收尾记录为准。
+
+此前基于 COS r181/c27 的 SBP／STA 布局、工作台预览／发布反馈、PWA 与代码缓存及玩家定位候选见[历史逐轮部署说明](../station-layout-offline-v14-deployment.md)。配置采用最小 SBP 单分类包，STA 的现有路局与换乘尺寸保留。候选验证与生产激活分别记录；下方历史参考基线不改写为已部署状态。
 
 适用说明：技术手册继续以已核对的 r175/c27 为正式基线；本轮 r176/c27 候选及 cairnmap-c27-production-5 源码的切换见[部署说明](../teleport-id-sta-deployment.md)。候选验证不代表生产激活。历史[普通作者基线](contributor-guide/examples/verification/baseline.json)、[配置参考身份](reference/identity.json)和[功能生成记录](functional-baseline.json)保留原检验范围。
 

@@ -2,6 +2,7 @@
 
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
+- [Web #116／COS r183 生产收尾与手册入口更正（仅文档）](20261223-point-label-primary-priority.md#生产收尾补记)
 - [通用点标签首选优先与候选回退修复候选](20261223-point-label-primary-priority.md)
 - [点标签首选定位与八邻候选修复候选](20261223-point-label-eight-neighbors.md)
 - [通用标签定位与 BUD 几何锚点修复候选](20261223-label-placement-geometry.md)
