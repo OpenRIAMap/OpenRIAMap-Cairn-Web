@@ -62,3 +62,7 @@
 - [SymbolFormControls](../catalog/SymbolFormControls.md)：20 处控件声明。
 - [UnifiedRuleExtensions](../catalog/UnifiedRuleExtensions.md)：2 处控件声明。
 - [ValueMapColorEditor](../catalog/ValueMapColorEditor.md)：12 处控件声明。
+
+## 首选与八邻候选补充
+
+本轮源码候选增加已选方向的显式前移／后移和预览只读间距诊断。已有首选 X/Y、候选数组、模块覆写、稳定与隐藏字段继续使用 c27。首选法向偏移推导共同边界间距，切向只校正首选；0–8 CSS px／至多八槽位的目标点路径与显式自由坐标分开。见[完整练习](../../examples/08-primary-eight-neighbors.md)。

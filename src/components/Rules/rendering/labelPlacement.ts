@@ -63,3 +63,36 @@ export function unionScreenRects(rects:Array<{x:number;y:number;w:number;h:numbe
   for(const rect of rects){x=Math.min(x,rect.x);y=Math.min(y,rect.y);right=Math.max(right,rect.x+rect.w);bottom=Math.max(bottom,rect.y+rect.h);}
   return {x,y,w:right-x,h:bottom-y};
 }
+
+export const POINT_NEIGHBOR_MODEL = 'primary-edge-gap-v1';
+export const POINT_NEIGHBOR_MAX_GAP = 8;
+export type CompassCandidate = 'N'|'S'|'E'|'W'|'NE'|'NW'|'SE'|'SW';
+type ScreenRect = {x:number;y:number;w:number;h:number};
+export function rectEdgeDistance(a:ScreenRect,b:ScreenRect):number {
+  return Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
+}
+
+/** One authored primary and at most seven alternatives. X/Y are never added twice. */
+export function pointNeighborCandidates(args:{placement:LabelPlacement;size:{w:number;h:number};offsetX?:number;offsetY?:number;screenOffsets?:boolean;anchorOffset?:{x:number;y:number};symbol:SymbolCollisionBounds;names:readonly string[]}) {
+  const {placement,size,symbol}=args;
+  const box=symbolRect({x:0,y:0},{...symbol,anchorPx:undefined});
+  const primary=placeLabel(args.anchorOffset??{x:0,y:0},size,placement,args.offsetX,args.offsetY,args.screenOffsets);
+  const preferred=placement==='near'||placement==='aboveLine'?'N':placement==='belowLine'?'S':placement;
+  const xGap=preferred.includes('E')?primary.x-box.x-box.w:preferred.includes('W')?box.x-primary.x-primary.w:0;
+  const yGap=preferred.includes('N')?box.y-primary.y-primary.h:preferred.includes('S')?primary.y-box.y-box.h:0;
+  const diagonal=preferred.length===2;
+  const signedGap=diagonal?(xGap<0||yGap<0?-1:Math.hypot(xGap,yGap)):xGap||yGap;
+  const gap=Math.max(0,signedGap);
+  const outside=gap>POINT_NEIGHBOR_MAX_GAP;
+  const primaryClear=signedGap>=0&&!labelOverlapsOwnSymbol(primary,{x:0,y:0},{...symbol,anchorPx:undefined})&&rectEdgeDistance(primary,box)<=POINT_NEIGHBOR_MAX_GAP;
+  const names=[...new Set(args.names)].filter((name):name is CompassCandidate=>/^(N|S|E|W|NE|NW|SE|SW)$/.test(name)).slice(0,8);
+  const candidates=outside?[]:names.flatMap(name=>{
+    if(name===preferred)return primaryClear?[{name,dx:args.anchorOffset?.x??0,dy:args.anchorOffset?.y??0}]:[];
+    const d=name.length===2?gap/Math.SQRT2:gap;
+    const x=name.includes('E')?box.x+box.w+d:name.includes('W')?box.x-d-size.w:box.x+(box.w-size.w)/2;
+    const y=name.includes('N')?box.y-d-size.h:name.includes('S')?box.y+box.h+d:box.y+(box.h-size.h)/2;
+    const base=placeLabel({x:0,y:0},size,placement,args.offsetX,args.offsetY,args.screenOffsets);
+    return [{name,dx:x-base.x,dy:y-base.y}];
+  });
+  return {candidates,gapPx:gap,primaryRect:primary,symbolRect:box,reason:outside?'首选偏移不在贴邻范围':!primaryClear?'首选覆盖自身或不在贴邻范围':undefined};
+}

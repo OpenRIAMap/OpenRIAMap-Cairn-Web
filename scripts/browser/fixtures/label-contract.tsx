@@ -6,6 +6,8 @@ import {buildRecordsFromJson} from '../../../src/components/Rules/data/buildReco
 import {resolveLabelAnchorForFeature} from '../../../src/components/Rules/rendering/label/labelAnchor';
 import {layoutLabelsOnMap,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
 import {clearDefaultLabelPlacementCache} from '../../../src/components/Rules/rendering/label/labelPlacementCache';
+import {makeLabelDivIcon,measureRenderedLabel,renderedLabelMeasurementStats,type LabelStyleKeyInput} from '../../../src/components/Rules/rendering/labelStyles';
+import {pointNeighborCandidates,rectEdgeDistance} from '../../../src/components/Rules/rendering/labelPlacement';
 import type {ConfigPackageV3} from '../../../src/configStudio/types';
 
 const identity=await fetch('/configuration/current.json').then(r=>r.json());
@@ -58,11 +60,80 @@ function policyChecks(){
   if(removed.candidateName!=='N')throw Error('removed candidate was restored from cache');
   return {ownHidden:true,forcedOwnHidden:true,lineOverlay:true,first:first.candidateName,reused:reused.candidateName,fresh:fresh.candidateName,removed:removed.candidateName};
 }
+function neighborChecks(){
+  const center=map!.getCenter(),point=map!.latLngToContainerPoint(center),css=getComputedStyle(map!.getContainer());
+  const names=['E','NE','SE','N','S','NW','SW','W'] as const;
+  const own={radius:0,offsetX:0,offsetY:0,box:{x:-7.5,y:-7.5,w:15,h:15},anchorPx:point};
+  const measurementStyle={styleKey:'bubble-dark-14' as const,font:css.font,letterSpacing:css.letterSpacing};
+  const req:LabelRequest={id:'neighbor-test',featureUid:'neighbor-test',text:'北城外站',anchorLatLng:center,placement:'E',offsetX:10,offsetY:0,screenOffsets:true,candidatePlacement:'aroundAnchor',ownSymbolBounds:own,measurementStyle,declutter:{enabled:true,priority:6000,role:'important',collisionRole:'important',explicitCollisionTargets:true,collisionCollideWith:['role:required'],candidates:[...names],minSpacingPx:0,allowHide:true,hidePolicy:'hide',placementCacheEnabled:false}};
+  const metrics=measureRenderedLabel(req.text,measurementStyle)!;
+  if(Math.abs(metrics.h-18)>1)throw Error('bubble measurement is not the real 14px HTML '+JSON.stringify(metrics));
+  const model=pointNeighborCandidates({placement:'E',size:metrics,offsetX:10,offsetY:0,symbol:own,names});
+  const placedRects=names.map(name=>{
+    const result=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:[name]}}])[0];
+    if(result.hidden||!result.labelRect)throw Error('permitted tight candidate hidden '+name);
+    return result.labelRect;
+  });
+  const symbol={...own.box,x:point.x+own.box.x,y:point.y+own.box.y};
+  const blockers=placedRects.map((r,index)=>{
+    const name=names[index],cx=name.includes('E')?r.x+r.w-1:name.includes('W')?r.x+1:r.x+r.w/2,cy=name.includes('N')?r.y+1:name.includes('S')?r.y+r.h-1:r.y+r.h/2;
+    return {x:cx-.1,y:cy-.1,w:.2,h:.2,ownerUid:'neighbor-blocker-'+index,collisionSource:'label' as const,collisionRole:'required',alreadyInflated:true};
+  });
+  const rows=[];
+  for(let count=0;count<8;count++){
+    const result=layoutLabelsOnMap(map!,[req],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,count)})[0];
+    if(result.hidden||result.candidateName!==names[count])throw Error('configured order/blocker ignored '+JSON.stringify({count,result}));
+    const gap=rectEdgeDistance(result.labelRect!,symbol);
+    if(Math.abs(gap-2.5)>1e-6)throw Error('edge gap changed with direction '+JSON.stringify({count,gap}));
+    const target=point.add(L.point(result.dx,result.dy)),ll=map!.containerPointToLatLng(target);
+    const marker=L.marker(ll,{pane:'ria-label',icon:makeLabelDivIcon('bubble-dark-14',req.text,{placement:'E',screenOffsets:true,offsetX:10,offsetY:0})}).addTo(map!);
+    const actual=map!.latLngToContainerPoint(ll),element=marker.getElement()!.firstElementChild as HTMLElement;
+    element.style.translate=`${target.x-actual.x}px ${target.y-actual.y}px`;
+    const dom=element.getBoundingClientRect(),container=map!.getContainer().getBoundingClientRect(),expected=result.labelRect!;
+    if(Math.max(Math.abs(dom.x-container.x-expected.x),Math.abs(dom.y-container.y-expected.y),Math.abs(dom.width-expected.w),Math.abs(dom.height-expected.h))>1)throw Error('DOM/layout metrics disagree '+JSON.stringify({dom:dom.toJSON(),expected}));
+    rows.push({candidate:result.candidateName,gap,labelRect:expected,dom:dom.toJSON()});marker.remove();
+  }
+  for(const forced of [false,true]){
+    const result=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,allowHide:!forced,hidePolicy:forced?'forceShow':'hide'}}],{avoidSpacingPx:0,avoidRectsPx:blockers})[0];
+    if(!result.hidden)throw Error('blocked eight slots must hide, including forceShow');
+  }
+  const reordered=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:['W','N']}}])[0];
+  if(reordered.candidateName!=='W')throw Error('explicit candidate order was not retained');
+  const empty=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:[]}}])[0];
+  if(!empty.hidden)throw Error('empty set gained a default candidate');
+  for(const offsetX of [12,16]){
+    const result=layoutLabelsOnMap(map!,[{...req,offsetX,declutter:{...req.declutter,candidates:['N']}}])[0];
+    if(offsetX===16?!result.hidden:result.hidden||Math.abs(rectEdgeDistance(result.labelRect!,symbol)-4.5)>1e-6)throw Error('primary range/inheritance ignored');
+  }
+  const tangential=layoutLabelsOnMap(map!,[{...req,offsetY:2,declutter:{...req.declutter,candidates:['N']}}])[0];
+  if(Math.abs(tangential.labelRect!.x+metrics.w/2-point.x)>1e-6)throw Error('primary tangential bias leaked into N');
+  const pending=layoutLabelsOnMap(map!,[{...req,ownSymbolMeasurementPending:true}])[0];if(!pending.hidden)throw Error('missing metrics must not invent precision');
+  const explicit=layoutLabelsOnMap(map!,[{...req,candidateOffsetsPx:[{name:'custom',x:80,y:0}]}])[0];
+  if(explicit.hidden||rectEdgeDistance(explicit.labelRect!,symbol)<70)throw Error('explicit free coordinates got the tight range');
+  const styleRows=[];
+  const styles:LabelStyleKeyInput[]=['bubble-dark-12','bubble-dark-14','bubble-dark-20','gm-bw-15','structure-label-12',{key:'gm-outline-17',bold:true,italic:true,textAlign:'center'}];
+  for(const styleKey of styles)for(const text of ['短名','较长名称显示验证','第一行\n第二行']){
+    const request={...req,text,measurementStyle:{...measurementStyle,styleKey},declutter:{...req.declutter,candidates:['E'] as const}} as LabelRequest;
+    const result=layoutLabelsOnMap(map!,[request])[0];if(result.hidden||!result.labelRect)throw Error('style matrix unexpectedly hidden '+JSON.stringify({styleKey,text}));
+    const target=point.add(L.point(result.dx,result.dy)),ll=map!.containerPointToLatLng(target),actual=map!.latLngToContainerPoint(ll);
+    const marker=L.marker(ll,{pane:'ria-label',icon:makeLabelDivIcon(styleKey,text,{placement:'E',screenOffsets:true,offsetX:10})}).addTo(map!);
+    const element=marker.getElement()!.firstElementChild as HTMLElement;element.style.translate=`${target.x-actual.x}px ${target.y-actual.y}px`;
+    const dom=element.getBoundingClientRect(),container=map!.getContainer().getBoundingClientRect(),expected=result.labelRect;
+    const error=Math.max(Math.abs(dom.width-expected.w),Math.abs(dom.height-expected.h),Math.abs(dom.x-container.x-expected.x),Math.abs(dom.y-container.y-expected.y));
+    if(error>1)throw Error('font/wrap/style measurement mismatch '+JSON.stringify({styleKey,text,error}));
+    styleRows.push({styleKey,text,error,w:expected.w,h:expected.h});marker.remove();
+  }
+  const requests=Array.from({length:200},(_,i)=>({...req,id:'perf-'+i,featureUid:'perf-'+i}));
+  const before=renderedLabelMeasurementStats(),start=performance.now();layoutLabelsOnMap(map!,requests);const firstMs=performance.now()-start;
+  const after=renderedLabelMeasurementStats(),next=performance.now();layoutLabelsOnMap(map!,requests);const repeatMs=performance.now()-next;
+  if(renderedLabelMeasurementStats().reads!==before.reads||after.reads!==before.reads)throw Error('same text/style was measured again per point/candidate');
+  return {rows,styleRows,primaryGap:model.gapPx,blockedHidden:true,forceHidden:true,explicitFree:true,pendingHidden:true,performance:{requests:200,firstMs,repeatMs,measurementReads:after.reads-before.reads}};
+}
 Object.assign(window,{runLabelContractChecks:async()=>{
   const polygons=[];
   for(const fixed of [false,true])for(const name of ['短名','较长建筑名称样例','需要多行换行的建筑名称测试用例'])polygons.push(await polygon(name,fixed));
   const base=await polygon('偏移检查',true),shifted=await polygon('偏移检查',true,26,-.3);
   if(Math.abs(shifted.label.x-base.label.x-15)>1||Math.abs(shifted.label.y-base.label.y+4)>1)throw Error('authored offsets were cancelled or applied twice');
-  const policies=policyChecks();if(errors.length)throw Error(errors.join(';'));
-  return {polygons,offset:{base,shifted},policies,errors};
+  const policies=policyChecks(),neighbors=neighborChecks();if(errors.length)throw Error(errors.join(';'));
+  return {polygons,offset:{base,shifted},policies,neighbors,errors};
 }});

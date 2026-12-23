@@ -3,6 +3,7 @@ import { labelPlacementTransform, labelScreenOffset, type LabelPlacement } from 
 export type { LabelPlacement } from './labelPlacement';
 import * as L from 'leaflet';
 import { customPillMetrics, type ResolvedCustomPill } from '../../../configStudio/customPill';
+import {fontMeasurementEpoch} from './label/measurementEpoch';
 
 /**
  * Label 视觉样式集中管理（便于维护与扩展）。
@@ -516,4 +517,27 @@ export function renderLabelHtml(styleKey: LabelStyleKeyInput, text: string, opts
 export function makeLabelDivIcon(styleKey: LabelStyleKeyInput, text: string, opts: LabelRenderOptions): L.DivIcon {
   const html = renderLabelHtml(styleKey, text, opts);
   return L.divIcon({ className: '', html, iconSize: [0, 0], iconAnchor: [0, 0] });
+}
+
+export type LabelMeasurementStyle = {styleKey:LabelStyleKeyInput;font:string;letterSpacing:string};
+const renderedMeasurements=new Map<string,{w:number;h:number}>();
+let measurementHost:HTMLDivElement|undefined;
+let measurementReads=0;
+export const renderedLabelMeasurementStats=()=>({reads:measurementReads,entries:renderedMeasurements.size});
+/** Measure the very same HTML as the marker, once per text/style/font state, not per candidate or pan. */
+export function measureRenderedLabel(text:string,style:LabelMeasurementStyle,withDot=false,dotAnchorMode?:'inline'|'anchorRight') {
+  if(typeof document==='undefined')return;
+  const key=JSON.stringify([fontMeasurementEpoch(),text,style,withDot,dotAnchorMode]);
+  const cached=renderedMeasurements.get(key);if(cached)return cached;
+  const host=measurementHost??=document.createElement('div');
+  host.style.cssText='position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;width:0;height:0;';
+  host.style.font=style.font;host.style.letterSpacing=style.letterSpacing;
+  host.innerHTML=renderLabelHtml(style.styleKey,text,{placement:'center',screenOffsets:true,withDot,dotAnchorMode});
+  document.body.append(host);
+  measurementReads++;
+  const rect=host.firstElementChild!.getBoundingClientRect();
+  const measured={w:rect.width,h:rect.height};host.remove();
+  if(!measured.w||!measured.h)return;
+  if(renderedMeasurements.size>=5000)renderedMeasurements.delete(renderedMeasurements.keys().next().value!);
+  renderedMeasurements.set(key,measured);return measured;
 }

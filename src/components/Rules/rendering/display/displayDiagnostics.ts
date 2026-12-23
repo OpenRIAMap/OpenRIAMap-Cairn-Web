@@ -33,6 +33,9 @@ export type RuleDisplayDiagnostic = {
   anchorStrategy: FeatureDisplayPlan["anchor"]["strategy"];
   sortKey: number;
 
+  pointNeighbor?: ReturnType<typeof import('../labelLayout').pointNeighborDiagnostic>;
+  layoutLabelRect?: {x:number;y:number;w:number;h:number};
+  ownSymbolRect?: {x:number;y:number;w:number;h:number};
   labelText?: string;
   labelHidden?: boolean;
   hiddenReason?: PlacedLabel["hiddenReason"];
