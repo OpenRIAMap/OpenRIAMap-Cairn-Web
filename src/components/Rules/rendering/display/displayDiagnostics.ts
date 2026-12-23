@@ -34,6 +34,7 @@ export type RuleDisplayDiagnostic = {
   sortKey: number;
 
   pointNeighbor?: ReturnType<typeof import('../labelLayout').pointNeighborDiagnostic>;
+  pointNeighborPlacement?:import('../labelLayout').PointNeighborPlacement;
   layoutLabelRect?: {x:number;y:number;w:number;h:number};
   ownSymbolRect?: {x:number;y:number;w:number;h:number};
   labelText?: string;

@@ -21,6 +21,8 @@ try:
     b.wait('typeof window.runLabelContractChecks === "function"',60)
     contract=b.evaluate('runLabelContractChecks()')
     assert len(contract['polygons'])==6 and contract['policies']['lineOverlay'] and len(contract['neighbors']['rows'])==8 and len(contract['neighbors']['styleRows'])==18 and contract['neighbors']['forceHidden'] and contract['neighbors']['performance']['measurementReads']==0 and not contract['errors']
+    assert len(contract['neighbors']['priorityRows'])==12 and contract['neighbors']['cachedPrimary']=={'previousN':'N','restoredE':'E','cachedFallback':'W'}
+    assert contract['neighbors']['viewport']['attempts'][0]['reason']=='viewport'
     assert not b.errors,b.errors
     (OUT/'label-contract-result.json').write_text(json.dumps(contract,ensure_ascii=False,indent=2),encoding='utf-8')
     b.screenshot('label-contract.png')

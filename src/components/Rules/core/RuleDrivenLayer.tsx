@@ -51,6 +51,7 @@ import {
   layoutLabelsOnMap,
   acceptsOwnLabelPlacement,
   pointNeighborDiagnostic,
+  isPointNeighborRequest,
   type LabelRequest,
   type PlacedLabel,
   type AvoidRectPx,
@@ -3850,7 +3851,7 @@ export default function RuleDrivenLayer(props: Props) {
 
 
       // 统一计算 declutter label 的摆放（避免重叠）
-      if(!manageWorldLoading)map.getContainer().dispatchEvent(new CustomEvent('ria:point-neighbor-status',{detail:declutterLabelRequests.flatMap(req=>{const model=pointNeighborDiagnostic(req);return model?[{id:req.id,text:req.text,gapPx:model.gapPx,reason:model.reason,pending:model.pending}]:[];})}));
+      if(!manageWorldLoading&&!declutterLabelRequests.length)map.getContainer().dispatchEvent(new CustomEvent('ria:point-neighbor-status',{detail:[]}));
       const requestedParts = new Set(declutterLabelRequests.filter((req) => req.partIndex !== undefined).map((req) => req.id));
       for (const bundle of cacheRef.current.values()) {
         for (const [id, child] of bundle.partLabels ?? []) if (!requestedParts.has(id)) { clearBundleLabel(child, root); bundle.partLabels!.delete(id); }
@@ -3876,7 +3877,7 @@ export default function RuleDrivenLayer(props: Props) {
           const previousAnchorPx = previous ? map.latLngToContainerPoint(previous.anchor) : undefined;
           const labelRect = previous?.labelSize && previousAnchorPx ? { ...previous.labelSize, x: previousAnchorPx.x + previous.labelSize.x, y: previousAnchorPx.y + previous.labelSize.y } : undefined;
           const ownSymbolClear = !req.ownSymbolMeasurementPending&&(previous?.placed.hidden || !req.ownSymbolBounds || !!labelRect&&acceptsOwnLabelPlacement(req,labelRect,map.latLngToContainerPoint(req.anchorLatLng),previous?.placed.candidateName));
-          if (previous && ownSymbolClear && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom() })) {
+          if (previous && ownSymbolClear && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom(),primaryFirst:isPointNeighborRequest(req) })) {
             req.anchorLatLng = previous.anchor;
             if (previous.size) { const point = map.latLngToContainerPoint(previous.anchor); previous.placed = { ...previous.placed, labelRect, collisionRect: { ...previous.size, x: point.x + previous.size.x, y: point.y + previous.size.y } }; }
             frozen.push(previous.placed);
@@ -3898,6 +3899,10 @@ export default function RuleDrivenLayer(props: Props) {
         })];
         const placedById = new Map<string, (typeof placed)[number]>();
         for (const p of placed) placedById.set(p.id, p);
+        if(!manageWorldLoading)map.getContainer().dispatchEvent(new CustomEvent('ria:point-neighbor-status',{detail:declutterLabelRequests.flatMap(req=>{
+          const model=pointNeighborDiagnostic(req),result=placedById.get(req.id);
+          return model?[{id:req.id,text:req.text,gapPx:model.gapPx,reason:model.reason,pending:model.pending,executionOrder:result?.pointNeighborPlacement?.executionOrder??model.executionOrder,outcome:result?.pointNeighborPlacement,hidden:result?.hidden,candidate:result?.candidateName}]:[];
+        })}));
         if (configRuntime) for (const req of fresh) {
           const p = placedById.get(req.id);
           if (p) {
@@ -4039,7 +4044,7 @@ export default function RuleDrivenLayer(props: Props) {
                 plan: meta.plan,
                 placedLabel: placedById.get(req.id) ?? null,
                 interactions: meta.interactions,
-              }),pointNeighbor:pointNeighborDiagnostic(req),layoutLabelRect:placedById.get(req.id)?.labelRect,ownSymbolRect:req.ownSymbolBounds?symbolRect(map.latLngToContainerPoint(req.anchorLatLng),req.ownSymbolBounds):undefined},
+              }),pointNeighbor:pointNeighborDiagnostic(req),pointNeighborPlacement:placedById.get(req.id)?.pointNeighborPlacement,layoutLabelRect:placedById.get(req.id)?.labelRect,ownSymbolRect:req.ownSymbolBounds?symbolRect(map.latLngToContainerPoint(req.anchorLatLng),req.ownSymbolBounds):undefined},
             );
           }
           emitRuleDisplayDiagnostics(diagnostics);

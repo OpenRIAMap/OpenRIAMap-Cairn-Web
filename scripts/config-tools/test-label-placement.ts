@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, labelPlacementTransform, iconBoundsAtAnchor, mergeLabelSymbolBounds, unionScreenRects, symbolLayoutBounds, pointNeighborCandidates, rectEdgeDistance, type LabelPlacement } from '../../src/components/Rules/rendering/labelPlacement';
+import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, labelPlacementTransform, iconBoundsAtAnchor, mergeLabelSymbolBounds, unionScreenRects, symbolLayoutBounds, pointNeighborCandidates, pointNeighborOrder, rectEdgeDistance, type LabelPlacement } from '../../src/components/Rules/rendering/labelPlacement';
 import { resolveLabelPlacementCacheConfig } from '../../src/components/Rules/rendering/label/labelPlacementCache';
 import { shouldReuseNativePlacement } from '../../src/components/Rules/rendering/label/labelRuntimeStability';
 
@@ -90,6 +90,16 @@ assert.equal(placeLabel({x:north.dx,y:north.dy},{w:68,h:18},'E',18,0).y+18,-10);
 assert.equal(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:24,symbol:rectangle,names:directions}).candidates.length,0,'over-range must not clamp or make another ring');
 const close=pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:1,symbol:rectangle,names:['E','W','N']});
 assert(!close.candidates.some(c=>c.name==='E'));assert.equal(close.gapPx,0);assert.equal(close.candidates.length,2);
-assert.deepEqual(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:['W','N','W','C']}).candidates.map(c=>c.name),['W','N']);
-assert.equal(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:[]}).candidates.length,0,'empty allowed set must stay empty');
+assert.deepEqual(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:['W','N','W','C']}).candidates.map(c=>c.name),['E','W','N']);
+assert.equal(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:[]}).candidates.length,1,'empty fallback set must retain the independent primary');
 console.log('label-placement: primary gap inheritance, actual edge range, eight-slot order and no offset duplication: OK');
+
+const legacyOrder=['N','NE','NW','E','W','SE','SW','S'];
+assert.deepEqual(pointNeighborOrder('E',legacyOrder),['E','N','NE','NW','W','SE','SW','S']);
+assert.deepEqual(pointNeighborOrder('E',['W','W','E','N','C','E']),['E','W','N']);
+assert.deepEqual(pointNeighborOrder('E',[]),['E']);
+assert.deepEqual(pointNeighborOrder('N',['E','W']),['N','E','W']);
+assert.equal(new Set(pointNeighborOrder('E',legacyOrder)).size,8);
+for(const reason of ['moveend','zoomend','data','style'])assert.equal(shouldReuseNativePlacement({settings,reason,sameContent:true,panDistancePx:0,sameZoom:true,primaryFirst:true}),false,'completed point layout must retry primary');
+assert(shouldReuseNativePlacement({settings,reason:'move',sameContent:true,panDistancePx:28,sameZoom:true,primaryFirst:true}),'drag freeze is retained');
+console.log('label-placement: independent primary, fallback allow-list/order/dedup and completed-layout cache precedence: OK');

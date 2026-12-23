@@ -1,5 +1,8 @@
 # RenderRuleExtensionsEditor：逐控件参考
 
+
+首选优先候选补充：真实Point固定符号的非中心aroundAnchor自动路径，先检查标签位置及其X/Y，失败后才按数组顺序检查去重备选。列表缺少首选不会取消首选，空列表只检查首选；最多八个总位置，失败隐藏。历史缓存不能抢占首选，拖动冻结保留。工作台显示实际执行顺序与首选失败诊断，不写新c27字段、不重排正式配置；其他模式保持原语义。详见[权威显示说明](../../../05-display.md)。
+
 [所属区域](../controls/05-geometry-display-labels-interactions.md) · [覆盖账本](../control-coverage-ledger.md) · [实现](../../../../../src/configStudio/RenderRuleExtensionsEditor.tsx)
 
 适用：本手册记录的源码基线；以下为实际声明的控件位置与分支。重复行／动态标题沿用相同参数规则。读值表达式说明 UI 如何读取和回退，动作说明实际写入／状态变化；不是新运行默认值表。进入区域并读取草稿后，按可见条件与锁定状态操作。
@@ -3266,4 +3269,4 @@ value => patch({ ...ext, collision: { ...collision, boundsAdjustment: { ...colli
 
 ## 已选候选顺序（本轮候选补充）
 
-候选模块的方向勾选下显示当前有序列表，每项有前移／后移按钮；首尾按钮禁用。写入现有 `anchor.candidates` 数组，模块级调用继续由 C19RuleLogicEditor 写 `logic.overrides.candidates`；不新增字段。继承锁定仍由父级控制。关闭复用前候选后重算遵循新顺序；未允许项不补入。参见[练习08](../../examples/08-primary-eight-neighbors.md)。
+候选模块的方向勾选下显示当前有序列表，每项有前移／后移按钮；首尾按钮禁用。写入现有 `anchor.candidates` 数组，模块级调用继续由 C19RuleLogicEditor 写 `logic.overrides.candidates`；不新增字段。继承锁定仍由父级控制。固定符号自动贴邻时首选独立优先，列表仅控制失败后的备选；即使开启复用前候选，重算也不得越过合法首选或更早备选。空备选仅检查首选；其余模式保持既有顺序与复用语义。参见[练习08](../../examples/08-primary-eight-neighbors.md)。

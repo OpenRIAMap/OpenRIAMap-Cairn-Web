@@ -347,7 +347,13 @@ export type LabelHiddenReason =
   | "densityLimit"
   | "hiddenByPolicy";
 
+export type PointNeighborPlacement = {
+  primary:string;
+  executionOrder:string[];
+  attempts:Array<{name:string;accepted:boolean;reason?:string}>;
+};
 export type PlacedLabel = {
+  pointNeighborPlacement?:PointNeighborPlacement;
   /** Ordered density actions actually applied; useful for acceptance diagnostics. */
   densityActionTrace?: LabelDensityReduceStep[];
   id: string;
@@ -693,7 +699,8 @@ function normalizeCandidates(
 
   if(isPointNeighborRequest(req)){
     const model=pointNeighborDiagnostic(req,size)!;
-    return model.pending?[]:model.candidates.slice(0,params.maxCandidatesPerLabel).map((c,index)=>({...c,score:model.candidates.length-index}));
+    const allowed=new Set(model.executionOrder.slice(0,params.maxCandidatesPerLabel));
+    return model.pending?[]:model.candidates.filter(c=>allowed.has(c.name)).map((c,index)=>({...c,score:model.candidates.length-index}));
   }
 
   const list = (
@@ -803,6 +810,7 @@ function inViewport(rect: Rect, size: L.Point, pad: number): boolean {
 }
 
 type LayoutItem = {
+  pointNeighborPlacement?:PointNeighborPlacement;
   req: LabelRequest;
   anchorPx: L.Point;
   size: Measured;
@@ -1969,6 +1977,11 @@ export function layoutLabelsOnMap(
     const baseReq = item.req;
     const measured = measureRequest(baseReq,text);
     const pointModel=pointNeighborDiagnostic(baseReq,measured);
+    item.pointNeighborPlacement=pointModel?{
+      primary:pointModel.primaryName,
+      executionOrder:pointModel.executionOrder.slice(0,params.maxCandidatesPerLabel),
+      attempts:pointModel.pending||pointModel.reason?[{name:pointModel.primaryName,accepted:false,reason:pointModel.reason}]:[],
+    }:undefined;
     const polygonAuditEnabled = isPolygonAuditRequest(baseReq);
     const polygonLayoutCandidates: PolygonLayoutCandidateAudit[] = [];
 
@@ -1994,7 +2007,7 @@ export function layoutLabelsOnMap(
         placementInvalidateWhen: baseReq.declutter?.placementInvalidateWhen,
         worldId: baseReq.worldId,
         displayMode: baseReq.displayMode,
-        geometrySignature: JSON.stringify([POINT_NEIGHBOR_MODEL,baseReq.geometrySignature,measured,baseReq.measurementStyle,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,symbolLayoutBounds(baseReq.symbolBounds),symbolLayoutBounds(baseReq.ownSymbolBounds)]),
+        geometrySignature: JSON.stringify([POINT_NEIGHBOR_MODEL,baseReq.geometrySignature,measured,baseReq.measurementStyle,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,symbolLayoutBounds(baseReq.symbolBounds),symbolLayoutBounds(baseReq.ownSymbolBounds),pointModel?baseReq.declutter.candidates:undefined]),
       }) ?? item.placementCache;
 
     const cachedPlacement = placementCache.get(placementCacheConfig);
@@ -2007,7 +2020,7 @@ export function layoutLabelsOnMap(
       .sort((c1, c2) => (c2.score ?? 0) - (c1.score ?? 0));
 
     if(!sortedCandidates.length&&baseReq.ownSymbolBounds)item.lastFailureReason='collisionSymbol';
-    const candidates = isStructureCenterLabelRequest(baseReq)
+    const candidates = pointModel ? sortedCandidates : isStructureCenterLabelRequest(baseReq)
       ? moveCenterBeforeCachedStructureCandidate(
           sortedCandidates,
           cachedPlacement?.candidateName,
@@ -2093,7 +2106,7 @@ export function layoutLabelsOnMap(
     // Generic auto mode is also used by polygons. Without path candidates,
     // maybeTextPathMetrics is guaranteed to return null without consuming a
     // glyph budget, so it remains a pure rectangular candidate.
-    const canDeferGeometry=!polygonAuditEnabled&&!params.allowOutsideViewport&&!!baseReq.acceptsRect
+    const canDeferGeometry=!pointModel&&!polygonAuditEnabled&&!params.allowOutsideViewport&&!!baseReq.acceptsRect
       &&(baseReq.lineTextMode!=='auto'&&baseReq.lineTextMode!=='textPath'||!baseReq.lineTextPathCandidates?.length);
     for (const ac of orderedAnchorCandidates) {
       const anchorPxCand = ac.px;
@@ -2101,10 +2114,12 @@ export function layoutLabelsOnMap(
       const baseDeltaY = anchorPxCand.y - item.anchorPx.y;
 
       for (const c of candidates) {
+        let candidateAccepted=false;
+        try {
         const dx = (c.dx ?? 0) + baseDeltaX;
         const dy = (c.dy ?? 0) + baseDeltaY;
 
-        if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
+        if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand)){if(pointModel)item.lastFailureReason='notPlaced';continue;}
         const trial = rectForCandidate(item, measured, anchorPxCand, c);
         if(!acceptsOwnLabelPlacement(baseReq,trial.labelRect,item.anchorPx,c.name,pointModel)){
           item.lastFailureReason='collisionSymbol';continue;
@@ -2235,6 +2250,7 @@ export function layoutLabelsOnMap(
           );
         }
 
+        candidateAccepted=true;
         return {
           id: baseReq.id,
           featureUid: baseReq.featureUid,
@@ -2297,6 +2313,9 @@ export function layoutLabelsOnMap(
           candidateScoreParts: getLineTextPathCandidate(baseReq, ac)
             ?.scoreParts,
         };
+        } finally {
+          item.pointNeighborPlacement?.attempts.push({name:c.name,accepted:candidateAccepted,reason:candidateAccepted?undefined:item.lastFailureReason});
+        }
       }
     }
 
@@ -2524,6 +2543,7 @@ export function layoutLabelsOnMap(
     }
 
     if (p) {
+      p.pointNeighborPlacement=item.pointNeighborPlacement;
       p.densityActionTrace = densityActionTrace.length ? densityActionTrace : undefined;
       if (hideSymbol) p.hideSymbol = true;
       placed.push(p);
@@ -2534,6 +2554,7 @@ export function layoutLabelsOnMap(
     getDefaultLabelPlacementCache().noteFailure(item.placementCache, item.lastFailureReason);
     placed.push({
       id: item.req.id,
+      pointNeighborPlacement:item.pointNeighborPlacement,
       featureUid: item.req.featureUid,
       text: item.req.text,
       dx: 0,
