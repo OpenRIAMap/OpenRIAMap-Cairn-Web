@@ -1,5 +1,8 @@
 # 要素设计：从局部视效到可用分类
 
+
+首选优先候选补充：真实Point固定符号的非中心aroundAnchor自动路径，先检查标签位置及其X/Y，失败后才按数组顺序检查去重备选。列表缺少首选不会取消首选，空列表只检查首选；最多八个总位置，失败隐藏。历史缓存不能抢占首选，拖动冻结保留。工作台显示实际执行顺序与首选失败诊断，不写新c27字段、不重排正式配置；其他模式保持原语义。详见[权威显示说明](../05-display.md)。
+
 [返回手册](README.md) · [分类与字段参考](reference/controls/04-classification-and-fields.md) · [显示参考](reference/controls/05-geometry-display-labels-interactions.md) · [卡片与搜索参考](reference/controls/06-cards-search-structures.md)
 
 ## A. 调整已有分类的显示

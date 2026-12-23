@@ -407,7 +407,8 @@
         "scripts/config-tools/test-label-placement.ts",
         "C zero displacement, authored X/Y offsets, compass placement and own image/halo clearance",
         "Screen-independent symbol layout identity and invalidation on local metric changes",
-        "Primary authored placement with boundary-derived gap, eight-slot order, tangential isolation and 0-8 CSS px range; no invented center or second ring"
+        "Primary authored placement with boundary-derived gap, eight-slot order, tangential isolation and 0-8 CSS px range; no invented center or second ring",
+        "Independent authored primary before fallback allow-list; deduplication, empty/missing primary, eight-slot budget and completed point-layout cache precedence"
       ],
       "modules": [
         "render"
@@ -6823,7 +6824,8 @@
         "Cross-rule preview buttons clear old selection and show the actual winning style",
         "Desktop/mobile player list, avatar, shared focus and detail card preserve current zoom",
         "Exact bubble DOM/layout dimensions and every tight candidate with sequential obstacles; fully blocked and forced paths hide",
-        "Independent explicit free coordinates, pending metrics, shared gap, 18 font/weight/wrap DOM cases and 200-label cached measurement budget"
+        "Independent explicit free coordinates, pending metrics, shared gap, 18 font/weight/wrap DOM cases and 200-label cached measurement budget",
+        "N-first original ordering still tries E first; cached N recovery, all eight authored primaries, empty/duplicate fallback sets, viewport/self rejection and primary-inclusive budget"
       ],
       "modules": [
         "render",
@@ -6840,7 +6842,7 @@
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Final local Chromium module: 51.572s with warm local assets; 65s estimate includes 25% margin. Existing 150s timeout retained. Final CI timing is recorded separately.",
+      "timingEvidence": "Primary-priority candidate: local final Chromium 45.684s, warm Vite dependencies and fresh isolated profile; prior full CI 48.430s. Existing 65s estimate and 150s timeout retained. Single samples are not p95; final candidate CI timing recorded separately.",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "Combined actual map, BUD/line/point boundaries, PWA, preview and player interaction acceptance; shared profile and server retained within one isolated shard."

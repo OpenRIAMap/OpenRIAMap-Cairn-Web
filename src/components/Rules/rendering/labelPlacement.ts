@@ -64,10 +64,16 @@ export function unionScreenRects(rects:Array<{x:number;y:number;w:number;h:numbe
   return {x,y,w:right-x,h:bottom-y};
 }
 
-export const POINT_NEIGHBOR_MODEL = 'primary-edge-gap-v1';
+export const POINT_NEIGHBOR_MODEL = 'primary-first-edge-gap-v2';
 export const POINT_NEIGHBOR_MAX_GAP = 8;
 export type CompassCandidate = 'N'|'S'|'E'|'W'|'NE'|'NW'|'SE'|'SW';
 type ScreenRect = {x:number;y:number;w:number;h:number};
+/** Primary is independent of the fallback allow-list; neither input is mutated. */
+export function pointNeighborOrder(placement:LabelPlacement,names:readonly string[]) {
+  const primary=placement==='near'||placement==='aboveLine'?'N':placement==='belowLine'?'S':placement;
+  const isCompass=(name:string):name is CompassCandidate=>/^(N|S|E|W|NE|NW|SE|SW)$/.test(name);
+  return isCompass(primary)?[...new Set([primary,...names.filter(isCompass)])].slice(0,8):[];
+}
 export function rectEdgeDistance(a:ScreenRect,b:ScreenRect):number {
   return Math.hypot(Math.max(0,a.x-b.x-b.w,b.x-a.x-a.w),Math.max(0,a.y-b.y-b.h,b.y-a.y-a.h));
 }
@@ -85,7 +91,8 @@ export function pointNeighborCandidates(args:{placement:LabelPlacement;size:{w:n
   const gap=Math.max(0,signedGap);
   const outside=gap>POINT_NEIGHBOR_MAX_GAP;
   const primaryClear=signedGap>=0&&!labelOverlapsOwnSymbol(primary,{x:0,y:0},{...symbol,anchorPx:undefined})&&rectEdgeDistance(primary,box)<=POINT_NEIGHBOR_MAX_GAP;
-  const names=[...new Set(args.names)].filter((name):name is CompassCandidate=>/^(N|S|E|W|NE|NW|SE|SW)$/.test(name)).slice(0,8);
+  const names=pointNeighborOrder(placement,args.names);
+  const seenRects=new Set<string>();
   const candidates=outside?[]:names.flatMap(name=>{
     if(name===preferred)return primaryClear?[{name,dx:args.anchorOffset?.x??0,dy:args.anchorOffset?.y??0}]:[];
     const d=name.length===2?gap/Math.SQRT2:gap;
@@ -93,6 +100,11 @@ export function pointNeighborCandidates(args:{placement:LabelPlacement;size:{w:n
     const y=name.includes('N')?box.y-d-size.h:name.includes('S')?box.y+box.h+d:box.y+(box.h-size.h)/2;
     const base=placeLabel({x:0,y:0},size,placement,args.offsetX,args.offsetY,args.screenOffsets);
     return [{name,dx:x-base.x,dy:y-base.y}];
+  }).filter(c=>{
+    const rect=placeLabel({x:c.dx,y:c.dy},size,placement,args.offsetX,args.offsetY,args.screenOffsets);
+    const key=[rect.x,rect.y,rect.w,rect.h].join(',');
+    if(seenRects.has(key))return false;
+    seenRects.add(key);return true;
   });
-  return {candidates,gapPx:gap,primaryRect:primary,symbolRect:box,reason:outside?'首选偏移不在贴邻范围':!primaryClear?'首选覆盖自身或不在贴邻范围':undefined};
+  return {candidates,primaryName:preferred,executionOrder:names,gapPx:gap,primaryRect:primary,symbolRect:box,reason:outside?'首选偏移不在贴邻范围':!primaryClear?'首选覆盖自身或不在贴邻范围':undefined};
 }

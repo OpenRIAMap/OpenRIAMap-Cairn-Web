@@ -189,11 +189,14 @@ export function previewScenarioCompatible(config: ConfigPackageV3, node: Categor
   return Boolean(profile?.enabled && (!definition.multipart || profile.allowMultipleParts));
 }
 
-type NeighborStatus={id:string;text:string;gapPx:number;reason?:string;pending:boolean};
+type NeighborStatus={id:string;text:string;gapPx:number;reason?:string;pending:boolean;executionOrder:string[];outcome?:import('../components/Rules/rendering/labelLayout').PointNeighborPlacement;hidden?:boolean;candidate?:string};
 function PointNeighborStatus(){
   const map=useMap(),[rows,setRows]=useState<NeighborStatus[]>([]);
   useEffect(()=>{const receive=(event:Event)=>setRows((event as CustomEvent<NeighborStatus[]>).detail);const container=map.getContainer();container.addEventListener('ria:point-neighbor-status',receive);return()=>container.removeEventListener('ria:point-neighbor-status',receive);},[map]);
-  return rows.length?<div className="absolute left-3 right-3 top-14 z-[1100] rounded border bg-white/95 p-2 text-xs" aria-label="贴邻间距诊断"><p>间距来源：首选位置与当前符号可见边界；允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=><p key={row.id}>{row.text}：{row.pending?'等待符号度量':`${row.gapPx.toFixed(2)} px`}{row.reason?` · ${row.reason}`:''}</p>)}</div>:null;
+  return rows.length?<div className="absolute left-3 right-3 top-14 z-[1100] rounded border bg-white/95 p-2 text-xs" aria-label="贴邻间距诊断"><p>首选位置与 X/Y 优先检查；备选继承净间距，允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=>{
+    const primary=row.outcome?.attempts[0],failed=primary&&!primary.accepted;
+    return <p key={row.id}>{row.text}：{row.pending?'等待符号度量':`${row.gapPx.toFixed(2)} px`} · 执行顺序 {row.executionOrder.join(' → ')} · {row.pending?'等待度量':row.hidden?'全部失败隐藏':primary?.accepted?'首选成功':`当前备选 ${row.candidate??'—'}`}{failed?` · 首选失败：${primary.reason??'未通过约束'}`:row.reason?` · ${row.reason}`:''}</p>;
+  })}</div>:null;
 }
 
 export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {

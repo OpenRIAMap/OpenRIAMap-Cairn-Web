@@ -4,10 +4,10 @@ import {ConfigRuntimePreview,makeConfigPreviewFixture} from '../../../src/config
 import {DynmapProjection,getWorldConfig} from '../../../src/lib/DynmapProjection';
 import {buildRecordsFromJson} from '../../../src/components/Rules/data/buildRecordsFromJson';
 import {resolveLabelAnchorForFeature} from '../../../src/components/Rules/rendering/label/labelAnchor';
-import {layoutLabelsOnMap,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
+import {layoutLabelsOnMap,setLabelLayoutParams,getLabelLayoutParams,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
 import {clearDefaultLabelPlacementCache} from '../../../src/components/Rules/rendering/label/labelPlacementCache';
 import {makeLabelDivIcon,measureRenderedLabel,renderedLabelMeasurementStats,type LabelStyleKeyInput} from '../../../src/components/Rules/rendering/labelStyles';
-import {pointNeighborCandidates,rectEdgeDistance} from '../../../src/components/Rules/rendering/labelPlacement';
+import {pointNeighborCandidates,placeLabel,rectEdgeDistance} from '../../../src/components/Rules/rendering/labelPlacement';
 import type {ConfigPackageV3} from '../../../src/configStudio/types';
 
 const identity=await fetch('/configuration/current.json').then(r=>r.json());
@@ -70,9 +70,8 @@ function neighborChecks(){
   if(Math.abs(metrics.h-18)>1)throw Error('bubble measurement is not the real 14px HTML '+JSON.stringify(metrics));
   const model=pointNeighborCandidates({placement:'E',size:metrics,offsetX:10,offsetY:0,symbol:own,names});
   const placedRects=names.map(name=>{
-    const result=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:[name]}}])[0];
-    if(result.hidden||!result.labelRect)throw Error('permitted tight candidate hidden '+name);
-    return result.labelRect;
+    const c=model.candidates.find(c=>c.name===name)!;
+    return placeLabel({x:point.x+c.dx,y:point.y+c.dy},metrics,'E',10,0);
   });
   const symbol={...own.box,x:point.x+own.box.x,y:point.y+own.box.y};
   const blockers=placedRects.map((r,index)=>{
@@ -98,18 +97,59 @@ function neighborChecks(){
     if(!result.hidden)throw Error('blocked eight slots must hide, including forceShow');
   }
   const reordered=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:['W','N']}}])[0];
-  if(reordered.candidateName!=='W')throw Error('explicit candidate order was not retained');
+  if(reordered.candidateName!=='E')throw Error('fallback list displaced primary');
+  const fallbackOrder=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:['W','N']}}],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+  if(fallbackOrder.candidateName!=='W')throw Error('fallback order was not retained after primary failed');
   const empty=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:[]}}])[0];
-  if(!empty.hidden)throw Error('empty set gained a default candidate');
+  if(empty.hidden||empty.candidateName!=='E')throw Error('empty fallback list removed primary');
+  const blockedEmpty=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:[]}}],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+  if(!blockedEmpty.hidden)throw Error('empty fallback list silently gained alternatives');
   for(const offsetX of [12,16]){
     const result=layoutLabelsOnMap(map!,[{...req,offsetX,declutter:{...req.declutter,candidates:['N']}}])[0];
     if(offsetX===16?!result.hidden:result.hidden||Math.abs(rectEdgeDistance(result.labelRect!,symbol)-4.5)>1e-6)throw Error('primary range/inheritance ignored');
   }
   const tangential=layoutLabelsOnMap(map!,[{...req,offsetY:2,declutter:{...req.declutter,candidates:['N']}}])[0];
-  if(Math.abs(tangential.labelRect!.x+metrics.w/2-point.x)>1e-6)throw Error('primary tangential bias leaked into N');
+  if(Math.abs(tangential.labelRect!.y-point.y+metrics.h/2-2)>1e-6)throw Error('primary tangential Y ignored');
+  const shiftedFallback=layoutLabelsOnMap(map!,[{...req,offsetY:2,declutter:{...req.declutter,candidates:['N']}}],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+  if(shiftedFallback.candidateName!=='N'||Math.abs(shiftedFallback.labelRect!.x+metrics.w/2-point.x)>1e-6)throw Error('primary tangential bias leaked into fallback');
   const pending=layoutLabelsOnMap(map!,[{...req,ownSymbolMeasurementPending:true}])[0];if(!pending.hidden)throw Error('missing metrics must not invent precision');
   const explicit=layoutLabelsOnMap(map!,[{...req,candidateOffsetsPx:[{name:'custom',x:80,y:0}]}])[0];
   if(explicit.hidden||rectEdgeDistance(explicit.labelRect!,symbol)<70)throw Error('explicit free coordinates got the tight range');
+  const priorityRows=[];
+  const legacy=['N','NE','NW','E','W','SE','SW','S'] as const;
+  const cached={...req,id:'primary-cached',featureUid:'primary-cached',declutter:{...req.declutter,candidates:[...legacy],placementCacheEnabled:true,placementKeepPreviousCandidate:true}} as LabelRequest;
+  clearDefaultLabelPlacementCache();
+  const previousN=layoutLabelsOnMap(map!,[cached],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+  const restoredE=layoutLabelsOnMap(map!,[cached])[0];
+  if(previousN.candidateName!=='N'||restoredE.candidateName!=='E'||restoredE.pointNeighborPlacement?.attempts.length!==1)throw Error('cached N stole valid primary');
+  const cachedFallback=layoutLabelsOnMap(map!,[{...cached,declutter:{...cached.declutter,candidates:['W','N']}}],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+  if(cachedFallback.candidateName!=='W')throw Error('cached fallback bypassed earlier allowed fallback');
+  for(const candidates of [[...legacy],['N','W'],['W','W','E','N','E'],[]]){
+    const result=layoutLabelsOnMap(map!,[{...req,declutter:{...req.declutter,candidates:candidates as any}}])[0];
+    if(result.candidateName!=='E'||result.pointNeighborPlacement?.attempts[0]?.name!=='E')throw Error('primary is not independent of fallback list');
+    priorityRows.push({candidates,placement:result.pointNeighborPlacement});
+  }
+  for(const placement of names){
+    const d=placement.length===2?2.5/Math.SQRT2:2.5;
+    const offsetX=placement.includes('E')?7.5+d:placement.includes('W')?-7.5-d:0;
+    const offsetY=placement.includes('S')?7.5+d:placement.includes('N')?-7.5-d:0;
+    const result=layoutLabelsOnMap(map!,[{...req,placement,offsetX,offsetY,declutter:{...req.declutter,candidates:legacy.filter(n=>n!==placement)}}])[0];
+    if(result.hidden||result.candidateName!==placement)throw Error('authored primary direction ignored '+placement);
+    priorityRows.push({primary:placement,result:result.pointNeighborPlacement});
+  }
+  const badPrimary=layoutLabelsOnMap(map!,[{...req,offsetX:1,declutter:{...req.declutter,candidates:['E','N','N']}}])[0];
+  if(badPrimary.hidden||badPrimary.candidateName!=='N'||badPrimary.pointNeighborPlacement?.attempts.length!==2||badPrimary.pointNeighborPlacement.attempts[0].accepted)throw Error('self-overlapping primary not rejected once');
+  const edge=map!.getSize().x-10,viewportReq={...req,anchorLatLng:map!.containerPointToLatLng(L.point(edge,point.y)),ownSymbolBounds:{...own,anchorPx:L.point(edge,point.y)},declutter:{...req.declutter,candidates:['E','W'] as const}} as LabelRequest;
+  const viewport=layoutLabelsOnMap(map!,[viewportReq])[0];
+  if(viewport.hidden||viewport.candidateName!=='W'||viewport.pointNeighborPlacement?.attempts[0].reason!=='viewport')throw Error('viewport did not reject primary before fallback');
+  const originalParams=getLabelLayoutParams();
+  try{
+    setLabelLayoutParams({maxCandidatesPerLabel:1});
+    const capped=layoutLabelsOnMap(map!,[req],{avoidSpacingPx:0,avoidRectsPx:blockers.slice(0,1)})[0];
+    const invalidCapped=layoutLabelsOnMap(map!,[{...req,offsetX:1}])[0];
+    if(!capped.hidden||!invalidCapped.hidden||capped.pointNeighborPlacement?.attempts.length!==1)throw Error('primary was not counted in total budget');
+  }finally{setLabelLayoutParams(originalParams);}
+  if(rows.some(row=>row.candidate==='C'))throw Error('unexpected center fallback');
   const styleRows=[];
   const styles:LabelStyleKeyInput[]=['bubble-dark-12','bubble-dark-14','bubble-dark-20','gm-bw-15','structure-label-12',{key:'gm-outline-17',bold:true,italic:true,textAlign:'center'}];
   for(const styleKey of styles)for(const text of ['短名','较长名称显示验证','第一行\n第二行']){
@@ -127,7 +167,7 @@ function neighborChecks(){
   const before=renderedLabelMeasurementStats(),start=performance.now();layoutLabelsOnMap(map!,requests);const firstMs=performance.now()-start;
   const after=renderedLabelMeasurementStats(),next=performance.now();layoutLabelsOnMap(map!,requests);const repeatMs=performance.now()-next;
   if(renderedLabelMeasurementStats().reads!==before.reads||after.reads!==before.reads)throw Error('same text/style was measured again per point/candidate');
-  return {rows,styleRows,primaryGap:model.gapPx,blockedHidden:true,forceHidden:true,explicitFree:true,pendingHidden:true,performance:{requests:200,firstMs,repeatMs,measurementReads:after.reads-before.reads}};
+  return {rows,styleRows,priorityRows,cachedPrimary:{previousN:previousN.candidateName,restoredE:restoredE.candidateName,cachedFallback:cachedFallback.candidateName},viewport:viewport.pointNeighborPlacement,badPrimary:badPrimary.pointNeighborPlacement,primaryGap:model.gapPx,blockedHidden:true,forceHidden:true,explicitFree:true,pendingHidden:true,performance:{requests:200,firstMs,repeatMs,measurementReads:after.reads-before.reads}};
 }
 Object.assign(window,{runLabelContractChecks:async()=>{
   const polygons=[];
