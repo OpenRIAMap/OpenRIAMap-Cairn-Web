@@ -25,9 +25,9 @@ import { externalLayersFor } from '../../../configStudio/c19Render';
 import { isNativeConfigRevision } from '../../../configStudio/contract';
 import { featureLabelParts, componentLabelId, filterFeatureGeometryParts } from '@/components/Rules/rendering/multipartLabels';
 import {bindGeometryHalo,nativeImageIcon} from '../rendering/geometryHalo';
-import { iconBoundsAtAnchor, unionScreenRects, symbolLayoutBounds, labelOverlapsOwnSymbol, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
+import { iconBoundsAtAnchor, unionScreenRects, symbolLayoutBounds, POINT_NEIGHBOR_MODEL, symbolRect, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { subscribeSymbolAssets, symbolAssetEpoch } from '../rendering/symbolAssets';
+import { subscribeSymbolAssets, symbolAssetEpoch, imageAlphaBounds } from '../rendering/symbolAssets';
 import { useMapSymbolResources } from '../rendering/useMapSymbolResources';
 
 import * as L from "leaflet";
@@ -49,7 +49,8 @@ import {
 } from "@/components/Rules/rendering/renderPrimitives";
 import {
   layoutLabelsOnMap,
-  getLabelLayoutParams,
+  acceptsOwnLabelPlacement,
+  pointNeighborDiagnostic,
   type LabelRequest,
   type PlacedLabel,
   type AvoidRectPx,
@@ -69,6 +70,7 @@ import {
   compareFloorDisplayOrder,
   formatFloorDisplayLabel,
 } from "@/components/Rules/rendering/order/floorDisplayOrder";
+import {fontMeasurementEpoch,subscribeFontMeasurement} from "../rendering/label/measurementEpoch";
 import { makeLabelDivIcon, labelStyleSignature, textLabelMeasurementFont } from "@/components/Rules/rendering/labelStyles";
 import {
   createHighlightLayerForFeature,
@@ -1624,6 +1626,7 @@ export default function RuleDrivenLayer(props: Props) {
 
   const ruleLoadingFlow=useLoadingStore(state=>manageWorldLoading&&state.activeRuleWorldId===worldId?state.activeFlowId:null);
   const symbolAssetsRevision = useSyncExternalStore(subscribeSymbolAssets, symbolAssetEpoch);
+  const fontRevision=useSyncExternalStore(subscribeFontMeasurement,fontMeasurementEpoch);
 
   const worldDataset = useRuleDataStore((s) => s.datasets[worldId] ?? null);
   const ensureWorldLoaded = useRuleDataStore((s) => s.ensureWorldLoaded);
@@ -3696,8 +3699,28 @@ export default function RuleDrivenLayer(props: Props) {
                 bounds={...bounds,box:unionScreenRects(boxes)};
               }
               if(nativeBundle.nativeSymbol.visibility==='withLabel')req.symbolBounds=bounds;
-              if(sourceRecord.type==='Points'&&!nativeBundle.nativeSymbol.followLabelAnchor&&req.candidatePlacement==='aroundAnchor'&&req.placement!=='center'&&(plan.kind==='icon'||pointSymbolMetrics(plan).visible))req.ownSymbolBounds=bounds;
+              if(sourceRecord.type==='Points'&&!nativeBundle.nativeSymbol.followLabelAnchor&&req.candidatePlacement==='aroundAnchor'&&req.placement!=='center'&&(plan.kind==='icon'||pointSymbolMetrics(plan).visible)){
+                req.ownSymbolBounds=bounds;
+                const css=getComputedStyle(map.getContainer());
+                req.measurementStyle={styleKey:labelPlan.styleKey??'bubble-dark',font:css.font,letterSpacing:css.letterSpacing};
+                if(plan.kind==='icon'){
+                  const size=plan.iconSize??[24,24],iconAnchor=plan.iconAnchor??[12,12],halo=plan.imageHalo?.widthPx??0;
+                  if(plan.hitIconSize){
+                    req.ownSymbolBounds={...bounds,box:iconBoundsAtAnchor(offset,plan.hitIconSize,plan.hitIconAnchor,plan.iconInkPaddingPx??0)};
+                  }else{
+                    const alpha=imageAlphaBounds(plan.iconUrl??'');
+                    if(alpha){
+                      const boxes=(req.partIndex===undefined?(symbolAnchors.length?symbolAnchors:[req.anchorLatLng]):[symbolAnchors[req.partIndex]??req.anchorLatLng]).map(part=>{
+                        const p=map.latLngToContainerPoint(part);
+                        return {x:p.x-reference.x+offset.x-iconAnchor[0]+alpha.x*size[0]-halo,y:p.y-reference.y+offset.y-iconAnchor[1]+alpha.y*size[1]-halo,w:alpha.w*size[0]+2*halo,h:alpha.h*size[1]+2*halo};
+                      });
+                      req.ownSymbolBounds={...bounds,box:unionScreenRects(boxes)};
+                    }else req.ownSymbolMeasurementPending=true;
+                  }
+                }
+              }
             }
+            if(sourceRecord.type==='Points'&&nativeBundle?.nativeSymbol&&!nativeBundle.nativeSymbol.followLabelAnchor&&req.candidatePlacement==='aroundAnchor'&&req.placement!=='center'&&(nativeSymbolPlan as any)?.assetStatus==='pending')req.ownSymbolMeasurementPending=true;
             if (auditRow) {
               auditRow.expectedLabel = true;
               auditRow.labelText = req.text;
@@ -3770,6 +3793,7 @@ export default function RuleDrivenLayer(props: Props) {
               req.customPill = { size: styleKey.fontSize, settings: styleKey.customPill.settings };
               req.font = `700 ${styleKey.fontSize}px ${labelFontFamily}`;
             }
+            if(req.measurementStyle)req.measurementStyle={...req.measurementStyle,styleKey};
             declutterLabelMeta.set(req.id, {
               styleKey,
               plan: effectiveFeatureClickPlan,
@@ -3826,6 +3850,7 @@ export default function RuleDrivenLayer(props: Props) {
 
 
       // 统一计算 declutter label 的摆放（避免重叠）
+      if(!manageWorldLoading)map.getContainer().dispatchEvent(new CustomEvent('ria:point-neighbor-status',{detail:declutterLabelRequests.flatMap(req=>{const model=pointNeighborDiagnostic(req);return model?[{id:req.id,text:req.text,gapPx:model.gapPx,reason:model.reason,pending:model.pending}]:[];})}));
       const requestedParts = new Set(declutterLabelRequests.filter((req) => req.partIndex !== undefined).map((req) => req.id));
       for (const bundle of cacheRef.current.values()) {
         for (const [id, child] of bundle.partLabels ?? []) if (!requestedParts.has(id)) { clearBundleLabel(child, root); bundle.partLabels!.delete(id); }
@@ -3843,15 +3868,14 @@ export default function RuleDrivenLayer(props: Props) {
         const reservedLabels: Array<{ request: LabelRequest; rect: { x: number; y: number; w: number; h: number } }> = [];
         const fresh: LabelRequest[] = [];
         const signatures = new Map<string,string>();
-        const ownSymbolGap = getLabelLayoutParams().gapPx;
         for (const req of declutterLabelRequests) {
-          const signature = JSON.stringify([stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidatePlacement,req.candidateOffsetsPx, symbolLayoutBounds(req.symbolBounds), symbolLayoutBounds(req.ownSymbolBounds),req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
+          const signature = JSON.stringify([POINT_NEIGHBOR_MODEL,fontMeasurementEpoch(),req.measurementStyle,req.ownSymbolMeasurementPending,stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidatePlacement,req.candidateOffsetsPx, symbolLayoutBounds(req.symbolBounds), symbolLayoutBounds(req.ownSymbolBounds),req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
           signatures.set(req.id, signature);
           const previous = nativePlacementRef.current.get(req.id);
           const panDistancePx = previous ? map.latLngToContainerPoint(previous.center).distanceTo(map.latLngToContainerPoint(map.getCenter())) : Infinity;
           const previousAnchorPx = previous ? map.latLngToContainerPoint(previous.anchor) : undefined;
           const labelRect = previous?.labelSize && previousAnchorPx ? { ...previous.labelSize, x: previousAnchorPx.x + previous.labelSize.x, y: previousAnchorPx.y + previous.labelSize.y } : undefined;
-          const ownSymbolClear = previous?.placed.hidden || !req.ownSymbolBounds || !!labelRect && !labelOverlapsOwnSymbol(labelRect,map.latLngToContainerPoint(req.anchorLatLng),req.ownSymbolBounds,ownSymbolGap);
+          const ownSymbolClear = !req.ownSymbolMeasurementPending&&(previous?.placed.hidden || !req.ownSymbolBounds || !!labelRect&&acceptsOwnLabelPlacement(req,labelRect,map.latLngToContainerPoint(req.anchorLatLng),previous?.placed.candidateName));
           if (previous && ownSymbolClear && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom() })) {
             req.anchorLatLng = previous.anchor;
             if (previous.size) { const point = map.latLngToContainerPoint(previous.anchor); previous.placed = { ...previous.placed, labelRect, collisionRect: { ...previous.size, x: point.x + previous.size.x, y: point.y + previous.size.y } }; }
@@ -4010,12 +4034,12 @@ export default function RuleDrivenLayer(props: Props) {
             const meta = displayDiagnosticMeta.get(featureUid);
             if (!meta) continue;
             diagnostics.push(
-              createRuleDisplayDiagnostic({
+              {...createRuleDisplayDiagnostic({
                 feature: meta.feature,
                 plan: meta.plan,
                 placedLabel: placedById.get(req.id) ?? null,
                 interactions: meta.interactions,
-              }),
+              }),pointNeighbor:pointNeighborDiagnostic(req),layoutLabelRect:placedById.get(req.id)?.labelRect,ownSymbolRect:req.ownSymbolBounds?symbolRect(map.latLngToContainerPoint(req.anchorLatLng),req.ownSymbolBounds):undefined},
             );
           }
           emitRuleDisplayDiagnostics(diagnostics);
@@ -4328,6 +4352,13 @@ export default function RuleDrivenLayer(props: Props) {
             root.addLayer(b.label);
             fadeInLabelLayer(b.label);
           }
+          // Leaflet rounds marker anchors to CSS pixels. Preserve the fractional
+          // candidate remainder so a zero-gap placement cannot round into its symbol.
+          if(b.label instanceof L.Marker){
+            const element=b.label.getElement(),inner=element?.firstElementChild as HTMLElement|undefined;
+            if(inner){const actual=map.latLngToContainerPoint(ll);inner.style.translate=req.ownSymbolBounds?`${shifted.x-actual.x}px ${shifted.y-actual.y}px`:'none';}
+            if(element&&req.ownSymbolBounds){element.dataset.labelId=req.id;element.dataset.featureId=displayDiagnosticMeta.get(req.featureUid??'')?.feature.meta.idValue??'';}
+          }
           if (configRuntime && b.label && !stateHoverBoundRef.current.has(b.label)) {
             const uid = req.featureUid ?? '';
             stateHoverBoundRef.current.add(b.label);
@@ -4480,6 +4511,7 @@ export default function RuleDrivenLayer(props: Props) {
     featureInteractionSuppressed,
     configRuntime,
     symbolAssetsRevision,
+    fontRevision,
     runtimeDataset,
     disableTransientSources,
     manageWorldLoading,

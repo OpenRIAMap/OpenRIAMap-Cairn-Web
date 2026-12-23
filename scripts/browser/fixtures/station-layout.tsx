@@ -15,12 +15,12 @@ let map:LeafletMap|undefined;
 const errors:string[]=[];
 const projection=new DynmapProjection(getWorldConfig('zth'));
 const wait=async(predicate:()=>boolean)=>{const end=Date.now()+12000;while(Date.now()<end){if(predicate())return;await new Promise(r=>setTimeout(r,40));}throw Error('station fixture timed out: '+JSON.stringify({html:document.querySelector('.leaflet-container')?.innerHTML.slice(-1500),errors}));};
-function mount(width:number,placement:'E'|'W'|'near'='E',missing=false){
+function mount(width:number,placement:'E'|'W'|'N'='E',missing=false){
   const candidate=structuredClone(config),node=candidate.nodes.find(n=>n.nodeId===source.nodeId)!;
   const rule=structuredClone(base);
   rule.id='station-fixture';rule.when={zoom:{min:0,max:8}};rule.representation='geometry';
-  rule.label={...rule.label!,visible:true,source:'Name',placement,offsetX:placement==='W'?-10:placement==='near'?0:10,offsetY:placement==='near'?0:3.7,candidatePlacement:'aroundAnchor',withDot:false};
-  rule.logic={...rule.logic!,overrides:{...rule.logic!.overrides,candidates:{anchor:{candidates:placement==='E'?['C','E']:placement==='W'?['C','W']:['C','N']}}}};
+  rule.label={...rule.label!,visible:true,source:'Name',placement,offsetX:placement==='N'?0:(placement==='W'?-1:1)*(missing?10:width/2+3),offsetY:placement==='N'?-(width/2+3):3.7,candidatePlacement:'aroundAnchor',withDot:false};
+  rule.logic={...rule.logic!,overrides:{...rule.logic!.overrides,candidates:{anchor:{candidates:placement==='E'?['E']:placement==='W'?['W']:['N']}}}};
   rule.style={pointSymbol:{kind:'externalImage',image:{mode:'fixed',sourceForm:'url',url:missing?'/missing-station-symbol.png':'/favicon-196.png',presentation:{sizePx:{width,height:width},placement:defaultSymbolPlacement(),halo:{enabled:true,widthPx:.5,color:{mode:'fixed',color:'#000000'}},behavior:{anchor:'geometry',offsetPx:{x:0,y:0},visibility:'independent'}}},fallback:{...basePointFromLegacy({},27),size:5,weight:2,behavior:{anchor:'geometry',offsetPx:{x:0,y:0},visibility:'independent'}}}};
   node.geometryProfiles.Point!.zoomPriority.rules=[rule];
   const report=validateConfigPackage(candidate);if(!report.valid)throw Error(JSON.stringify(report.issues.filter(i=>i.severity==='error').slice(0,5)));
@@ -32,13 +32,13 @@ const rect=(element:Element)=>{const r=element.getBoundingClientRect();return {x
 const overlap=(a:ReturnType<typeof rect>,b:ReturnType<typeof rect>)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 Object.assign(window,{runStationLayoutChecks:async()=>{
   const results=[];
-  for(const width of [15,35,70])for(const placement of ['E','W','near'] as const){
+  for(const width of [15,35,70])for(const placement of ['E','W','N'] as const){
     mount(width,placement);
     await new Promise(r=>setTimeout(r,350));
     await wait(()=>Boolean(map&&label()&&symbol()&&Math.abs(symbol()!.getBoundingClientRect().width-width)<2&&!document.body.textContent?.includes('预览更新中')));
     await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
     const l=rect(label()!),s=rect(symbol()!);if(overlap(l,s))throw Error('label covers own symbol '+JSON.stringify({width,placement,l,s}));
-    if(placement==='E'&&l.x<=s.x+s.w||placement==='W'&&l.x+l.w>=s.x||placement==='near'&&l.y+l.h>=s.y)throw Error('configured candidate direction was ignored '+JSON.stringify({width,placement,l,s}));
+    if(placement==='E'&&l.x<=s.x+s.w||placement==='W'&&l.x+l.w>=s.x||placement==='N'&&l.y+l.h>=s.y)throw Error('configured candidate direction was ignored '+JSON.stringify({width,placement,l,s}));
     const container=map!.getContainer().getBoundingClientRect(),anchor=map!.latLngToContainerPoint(projection.locationToLatLng(0,-64,-32));
     if(Math.abs(s.x+s.w/2-container.x-anchor.x)>1||Math.abs(s.y+s.h/2-container.y-anchor.y)>1)throw Error('geometry symbol moved with label');
     map!.panBy([24,13],{animate:false});await new Promise(r=>setTimeout(r,250));await wait(()=>Boolean(label()&&symbol()));

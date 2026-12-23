@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, labelPlacementTransform, iconBoundsAtAnchor, mergeLabelSymbolBounds, unionScreenRects, symbolLayoutBounds, type LabelPlacement } from '../../src/components/Rules/rendering/labelPlacement';
+import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, labelPlacementTransform, iconBoundsAtAnchor, mergeLabelSymbolBounds, unionScreenRects, symbolLayoutBounds, pointNeighborCandidates, rectEdgeDistance, type LabelPlacement } from '../../src/components/Rules/rendering/labelPlacement';
 import { resolveLabelPlacementCacheConfig } from '../../src/components/Rules/rendering/label/labelPlacementCache';
 import { shouldReuseNativePlacement } from '../../src/components/Rules/rendering/label/labelRuntimeStability';
 
@@ -68,3 +68,28 @@ assert.equal(labelOverlapsOwnSymbol({x:535,y:290,w:80,h:20},{x:500,y:300},fixed,
 assert.equal(labelOverlapsOwnSymbol({x:511,y:277,w:80,h:20},{x:476,y:287},panned,6),false,'reprojected own check stays valid during pan');
 assert(labelOverlapsOwnSymbol({x:511,y:277,w:80,h:20},{x:476,y:287},{...panned,box:{x:-40,y:-40,w:80,h:80}},6),'a resized symbol must reject a stale placement');
 console.log('label-placement: authored C/offset contract, own clearance and screen-independent stability: OK');
+
+const directions=['E','NE','SE','N','S','NW','SW','W'];
+for(const width of [20,68,190])for(const height of [18,40])for(const x of [10,12]){
+  const size={w:width,h:height},symbol={radius:0,offsetX:0,offsetY:0,box:{x:-7.5,y:-7.5,w:15,h:15}};
+  const model=pointNeighborCandidates({placement:'E',size,offsetX:x,offsetY:2,symbol,names:directions});
+  assert.equal(model.gapPx,x-7.5);assert.equal(model.candidates.length,8);
+  for(const c of model.candidates){
+    const rect=placeLabel({x:c.dx,y:c.dy},size,'E',x,2);
+    assert.equal(labelOverlapsOwnSymbol(rect,{x:0,y:0},symbol),false,c.name);
+    assert(Math.abs(rectEdgeDistance(rect,symbol.box)-model.gapPx)<1e-6,c.name+' must keep boundary gap, not center radius');
+    if(c.name==='E')assert.deepEqual(c,{name:'E',dx:0,dy:0});
+    if(c.name==='N')assert(Math.abs(rect.x+width/2)<1e-6,'primary tangential Y must not move N');
+  }
+}
+const rectangle={radius:0,offsetX:0,offsetY:0,box:{x:-15,y:-7,w:30,h:14}};
+const rectangular=pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,offsetY:0,symbol:rectangle,names:directions});
+assert.equal(rectangular.gapPx,3);
+const north=rectangular.candidates.find(c=>c.name==='N')!;
+assert.equal(placeLabel({x:north.dx,y:north.dy},{w:68,h:18},'E',18,0).y+18,-10);
+assert.equal(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:24,symbol:rectangle,names:directions}).candidates.length,0,'over-range must not clamp or make another ring');
+const close=pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:1,symbol:rectangle,names:['E','W','N']});
+assert(!close.candidates.some(c=>c.name==='E'));assert.equal(close.gapPx,0);assert.equal(close.candidates.length,2);
+assert.deepEqual(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:['W','N','W','C']}).candidates.map(c=>c.name),['W','N']);
+assert.equal(pointNeighborCandidates({placement:'E',size:{w:68,h:18},offsetX:18,symbol:rectangle,names:[]}).candidates.length,0,'empty allowed set must stay empty');
+console.log('label-placement: primary gap inheritance, actual edge range, eight-slot order and no offset duplication: OK');

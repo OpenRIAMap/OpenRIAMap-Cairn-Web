@@ -4,6 +4,8 @@ import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
 import { customPillMetrics } from '../../../configStudio/customPill';
 import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, mergeLabelSymbolBounds, symbolLayoutBounds, type SymbolCollisionBounds } from './labelPlacement';
+import {pointNeighborCandidates,rectEdgeDistance,symbolRect,POINT_NEIGHBOR_MAX_GAP,POINT_NEIGHBOR_MODEL} from './labelPlacement';
+import {measureRenderedLabel,type LabelMeasurementStyle} from './labelStyles';
 import * as L from "leaflet";
 import {
   LabelDensityLimiter,
@@ -300,6 +302,8 @@ export type LabelRequest = {
   symbolBounds?: SymbolCollisionBounds;
   /** Fixed point footprint: only the separate label must clear its own symbol. */
   ownSymbolBounds?: SymbolCollisionBounds;
+  ownSymbolMeasurementPending?: boolean;
+  measurementStyle?: LabelMeasurementStyle;
   candidatePlacement?: 'relativeToPlacement' | 'aroundAnchor';
   candidateOffsetsPx?: Array<{ name: string; x: number; y: number }>;
   anchorOffsetPx?: { x: number; y: number };
@@ -649,6 +653,26 @@ function computeLabelRect(
   return placeLabel(anchor, size, placement, offsetX, offsetY, screenOffsets);
 }
 
+export function isPointNeighborRequest(req:LabelRequest):boolean {
+  return !!req.ownSymbolBounds&&req.candidatePlacement==='aroundAnchor'&&req.placement!=='center'&&!req.candidateOffsetsPx?.length&&req.declutter.lineLabelMode!=='strictOnLine';
+}
+function measureRequest(req:LabelRequest,text=req.text):Measured {
+  return req.measurementStyle&&measureRenderedLabel(text,req.measurementStyle,!!req.withDot,req.dotAnchorMode)||measureText(text,req.font??'12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif',!!req.withDot,req.dotAnchorMode,req.customPill,req.writingMode);
+}
+export function pointNeighborDiagnostic(req:LabelRequest,size=measureRequest(req)) {
+  if(!isPointNeighborRequest(req))return;
+  const names=req.declutter.candidates?.map(c=>typeof c==='string'?c:c.name)??defaultCandidates(req.placement,req.screenOffsets).map(c=>c.name);
+  const result=pointNeighborCandidates({placement:req.placement,size,offsetX:req.offsetX,offsetY:req.offsetY,screenOffsets:req.screenOffsets,anchorOffset:req.anchorOffsetPx,symbol:req.ownSymbolBounds!,names});
+  return {model:POINT_NEIGHBOR_MODEL,...result,reason:req.ownSymbolMeasurementPending?'符号可见边界暂不可用，当前标签保持隐藏':result.reason,pending:!!req.ownSymbolMeasurementPending};
+}
+/** Shared by fresh placement, cached candidates, native pan freeze and forced paths. */
+export function acceptsOwnLabelPlacement(req:LabelRequest,rect:Rect,anchor:{x:number;y:number},candidateName?:string,knownModel?:ReturnType<typeof pointNeighborDiagnostic>):boolean {
+  if(req.ownSymbolMeasurementPending)return false;
+  if(labelOverlapsOwnSymbol(rect,anchor,req.ownSymbolBounds))return false;
+  if(!isPointNeighborRequest(req))return true;
+  const model=knownModel??pointNeighborDiagnostic(req)!;
+  return model.candidates.some(c=>c.name===candidateName)&&rectEdgeDistance(rect,symbolRect(anchor,req.ownSymbolBounds!))<=POINT_NEIGHBOR_MAX_GAP+1e-6;
+}
 function normalizeCandidates(
   req: LabelRequest,
   size: Measured,
@@ -665,6 +689,11 @@ function normalizeCandidates(
 
   if (req.declutter?.lineLabelMode === "strictOnLine") {
     return [{ name: "C", dx: 0, dy: 0, score: 100 }];
+  }
+
+  if(isPointNeighborRequest(req)){
+    const model=pointNeighborDiagnostic(req,size)!;
+    return model.pending?[]:model.candidates.slice(0,params.maxCandidatesPerLabel).map((c,index)=>({...c,score:model.candidates.length-index}));
   }
 
   const list = (
@@ -1188,9 +1217,7 @@ export function layoutLabelsOnMap(
   for (const req of requests) {
     if(req.advancedTextSuppressed){policyBlocked.push({id:req.id,hidden:true,text:req.text,dx:0,dy:0,priority:0,hiddenReason:'hiddenByPolicy',textPathBudgetStatus:req.textPathBudgetStatus,textPathFallbackReason:req.textPathFallbackReason});continue;}
     const decl = req.declutter ?? {};
-    const font =
-      req.font ?? "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-    const measured = measureText(req.text, font, !!req.withDot, req.dotAnchorMode, req.customPill, req.writingMode);
+    const measured = measureRequest(req);
 
     const anchorPx = map.latLngToContainerPoint(req.anchorLatLng);
     const candidates = normalizeCandidates(req, measured, {
@@ -1940,10 +1967,8 @@ export function layoutLabelsOnMap(
   const tryPlace = (item: LayoutItem, text: string): PlacedLabel | null => {
     item.lastFailureReason = "notPlaced";
     const baseReq = item.req;
-    const font =
-      baseReq.font ??
-      "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-    const measured = measureText(text, font, !!baseReq.withDot, baseReq.dotAnchorMode, baseReq.customPill, baseReq.writingMode);
+    const measured = measureRequest(baseReq,text);
+    const pointModel=pointNeighborDiagnostic(baseReq,measured);
     const polygonAuditEnabled = isPolygonAuditRequest(baseReq);
     const polygonLayoutCandidates: PolygonLayoutCandidateAudit[] = [];
 
@@ -1969,7 +1994,7 @@ export function layoutLabelsOnMap(
         placementInvalidateWhen: baseReq.declutter?.placementInvalidateWhen,
         worldId: baseReq.worldId,
         displayMode: baseReq.displayMode,
-        geometrySignature: JSON.stringify([baseReq.geometrySignature,measured,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,symbolLayoutBounds(baseReq.symbolBounds),symbolLayoutBounds(baseReq.ownSymbolBounds)]),
+        geometrySignature: JSON.stringify([POINT_NEIGHBOR_MODEL,baseReq.geometrySignature,measured,baseReq.measurementStyle,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,symbolLayoutBounds(baseReq.symbolBounds),symbolLayoutBounds(baseReq.ownSymbolBounds)]),
       }) ?? item.placementCache;
 
     const cachedPlacement = placementCache.get(placementCacheConfig);
@@ -1981,6 +2006,7 @@ export function layoutLabelsOnMap(
       .slice(0, params.maxCandidatesPerLabel)
       .sort((c1, c2) => (c2.score ?? 0) - (c1.score ?? 0));
 
+    if(!sortedCandidates.length&&baseReq.ownSymbolBounds)item.lastFailureReason='collisionSymbol';
     const candidates = isStructureCenterLabelRequest(baseReq)
       ? moveCenterBeforeCachedStructureCandidate(
           sortedCandidates,
@@ -2005,6 +2031,7 @@ export function layoutLabelsOnMap(
       },
     ];
     if (
+      !isPointNeighborRequest(baseReq) &&
       Array.isArray(baseReq.anchorCandidatesLatLng) &&
       baseReq.anchorCandidatesLatLng.length
     ) {
@@ -2079,7 +2106,7 @@ export function layoutLabelsOnMap(
 
         if(!canDeferGeometry&&baseReq.acceptsAnchor&&!baseReq.acceptsAnchor(anchorPxCand))continue;
         const trial = rectForCandidate(item, measured, anchorPxCand, c);
-        if(labelOverlapsOwnSymbol(trial.labelRect,item.anchorPx,baseReq.ownSymbolBounds,params.gapPx)){
+        if(!acceptsOwnLabelPlacement(baseReq,trial.labelRect,item.anchorPx,c.name,pointModel)){
           item.lastFailureReason='collisionSymbol';continue;
         }
         if(canDeferGeometry&&!inViewport(trial.rect,size,item.viewportPaddingPx)){
@@ -2279,10 +2306,8 @@ export function layoutLabelsOnMap(
 
   const forcePlace = (item: LayoutItem, text: string): PlacedLabel => {
     const baseReq = item.req;
-    const font =
-      baseReq.font ??
-      "12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-    const measured = measureText(text, font, !!baseReq.withDot, baseReq.dotAnchorMode, baseReq.customPill, baseReq.writingMode);
+    if(isPointNeighborRequest(baseReq)||baseReq.ownSymbolMeasurementPending)return {id:baseReq.id,hidden:true,text,dx:0,dy:0,priority:item.priority,hiddenReason:item.lastFailureReason??'collisionSymbol'};
+    const measured = measureRequest(baseReq,text);
     const candidates = normalizeCandidates({ ...baseReq, text }, measured, {
       ...params,
       viewportPaddingPx: item.viewportPaddingPx,
@@ -2302,6 +2327,7 @@ export function layoutLabelsOnMap(
       },
     ];
     if (
+      !isPointNeighborRequest(baseReq) &&
       Array.isArray(baseReq.anchorCandidatesLatLng) &&
       baseReq.anchorCandidatesLatLng.length
     ) {
@@ -2349,7 +2375,7 @@ export function layoutLabelsOnMap(
       for (const c of candidates) {
         if (baseReq.acceptsAnchor && !baseReq.acceptsAnchor(ac.px)) continue;
         const nextBase = rectForCandidate(item, measured, ac.px, c);
-        if(labelOverlapsOwnSymbol(nextBase.labelRect,item.anchorPx,baseReq.ownSymbolBounds,params.gapPx))continue;
+        if(!acceptsOwnLabelPlacement(baseReq,nextBase.labelRect,item.anchorPx,c.name))continue;
         const textPathMetrics = maybeTextPathMetrics(item, text, ac);
         const nextRect =
           textPathMetrics?.metrics?.collisionRect ? adjustedCollisionRect(textPathMetrics.metrics.collisionRect,baseReq.collisionBoundsAdjustment) : nextBase.rect;
@@ -2460,12 +2486,12 @@ export function layoutLabelsOnMap(
   for (const item of items) {
     // 先尝试原文
     let p:PlacedLabel|null=null;
-    const full=item.req.adaptiveWrapPolicy&&item.req.originalText?fullLabelWrapCandidates(item.req.originalText,item.req.adaptiveWrapPolicy):[];
+    const full=!isPointNeighborRequest(item.req)&&item.req.adaptiveWrapPolicy&&item.req.originalText?fullLabelWrapCandidates(item.req.originalText,item.req.adaptiveWrapPolicy):[];
     for(const text of full){p=tryPlace(item,text);if(p)break;}
     if(!p&&!full.includes(item.req.text))p=tryPlace(item,item.req.text);
 
     // Ordinary collision fallback remains separate from ordered density reduction.
-    if (!p && item.lastFailureReason !== 'densityLimit' && item.allowAbbrev && item.abbrev) {
+    if (!p && !isPointNeighborRequest(item.req) && item.lastFailureReason !== 'densityLimit' && item.allowAbbrev && item.abbrev) {
       const short = item.abbrev(item.req.text);
       if (short && short !== item.req.text) {
         p = tryPlace(item, short);
@@ -2479,7 +2505,7 @@ export function layoutLabelsOnMap(
     const densityActionTrace: LabelDensityReduceStep[] = [];
     if (!p && item.lastFailureReason === 'densityLimit') for (const action of item.density?.reduceOrder ?? DEFAULT_LABEL_DENSITY_REDUCE_ORDER) {
       if (action === 'abbreviateOptionalLabels') {
-        if (item.collisionRole !== 'optional' || !item.allowAbbrev || !item.abbrev) continue;
+        if (isPointNeighborRequest(item.req) || item.collisionRole !== 'optional' || !item.allowAbbrev || !item.abbrev) continue;
         densityActionTrace.push(action);
         const short = item.abbrev(item.req.text);
         if (short && short !== item.req.text) p = tryPlace(item, short);
@@ -2512,7 +2538,7 @@ export function layoutLabelsOnMap(
       text: item.req.text,
       dx: 0,
       dy: 0,
-      hidden: item.allowHide || densityFailed || item.lastFailureReason === 'densityLimit',
+      hidden: isPointNeighborRequest(item.req) || !!item.req.ownSymbolMeasurementPending || item.allowHide || densityFailed || item.lastFailureReason === 'densityLimit',
       densityActionTrace: densityActionTrace.length ? densityActionTrace : undefined,
       hideSymbol,
       keepGeometry,

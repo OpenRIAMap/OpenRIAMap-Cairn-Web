@@ -109,3 +109,7 @@ event => onChange({ ...rule, label: { ...rule.label!, style: { ...rule.label!.st
 ```
 
 </details>
+
+## 首选 X/Y 与两种候选路径（本轮候选补充）
+
+aroundAnchor 帮助明确：真实点固定符号的非中心标签，首选只定位一次；其他方向继承推导的边界间距，不复制整段 X/Y。右侧首选的 X 控制法向距离，Y 只校正首选对齐。最多八方向、0–8 CSS px，不能放置则隐藏。显式候选坐标、relativeToPlacement、面／线／中心保持原义；不显示尚未实现的分方向覆写或预设控件。

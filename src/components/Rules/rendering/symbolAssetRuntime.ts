@@ -13,6 +13,31 @@ type Descriptor = { key: string; kind: 'icon' | 'image'; url: string; version: s
 type Entry = SymbolAsset & { displayWanted?: boolean; controller?:AbortController; descriptor: Descriptor; usedAt: number; attempts: number; retryAt: number; rebindNeeded?: boolean; bindingAttempts?: number; flight?: boolean; revalidateAfterFlight?: boolean; configuration?: string; verifiedOnline?: boolean; ownedUrl?: string; sha256?: string; token: number };
 type Scope = { world: string; preview: boolean; configuration: string; complete: boolean; descriptors: Map<string, Descriptor>; problems: string[] };
 const assets = new Map<string, Entry>(), listeners = new Set<() => void>(), statusListeners = new Set<() => void>(), scopes = new Map<string, Scope>();
+type AlphaRect={x:number;y:number;w:number;h:number};
+const alphaByDigest=new Map<string,AlphaRect|null>(),alphaByUrl=new Map<string,AlphaRect|null>();
+/** Normalized visible envelope from verified, already decoded bytes; never a new network request. */
+export const imageAlphaBounds=(url:string):AlphaRect|null|undefined=>alphaByUrl.get(url.split('#')[0]);
+function rememberAlpha(url:string,digest:string,image:HTMLImageElement){
+  let rect=alphaByDigest.get(digest);
+  if(rect===undefined){
+    rect=null;
+    try{
+      const w=image.naturalWidth,h=image.naturalHeight;
+      if(w*h<=16*1024*1024){
+        const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        if(ctx){ctx.drawImage(image,0,0);const data=ctx.getImageData(0,0,w,h).data;
+          let left=w,top=h,right=-1,bottom=-1;
+          for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(data[(y*w+x)*4+3]){left=Math.min(left,x);top=Math.min(top,y);right=Math.max(right,x);bottom=Math.max(bottom,y);}
+          rect=right<0?{x:0,y:0,w:0,h:0}:{x:left/w,y:top/h,w:(right-left+1)/w,h:(bottom-top+1)/h};
+        }
+      }
+    }catch{/* A metric failure must not invalidate verified image bytes or the saved snapshot. */}
+    if(alphaByDigest.size>=1024)alphaByDigest.delete(alphaByDigest.keys().next().value!);
+    alphaByDigest.set(digest,rect);
+  }
+  alphaByUrl.set(url,rect);
+}
 const foreground = new Map<string, Descriptor>(), background = new Map<string, Descriptor>();
 let epoch = 0, scheduled = false, visualPending = false, running = 0, backgroundRunning = 0, token = 0, retryTimer: ReturnType<typeof setTimeout> | undefined;
 let diskBytes = 0, diskError = '', inventory = new Map<string, SymbolMetadata>(), paused = false;
@@ -52,7 +77,7 @@ function imageDescriptor(url: string): Descriptor {
   const key = resolved.legacyUrl ? new URL(resolved.legacyUrl, location.href).href : normalized;
   return { key: 'image:' + key, kind: 'image', url: normalized, version: 'url-content-v1', expectedHash: resolved.image?.sha256, expectedBytes: resolved.image?.byteLength };
 }
-function drop(entry: Entry) { if (entry.ownedUrl) releaseSymbolObjectUrl(entry.ownedUrl); assets.delete(entry.descriptor.key); }
+function drop(entry: Entry) { if (entry.ownedUrl) {alphaByUrl.delete(entry.ownedUrl);releaseSymbolObjectUrl(entry.ownedUrl);} assets.delete(entry.descriptor.key); }
 function reserve(descriptor: Descriptor): Entry | undefined {
   if (assets.size >= SYMBOL_ASSET_BUDGET.cached) {
     const foregroundKeys=new Set([...scopes].filter(([id])=>!id.startsWith('offline-preparation:')).flatMap(([,scope])=>[...scope.descriptors.keys()]));
@@ -100,16 +125,17 @@ function pump() {
 function setSuccess(entry: Entry, value: string, ownedUrl?: string) {
   if (assets.get(entry.descriptor.key) !== entry) { if (ownedUrl) releaseSymbolObjectUrl(ownedUrl); return; }
   const previous = entry.ownedUrl,wasSuccess=entry.phase==='success';
+  const metricChanged=!!ownedUrl&&JSON.stringify(alphaByUrl.get(previous??''))!==JSON.stringify(alphaByUrl.get(ownedUrl));
   Object.assign(entry, { phase: 'success', value, reason: undefined, ownedUrl, retryAt: 0 });
-  if (previous && previous !== ownedUrl) releaseSymbolObjectUrl(previous);
+  if (previous && previous !== ownedUrl) {alphaByUrl.delete(previous);releaseSymbolObjectUrl(previous);}
   if (ownedUrl) rebindSymbolImages(entry.descriptor.url,value);
   entry.rebindNeeded=false;
-  publish(Boolean(entry.displayWanted)&&(!wasSuccess||!(previous&&ownedUrl)));
+  publish(Boolean(entry.displayWanted)&&(!wasSuccess||!(previous&&ownedUrl)||metricChanged));
 }
-async function decodeImage(url: string): Promise<void> {
+async function decodeImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image(); let finished = false;
-    const finish = (error?: Error) => { if (finished) return; finished = true; clearTimeout(timer); image.onload = image.onerror = null; if (error) { image.removeAttribute('src'); reject(error); } else resolve(); };
+    const finish = (error?: Error) => { if (finished) return; finished = true; clearTimeout(timer); image.onload = image.onerror = null; if (error) { image.removeAttribute('src'); reject(error); } else resolve(image); };
     const timer = setTimeout(() => finish(Error('图片解码超时')), 5000);
     image.onerror = () => finish(Error('图片加载或解码失败'));
     image.onload = () => {
@@ -130,7 +156,7 @@ async function displayContent(entry: Entry, record: StoredSymbol | Omit<StoredSy
     // Materialize IDB-backed bytes before binding. Firefox can lose an old
     // file-backed blob URL while the stored bytes remain valid.
     const ownedUrl = createSymbolObjectUrl(new Blob([await record.blob.arrayBuffer()],{type:record.mime}), entry.descriptor.url);
-    try { await decodeImage(ownedUrl); } catch (error) { releaseSymbolObjectUrl(ownedUrl); throw error; }
+    try { const image=await decodeImage(ownedUrl);rememberAlpha(ownedUrl,record.sha256,image); } catch (error) { releaseSymbolObjectUrl(ownedUrl); throw error; }
     const fragment = new URL(entry.descriptor.url).hash;
     setSuccess(entry, ownedUrl + fragment, ownedUrl);
   }

@@ -754,6 +754,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
     let url: string | undefined, size: [number, number] | undefined, anchor: [number, number] | undefined;
     let status: 'pending' | 'success' | 'failure' = 'failure';
     let assetReason: string | undefined;
+    let iconInkPaddingPx=0;
     let imageHalo:import('../rendering/geometryHalo').ResolvedHalo|undefined,hitIconSize:[number,number]|undefined,hitIconAnchor:[number,number]|undefined,haloInsetPx=0;
     if (pointSymbol.kind === 'icon') {
       const source = pointSymbol.icon;
@@ -764,6 +765,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
           behavior = item.behavior ?? behavior;
           url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(composeIconSvg(item, asset.value, (binding, fallback) => resolveColor(record, binding, fallback, store),config.contractRevision>=15));
           const canvas=iconCanvas(item);hitIconSize=[item.sizePx,item.sizePx];hitIconAnchor=placementAnchor(item.placement,...hitIconSize);
+          iconInkPaddingPx=haloWidth(item.halo);
           size=[canvas.size,canvas.size];anchor=[hitIconAnchor[0]+canvas.padding,hitIconAnchor[1]+canvas.padding];haloInsetPx=canvas.padding;
         }
       }
@@ -778,7 +780,7 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
       }
     }
     if (status === 'pending') nativePointPlan = { ...nativePointPlan, kind: 'shape',shape:'circle', radius: 0,halo:undefined,imageHalo:undefined, style: { ...pathStyle, opacity: 0, fillOpacity: 0, weight: 0, interactive: false }, assetStatus: status };
-    else if (status === 'success' && url && size && anchor) nativePointPlan = { ...nativePointPlan, kind: 'icon', halo:undefined,iconUrl: url, iconUrlFrom: undefined, iconSize: size, iconAnchor: anchor, imageHalo,hitIconSize,hitIconAnchor,haloInsetPx,assetStatus: status };
+    else if (status === 'success' && url && size && anchor) nativePointPlan = { ...nativePointPlan, kind: 'icon', halo:undefined,iconUrl: url, iconUrlFrom: undefined, iconSize: size, iconAnchor: anchor, imageHalo,hitIconSize,hitIconAnchor,haloInsetPx,...(iconInkPaddingPx?{iconInkPaddingPx}:{}),assetStatus: status };
     else nativePointPlan = { ...nativePointPlan, assetStatus: 'failure', assetReason: assetReason ?? '图像资源缺失，使用规则回退' };
   }
   nativePointPlan = { ...nativePointPlan, screenOffsetPx:behavior?.offsetPx ?? style.symbolOffsetPx, followLabelAnchor:(behavior?.anchor ?? style.symbolAnchor)==='label', visibility:behavior?.visibility ?? style.symbolVisibility };
