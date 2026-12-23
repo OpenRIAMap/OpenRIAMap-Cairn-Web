@@ -107,6 +107,7 @@ v1.4 候选补充覆盖：`RuntimePreviewContext` 的跨规则条件／映射联
 
 ## 动态与边界补充
 
+- C／偏移与几何锚点修复复用现有 [C19AppearanceEditor](catalog/C19AppearanceEditor.md) 和候选／稳定性模块，无新增控件或可写属性。补充实际定位断言和屏幕无关缓存覆盖；此说明不重写历史控件数量或旧验证范围。
 - GeneralParameterEditor 按当前对象类型递归；[动态路径](catalog/dynamic-application.md)仅是本次基线，专用编辑器／锁定优先。
 - 分类／字段／表／世界／图标／组件选项来自当前来源和注册器，按明细的提供器、模式过滤和消费者检查。
 - 本索引记录使用中的 UI 实现，不能据 schema 的多余属性新增配置按钮。运行器预览内的字段控件单列原组件，不扩大设计器能力。

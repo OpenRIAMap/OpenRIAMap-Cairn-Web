@@ -1,5 +1,7 @@
 # C19AppearanceEditor：逐控件参考
 
+定位语义补充：Label 的 C 候选不追加位移，原放置方向和 X/Y 偏移保持；符号锚点 geometry／label 只决定符号跟随对象，不清零 offsetPx，也不改 visibility。候选方向和稳定复用由既有逻辑模块定义。以下控件没有新增写入字段，参见[显示说明](../../../05-display.md)。
+
 [所属区域](../controls/05-geometry-display-labels-interactions.md) · [覆盖账本](../control-coverage-ledger.md) · [实现](../../../../../src/configStudio/C19AppearanceEditor.tsx)
 
 适用：本手册记录的源码基线；以下为实际声明的控件位置与分支。重复行／动态标题沿用相同参数规则。读值表达式说明 UI 如何读取和回退，动作说明实际写入／状态变化；不是新运行默认值表。进入区域并读取草稿后，按可见条件与锁定状态操作。

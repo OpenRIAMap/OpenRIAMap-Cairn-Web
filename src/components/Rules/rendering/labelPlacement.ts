@@ -31,9 +31,16 @@ export function symbolRect(anchor:{x:number;y:number},symbol:SymbolCollisionBoun
   const origin=symbol.anchorPx??anchor,box=symbol.box??{x:symbol.offsetX-symbol.radius,y:symbol.offsetY-symbol.radius,w:symbol.radius*2,h:symbol.radius*2};
   return {...box,x:origin.x+box.x,y:origin.y+box.y};
 }
-/** Absolute compass candidates around the geometry, cancelling the authored base offset. */
-export function aroundAnchorShift(candidate:Parameters<typeof labelCandidateShift>[0],placement:LabelPlacement,size:{w:number;h:number},gap:number,offsetX=0,offsetY=0,screenOffsets=true,symbol?:SymbolCollisionBounds) {
-  const base=placeLabel({x:0,y:0},size,placement,offsetX,offsetY,screenOffsets);
+/** Only local symbol metrics belong to layout identity; anchorPx is reprojected each frame. */
+export function symbolLayoutBounds(symbol?:SymbolCollisionBounds) {
+  if(!symbol)return undefined;
+  const {radius,offsetX,offsetY,box}=symbol;
+  return {radius,offsetX,offsetY,box};
+}
+/** C preserves the authored placement. Compass shifts exclude offsets applied by placeLabel. */
+export function aroundAnchorShift(candidate:Parameters<typeof labelCandidateShift>[0],placement:LabelPlacement,size:{w:number;h:number},gap:number,symbol?:SymbolCollisionBounds) {
+  if(candidate==='C')return {dx:0,dy:0};
+  const base=placeLabel({x:0,y:0},size,placement);
   const box=symbol?symbolRect({x:0,y:0},{...symbol,anchorPx:undefined}):{x:0,y:0,w:0,h:0};
   const x=candidate.includes('E')?box.x+box.w+gap:candidate.includes('W')?box.x-gap-size.w:box.x+(box.w-size.w)/2;
   const y=candidate.includes('N')?box.y-gap-size.h:candidate.includes('S')?box.y+box.h+gap:box.y+(box.h-size.h)/2;

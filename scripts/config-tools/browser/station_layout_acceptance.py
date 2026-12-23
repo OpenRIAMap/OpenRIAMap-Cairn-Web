@@ -17,6 +17,13 @@ try:
     assert not b.errors,b.errors
     (OUT/'station-layout-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     b.screenshot('station-layout.png')
+    b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/label-contract.html'})
+    b.wait('typeof window.runLabelContractChecks === "function"',60)
+    contract=b.evaluate('runLabelContractChecks()')
+    assert len(contract['polygons'])==6 and contract['policies']['lineOverlay'] and not contract['errors']
+    assert not b.errors,b.errors
+    (OUT/'label-contract-result.json').write_text(json.dumps(contract,ensure_ascii=False,indent=2),encoding='utf-8')
+    b.screenshot('label-contract.png')
     b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/pwa-settings.html'})
     b.wait('document.querySelectorAll("input[role=switch]").length===2',45)
     def toggle(index):
@@ -66,7 +73,7 @@ try:
     before=b.evaluate('playerFixture.map.getZoom()');b.click('导航');assert b.evaluate('playerFixture.navigation')==1 and b.evaluate('playerFixture.map.getZoom()')==before
     (OUT/'player-focus-result.json').write_text(json.dumps(player_results,indent=2),encoding='utf-8')
     b.screenshot('player-focus-mobile.png')
-    print(json.dumps({'passed':True,'cases':len(result['results']),'fallback':True,'normalInstallWithoutFullBundle':True,'offlineInstallGuard':True,'crossRulePreviewSwitch':True,'playerFocusCases':len(player_results)}))
+    print(json.dumps({'passed':True,'cases':len(result['results']),'labelContract':contract['policies'],'fallback':True,'normalInstallWithoutFullBundle':True,'offlineInstallGuard':True,'crossRulePreviewSwitch':True,'playerFocusCases':len(player_results)}))
 except Exception:
     b.screenshot('station-layout-failure.png')
     raise

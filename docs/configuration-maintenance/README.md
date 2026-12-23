@@ -1,5 +1,7 @@
 # CairnMap 配置维护与设计手册 v1.6
 
+通用 C／偏移和布局缓存修复，以及 SBP＋指定 BUD 的完整原生配置合包候选，见[逐轮部署说明](../label-placement-geometry-deployment.md)。BUD 只改符号锚点，原偏移与显隐保留；STA 配置不改。以下上一轮说明和历史参考仍保留原范围。
+
 本轮基于 COS r181/c27 的 SBP／STA 布局、工作台预览／发布反馈、PWA 与代码缓存及玩家定位候选见[逐轮部署说明](../station-layout-offline-v14-deployment.md)。配置采用最小 SBP 单分类包，STA 的现有路局与换乘尺寸保留。候选验证与生产激活分别记录；下方历史参考基线不改写为已部署状态。
 
 适用说明：技术手册继续以已核对的 r175/c27 为正式基线；本轮 r176/c27 候选及 cairnmap-c27-production-5 源码的切换见[部署说明](../teleport-id-sta-deployment.md)。候选验证不代表生产激活。历史[普通作者基线](contributor-guide/examples/verification/baseline.json)、[配置参考身份](reference/identity.json)和[功能生成记录](functional-baseline.json)保留原检验范围。
