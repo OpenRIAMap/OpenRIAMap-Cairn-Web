@@ -405,7 +405,8 @@
       "owner": "Web render",
       "covers": [
         "scripts/config-tools/test-label-placement.ts",
-        "Absolute around-anchor compass placement and fixed own image/halo clearance"
+        "C zero displacement, authored X/Y offsets, compass placement and own image/halo clearance",
+        "Screen-independent symbol layout identity and invalidation on local metric changes"
       ],
       "modules": [
         "render"
@@ -6813,6 +6814,9 @@
       "owner": "Web render",
       "covers": [
         "Actual geometry-fixed images and own-label clearance after pan and size changes",
+        "Configured E/W/N candidate direction, authored offset deltas and small-pan stability",
+        "BUD C semantics for following/fixed icons across text widths; ordered candidates and own-symbol force fallback",
+        "Strict-on-line zero displacement and no implicit point-to-line blocking",
         "Real image failure falls back to authored shape without label overlap",
         "Normal PWA install without full preparation; offline qualification retained",
         "Cross-rule preview buttons clear old selection and show the actual winning style",
@@ -6827,13 +6831,13 @@
       "shard": "browser-render-navigation",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 40,
+      "expectedSeconds": 60,
       "timeoutSeconds": 150,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Measured local station portion about 10s; full interaction expansion budget 40s; isolated Chromium shard.",
+      "timingEvidence": "Prior station portion about 10s. Added C/offset/polygon/policy fixture measured about 16s on first local run; 60s combined budget is an estimate pending complete acceptance timing. Existing 150s timeout retained.",
       "workingDirectory": ".",
       "fullRequired": true
     }

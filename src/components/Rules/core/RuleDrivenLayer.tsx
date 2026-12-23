@@ -25,7 +25,7 @@ import { externalLayersFor } from '../../../configStudio/c19Render';
 import { isNativeConfigRevision } from '../../../configStudio/contract';
 import { featureLabelParts, componentLabelId, filterFeatureGeometryParts } from '@/components/Rules/rendering/multipartLabels';
 import {bindGeometryHalo,nativeImageIcon} from '../rendering/geometryHalo';
-import { iconBoundsAtAnchor, unionScreenRects, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
+import { iconBoundsAtAnchor, unionScreenRects, symbolLayoutBounds, labelOverlapsOwnSymbol, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { subscribeSymbolAssets, symbolAssetEpoch } from '../rendering/symbolAssets';
 import { useMapSymbolResources } from '../rendering/useMapSymbolResources';
@@ -49,6 +49,7 @@ import {
 } from "@/components/Rules/rendering/renderPrimitives";
 import {
   layoutLabelsOnMap,
+  getLabelLayoutParams,
   type LabelRequest,
   type PlacedLabel,
   type AvoidRectPx,
@@ -1676,7 +1677,7 @@ export default function RuleDrivenLayer(props: Props) {
   }, []);
 
   const cacheRef = useRef<Map<string, LayerBundle>>(new Map());
-  const nativePlacementRef = useRef(new Map<string, { signature: string; placed: PlacedLabel; anchor: L.LatLng; center: L.LatLng; zoom: number; size?: { x: number; y: number; w: number; h: number } }>());
+  const nativePlacementRef = useRef(new Map<string, { signature: string; placed: PlacedLabel; anchor: L.LatLng; center: L.LatLng; zoom: number; size?: { x: number; y: number; w: number; h: number }; labelSize?: { x: number; y: number; w: number; h: number } }>());
   const livePlacementRef = useRef(false);
   const allRecordsRef = useRef<FeatureRecord[]>([]);
   const recordsRef = useRef<FeatureRecord[]>([]);
@@ -3842,14 +3843,18 @@ export default function RuleDrivenLayer(props: Props) {
         const reservedLabels: Array<{ request: LabelRequest; rect: { x: number; y: number; w: number; h: number } }> = [];
         const fresh: LabelRequest[] = [];
         const signatures = new Map<string,string>();
+        const ownSymbolGap = getLabelLayoutParams().gapPx;
         for (const req of declutterLabelRequests) {
-          const signature = JSON.stringify([stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidatePlacement,req.candidateOffsetsPx, req.symbolBounds, req.ownSymbolBounds,req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
+          const signature = JSON.stringify([stabilitySignature, req.worldId, req.displayMode, req.geometrySignature, req.text, req.font, req.placement, req.offsetX, req.offsetY, req.withDot, req.candidatePlacement,req.candidateOffsetsPx, symbolLayoutBounds(req.symbolBounds), symbolLayoutBounds(req.ownSymbolBounds),req.collisionBoundsAdjustment, req.declutter, req.displayAnchor, req.runtimeStability]);
           signatures.set(req.id, signature);
           const previous = nativePlacementRef.current.get(req.id);
           const panDistancePx = previous ? map.latLngToContainerPoint(previous.center).distanceTo(map.latLngToContainerPoint(map.getCenter())) : Infinity;
-          if (previous && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom() })) {
+          const previousAnchorPx = previous ? map.latLngToContainerPoint(previous.anchor) : undefined;
+          const labelRect = previous?.labelSize && previousAnchorPx ? { ...previous.labelSize, x: previousAnchorPx.x + previous.labelSize.x, y: previousAnchorPx.y + previous.labelSize.y } : undefined;
+          const ownSymbolClear = previous?.placed.hidden || !req.ownSymbolBounds || !!labelRect && !labelOverlapsOwnSymbol(labelRect,map.latLngToContainerPoint(req.anchorLatLng),req.ownSymbolBounds,ownSymbolGap);
+          if (previous && ownSymbolClear && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom() })) {
             req.anchorLatLng = previous.anchor;
-            if (previous.size) { const point = map.latLngToContainerPoint(previous.anchor); previous.placed = { ...previous.placed, collisionRect: { ...previous.size, x: point.x + previous.size.x, y: point.y + previous.size.y } }; }
+            if (previous.size) { const point = map.latLngToContainerPoint(previous.anchor); previous.placed = { ...previous.placed, labelRect, collisionRect: { ...previous.size, x: point.x + previous.size.x, y: point.y + previous.size.y } }; }
             frozen.push(previous.placed);
             if (!previous.placed.hidden && previous.size) {
               const point = map.latLngToContainerPoint(previous.anchor);
@@ -3871,7 +3876,11 @@ export default function RuleDrivenLayer(props: Props) {
         for (const p of placed) placedById.set(p.id, p);
         if (configRuntime) for (const req of fresh) {
           const p = placedById.get(req.id);
-          if (p) nativePlacementRef.current.set(req.id, { signature: signatures.get(req.id)!, placed: p, anchor: req.anchorLatLng, center: map.getCenter(), zoom: map.getZoom() });
+          if (p) {
+            const point = map.latLngToContainerPoint(req.anchorLatLng);
+            const labelSize = p.labelRect ? { ...p.labelRect, x: p.labelRect.x - point.x, y: p.labelRect.y - point.y } : undefined;
+            nativePlacementRef.current.set(req.id, { signature: signatures.get(req.id)!, placed: p, anchor: req.anchorLatLng, center: map.getCenter(), zoom: map.getZoom(), labelSize });
+          }
         }
 
         for (const req of declutterLabelRequests) {

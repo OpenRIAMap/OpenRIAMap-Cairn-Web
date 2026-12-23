@@ -3,7 +3,7 @@ import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveW
 import {displayCharacters} from './label/labelTextFormat';
 import { usesScriptAwareGlyphs } from './label/lineScriptMetrics';
 import { customPillMetrics } from '../../../configStudio/customPill';
-import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, mergeLabelSymbolBounds, type SymbolCollisionBounds } from './labelPlacement';
+import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, mergeLabelSymbolBounds, symbolLayoutBounds, type SymbolCollisionBounds } from './labelPlacement';
 import * as L from "leaflet";
 import {
   LabelDensityLimiter,
@@ -357,6 +357,8 @@ export type PlacedLabel = {
   keepGeometry?: boolean;
   /** Actual expanded collision rectangle, used unchanged by placement reuse. */
   collisionRect?: Rect;
+  /** Unmerged label bounds for checking a frozen point placement against its own symbol. */
+  labelRect?: Rect;
   /** RB_SLU_6: 调试/审计用隐藏原因；渲染层可忽略。 */
   hiddenReason?: LabelHiddenReason;
 
@@ -673,7 +675,7 @@ function normalizeCandidates(
   return list.map((c, idx) => {
     if (typeof c.dx === "number" && typeof c.dy === "number") return { ...c, dx: c.dx + (req.anchorOffsetPx?.x ?? 0), dy: c.dy + (req.anchorOffsetPx?.y ?? 0) };
 
-    const { dx, dy } = req.candidatePlacement === 'aroundAnchor' ? aroundAnchorShift(c.name,req.placement,size,params.gapPx,req.offsetX,req.offsetY,req.screenOffsets,req.ownSymbolBounds) : (req.screenOffsets ? labelCandidateShift : candidateShift)(
+    const { dx, dy } = req.candidatePlacement === 'aroundAnchor' ? aroundAnchorShift(c.name,req.placement,size,params.gapPx,req.ownSymbolBounds) : (req.screenOffsets ? labelCandidateShift : candidateShift)(
       c.name,
       req.placement,
       size,
@@ -1967,7 +1969,7 @@ export function layoutLabelsOnMap(
         placementInvalidateWhen: baseReq.declutter?.placementInvalidateWhen,
         worldId: baseReq.worldId,
         displayMode: baseReq.displayMode,
-        geometrySignature: JSON.stringify([baseReq.geometrySignature,measured,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,baseReq.symbolBounds,baseReq.ownSymbolBounds]),
+        geometrySignature: JSON.stringify([baseReq.geometrySignature,measured,baseReq.font,baseReq.offsetX,baseReq.offsetY,baseReq.screenOffsets,baseReq.candidatePlacement,baseReq.candidateOffsetsPx,symbolLayoutBounds(baseReq.symbolBounds),symbolLayoutBounds(baseReq.ownSymbolBounds)]),
       }) ?? item.placementCache;
 
     const cachedPlacement = placementCache.get(placementCacheConfig);
@@ -2215,6 +2217,7 @@ export function layoutLabelsOnMap(
           hidden: false,
           collisionRect: expanded,
           candidateName: c.name,
+          labelRect: trial.labelRect,
           anchorCandidateIndex: ac.index,
           anchorCandidateId: ac.candidateId,
           anchorCandidateSourceIndex: ac.sourceIndex,
@@ -2329,6 +2332,7 @@ export function layoutLabelsOnMap(
     let fallback:
       | {
           rect: Rect;
+          labelRect: Rect;
           dx: number;
           dy: number;
           candidate: LabelCandidate;
@@ -2345,6 +2349,7 @@ export function layoutLabelsOnMap(
       for (const c of candidates) {
         if (baseReq.acceptsAnchor && !baseReq.acceptsAnchor(ac.px)) continue;
         const nextBase = rectForCandidate(item, measured, ac.px, c);
+        if(labelOverlapsOwnSymbol(nextBase.labelRect,item.anchorPx,baseReq.ownSymbolBounds,params.gapPx))continue;
         const textPathMetrics = maybeTextPathMetrics(item, text, ac);
         const nextRect =
           textPathMetrics?.metrics?.collisionRect ? adjustedCollisionRect(textPathMetrics.metrics.collisionRect,baseReq.collisionBoundsAdjustment) : nextBase.rect;
@@ -2376,6 +2381,7 @@ export function layoutLabelsOnMap(
         break;
     }
 
+    if (!fallback && baseReq.ownSymbolBounds) return { id: baseReq.id, hidden: true, text: baseReq.text, dx: 0, dy: 0, priority: item.priority, hiddenReason: 'collisionSymbol' };
     if (!fallback && baseReq.acceptsAnchor) return { id: baseReq.id, hidden: true, text: baseReq.text, dx: 0, dy: 0, priority: item.priority, hiddenReason: 'collision' };
     if (!fallback) {
       const c = candidates[0] ?? {
@@ -2408,6 +2414,7 @@ export function layoutLabelsOnMap(
       dy: fallback.dy,
       hidden: false,
           collisionRect: expanded,
+      labelRect: fallback.labelRect,
       hiddenReason: item.lastFailureReason ?? "hiddenByPolicy",
       candidateName: fallback.candidate.name,
       anchorCandidateIndex: fallback.anchorIndex,
