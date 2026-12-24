@@ -70,6 +70,10 @@ html[data-color-scheme] { background: var(--cm-page-bg); }
   border-color: var(--cm-panel-line);
 }
 :root[data-color-scheme="dark"] :is(input, textarea)::placeholder { color: var(--cm-panel-muted); }
+/* Map search is one card. Keep its input transparent over the card surface. */
+:root[data-color-scheme] .cm-app-card > input.cm-map-search-input {
+  background-color: transparent;
+}
 :root[data-color-scheme="dark"] :is(.disabled\:bg-slate-100, .disabled\:bg-slate-200, .disabled\:bg-slate-300, .disabled\:bg-gray-200, .disabled\:bg-gray-300, .disabled\:bg-blue-300, .disabled\:bg-indigo-300, .disabled\:bg-orange-300, .disabled\:bg-green-300):disabled {
   background-color: var(--cm-panel-selected);
   color: var(--cm-panel-muted);

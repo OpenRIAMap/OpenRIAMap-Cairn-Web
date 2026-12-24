@@ -143,7 +143,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       popup.location.assign(url.toString());
       await new Promise<void>((resolve,reject)=>{
         const stop=()=>{window.removeEventListener('message',receive);clearInterval(timer);clearTimeout(timeout);};
-        const receive=(event:MessageEvent)=>{if(event.origin!==location.origin||event.source!==popup||event.data?.type!=='cairn-configuration-auth-complete'||event.data?.nonce!==nonce)return;stop();event.data.status==='ok'?resolve():reject(Error('身份确认失败。'));};
+        const receive=(event:MessageEvent)=>{if(event.origin!==location.origin||event.source!==popup||event.data?.type!=='cairn-configuration-auth-complete'||event.data?.nonce!==nonce||!['ok','error'].includes(event.data.status))return;stop();if(!popup.closed)popup.close();event.data.status==='ok'?resolve():reject(Error(typeof event.data.message==='string'?event.data.message:'身份确认失败，请重试。'));};
         const timer=setInterval(()=>{if(popup.closed){stop();reject(Error('已取消身份确认，编辑内容保持。'));}},500);
         const timeout=setTimeout(()=>{stop();reject(Error('身份确认超时。'));},300000);window.addEventListener('message',receive);
       });setAuthenticated(true);inform('已重新确认身份；再次核验将由服务端实时检查维护者权限。');

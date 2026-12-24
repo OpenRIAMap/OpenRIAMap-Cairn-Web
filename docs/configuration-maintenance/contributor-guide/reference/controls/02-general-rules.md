@@ -1,5 +1,7 @@
 # 总体规则
 
+联合候选：关于和公告的[正文编辑器控件](../catalog/RichTextComponents.md)已补齐格式切换、光标输入、工具栏回显、链接、撤销重做及粘贴。旧机器盘点是历史快照；本轮补充见[更新账本](../updates/20261224-rich-text-symbol-auth.json)。
+
 [参考总目录](../README.md) · [覆盖账本](../control-coverage-ledger.md)
 
 

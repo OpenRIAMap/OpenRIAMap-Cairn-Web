@@ -26,6 +26,14 @@ export function iconBoundsAtAnchor(anchor: { x: number; y: number }, size: [numb
   return { x: anchor.x - iconAnchor[0] - padding, y: anchor.y - iconAnchor[1] - padding, w: size[0] + padding * 2, h: size[1] + padding * 2 };
 }
 
+/** Shared visible ink box for fixed real-point symbols, not their hit proxy. */
+export function visiblePointIconBox(anchor:{x:number;y:number},plan:{iconSize?:[number,number];iconAnchor?:[number,number];hitIconSize?:[number,number];hitIconAnchor?:[number,number];iconInkPaddingPx?:number;imageHalo?:{widthPx?:number}},alpha?:{x:number;y:number;w:number;h:number}|null) {
+  if(plan.hitIconSize)return iconBoundsAtAnchor(anchor,plan.hitIconSize,plan.hitIconAnchor??[plan.hitIconSize[0]/2,plan.hitIconSize[1]/2],plan.iconInkPaddingPx??0);
+  if(!alpha)return undefined;
+  const size=plan.iconSize??[24,24],origin=plan.iconAnchor??[size[0]/2,size[1]/2],halo=plan.imageHalo?.widthPx??0;
+  return {x:anchor.x-origin[0]+alpha.x*size[0]-halo,y:anchor.y-origin[1]+alpha.y*size[1]-halo,w:alpha.w*size[0]+2*halo,h:alpha.h*size[1]+2*halo};
+}
+
 export type SymbolCollisionBounds = { radius:number;offsetX:number;offsetY:number;box?:{x:number;y:number;w:number;h:number};anchorPx?:{x:number;y:number} };
 export function symbolRect(anchor:{x:number;y:number},symbol:SymbolCollisionBounds) {
   const origin=symbol.anchorPx??anchor,box=symbol.box??{x:symbol.offsetX-symbol.radius,y:symbol.offsetY-symbol.radius,w:symbol.radius*2,h:symbol.radius*2};

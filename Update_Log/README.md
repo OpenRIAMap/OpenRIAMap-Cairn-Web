@@ -1,5 +1,7 @@
 # 更新记录索引
 
+- [关于／公告、显式符号避让、登录反馈与搜索框联合修复候选](20261224-rich-text-symbol-auth-search.md)
+
 [长期配置维护手册](../docs/configuration-maintenance/README.md)是当前维护入口；本目录记录源码变更。历史文件保留其原始范围，文件日期或“已生成”不表示生产已部署。普通配置发布不要求新增源码记录。
 
 - [Web #116／COS r183 生产收尾与手册入口更正（仅文档）](20261223-point-label-primary-priority.md#生产收尾补记)

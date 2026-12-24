@@ -551,7 +551,7 @@ export function SearchBar({ disabled=false, configRuntime, stations, landmarks, 
           }}
           onFocus={() => setIsOpen(true)}
           placeholder="搜索线路、站点、地标、玩家或规则要素..."
-          className={inputClassName}
+          className={`cm-map-search-input ${inputClassName}`}
         />
       </AppCard>
 

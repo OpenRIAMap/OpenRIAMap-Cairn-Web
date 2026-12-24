@@ -188,6 +188,13 @@
     "ci:validate": "node scripts/ci/ci.mjs validate"
   },
   "dependencies": {
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-document": "3.35.3",
+    "@tiptap/extension-hard-break": "3.35.3",
+    "@tiptap/extension-paragraph": "3.35.3",
+    "@tiptap/extension-text": "3.35.3",
+    "@tiptap/extensions": "3.35.3",
+    "@tiptap/pm": "3.35.3",
     "jszip": "^3.10.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.561.0",

@@ -25,7 +25,7 @@ import { externalLayersFor } from '../../../configStudio/c19Render';
 import { isNativeConfigRevision } from '../../../configStudio/contract';
 import { featureLabelParts, componentLabelId, filterFeatureGeometryParts } from '@/components/Rules/rendering/multipartLabels';
 import {bindGeometryHalo,nativeImageIcon} from '../rendering/geometryHalo';
-import { iconBoundsAtAnchor, unionScreenRects, symbolLayoutBounds, POINT_NEIGHBOR_MODEL, symbolRect, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
+import { iconBoundsAtAnchor, visiblePointIconBox, unionScreenRects, symbolLayoutBounds, POINT_NEIGHBOR_MODEL, symbolRect, type LabelPlacement } from '@/components/Rules/rendering/labelPlacement';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { subscribeSymbolAssets, symbolAssetEpoch, imageAlphaBounds } from '../rendering/symbolAssets';
 import { useMapSymbolResources } from '../rendering/useMapSymbolResources';
@@ -55,6 +55,7 @@ import {
   type LabelRequest,
   type PlacedLabel,
   type AvoidRectPx,
+  hasExplicitPointSymbolCollision,
 } from "@/components/Rules/rendering/labelLayout";
 import AppButton from "@/components/ui/AppButton";
 import AppCard from "@/components/ui/AppCard";
@@ -3410,7 +3411,10 @@ export default function RuleDrivenLayer(props: Props) {
           const bounds = pointPlan?.kind === 'icon'
             ? iconBoundsAtAnchor(pt, [w, h], pointPlan.iconAnchor ?? [w / 2, h / 2],pointPlan.imageHalo?.widthPx??0)
             : { x: pt.x - w / 2, y: pt.y - h / 2, w, h };
-          avoidRectsPx.push({ ...bounds, ownerUid: displayPlan.anchor.multipartMode === 'perPart' ? componentLabelId(r.uid, symbolIndex) : r.uid });
+          const pointVisibleRect = pointPlan?.kind === 'icon'
+            ? visiblePointIconBox(pt, pointPlan as any, imageAlphaBounds((pointPlan as any).iconUrl ?? ''))
+            : bounds;
+          avoidRectsPx.push({ ...bounds, pointVisibleRect, ownerUid: displayPlan.anchor.multipartMode === 'perPart' ? componentLabelId(r.uid, symbolIndex) : r.uid });
         }
 
         shouldShow.add(r.uid);
@@ -3674,6 +3678,7 @@ export default function RuleDrivenLayer(props: Props) {
               req.adaptiveWrapPolicy={adaptiveWrap:(labelPlan as any).adaptiveWrap,minCharsPerLine:(labelPlan as any).minCharsPerLine,maxChars:(labelPlan as any).maxChars,maxLines:(labelPlan as any).maxLines,multiline:(labelPlan as any).multiline};
             }
 
+            req.realPoint = sourceRecord.type === 'Points';
             req.collisionOwnerUid = req.partIndex === undefined ? req.featureUid : componentLabelId(r.uid, req.partIndex);
             req.selected = selectedFeature?.uid === req.featureUid;
             req.symbolDensityBlocked = symbolDensityBlocked || req.partIndex !== undefined && nativeSymbolPartBudget.has(r.uid) && !nativeSymbolPartBudget.get(r.uid)!.has(req.partIndex);
@@ -3705,19 +3710,13 @@ export default function RuleDrivenLayer(props: Props) {
                 const css=getComputedStyle(map.getContainer());
                 req.measurementStyle={styleKey:labelPlan.styleKey??'bubble-dark',font:css.font,letterSpacing:css.letterSpacing};
                 if(plan.kind==='icon'){
-                  const size=plan.iconSize??[24,24],iconAnchor=plan.iconAnchor??[12,12],halo=plan.imageHalo?.widthPx??0;
-                  if(plan.hitIconSize){
-                    req.ownSymbolBounds={...bounds,box:iconBoundsAtAnchor(offset,plan.hitIconSize,plan.hitIconAnchor,plan.iconInkPaddingPx??0)};
-                  }else{
-                    const alpha=imageAlphaBounds(plan.iconUrl??'');
-                    if(alpha){
-                      const boxes=(req.partIndex===undefined?(symbolAnchors.length?symbolAnchors:[req.anchorLatLng]):[symbolAnchors[req.partIndex]??req.anchorLatLng]).map(part=>{
-                        const p=map.latLngToContainerPoint(part);
-                        return {x:p.x-reference.x+offset.x-iconAnchor[0]+alpha.x*size[0]-halo,y:p.y-reference.y+offset.y-iconAnchor[1]+alpha.y*size[1]-halo,w:alpha.w*size[0]+2*halo,h:alpha.h*size[1]+2*halo};
-                      });
-                      req.ownSymbolBounds={...bounds,box:unionScreenRects(boxes)};
-                    }else req.ownSymbolMeasurementPending=true;
-                  }
+                  const alpha=imageAlphaBounds(plan.iconUrl??'');
+                  const boxes=(req.partIndex===undefined?(symbolAnchors.length?symbolAnchors:[req.anchorLatLng]):[symbolAnchors[req.partIndex]??req.anchorLatLng]).map(part=>{
+                    const p=map.latLngToContainerPoint(part);
+                    return visiblePointIconBox({x:p.x-reference.x+offset.x,y:p.y-reference.y+offset.y},plan,alpha);
+                  });
+                  if(boxes.every((box):box is NonNullable<typeof box>=>!!box))req.ownSymbolBounds={...bounds,box:unionScreenRects(boxes)};
+                  else req.ownSymbolMeasurementPending=true;
                 }
               }
             }
@@ -3877,7 +3876,7 @@ export default function RuleDrivenLayer(props: Props) {
           const previousAnchorPx = previous ? map.latLngToContainerPoint(previous.anchor) : undefined;
           const labelRect = previous?.labelSize && previousAnchorPx ? { ...previous.labelSize, x: previousAnchorPx.x + previous.labelSize.x, y: previousAnchorPx.y + previous.labelSize.y } : undefined;
           const ownSymbolClear = !req.ownSymbolMeasurementPending&&(previous?.placed.hidden || !req.ownSymbolBounds || !!labelRect&&acceptsOwnLabelPlacement(req,labelRect,map.latLngToContainerPoint(req.anchorLatLng),previous?.placed.candidateName));
-          if (previous && ownSymbolClear && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom(),primaryFirst:isPointNeighborRequest(req) })) {
+          if (previous && ownSymbolClear && !hasExplicitPointSymbolCollision(req) && shouldReuseNativePlacement({ settings: req.runtimeStability, reason, sameContent: previous.signature === signature, panDistancePx, sameZoom: previous.zoom === map.getZoom(),primaryFirst:isPointNeighborRequest(req) })) {
             req.anchorLatLng = previous.anchor;
             if (previous.size) { const point = map.latLngToContainerPoint(previous.anchor); previous.placed = { ...previous.placed, labelRect, collisionRect: { ...previous.size, x: point.x + previous.size.x, y: point.y + previous.size.y } }; }
             frozen.push(previous.placed);

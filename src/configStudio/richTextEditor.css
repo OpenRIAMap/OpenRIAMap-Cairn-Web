@@ -1,0 +1,9 @@
+.cm-rich-editor { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-rich-editor p { min-height: 1em; margin-block: .5em; }
+.cm-rich-editor a { color: #2563eb; text-decoration: none; cursor: text; }
+.cm-rich-editor a span, .cm-rich-editor a:not(:has(span)) { text-decoration: underline; }
+.cm-rich-editor a [data-c27-underline="false"] { text-decoration: none; }
+.cm-rich-text [role="toolbar"] { align-items: center; }
+.cm-rich-text [role="toolbar"] button[aria-pressed="true"],
+.cm-rich-text [role="toolbar"] button[aria-pressed="mixed"] { background: var(--cm-panel-selected, #e2e8f0); }
+.cm-rich-text [role="dialog"] input { display: block; width: 100%; }

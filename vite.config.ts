@@ -45,6 +45,11 @@ export default defineConfig({
             return 'vendor-jszip';
           }
 
+          // The public about/announcement renderer never needs the editor kernel.
+          if (/\/node_modules\/(?:@tiptap\/|prosemirror-|orderedmap\/|rope-sequence\/|w3c-keyname\/|crelt\/)/.test(normalized)) {
+            return 'vendor-rich-text';
+          }
+
           if (normalized.includes('/node_modules/')) {
             return 'vendor-main';
           }
