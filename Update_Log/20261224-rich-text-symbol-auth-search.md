@@ -8,3 +8,5 @@
 - 桌面／移动地图搜索输入区与左侧外壳同底色，不改搜索与定位。
 
 沿用 c27／COS，不需要 Pipeline／SCF／CAM 等变更，不替换图件或正式正文，保留设置与有效离线快照。[逐轮部署／回退说明](../docs/rich-text-symbol-auth-deployment.md)；[控件参考](../docs/configuration-maintenance/contributor-guide/reference/catalog/RichTextComponents.md)；[隔离练习](../docs/configuration-maintenance/contributor-guide/examples/09-rich-text-and-explicit-symbol.md)。长期回收、压缩、Worker、图库分层、增量镜像与排版扩展继续暂缓。
+
+完整 CI 首轮发现五处新增编辑控件缺少本地帮助绑定，以及 c18 浏览器脚本仍假定旧编辑器的即时回写／“普通文本”按钮。已补齐本地帮助，并让原有断言通过原生选区与显式保存验证新编辑器；格式保留与清除、输入缓冲、公告队列等原断言保留。
