@@ -303,6 +303,8 @@ export type LabelRequest = {
   /** Fixed point footprint: only the separate label must clear its own symbol. */
   ownSymbolBounds?: SymbolCollisionBounds;
   ownSymbolMeasurementPending?: boolean;
+  /** Runtime-only geometry gate; never a persisted configuration property. */
+  realPoint?: boolean;
   measurementStyle?: LabelMeasurementStyle;
   candidatePlacement?: 'relativeToPlacement' | 'aroundAnchor';
   candidateOffsetsPx?: Array<{ name: string; x: number; y: number }>;
@@ -464,6 +466,8 @@ export type PlacedLabel = {
 };
 
 export type AvoidRectPx = {
+  /** Visible ink for explicit real-point consumers; legacy consumers keep x/y/w/h. */
+  pointVisibleRect?: {x:number;y:number;w:number;h:number};
   alreadyInflated?: boolean;
   x: number;
   y: number;
@@ -922,6 +926,10 @@ function doesBlockerExplicitlyBlock(
   return !!incomingTarget && blocks.includes(incomingTarget);
 }
 
+export function hasExplicitPointSymbolCollision(req: LabelRequest): boolean {
+  return req.realPoint === true && normalizeCollisionRole(req.declutter?.collisionRole) === 'important' && req.declutter?.explicitCollisionTargets === true && req.declutter.collisionCollideWith?.includes('symbol') === true;
+}
+
 function shouldCollisionBlock(item: LayoutItem, blocker: IndexedRect): boolean {
   if (
     item.collisionAllowOverlap ||
@@ -943,6 +951,7 @@ function shouldCollisionBlock(item: LayoutItem, blocker: IndexedRect): boolean {
   if (typeof explicit === "boolean") return explicit;
 
   if (target === "symbol") {
+    if (hasExplicitPointSymbolCollision(item.req)) return true;
     // RB_SLU_9: symbol boxes protect dense low-priority labels but should not suppress
     // required/important surface, network, or interaction labels.
     return (
@@ -1310,6 +1319,7 @@ export function layoutLabelsOnMap(
 
   const placed: PlacedLabel[] = [...policyBlocked];
   const index = new GridIndex(params.gridCellPx);
+  const pointSymbolIndex = new GridIndex(params.gridCellPx);
 
   // 新增：把点图标等“硬占用区”提前写入索引，label 将自动避开
   const avoidPadExtra = opts?.avoidSpacingPx ?? 0;
@@ -1326,6 +1336,11 @@ export function layoutLabelsOnMap(
       priority: typeof ar.priority === "number" ? ar.priority : 5000,
       collisionBlocks: ar.collisionBlocks,
     });
+    if (!ar.collisionSource || ar.collisionSource === 'symbol') {
+      // Halo is already included in ink metrics. The incoming label applies
+      // its configured spacing once; do not inflate this dedicated footprint.
+      pointSymbolIndex.add({...ar.pointVisibleRect ?? {x:ar.x,y:ar.y,w:ar.w,h:ar.h},ownerUid:ar.ownerUid,collisionSource:'symbol',collisionRole:normalizeCollisionRole(ar.collisionRole??'important'),collisionGroup:ar.collisionGroup,priority:ar.priority??5000,collisionBlocks:ar.collisionBlocks});
+    }
   }
 
   const groupCount = new Map<string, number>();
@@ -1788,7 +1803,7 @@ export function layoutLabelsOnMap(
           continue;
         }
         const expanded = inflateRect(rect, item.minSpacingPx);
-        const hits = index.query(expanded);
+        const hits = hasExplicitPointSymbolCollision(baseReq) ? [...index.query(expanded).filter(hit=>hit.collisionSource!=='symbol'),...pointSymbolIndex.query(expanded)] : index.query(expanded);
         let ok = true;
         for (const h of hits) {
           if (h.ownerUid && h.ownerUid === (baseReq.collisionOwnerUid ?? baseReq.featureUid)) continue;
@@ -2161,7 +2176,7 @@ export function layoutLabelsOnMap(
         }
 
         const expanded = inflateRect(rect, item.minSpacingPx);
-        const hits = index.query(expanded);
+        const hits = hasExplicitPointSymbolCollision(baseReq) ? [...index.query(expanded).filter(hit=>hit.collisionSource!=='symbol'),...pointSymbolIndex.query(expanded)] : index.query(expanded);
         let ok = true;
         let collisionBlockedBy: PolygonLayoutCandidateAudit["collisionBlockedBy"] | undefined;
         for (const h of hits) {

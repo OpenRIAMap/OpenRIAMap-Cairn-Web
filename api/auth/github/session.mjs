@@ -17,11 +17,12 @@ export default async function handler(req, res) {
     // status board and every protected operation still request roles using
     // the default (includeRoles) path and the server re-authorizes actions.
     if (req.query?.includeRoles === '0') {
-      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [] });
+      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [], authorization: 'not-checked' });
     }
     const base = process.env.CAIRN_CONTROL_API_BASE;
     const dispatcherSecret = process.env.CAIRN_BROKER_TO_DISPATCHER_SECRET;
-    if (!base || !dispatcherSecret) return res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [] });
+    const failed = () => res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [], authorization: 'failed', message: '项目权限查询失败，暂无法确认操作权限，请刷新重试。' });
+    if (!base || !dispatcherSecret) return failed();
     try {
       const body = { operation: 'identity', actor: { principalId: session.login } };
       const signed = signDispatcherRequest(body, dispatcherSecret);
@@ -29,10 +30,11 @@ export default async function handler(req, res) {
         method: 'POST', headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature }, body: JSON.stringify(body),
       });
       const identity = await response.json();
-      const roles = response.ok && Array.isArray(identity?.roles) ? identity.roles.filter((role) => typeof role === 'string') : [];
-      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles });
+      if (!response.ok || !Array.isArray(identity?.roles) || !identity.roles.every((role) => ['maintainer', 'reviewer', 'contributor'].includes(role))) return failed();
+      const roles = identity.roles;
+      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles, authorization: roles.length ? 'granted' : 'none' });
     } catch {
-      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [] });
+      return failed();
     }
   }
   return res.status(200).json({ status: cookie ? 'expired' : 'anonymous' });

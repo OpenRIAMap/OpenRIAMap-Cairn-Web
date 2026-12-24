@@ -43,7 +43,7 @@ function popupNonce(): string {
  * token; it accepts only a same-origin, nonce-bound completion message and
  * then reads its normal HttpOnly cookie session.
  */
-async function beginPopupLogin(): Promise<void> {
+async function beginPopupLogin(options: {signal?:AbortSignal} = {}): Promise<void> {
   assertOnlineOperation('review-login');
   const nonce = popupNonce();
   const start = new URL(reviewEndpoint('start'), window.location.origin);
@@ -52,26 +52,33 @@ async function beginPopupLogin(): Promise<void> {
   const popup = window.open(start.toString(), 'cairn-review-login', 'popup=yes,width=560,height=720,resizable=yes,scrollbars=yes');
   if (!popup) throw new Error('登录窗口被浏览器拦截；请允许此站点打开登录窗口后重试。');
   await new Promise<void>((resolve, reject) => {
-    const timeout = window.setTimeout(() => finish(new Error('登录等待超时，请重新发起登录。')), 5 * 60 * 1000);
+    let settled = false;
+    const timeout = window.setTimeout(() => finish(new Error('未收到登录完成回调，请关闭原登录窗口后重试。')), 5 * 60 * 1000);
     const closed = window.setInterval(() => {
       if (popup.closed) finish(new Error('登录窗口已关闭，未完成登录。'));
     }, 400);
     const onMessage = (event: MessageEvent<unknown>) => {
-      if (event.origin !== window.location.origin || !event.data || typeof event.data !== 'object') return;
-      const data = event.data as { type?: unknown; nonce?: unknown; status?: unknown; error?: unknown };
+      if (event.origin !== window.location.origin || event.source !== popup || !event.data || typeof event.data !== 'object') return;
+      const data = event.data as { type?: unknown; nonce?: unknown; status?: unknown; error?: unknown; message?: unknown };
       if (data.type !== AUTH_MESSAGE || data.nonce !== nonce) return;
       if (data.status === 'ok') finish();
-      else finish(new Error(typeof data.error === 'string' ? data.error : 'GitHub 登录未完成。'));
+      else if (data.status === 'error') finish(new Error(typeof data.message === 'string' ? data.message : 'GitHub 登录未完成，请重试。'));
     };
+    const onAbort = () => finish(new Error('登录入口已关闭，本次登录等待已结束。'));
     const finish = (error?: Error) => {
+      if (settled) return;
+      settled = true;
       window.clearTimeout(timeout);
       window.clearInterval(closed);
       window.removeEventListener('message', onMessage);
+      options.signal?.removeEventListener('abort', onAbort);
       if (!popup.closed) popup.close();
       if (error) reject(error);
       else resolve();
     };
     window.addEventListener('message', onMessage);
+    options.signal?.addEventListener('abort', onAbort, {once:true});
+    if (options.signal?.aborted) onAbort();
   });
   window.dispatchEvent(new CustomEvent('ria:review-auth-changed'));
 }

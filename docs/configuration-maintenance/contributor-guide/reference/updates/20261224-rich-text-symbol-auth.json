@@ -1,0 +1,68 @@
+{
+  "schema": "documentation-control-update.v1",
+  "date": "2026-12-24",
+  "baseline": "81a21785f4ca92c86aceea0311b03df50e96e874",
+  "status": "candidate; no production claim",
+  "legacyInventory": "../control-coverage.json",
+  "reference": "../catalog/RichTextComponents.md",
+  "sourceFiles": [
+    {
+      "path": "src/configStudio/RichTextComponents.tsx",
+      "sha256": "6495b92696c94197d1468b895f990ff86b262dedbd547becbbf0ddc8ba3f4802"
+    },
+    {
+      "path": "src/configStudio/RichTextView.tsx",
+      "sha256": "aaa57cf14d01e3cf149e3af65b59f8cda3846844e489f15b618fe69a94547415"
+    },
+    {
+      "path": "src/configStudio/RichTextEditor.tsx",
+      "sha256": "0035919d50e1131b6594cdcc96b5e5a258a912a4bdb9466a07eaa2f0b7f4fa8c"
+    },
+    {
+      "path": "src/configStudio/richTextBridge.ts",
+      "sha256": "f004f569bda3e58b3da95802a35da8a01cb65faab3216cfc15939508c395cee9"
+    },
+    {
+      "path": "src/configStudio/richTextKernel.ts",
+      "sha256": "533c5ed6218cfceaeb8c066d330b4570f330b8438dc8f4694646379422c79626"
+    },
+    {
+      "path": "src/configStudio/richTextDom.ts",
+      "sha256": "eb4acaf6554558f1467c7267ff86a149a90f966ac524f3b8cc46280a0aae7a9f"
+    },
+    {
+      "path": "src/configStudio/AnnouncementsEditor.tsx",
+      "sha256": "9b0db40de1d81af744656a522079539e8bc400d6a02e71cb7ea464f36ce12fbf"
+    },
+    {
+      "path": "src/configStudio/GeneralRulesEditor.tsx",
+      "sha256": "d59e349cb77607c46adf5f893794ae3f790aae75f8d05435351cd34b6fd5b635"
+    },
+    {
+      "path": "src/components/Settings/ReviewAuthSettingsSection.tsx",
+      "sha256": "54df2ab36b2267e6772a2976bd9bd3fb6ac6ba86d6f1ebf8473f1fd8d0004175"
+    },
+    {
+      "path": "src/components/Search/SearchBar.tsx",
+      "sha256": "a4519cfb84ee5653e9098dfa6b44bdb6bc2486a565274ac44fcb630d7f4438a7"
+    }
+  ],
+  "coverage": [
+    "c27 exact no-op and adapter",
+    "format selection/caret/mixed",
+    "link insertion/change/remove/cancel",
+    "undo redo and stable documents",
+    "composition guard and paste",
+    "explicit point symbol and visible bounds",
+    "authenticated vs authorization states",
+    "desktop/mobile search background"
+  ],
+  "automation": "scripts/config-tools/browser/rich_text_integration_acceptance.py",
+  "manualPending": [
+    "real OS Chinese IME",
+    "mobile physical device",
+    "actual unauthorized GitHub account if not available",
+    "GitHub external 404 source"
+  ],
+  "initialBaseline": "1882140f603e33a2ceadefb37557f5105daf8c48"
+}

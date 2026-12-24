@@ -45,11 +45,32 @@ try {
   const authenticated = response();
   await sessionHandler({ method: 'GET', headers: { cookie: `cairn_review_session=${encodeURIComponent(cookie)}` } }, authenticated);
   assert.equal(authenticated.statusCode, 200);
-  assert.deepEqual(authenticated.payload, { status: 'authenticated', principalId: 'alice', roles: ['contributor'] });
+  assert.deepEqual(authenticated.payload, { status: 'authenticated', principalId: 'alice', roles: ['contributor'], authorization: 'granted' });
   const fastAdmission = response();
   await sessionHandler({ method: 'GET', query: { includeRoles: '0' }, headers: { cookie: `cairn_review_session=${encodeURIComponent(cookie)}` } }, fastAdmission);
-  assert.deepEqual(fastAdmission.payload, { status: 'authenticated', principalId: 'alice', roles: [] });
+  assert.deepEqual(fastAdmission.payload, { status: 'authenticated', principalId: 'alice', roles: [], authorization: 'not-checked' });
   assert.equal(identityCalls, 1, 'fast review admission must not call Dispatcher identity');
+  const cases = [
+    ['empty', true, { roles: [] }, 'none'],
+    ['http-error', false, { roles: [] }, 'failed'],
+    ['invalid-roles', true, { roles: ['unexpected'] }, 'failed'],
+    ['no-roles', true, {}, 'failed'],
+    ['bad-json', true, null, 'failed'],
+  ];
+  const savedFetch = globalThis.fetch;
+  for (const [name, ok, body, authorization] of cases) {
+    globalThis.fetch = async () => ({ok, json: async () => { if(body === null) throw Error('invalid-json'); return body; }});
+    const result=response();
+    await sessionHandler({method:'GET',headers:{cookie:`cairn_review_session=${encodeURIComponent(cookie)}`}},result);
+    assert.equal(result.payload.status,'authenticated',name);
+    assert.equal(result.payload.authorization,authorization,name);
+    assert.equal(result.headers['Cache-Control'],'no-store');
+  }
+  globalThis.fetch = async () => { throw Error('network-failed'); };
+  const network=response();
+  await sessionHandler({method:'GET',headers:{cookie:`cairn_review_session=${encodeURIComponent(cookie)}`}},network);
+  assert.equal(network.payload.authorization,'failed');
+  globalThis.fetch=savedFetch;
   const anonymous = response();
   await sessionHandler({ method: 'GET', headers: {} }, anonymous);
   assert.deepEqual(anonymous.payload, { status: 'anonymous' });
@@ -69,7 +90,7 @@ try {
   const invalidPopupStart = response();
   startHandler({ query: { mode: 'popup', nonce: 'not-a-nonce' } }, invalidPopupStart);
   assert.equal(invalidPopupStart.statusCode, 400);
-  assert.equal(invalidPopupStart.payload.error, 'invalid-oauth-popup-nonce');
+  assert.match(invalidPopupStart.payload, /invalid-oauth-popup-nonce/);
   const fetchBeforeCallback = globalThis.fetch;
   globalThis.fetch = async (url) => String(url).includes('access_token')
     ? { ok: true, json: async () => ({ access_token: 'test-token' }) }
@@ -83,6 +104,20 @@ try {
     assert.match(String(popupCallback.payload), /cairn-review-auth-complete/);
     assert.match(String(popupCallback.payload), /https:\/\/cmap\.example\.test/);
     assert.match(String(popupCallback.payload), new RegExp(nonce));
+    for (const kind of ['cancel','token','user','network','json','invalid-state','expired']) {
+      globalThis.fetch = async (url) => {
+        if(kind==='network')throw Error('private-internal-details');
+        if(kind==='json')return {ok:true,json:async()=>{throw Error('secret-json');}};
+        return {ok:!(kind==='token'&&String(url).includes('access_token'))&&!(kind==='user'&&String(url).includes('/user')),json:async()=>String(url).includes('access_token')?{access_token:'private-token'}:{login:'alice'}};
+      };
+      const result=response(),state=kind==='invalid-state'?'invalid':sign({nonce,popup:true,expiresAt:Date.now()+(kind==='expired'?-1000:60000)},secret);
+      await callbackHandler({query:{state,...(kind==='cancel'?{error:'access_denied'}:{code:'private-code'})}},result);
+      assert.ok(result.statusCode>=400,kind);
+      assert.equal(result.headers['Set-Cookie'],undefined,kind);
+      assert.match(result.payload,/登录未完成/,kind);
+      assert.doesNotMatch(result.payload,/private-token|private-code|private-internal-details|secret-json/,kind);
+      assert.equal(result.payload.includes('postMessage'),!['invalid-state','expired'].includes(kind),kind);
+    }
   } finally {
     globalThis.fetch = fetchBeforeCallback;
   }

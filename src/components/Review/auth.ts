@@ -2,6 +2,8 @@ export type ReviewAuthSessionState = {
   status: 'anonymous' | 'authenticated' | 'expired' | 'unavailable';
   principalId?: string;
   roles?: string[];
+  /** Feedback only. Every protected operation still authorizes on the server. */
+  authorization?: 'not-checked' | 'granted' | 'none' | 'failed';
   message?: string;
 };
 
@@ -17,7 +19,7 @@ export type ReviewAuthSessionOptions = {
 export interface ReviewAuthPort {
   getSession(options?: ReviewAuthSessionOptions): Promise<ReviewAuthSessionState>;
   /** Opens a short-lived provider popup and resolves after the parent session is refreshed. */
-  beginLogin(): Promise<void>;
+  beginLogin(options?: {signal?:AbortSignal}): Promise<void>;
   logout(): Promise<void>;
 }
 
@@ -28,5 +30,6 @@ export function normalizeReviewAuthSession(value: unknown): ReviewAuthSessionSta
   if (status !== 'anonymous' && status !== 'authenticated' && status !== 'expired' && status !== 'unavailable') return { status: 'unavailable', message: '登录服务返回了未知会话状态，请刷新状态。' };
   const principalId = typeof input.principalId === 'string' && input.principalId.trim() ? input.principalId.trim() : undefined;
   const roles = Array.isArray(input.roles) ? input.roles.filter((role): role is string => typeof role === 'string' && !!role.trim()) : undefined;
-  return { status, ...(principalId ? { principalId } : {}), ...(roles ? { roles } : {}), ...(typeof input.message === 'string' ? { message: input.message } : {}) };
+  const authorization = ['not-checked', 'granted', 'none', 'failed'].includes(String(input.authorization)) ? input.authorization as ReviewAuthSessionState['authorization'] : 'not-checked';
+  return { status, ...(principalId ? { principalId } : {}), ...(roles ? { roles } : {}), ...(status === 'authenticated' ? { authorization } : {}), ...(typeof input.message === 'string' ? { message: input.message } : {}) };
 }

@@ -63,6 +63,12 @@
       "modules": [
         "*"
       ]
+    },
+    {
+      "pattern": "^src/components/Search/",
+      "modules": [
+        "render"
+      ]
     }
   ],
   "tests": [
@@ -4437,7 +4443,11 @@
       "sourcePath": "scripts/review/test-review-auth-routes.mjs",
       "owner": "Web review",
       "covers": [
-        "scripts/review/test-review-auth-routes.mjs"
+        "scripts/review/test-review-auth-routes.mjs",
+        "api/_oauthFeedback.mjs",
+        "api/auth/github/start.mjs",
+        "api/auth/github/callback.mjs",
+        "api/auth/github/session.mjs"
       ],
       "modules": [
         "review"
@@ -6846,6 +6856,88 @@
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "Combined actual map, BUD/line/point boundaries, PWA, preview and player interaction acceptance; shared profile and server retained within one isolated shard."
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/config-tools/browser/rich_text_integration_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rich_text_integration_acceptance.py",
+      "owner": "Web studio/render/review",
+      "covers": [
+        "src/configStudio/RichTextEditor.tsx",
+        "src/configStudio/richTextBridge.ts",
+        "src/configStudio/richTextKernel.ts",
+        "src/configStudio/richTextDom.ts",
+        "src/components/Rules/rendering/labelLayout.ts",
+        "src/components/Rules/rendering/labelPlacement.ts",
+        "src/components/Review/auth.ts",
+        "src/components/Settings/ReviewAuthSettingsSection.tsx",
+        "src/components/Search/SearchBar.tsx",
+        "src/styles/colorScheme.css",
+        "scripts/browser/fixtures/rich-text-integration.tsx"
+      ],
+      "modules": [
+        "studio",
+        "render",
+        "review"
+      ],
+      "baseline": false,
+      "fixture": "scripts/browser/fixtures/rich-text-integration.html; isolated production components, no cloud writes",
+      "expectedSeconds": 12,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Local Windows Chromium 159: 5.28 s and Firefox 162: 3.56 s; 12 s budget preserves cold-start margin. Real OS IME and physical mobile device remain manual.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "id": "browser-rich-text-symbol-auth",
+      "shard": "browser-studio-authoring",
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "cdp"
+      }
+    },
+    {
+      "command": [
+        "python3",
+        "scripts/config-tools/browser/rich_text_integration_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/rich_text_integration_acceptance.py",
+      "owner": "Web studio/render/review",
+      "covers": [
+        "src/configStudio/RichTextEditor.tsx",
+        "src/configStudio/richTextBridge.ts",
+        "src/configStudio/richTextKernel.ts",
+        "src/configStudio/richTextDom.ts",
+        "src/components/Rules/rendering/labelLayout.ts",
+        "src/components/Rules/rendering/labelPlacement.ts",
+        "src/components/Review/auth.ts",
+        "src/components/Settings/ReviewAuthSettingsSection.tsx",
+        "src/components/Search/SearchBar.tsx",
+        "src/styles/colorScheme.css",
+        "scripts/browser/fixtures/rich-text-integration.tsx"
+      ],
+      "modules": [
+        "studio",
+        "render",
+        "review"
+      ],
+      "baseline": false,
+      "fixture": "scripts/browser/fixtures/rich-text-integration.html; isolated production components, no cloud writes",
+      "expectedSeconds": 12,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "Local Windows Chromium 159: 5.28 s and Firefox 162: 3.56 s; 12 s budget preserves cold-start margin. Real OS IME and physical mobile device remain manual.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "id": "firefox-rich-text-symbol-auth",
+      "shard": "firefox",
+      "environment": {
+        "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
+      }
     }
   ],
   "aliases": {
@@ -8512,6 +8604,10 @@
       "path": "scripts/config-tools/browser/station_layout_acceptance.py",
       "testId": "station-layout-acceptance-v14",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/rich_text_integration_acceptance.py",
+      "testId": "browser-rich-text-symbol-auth"
     }
   ],
   "exclusions": {
@@ -8646,7 +8742,8 @@
       "purpose": "Map geometry, labels, navigation and configured display equivalence",
       "impactPaths": [
         "^src/components/Rules/rendering/",
-        "^src/core/project/(?:road|navigation)"
+        "^src/core/project/(?:road|navigation)",
+        "^src/components/Search/"
       ],
       "sharedDependencies": [
         "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",

@@ -38,11 +38,14 @@ assert b.evaluate('window.__c18.state.json')=='{"ok":1}'
 record('A18: invalid JSON retained and blocks action; repaired final text is saved by direct click')
 b.screenshot('c18-input-buffer-real.png')
 
+b.wait('!!document.querySelector(".ProseMirror")')
 fill('[aria-label="富文本验收 正文"]','Style and safe link')
-b.evaluate("(()=>{const e=document.querySelector('[aria-label=\"富文本验收 正文\"]');const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r);e.dispatchEvent(new MouseEvent('mouseup',{bubbles:true}));})()")
-b.click('粗体');b.click('斜体');b.click('下划线')
+# Native selection updates the editor state; toolbar formatting is saved by the
+# same explicit buffered action as ordinary Studio edits.
+for event in ['keyDown','keyUp']:b.call('Input.dispatchKeyEvent',{'type':event,'key':'a','code':'KeyA','modifiers':2,'windowsVirtualKeyCode':65})
+b.click('粗体');b.click('斜体');b.click('下划线');b.click('保存验收')
 assert b.evaluate('window.__c18.state.rich.paragraphs[0].runs.some(run=>run.bold&&run.italic&&run.underline)')
-b.click('普通文本')
+b.click('清除文字格式');b.click('保存验收')
 assert not b.evaluate('window.__c18.state.rich.paragraphs[0].runs.some(run=>run.bold||run.italic||run.underline)')
 record('A13: selected rich text formatting persists; normal style removes inherited emphasis')
 
