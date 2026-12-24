@@ -1,5 +1,7 @@
 # CairnMap 配置维护与设计手册 v1.6
 
+2026-12-24 预览展示候选：标签诊断移到画布下方并默认折叠，支持鼠标／键盘展开；定位、候选、避让和 c27／COS 保持。[部署与验收](../preview-diagnostic-layout-deployment.md)。本项基于已合并 #118，不要求上传尚未发布的 STA 配置包；前轮配置发布继续按原说明执行。
+
 2026-12-24 联合源码候选：关于／公告编辑器、显式符号避让与 STA 最小包、登录反馈和地图搜索框底色见[逐轮部署说明](../rich-text-symbol-auth-deployment.md)。沿用 c27／COS，权限和公告登录判断保持；这是候选说明，不改写下方历史生产收尾快照。
 
 截至 2026-12-23，本轮已核验生产收尾：Web [#116](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Web/pull/116) 已部署，正式配置为 **COS r183／c27**。**BUD 保留原锚点、原偏移和原显隐，不执行旧候选中的 BUD 锚点修改或 SBP＋BUD 合包方案。** 当前状态、STA 配置发布和验收范围见[本轮生产收尾记录](../../Update_Log/20261223-point-label-primary-priority.md#生产收尾补记)。这是本轮核验快照，历史参考身份仍按原日期保留。

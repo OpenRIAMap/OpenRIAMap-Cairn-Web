@@ -1,7 +1,7 @@
 import {usePreviewRuntime} from './usePreviewRuntime';
 import { resolveNodeFieldSettings } from './nodeFieldSettings';
 import { MAP_ZOOM_BOUNDS, TILE_ZOOM_BOUNDS } from '@/lib/mapZoom';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as L from 'leaflet';
 import { MapContainer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -190,13 +190,37 @@ export function previewScenarioCompatible(config: ConfigPackageV3, node: Categor
 }
 
 type NeighborStatus={id:string;text:string;gapPx:number;reason?:string;pending:boolean;executionOrder:string[];outcome?:import('../components/Rules/rendering/labelLayout').PointNeighborPlacement;hidden?:boolean;candidate?:string};
-function PointNeighborStatus(){
-  const map=useMap(),[rows,setRows]=useState<NeighborStatus[]>([]);
-  useEffect(()=>{const receive=(event:Event)=>setRows((event as CustomEvent<NeighborStatus[]>).detail);const container=map.getContainer();container.addEventListener('ria:point-neighbor-status',receive);return()=>container.removeEventListener('ria:point-neighbor-status',receive);},[map]);
-  return rows.length?<div className="absolute left-3 right-3 top-14 z-[1100] rounded border bg-white/95 p-2 text-xs" aria-label="贴邻间距诊断"><p>首选位置与 X/Y 优先检查；备选继承净间距，允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=>{
+const NeighborReceiver=createContext<((rows:NeighborStatus[])=>void)|undefined>(undefined);
+/** The listener stays inside Leaflet; the visible diagnostics do not. */
+function PointNeighborStatusListener(){
+  const map=useMap(),receive=useContext(NeighborReceiver);
+  useEffect(()=>{
+    if(!receive)return;
+    let active=true;
+    const container=map.getContainer(),listener=(event:Event)=>{if(active)receive((event as CustomEvent<NeighborStatus[]>).detail);};
+    receive([]);container.addEventListener('ria:point-neighbor-status',listener);
+    return()=>{active=false;container.removeEventListener('ria:point-neighbor-status',listener);};
+  },[map,receive]);
+  return null;
+}
+function PointNeighborDetails({rows}:{rows:NeighborStatus[]}){
+  const [open,setOpen]=useState(false);
+  return rows.length?<details data-fold-transient open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="my-2 min-w-0 rounded border bg-white/95 p-2 text-xs [overflow-wrap:anywhere]" aria-label="标签定位诊断">
+    <summary className="cursor-pointer font-semibold">标签定位诊断</summary>
+    <div className="mt-2" aria-label="贴邻间距诊断"><p>首选位置与 X/Y 优先检查；备选继承净间距，允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=>{
     const primary=row.outcome?.attempts[0],failed=primary&&!primary.accepted;
     return <p key={row.id}>{row.text}：{row.pending?'等待符号度量':`${row.gapPx.toFixed(2)} px`} · 执行顺序 {row.executionOrder.join(' → ')} · {row.pending?'等待度量':row.hidden?'全部失败隐藏':primary?.accepted?'首选成功':`当前备选 ${row.candidate??'—'}`}{failed?` · 首选失败：${primary.reason??'未通过约束'}`:row.reason?` · ${row.reason}`:''}</p>;
-  })}</div>:null;
+  })}</div></details>:null;
+}
+function PointNeighborDiagnostics({scope,children}:{scope:string;children:ReactNode}){
+  const [status,setStatus]=useState<{scope:string;rows:NeighborStatus[]}>({scope,rows:[]});
+  const receive=useCallback((rows:NeighborStatus[])=>setStatus({scope,rows}),[scope]);
+  // Keep the map children stable while records or the fold change. Its full
+  // height is independent of the diagnostics, which use the scroll area below.
+  return <NeighborReceiver.Provider value={receive}><div className="h-full min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" data-preview-diagnostics-viewport>
+    {children}
+    <PointNeighborDetails key={scope} rows={status.scope===scope?status.rows:[]}/>
+  </div></NeighborReceiver.Provider>;
 }
 
 export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
@@ -237,10 +261,10 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
     invalidate();
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [map]);
-  return <div ref={containerRef} className="relative h-full min-h-[300px] w-full min-w-0 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
+  return <PointNeighborDiagnostics scope={node.nodeId+':'+scenario}><div ref={containerRef} className="relative h-full min-h-[300px] w-full min-w-0 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
     <MapContainer center={[0, 0]} zoom={leafletZoom} minZoom={MAP_ZOOM_BOUNDS.minZoom} maxZoom={MAP_ZOOM_BOUNDS.maxZoom} zoomControl={false} attributionControl crs={createDynmapCRS(getWorldConfig('zth'))} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
       <TileLayer onError={setTileError} />
-      <PointNeighborStatus />
+      <PointNeighborStatusListener />
       <LockedViewport zoom={leafletZoom} onReady={setMap} onZoom={(value) => setZoom(toZoomLevel(value))} />
       {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId="zth" visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources manageWorldLoading={false} configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
     </MapContainer>
@@ -252,7 +276,7 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
       <span aria-live="polite" className="min-w-20 border-x px-2 py-1 text-center text-xs leading-6">规则 Zoom {zoom}</span>
       <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label="放大验证器" onClick={() => setZoom((value) => Math.min(8, value + 1))}>＋</button>
     </div>
-  </div>;
+  </div></PointNeighborDiagnostics>;
 }
 
 export default ConfigRuntimePreview;
