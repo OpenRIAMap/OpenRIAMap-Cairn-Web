@@ -17,6 +17,85 @@ try:
     assert not b.errors,b.errors
     (OUT/'station-layout-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     b.screenshot('station-layout.png')
+    # Display-only diagnostics share the existing real preview fixture.
+    diagnostic_checks=[]
+    summary='details[aria-label="\u6807\u7b7e\u5b9a\u4f4d\u8bca\u65ad"] summary'
+    details='details[aria-label="\u6807\u7b7e\u5b9a\u4f4d\u8bca\u65ad"]'
+    def click_diagnostic():
+        b.evaluate('document.querySelector('+json.dumps(summary)+').scrollIntoView({block:"center"})')
+        pos=b.evaluate('(()=>{const r=document.querySelector('+json.dumps(summary)+').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()')
+        for kind in ['mousePressed','mouseReleased']:b.call('Input.dispatchMouseEvent',{'type':kind,'button':'left','clickCount':1,**pos})
+    def diagnostic_snapshot():
+        return b.evaluate('diagnosticFixture.snapshot()')
+    def same_view(before,after):
+        for key in ['mounts','viewportEvents','center','zoom','size','labels','rows','events']:
+            assert before[key]==after[key],(key,before[key],after[key])
+    b.evaluate('diagnosticFixture.mount()')
+    b.wait('Boolean(document.querySelector('+json.dumps(details)+'))&&!document.body.innerText.includes("\u9884\u89c8\u66f4\u65b0\u4e2d")')
+    b.evaluate('new Promise(r=>setTimeout(r,350))')
+    assert not b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    placement=b.evaluate('(()=>{const panel=document.querySelector('+json.dumps(details)+'),map=diagnosticFixture.container();return {outside:!map.contains(panel),below:panel.getBoundingClientRect().top>=map.getBoundingClientRect().bottom-1};})()')
+    assert placement=={'outside':True,'below':True},placement
+    before=diagnostic_snapshot();initial_real_rows=before['rows'];click_diagnostic();b.wait('document.querySelector('+json.dumps(details)+').open')
+    b.evaluate('new Promise(r=>setTimeout(r,200))');same_view(before,diagnostic_snapshot())
+    for key,code in [(' ',32),('Enter',13)]:
+        b.evaluate('document.querySelector('+json.dumps(summary)+').focus()')
+        for kind in ['keyDown','keyUp']:b.call('Input.dispatchKeyEvent',{'type':kind,'key':key,'code':'Space' if code==32 else 'Enter','windowsVirtualKeyCode':code,**({'text':' ' if code==32 else '\r'} if kind=='keyDown' else {})})
+        b.evaluate('new Promise(r=>setTimeout(r,100))')
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    same_view(before,diagnostic_snapshot())
+    diagnostic_checks.append('below canvas, default folded; mouse/keyboard toggles keep map identity, size, center, zoom, label DOM and diagnostic/event counts')
+    b.evaluate('diagnosticFixture.mount("STA","singlePoint","Edited preview name")')
+    b.wait('document.querySelector('+json.dumps(details)+')?.textContent.replace(/\\s+/g," ").includes("Edited preview name")')
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    old_zoom=diagnostic_snapshot()['zoom']
+    b.click('\u653e\u5927\u9a8c\u8bc1\u5668')
+    b.wait('diagnosticFixture.snapshot().zoom!=='+str(old_zoom))
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    saved=diagnostic_snapshot()['rows']
+    b.evaluate('diagnosticFixture.empty()');b.wait('!document.querySelector('+json.dumps(details)+')')
+    b.evaluate('diagnosticFixture.emit('+json.dumps(saved)+')');b.wait('Boolean(document.querySelector('+json.dumps(details)+'))')
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    diagnostic_checks.append('ordinary edits, native Zoom and empty/new event updates retain current fold choice without stale empty content')
+    original_map=diagnostic_snapshot()['mounts']
+    for target,scenario in [('ISP','singlePoint'),('STA','multiPoint')]:
+        b.evaluate('diagnosticFixture.mount('+json.dumps(target)+','+json.dumps(scenario)+')')
+        b.wait('Boolean(document.querySelector('+json.dumps(details)+'))&&!document.body.innerText.includes("\u9884\u89c8\u66f4\u65b0\u4e2d")')
+        assert not b.evaluate('document.querySelector('+json.dumps(details)+').open')
+        assert diagnostic_snapshot()['mounts']==original_map
+    diagnostic_checks.append('non-STA point receives same diagnostics; category/scenario change resets fold while retaining MapContainer')
+    raw=diagnostic_snapshot()['rows'][0]
+    rows=[]
+    for index,text in enumerate(['Pending '+('LongName'*20),'Primary success','Fallback','Fourth not shown']):
+        row={**raw,'id':'controlled-'+str(index),'text':text,'pending':index==0,'hidden':False}
+        if index==1:row['outcome']={**row.get('outcome',{}),'attempts':[{'accepted':True}]}
+        if index==2:row.update({'candidate':'W','outcome':{**row.get('outcome',{}),'attempts':[{'accepted':False,'reason':'self'}]}})
+        rows.append(row)
+    b.evaluate('diagnosticFixture.emit('+json.dumps(rows)+')')
+    click_diagnostic();b.wait('document.querySelector('+json.dumps(details)+').open')
+    content=b.evaluate('document.querySelector('+json.dumps(details)+').textContent')
+    assert 'Fourth not shown' not in content and 'Pending' in content and 'Primary success' in content and 'Fallback' in content
+    b.screenshot('preview-diagnostics-desktop.png')
+    for width in [390,1440]:
+        b.call('Emulation.setDeviceMetricsOverride',{'width':width,'height':900,'deviceScaleFactor':1,'mobile':width==390})
+        b.evaluate('new Promise(r=>setTimeout(r,150))')
+        assert b.evaluate('(()=>{const e=document.querySelector("[data-preview-diagnostics-viewport]");return e.scrollWidth<=e.clientWidth+1&&e.scrollHeight>e.clientHeight;})()')
+        before=diagnostic_snapshot();click_diagnostic();b.evaluate('new Promise(r=>setTimeout(r,150))');same_view(before,diagnostic_snapshot())
+        click_diagnostic();b.evaluate('new Promise(r=>setTimeout(r,150))');same_view(before,diagnostic_snapshot())
+        if width==390:b.screenshot('preview-diagnostics-narrow.png')
+    diagnostic_checks.append('controlled existing event fields display pending/primary/fallback, keep three-row cap, wrap and scroll at desktop/narrow widths')
+    rows[0].update({'pending':False,'hidden':True})
+    b.evaluate('diagnosticFixture.emit('+json.dumps([rows[0]])+')')
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').textContent.includes("\u5168\u90e8\u5931\u8d25\u9690\u85cf")')
+    b.evaluate('window.oldDiagnosticContainer=diagnosticFixture.container();diagnosticFixture.unmount()')
+    b.wait('!document.querySelector(".leaflet-container")')
+    b.evaluate('diagnosticFixture.mount()');b.wait('Boolean(document.querySelector('+json.dumps(details)+'))')
+    assert not b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    b.evaluate('oldDiagnosticContainer.dispatchEvent(new CustomEvent("ria:point-neighbor-status",{detail:[{...'+json.dumps(raw)+',text:"LATE_OLD_PREVIEW"}]}))')
+    assert not b.evaluate('document.querySelector('+json.dumps(details)+').textContent.includes("LATE_OLD_PREVIEW")')
+    assert not b.errors,b.errors
+    diagnostic_checks.append('closing/reopening resets fold; detached map late events cannot overwrite new preview')
+    (OUT/'preview-diagnostic-layout-result.json').write_text(json.dumps({'checks':diagnostic_checks,'initialRealRows':initial_real_rows,'placement':placement,'errors':b.errors,'stateBranches':'pending/primary/fallback/hidden use controlled existing events; initial records and all layout tests use the real renderer'},ensure_ascii=False,indent=2),encoding='utf-8')
     b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/label-contract.html'})
     b.wait('typeof window.runLabelContractChecks === "function"',60)
     contract=b.evaluate('runLabelContractChecks()')
