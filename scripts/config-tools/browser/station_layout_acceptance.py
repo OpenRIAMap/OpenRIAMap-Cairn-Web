@@ -34,6 +34,7 @@ try:
     b.wait('Boolean(document.querySelector('+json.dumps(details)+'))&&!document.body.innerText.includes("\u9884\u89c8\u66f4\u65b0\u4e2d")')
     b.evaluate('new Promise(r=>setTimeout(r,350))')
     assert not b.evaluate('document.querySelector('+json.dumps(details)+').open')
+    assert b.evaluate('document.querySelector('+json.dumps(details)+').hasAttribute("data-fold-transient")'),'diagnostics must be excluded by the existing Studio fold recorder'
     placement=b.evaluate('(()=>{const panel=document.querySelector('+json.dumps(details)+'),map=diagnosticFixture.container();return {outside:!map.contains(panel),below:panel.getBoundingClientRect().top>=map.getBoundingClientRect().bottom-1};})()')
     assert placement=={'outside':True,'below':True},placement
     before=diagnostic_snapshot();initial_real_rows=before['rows'];click_diagnostic();b.wait('document.querySelector('+json.dumps(details)+').open')

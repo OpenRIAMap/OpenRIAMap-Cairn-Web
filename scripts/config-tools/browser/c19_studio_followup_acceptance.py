@@ -183,6 +183,8 @@ def main():
         wait('Boolean(' + locate + ')')
         js(global_settings + '.open=false; ' + locate + '.click()')
         wait(global_settings + '.open')
+        # LazyDetails opens its native shell before its heavy body is mounted.
+        wait('Boolean(' + density + '?.querySelector("select"))')
         assert js(density + '.querySelector("select").value') == density_id
         scoped_click(density, '放弃草稿')
         checks.append('an actual density validation issue reopens the global panel and locates the affected item')

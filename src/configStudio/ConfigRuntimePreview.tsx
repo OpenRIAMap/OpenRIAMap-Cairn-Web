@@ -205,7 +205,7 @@ function PointNeighborStatusListener(){
 }
 function PointNeighborDetails({rows}:{rows:NeighborStatus[]}){
   const [open,setOpen]=useState(false);
-  return rows.length?<details open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="my-2 min-w-0 rounded border bg-white/95 p-2 text-xs [overflow-wrap:anywhere]" aria-label="标签定位诊断">
+  return rows.length?<details data-fold-transient open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="my-2 min-w-0 rounded border bg-white/95 p-2 text-xs [overflow-wrap:anywhere]" aria-label="标签定位诊断">
     <summary className="cursor-pointer font-semibold">标签定位诊断</summary>
     <div className="mt-2" aria-label="贴邻间距诊断"><p>首选位置与 X/Y 优先检查；备选继承净间距，允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=>{
     const primary=row.outcome?.attempts[0],failed=primary&&!primary.accepted;
