@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {readConfiguredField} from '@/configStudio/featureRelations';
 import type { ConfigPackageV3, ImageSource, ImageReference, ImagePresentation, GeometryKind, PointSymbol, ZoomPriorityRule } from '@/configStudio/types';
 import { acceptableImageUrl } from '@/configStudio/pointSymbol';
@@ -64,7 +65,7 @@ export function collectSymbolDemands(config: ConfigPackageV3, records: FeatureRe
       const image = symbol.image;
       for (const reference of image.mode === 'fixed' ? [image] : image.mode === 'valueMap' ? image.entries : []) {
         const errors = imageSourceFormProblems(reference, config.contractRevision);
-        if (errors.length || !acceptableImageUrl(reference.url)) problems.push(at + '：图片地址或来源形式无效');
+        if (errors.length || !acceptableImageUrl(reference.url)) problems.push(at + webMessage('web.symbolAssetSources.e2eb6fa5e19b'));
         else result.push({ kind: 'image', url: reference.url });
       }
     }

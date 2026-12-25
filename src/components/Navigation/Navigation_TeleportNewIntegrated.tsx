@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {buildTeleportHubIndex} from './teleportHubIndex';
 import { navigationPoint } from '@/core/project/navigationGeometry';
 import { assertNavigationInput, captureNavigationContext, type NavigationContext } from '../../core/project/navigationRuntime';
@@ -234,7 +235,7 @@ async function loadTeleportPoints(worldId: string, opt: {
       const warpId = String((item as any).ID ?? '').trim();
       if(!teleportNodeAvailable(item)){if(warpId)disabledWarps.add(warpId);continue;}
       const c = navigationPoint(item);
-      if (!warpId) throw Error('Warp 缺少 ID。');
+      if (!warpId) throw Error(webMessage('web.NavigationTeleportNewIntegrated.5e40aa8bceab'));
       const cy = Number((c as any).y);
       const elev = (item as any).elevation;
       const y = Number.isFinite(cy) ? cy : (isFiniteNum(elev) ? Number(elev) : DEFAULT_Y);
@@ -276,7 +277,7 @@ async function loadTeleportPoints(worldId: string, opt: {
       }
     }
 
-    if (!id || !tgt) throw Error(`${id || '传送点'} 的传送目标无法解析${warp ? `：Warp ID ${warp} 不存在或不在参与范围` : '：缺少有效目标坐标或 Warp'}。`);
+    if (!id || !tgt) throw Error(webMessage('web.NavigationTeleportNewIntegrated.0c9b769c1cab',{value0:String(id || '传送点'),value1:String(warp ? `：Warp ID ${warp} 不存在或不在参与范围` : '：缺少有效目标坐标或 Warp')}));
 
     const srcy = Number((c as any).y);
     const selev = (item as any).elevation;
@@ -392,7 +393,7 @@ function buildTeleportInternalGraph(tps:TeleportPoint[],graphKey:string,knn:numb
 
 export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportComputeOptions): Promise<NavTeleportNewIntegratedPlan> {
   const context=opt.navigationContext??captureNavigationContext();
-  if(!context.settings.teleport.enabled)throw Error('传送导航未启用。');
+  if(!context.settings.teleport.enabled)throw Error(webMessage('web.NavigationTeleportNewIntegrated.19f670ff757a'));
   opt={...opt,navigationContext:context,...(context.native?{elytraSpeed:opt.elytraSpeed??context.settings.common.elytraSpeed,walkSpeed:opt.walkSpeed??context.settings.common.walkSpeed}:{})};
   const worldId = opt.worldId;
   const useElytra = opt.useElytra ?? true;
@@ -536,13 +537,13 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
     const rh: RouteHighlightData = {
       styledSegments: [],
       stationMarkers: [
-        { kind: 'start', coord: rawStart, label: '起点', color: '#2563eb', radius: 6 },
-        { kind: 'end', coord: endCoord, label: '终点', color: '#ef4444', radius: 6 },
+        { kind: 'start', coord: rawStart, label: webMessage('web.NavigationTeleportNewIntegrated.5491701e1c3a'), color: '#2563eb', radius: 6 },
+        { kind: 'end', coord: endCoord, label: webMessage('web.NavigationTeleportNewIntegrated.129b7f6241e0'), color: '#ef4444', radius: 6 },
       ],
       startCoord: rawStart,
       endCoord,
-      startLabel: '起点',
-      endLabel: '终点',
+      startLabel: webMessage('web.NavigationTeleportNewIntegrated.5491701e1c3a'),
+      endLabel: webMessage('web.NavigationTeleportNewIntegrated.129b7f6241e0'),
     };
     return {
       ok: false,
@@ -627,8 +628,8 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
   const stationMarkers: RouteStationMarker[] = [];
 
   // 起终点 marker
-  stationMarkers.push({ kind: 'start', coord: rawStart, label: '起点', color: '#2563eb', radius: 6 });
-  stationMarkers.push({ kind: 'end', coord: endCoord, label: '终点', color: '#ef4444', radius: 6 });
+  stationMarkers.push({ kind: 'start', coord: rawStart, label: webMessage('web.NavigationTeleportNewIntegrated.5491701e1c3a'), color: '#2563eb', radius: 6 });
+  stationMarkers.push({ kind: 'end', coord: endCoord, label: webMessage('web.NavigationTeleportNewIntegrated.129b7f6241e0'), color: '#ef4444', radius: 6 });
 
   for (const seg of finalSegs) {
     if (seg.kind === 'personal_return') {
@@ -637,7 +638,7 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
         coords: [seg.from, seg.to],
         dashed: true,
         color: '#f97316',
-        tooltip: `返回主城：${seg.returnPointName}`,
+        tooltip: webMessage('web.NavigationTeleportNewIntegrated.42dadb72f498',{value0:String(seg.returnPointName)}),
       });
       continue;
     }
@@ -647,7 +648,7 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
         coords: [seg.from, seg.to],
         dashed: true,
         color: '#a855f7',
-        tooltip: `传送：${seg.tpName}`,
+        tooltip: webMessage('web.NavigationTeleportNewIntegrated.14991d8c4b7a',{value0:String(seg.tpName)}),
       });
       continue;
     }
@@ -657,7 +658,7 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
       coords: [seg.from, seg.to],
       dashed: true,
       color: '#22c55e',
-      tooltip: useElytra ? '鞘翅飞行' : '步行',
+      tooltip: useElytra ? webMessage('web.NavigationTeleportNewIntegrated.35fba159cbe6') : webMessage('web.NavigationTeleportNewIntegrated.3a8b5cef5790'),
     });
   }
 
@@ -666,8 +667,8 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
     stationMarkers,
     startCoord: rawStart,
     endCoord,
-    startLabel: '起点',
-    endLabel: '终点',
+    startLabel: webMessage('web.NavigationTeleportNewIntegrated.5491701e1c3a'),
+    endLabel: webMessage('web.NavigationTeleportNewIntegrated.129b7f6241e0'),
   };
 
   return {

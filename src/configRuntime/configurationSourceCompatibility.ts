@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import type {ConfigPackageV3} from '../configStudio/types';
 import {getRuleDataSourceSnapshot} from '../components/Rules/data/formalDataSourceRuntime';
 import {
@@ -19,10 +20,10 @@ export async function verifyConfigurationWorlds(config: ConfigPackageV3, signal?
   const unreachable = await Promise.all(application.worlds.filter(world => world.enabled).map(async world => {
     const dataset = datasets[world.id];
     const source = getRuleDataSourceSnapshot(world.id, undefined, application);
-    if (source.readerKind !== 'formal-release-v2') throw Error(`世界 ${world.id} 的数据读取协议不受支持。`);
+    if (source.readerKind !== 'formal-release-v2') throw Error(webMessage('web.configurationSourceCompatibility.72c254c46785',{value0:String(world.id)}));
     if (dataset?.effectiveReaderProtocol === 'openriamap.formal-release-reader.v4' &&
         (config.contractRevision < 26 || application.preferences.railwayRoles?.model?.version !== 'rail-v2')) {
-      throw Error(`世界 ${world.id} 的已加载数据要求 c26 或以上的铁路模型。`);
+      throw Error(webMessage('web.configurationSourceCompatibility.9e648bb083aa',{value0:String(world.id)}));
     }
     if (dataset) {
       const visible = new Set(dataset.features.map(row => row.OID ?? row.ID));
@@ -55,7 +56,7 @@ export async function verifyConfigurationWorlds(config: ConfigPackageV3, signal?
     } catch (error) {
       signal?.throwIfAborted();
       if (error instanceof FormalReleaseReaderError && (error.code === 'network' || error.status === 503 || error.status === 504)) return world.id;
-      throw Error(`世界 ${world.id} 的配置兼容核验未通过：${error instanceof Error ? error.message : String(error)}`);
+      throw Error(webMessage('web.configurationSourceCompatibility.860134bb430c',{value0:String(world.id),value1:String(error instanceof Error ? error.message : String(error))}));
     }
   }));
   return unreachable.filter((id): id is string => Boolean(id));

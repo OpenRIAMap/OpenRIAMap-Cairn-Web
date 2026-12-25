@@ -1,9 +1,10 @@
+import {diagnosedJson} from './_networkDiagnostic.mjs';
 import {normalizeAuditSelection} from '../src/core/audit/contributionContract.mjs';
 import { requireReviewAutomation } from './_reviewAutomation.mjs';
 import { signDispatcherRequest, verifySession } from './review-relay-transfer.mjs';
 
 const operations = new Set([
-  'project-gallery', 'data-snapshot-sync',
+  'project-gallery', 'data-snapshot-sync', 'maintenance',
   'world-version', 'failed-recovery-precheck', 'failed-recovery-confirm',
   'detail', 'list', 'revision-upload-request', 'revision-upload-complete', 'revision-upload-progress', 'save',
   'precheck', 'approve', 'reject', 'request-changes', 'reopen', 'save-and-approve',
@@ -89,6 +90,15 @@ function requireStatusBoardSave(request) {
 export function normalizeReviewControlRequest(input, actor) {
   const operation = input?.operation;
   if (!operations.has(operation)) throw new Error('invalid-review-control-operation');
+  if(operation==='maintenance'){
+    const request=input.request;
+    const fields={inspect:['action','requestId'],set:['action','requestId','closed','expectedVersion','reason'],reconcile:['action','requestId','expectedVersion','reason','permitId']};
+    if(request?.action==='inspect' && request.requestId!==undefined &&
+      (typeof request.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,90}$/.test(request.requestId)))throw Error('invalid-maintenance-request');
+    if(!request||!Object.hasOwn(fields,request.action)||Object.keys(request).some(k=>!fields[request.action].includes(k))||
+      JSON.stringify(request).length>1400)throw Error('invalid-maintenance-request');
+    return {operation,actor,request};
+  }
   if(operation==='project-gallery'){
     const request=input.request;
     const fields=request?.action==='begin'?['action','id','add','remove']:['action','id'];
@@ -97,10 +107,13 @@ export function normalizeReviewControlRequest(input, actor) {
     return {operation,actor,request};
   }
   if(operation==='data-snapshot-sync'){
-    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:[];
+    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:
+      request?.action==='takeover'?['action','jobId','requestId','expectedVersion','expectedOperator','confirmed']:[];
     if(!request||!fields.length||Object.keys(request).sort().join()!==fields.sort().join())throw Error('invalid-data-sync-request');
-    if(['enqueue','enqueue-web'].includes(request.action)&&!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId??''))throw Error('invalid-data-sync-request');
-    if(['progress','retry'].includes(request.action)&&!/^data-sync-[a-f0-9]{32}$/.test(request.jobId??''))throw Error('invalid-data-sync-request');
+    if(fields.includes('requestId')&&(typeof request.requestId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId)))throw Error('invalid-data-sync-request');
+    if(fields.includes('jobId')&&(typeof request.jobId!=='string'||!/^data-sync-[a-f0-9]{32}$/.test(request.jobId)))throw Error('invalid-data-sync-request');
+    if(request.action==='takeover'&&(request.confirmed!==true||!Number.isSafeInteger(request.expectedVersion)||
+      request.expectedVersion<0||request.expectedOperator!==actor.principalId))throw Error('invalid-data-sync-request');
     return {operation,actor,request:{...request}};
   }
   if(['public-release-history-query','contribution-audit-coverage','contribution-audit-query','contribution-audit-detail'].includes(operation)){
@@ -229,16 +242,15 @@ export async function forwardReviewControl({ input, session, environment = proce
   if (!runtime.base || !runtime.sessionSecret || !runtime.dispatcherSecret) throw new Error('workflow-broker-not-configured');
   const body = normalizeReviewControlRequest(input, { principalId: session.login });
   const signed = signDispatcherRequest(body, runtime.dispatcherSecret);
-  const response = await fetcher(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, {
+  return diagnosedJson(body.operation,diagnosticId=>fetcher(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature },
+    headers: { 'x-cairn-diagnostic':diagnosticId,'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature },
     body: JSON.stringify(body),
-  });
-  const payload = await response.json();
-  return { status: response.status, payload };
+  }));
 }
 
 export default async function handler(req, res) {
+  res.setHeader('Cache-Control','no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'method-not-allowed' });
   if (!requireReviewAutomation(res)) return;
   const runtime = runtimeConfig();
@@ -252,6 +264,6 @@ export default async function handler(req, res) {
   } catch (error) {
     const message = error instanceof Error ? error.message : 'review-control-failed';
     const status = message.startsWith('invalid-') ? 400 : message === 'workflow-broker-not-configured' ? 503 : 502;
-    return res.status(status).json({ error: message });
+    return res.status(status).json({ error: /^(?:invalid-[a-z0-9-]+|workflow-broker-not-configured)$/.test(message)?message:'review-control-failed' });
   }
 }

@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { useEffect,useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
@@ -11,14 +12,14 @@ import type { FormalReleaseSet } from '@/components/Rules/data/formalReleaseRead
 type Plan = {operationId:string;planSha256:string;plan:{action:string;reason:string;worldId:string|null;targetVersion:number|null;expiresAt:number;before:{worldVersion:number;dataReleaseId:string;contentSha256:string}|null};publicationVersion:number};
 type Progress = {operationId:string;state:string;error?:string};
 const errors:Record<string,string>={
-  'world-version-target-occupied':'目标编号已被本世界占用，不能覆盖。',
-  'world-version-precheck-stale':'预检已过期或正式状态已变化，请重新预检。',
-  'world-version-operation-pending':'另一个世界版本任务尚未完成，请先完成或恢复原任务。',
-  'world-version-review-release-pending':'当前仍有审核发布任务未完成，请先处理原任务。',
-  'world-version-management-disabled':'服务端尚未启用世界版本管理，请先完成配套部署。',
-  'world-version-target-invalid':'目标版本必须是合法的正整数。',
-  'world-version-operation-running':'任务仍在执行；进程中断后，请等待执行租约结束再恢复。',
-  'role-not-authorized':'当前账号没有维护者权限。',
+  'world-version-target-occupied':webMessage('web.WorldVersionControl.1074986637c7'),
+  'world-version-precheck-stale':webMessage('web.WorldVersionControl.5964df01c696'),
+  'world-version-operation-pending':webMessage('web.WorldVersionControl.fc37cab06fee'),
+  'world-version-review-release-pending':webMessage('web.WorldVersionControl.c15f4214d6c4'),
+  'world-version-management-disabled':webMessage('web.WorldVersionControl.e6cd4113ad8e'),
+  'world-version-target-invalid':webMessage('web.WorldVersionControl.ac781b35ead8'),
+  'world-version-operation-running':webMessage('web.WorldVersionControl.fa0273b3b3d0'),
+  'role-not-authorized':webMessage('web.WorldVersionControl.89a87b5e6a3b'),
 };
 const stages:Record<string,string>={prepared:'已预检',authorizing:'正在记录授权',queued:'已排队',committing:'正在提交编号',committed:'编号已生效，正在补齐登记','mirror-pending':'等待镜像完成',completed:'已完成','recovery-required':'需要恢复原任务',failed:'未生效，请重新预检'};
 export async function worldVersionCommand<T>(request:Record<string,unknown>):Promise<T>{
@@ -34,7 +35,7 @@ export function WorldVersionControl({worldId,name,canManage,onChanged}:{worldId:
   const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
   const [state,setState]=useState<{initialized:boolean;current:FormalReleaseSet;active:{operationId:string;state:string}|null}|null>(null);
   const [target,setTarget]=useState('1'),[reason,setReason]=useState(''),[plan,setPlan]=useState<Plan|null>(null),[progress,setProgress]=useState<Progress|null>(null);
-  useEffect(()=>{if(!plan)return;const timer=setTimeout(()=>{setPlan(null);setMessage('预检已过期，请重新预检。');},Math.max(0,plan.plan.expiresAt-Date.now()));return()=>clearTimeout(timer);},[plan]);
+  useEffect(()=>{if(!plan)return;const timer=setTimeout(()=>{setPlan(null);setMessage(webMessage('web.WorldVersionControl.170e91da62e1'));},Math.max(0,plan.plan.expiresAt-Date.now()));return()=>clearTimeout(timer);},[plan]);
   const run=async(action:()=>Promise<void>)=>{setBusy(true);setMessage('');try{await action();}catch(error){setMessage(error instanceof Error?error.message:String(error));}finally{setBusy(false);}};
   const remoteWorld=getRuleDataSourceSnapshot(worldId).remoteWorldId??worldId;
   const binding=state?.current.worldBindings?.find(b=>b.worldId===remoteWorld);
@@ -51,9 +52,9 @@ export function WorldVersionControl({worldId,name,canManage,onChanged}:{worldId:
   });
   const confirm=()=>void run(async()=>{
     if(!plan)return;
-    const accepted=await requestReviewConfirmation({title:plan.plan.action==='initialize'?'确认初始化世界版本':'确认调拨世界版本',message:plan.plan.action==='initialize'
-      ?`将为当前已发布的 ${state?.current.worlds.join('、')} 建立独立版本基线，并启用新读取协议。各世界暂保留当前编号 ${plan.publicationVersion}。`
-      :`${name}（${remoteWorld}）：${plan.plan.before?.worldVersion} → ${plan.plan.targetVersion}。原编号将注销，历史审计保留；当前数据和图片不变。全局发布批次及其他世界编号不变。`,confirmLabel:'确认执行',cancelLabel:'取消',tone:'orange'});
+    const accepted=await requestReviewConfirmation({title:plan.plan.action==='initialize'?webMessage('web.WorldVersionControl.34e10c458495'):webMessage('web.WorldVersionControl.4475ae714118'),message:plan.plan.action==='initialize'
+      ?webMessage('web.WorldVersionControl.0a4c48cc29f2',{value0:String(state?.current.worlds.join('、')),value1:String(plan.publicationVersion)})
+      :webMessage('web.WorldVersionControl.10ad3e051dfc',{value0:String(name),value1:String(remoteWorld),value2:String(plan.plan.before?.worldVersion),value3:String(plan.plan.targetVersion)}),confirmLabel:webMessage('web.WorldVersionControl.68a35e224268'),cancelLabel:webMessage('web.WorldVersionControl.2cd0f3be8738'),tone:'orange'});
     if(!accepted)return;
     await requireBusinessConfiguration();
     setProgress(await worldVersionCommand<Progress>({action:'confirm',request:{operationId:plan.operationId,planSha256:plan.planSha256}}));
@@ -64,29 +65,29 @@ export function WorldVersionControl({worldId,name,canManage,onChanged}:{worldId:
     const result=await worldVersionCommand<Progress>({action:recover?'recover':'progress',operationId});setProgress(result);
     if(result.state==='completed'){
       setPlan(null);setState(await worldVersionCommand<NonNullable<typeof state>>({action:'inspect'}));
-      await onChanged();setMessage('任务已完成，已同步编号并保留审计。');
+      await onChanged();setMessage(webMessage('web.WorldVersionControl.10bebc53eced'));
     }
   });
   if(isOfflineMode()||!canManage)return null;
   return <div className="mt-2 space-y-2">
-    <AppButton type="button" onClick={show} disabled={busy} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 disabled:opacity-50">调拨当前版本</AppButton>
+    <AppButton type="button" onClick={show} disabled={busy} className="rounded border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 disabled:opacity-50">{webMessage('web.WorldVersionControl.5da310660f8b')}</AppButton>
     {!open&&message?<p role="alert" className="text-red-600">{message}</p>:null}
-    <ConfigDialog open={open} title="世界版本管理" busy={busy} onClose={()=>setOpen(false)}>
-      <div className="space-y-1 rounded border bg-slate-50 p-3 text-sm"><p>世界：{name}（{remoteWorld}）</p><p>权威来源：{binding?.authorityGroupId??'服务端正式数据来源'}</p><p>发布批次：{state?.current.publicationVersion??state?.current.formalVersion??'—'}</p><p>当前世界版本：{binding?.worldVersion??state?.current.formalVersion??'—'}</p><p className="break-all">技术数据 ID：{binding?.dataReleaseId??state?.current.releaseId}</p></div>
+    <ConfigDialog open={open} title={webMessage('web.WorldVersionControl.722634a4da39')} busy={busy} onClose={()=>setOpen(false)}>
+      <div className="space-y-1 rounded border bg-slate-50 p-3 text-sm"><p>{webMessage('web.WorldVersionControl.329c6907bd8d')}{name}（{remoteWorld}）</p><p>{webMessage('web.WorldVersionControl.829d4a0da918')}{binding?.authorityGroupId??'服务端正式数据来源'}</p><p>{webMessage('web.WorldVersionControl.0ec4c61b165e')}{state?.current.publicationVersion??state?.current.formalVersion??'—'}</p><p>{webMessage('web.WorldVersionControl.b579e2d4b0fd')}{binding?.worldVersion??state?.current.formalVersion??'—'}</p><p className="break-all">{webMessage('web.WorldVersionControl.61b7468f6615')}{binding?.dataReleaseId??state?.current.releaseId}</p></div>
       {!progress&&(!state?.active||state.active.state!=='active')?<>
-        {!state?.initialized?<p className="text-sm text-amber-800">当前使用旧发布协议。首次操作会初始化全部已发布世界的独立版本管理，保留现有编号；完成后再分别调拨。旧版页面需要刷新应用。</p>:<label className="block text-sm">目标世界版本<input aria-label="目标世界版本" type="number" min="1" step="1" className="mt-1 w-full rounded border px-3 py-2" value={target} disabled={busy} onChange={event=>{setTarget(event.target.value);setPlan(null);}}/></label>}
-        <label className="block text-sm">调整原因<textarea aria-label="调整原因" className="mt-1 w-full rounded border px-3 py-2" maxLength={1000} value={reason} disabled={busy} onChange={event=>{setReason(event.target.value);setPlan(null);}}/></label>
-        <p className="text-xs text-gray-600">{state?.initialized?'原编号将注销，历史审计保留。此操作只调整当前快照的编号。':'初始化保留现有发布批次、当前编号和数据，建立各世界独立账本。'}</p>
-        {plan?<div className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">{plan.plan.action==='initialize'?`初始化基线：当前已发布世界暂保留 ${plan.publicationVersion}。`:`预检：${plan.plan.before?.worldVersion} → ${plan.plan.targetVersion}；数据摘要不变。`}<p>预检有效至：{new Date(plan.plan.expiresAt).toLocaleTimeString('zh-CN')}</p></div>:null}
-        <div className="flex gap-2"><AppButton disabled={busy||!reason.trim()} onClick={precheck} className="rounded bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50">预检</AppButton><AppButton disabled={busy||!plan||plan.plan.expiresAt<=Date.now()} onClick={confirm} className="rounded bg-emerald-600 px-3 py-2 text-sm text-white disabled:opacity-50">确认执行</AppButton></div>
+        {!state?.initialized?<p className="text-sm text-amber-800">{webMessage('web.WorldVersionControl.f96ef9bdd99c')}</p>:<label className="block text-sm">{webMessage('web.WorldVersionControl.86f3e8ce2aff')}<input aria-label={webMessage('web.WorldVersionControl.86f3e8ce2aff')} type="number" min="1" step="1" className="mt-1 w-full rounded border px-3 py-2" value={target} disabled={busy} onChange={event=>{setTarget(event.target.value);setPlan(null);}}/></label>}
+        <label className="block text-sm">{webMessage('web.WorldVersionControl.56c57e9f1629')}<textarea aria-label={webMessage('web.WorldVersionControl.56c57e9f1629')} className="mt-1 w-full rounded border px-3 py-2" maxLength={1000} value={reason} disabled={busy} onChange={event=>{setReason(event.target.value);setPlan(null);}}/></label>
+        <p className="text-xs text-gray-600">{state?.initialized?webMessage('web.WorldVersionControl.d5de29338236'):webMessage('web.WorldVersionControl.1f9ba57e1d39')}</p>
+        {plan?<div className="rounded border border-blue-200 bg-blue-50 p-3 text-sm">{plan.plan.action==='initialize'?webMessage('web.WorldVersionControl.75aac5785bc7',{value0:String(plan.publicationVersion)}):webMessage('web.WorldVersionControl.8a1d7625d3ba',{value0:String(plan.plan.before?.worldVersion),value1:String(plan.plan.targetVersion)})}<p>{webMessage('web.WorldVersionControl.300037666a86')}{new Date(plan.plan.expiresAt).toLocaleTimeString('zh-CN')}</p></div>:null}
+        <div className="flex gap-2"><AppButton disabled={busy||!reason.trim()} onClick={precheck} className="rounded bg-blue-600 px-3 py-2 text-sm text-white disabled:opacity-50">{webMessage('web.WorldVersionControl.3b5e1040d982')}</AppButton><AppButton disabled={busy||!plan||plan.plan.expiresAt<=Date.now()} onClick={confirm} className="rounded bg-emerald-600 px-3 py-2 text-sm text-white disabled:opacity-50">{webMessage('web.WorldVersionControl.68a35e224268')}</AppButton></div>
       </>:null}
       {progress||state?.active?.state==='active'?<div className="space-y-2 rounded border p-3 text-sm">
-        <p className="break-all">任务：{progress?.operationId??state?.active?.operationId}</p><p>状态：{progress?.state?(stages[progress.state]??progress.state):'处理中'}</p>
+        <p className="break-all">{webMessage('web.WorldVersionControl.9bf6abcc0b04')}{progress?.operationId??state?.active?.operationId}</p><p>{webMessage('web.WorldVersionControl.86344fd28ab4')}{progress?.state?(stages[progress.state]??progress.state):webMessage('web.WorldVersionControl.694b71bc8013')}</p>
         {progress?.error?<p role="alert" className="text-red-600">{errors[progress.error]??progress.error}</p>:null}
         {(progress?.operationId??state?.active?.operationId)?.startsWith('world-version-')?<div className="flex gap-2">
-          <AppButton onClick={()=>query()} disabled={busy} className="rounded border px-3 py-2">查询进度</AppButton>
-          {progress?.state==='failed'?<AppButton disabled={busy} onClick={()=>{setProgress(null);setPlan(null);void run(async()=>setState(await worldVersionCommand<NonNullable<typeof state>>({action:'inspect'})));}} className="rounded border px-3 py-2">重新预检</AppButton>:progress?.state!=='completed'?<AppButton onClick={()=>query(true)} disabled={busy} className="rounded border px-3 py-2">恢复当前任务</AppButton>:null}
-        </div>:<p>这是审核数据发布任务，请在审核模块查询或恢复该任务。</p>}
+          <AppButton onClick={()=>query()} disabled={busy} className="rounded border px-3 py-2">{webMessage('web.WorldVersionControl.4b5259c48fa1')}</AppButton>
+          {progress?.state==='failed'?<AppButton disabled={busy} onClick={()=>{setProgress(null);setPlan(null);void run(async()=>setState(await worldVersionCommand<NonNullable<typeof state>>({action:'inspect'})));}} className="rounded border px-3 py-2">{webMessage('web.WorldVersionControl.75e2fabcb4a0')}</AppButton>:progress?.state!=='completed'?<AppButton onClick={()=>query(true)} disabled={busy} className="rounded border px-3 py-2">{webMessage('web.WorldVersionControl.2a8e3ea6273e')}</AppButton>:null}
+        </div>:<p>{webMessage('web.WorldVersionControl.5e1470f75669')}</p>}
       </div>:null}
       {message?<p role="status" className="text-sm text-amber-800">{message}</p>:null}
     </ConfigDialog>

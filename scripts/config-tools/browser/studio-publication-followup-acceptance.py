@@ -60,6 +60,10 @@ try:
  click('绘制STA和PFB');click('下一步')
  b.evaluate("railC27Acceptance.setRecords([...railC27Acceptance.records,{ID:'ZRH7_A',Name:'自动展示线',World:'zth',Class:'RIL',Kind:'DPL',bureau:'H',line:'7',color:'790F8E',Type:'Polyline',CoordL:[[[0,-64,0],[100,-64,0]]]}])")
  control='[data-workflow-control="c27-capture-sta-FIELD_DPLID"]'
+ # Wait for the host React render that replaces the records prop. The test
+ # controls the native input and must focus it before requesting suggestions.
+ b.wait("railC27Acceptance.records.some(row=>row.ID==='ZRH7_A') && Boolean(document.querySelector("+json.dumps(control+' input')+"))")
+ b.evaluate("document.querySelector("+json.dumps(control+' input')+").focus()")
  fill(control+' input','自动展示线');b.wait('Boolean(document.querySelector('+json.dumps(control+' [role=option]')+'))');b.evaluate('document.querySelector('+json.dumps(control+' [role=option]')+').click()');time.sleep(.2)
  assert b.evaluate('document.querySelector("[data-workflow-control=CAP_BUREAU] input").value')=='H'
  assert b.evaluate('document.querySelector("[data-workflow-control=CAP_LINE] input").value')=='7'

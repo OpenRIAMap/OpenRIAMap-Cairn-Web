@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { Layers } from 'lucide-react';
 import ToolIconButton from '@/components/Toolbar/ToolIconButton';
 
@@ -17,7 +18,7 @@ export default function RuleLayerToggle(props: Props) {
     <div className="hidden sm:block absolute bottom-8 right-2 sm:top-4 sm:bottom-auto sm:right-[372px] z-[1001]">
       <div className="relative">
         <ToolIconButton
-          label="规则图层"
+          label={webMessage('web.RuleLayerToggle.e03000a49e4e')}
           icon={<Layers className="w-5 h-5" />}
           active={active}
           tone="blue"

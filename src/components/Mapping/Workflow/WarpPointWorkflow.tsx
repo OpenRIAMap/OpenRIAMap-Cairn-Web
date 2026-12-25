@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/WarpPointWorkflow.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -123,9 +124,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.WarpPointWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
 
         {showNext ? (
@@ -136,9 +135,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.WarpPointWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -357,10 +354,10 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
   if (step === 'creator') {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
-        <TopNav title="Warp点：填写者信息" showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
+        <TopNav title={coreMessage('core.WarpPointWorkflow.2791db1c9af1')} showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
         <div className="space-y-2">
-          <LabeledInput label="填写者（CreateBy）" value={creatorId} placeholder="例如：yz1825" onChange={setCreatorId} />
-          <div className="text-xs text-gray-600">填写者会写入 CreateBy，并用于后续编辑记录。</div>
+          <LabeledInput label={coreMessage('core.WarpPointWorkflow.283e9e840f49')} value={creatorId} placeholder={coreMessage('core.WarpPointWorkflow.2e7a57faee26')} onChange={setCreatorId} />
+          <div className="text-xs text-gray-600">{coreMessage('core.WarpPointWorkflow.2af6684e246a')}</div>
         </div>
       </div>
     );
@@ -370,7 +367,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="Warp点：信息填写"
+          title={coreMessage('core.WarpPointWorkflow.4f860c3f9f8a')}
           showPrev
           showNext
           prevDisabled={false}
@@ -381,7 +378,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
 
         <div className="space-y-2">
           <label className="block">
-            <div className="text-xs text-gray-600 mb-1">类别（Kind/SKind）</div>
+            <div className="text-xs text-gray-600 mb-1">{coreMessage('core.WarpPointWorkflow.2ff5a40d4071')}</div>
             <select
               className="w-full border rounded px-2 py-1 text-sm"
               value={info.typeKey}
@@ -395,13 +392,13 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
             </select>
           </label>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：主城-中心" onChange={(v) => setInfo((s) => ({ ...s, name: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder="例如：MAIN1" onChange={(v) => setInfo((s) => ({ ...s, abbr: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.WarpPointWorkflow.c1d4b5b8b2d3')} onChange={(v) => setInfo((s) => ({ ...s, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder={coreMessage('core.WarpPointWorkflow.85ec4bc3256c')} onChange={(v) => setInfo((s) => ({ ...s, abbr: v }))} />
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'WRPointI2D')}
             value={info.wrpI2D}
-            placeholder="例如：zthspawn"
+            placeholder={coreMessage('core.WarpPointWorkflow.675805262cd7')}
             onChange={(v) => setInfo((s) => ({ ...s, wrpI2D: v }))}
           />
 
@@ -412,7 +409,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
               value={String(info.hub ?? '')}
               onChange={(e) => setInfo((s) => ({ ...s, hub: e.target.value }))}
             >
-              <option value="">（无）</option>
+              <option value="">{coreMessage('core.WarpPointWorkflow.c7bcc6d27f3a')}</option>
               {hubOptions.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -425,7 +422,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
             value={String(info.land ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.WarpPointWorkflow.fa6762e13eee')}
             config={landUnitSearchCfg}
             onChange={(v) => setInfo((s) => ({ ...s, land: v }))}
           />
@@ -433,7 +430,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdm')}
             value={String(info.uadm ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.WarpPointWorkflow.fa6762e13eee')}
             config={uadmLandmarkSearchCfg}
             onChange={(v) => setInfo((s) => ({ ...s, uadm: v }))}
           />
@@ -441,11 +438,11 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdmG')}
             value={String(info.uadmg ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.WarpPointWorkflow.fa6762e13eee')}
             config={uadmGSearchCfg}
             onChange={(v) => setInfo((s) => ({ ...s, uadmg: v }))}
           />
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={String(info.wiki ?? '')} placeholder="例如：wiki.ria.red/xxx" onChange={(v) => setInfo((s) => ({ ...s, wiki: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={String(info.wiki ?? '')} placeholder={coreMessage('core.WarpPointWorkflow.c60d167b3367')} onChange={(v) => setInfo((s) => ({ ...s, wiki: v }))} />
         </div>
       </div>
     );
@@ -457,7 +454,7 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
       <TopNav
-        title="Warp点坐标"
+        title={coreMessage('core.WarpPointWorkflow.3860764cc6ea')}
         showPrev
         showNext
         prevDisabled={false}
@@ -472,18 +469,17 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
       />
 
       <div className="space-y-2">
-        <div className="text-xs text-gray-600">请在地图上点选 Warp 点坐标。</div>
+        <div className="text-xs text-gray-600">{coreMessage('core.WarpPointWorkflow.8f2f76d683cd')}</div>
 
         <LabeledInput
           label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'elevation')}
           value={srcElevInput}
-          placeholder="例如：64"
+          placeholder={coreMessage('core.WarpPointWorkflow.db0a0a5eafba')}
           type="number"
           onChange={(v) => setSrcElevInput(v)}
         />
 
-        <div className="text-xs text-gray-700">
-          当前点：{p0 ? <span className="font-mono">{`x=${p0.x}, z=${p0.z}${Number.isFinite(p0.y as any) ? `, y=${p0.y}` : ''}`}</span> : '未选择'}
+        <div className="text-xs text-gray-700">{coreMessage('core.WarpPointWorkflow.07eae73a97d0')}{p0 ? <span className="font-mono">{`x=${p0.x}, z=${p0.z}${Number.isFinite(p0.y as any) ? `, y=${p0.y}` : ''}`}</span> : coreMessage('core.WarpPointWorkflow.1182c5454f11')}
         </div>
 
         {saveError ? <div className="text-xs text-red-600">{saveError}</div> : null}
@@ -499,10 +495,8 @@ export default function WarpPointWorkflow(props: WorkflowComponentProps) {
                 // ignore
               }
             }}
-          >
-            取消
-          </AppButton>
-          <div className="text-xs text-gray-600">保存后将写入固定图层，并返回快捷测绘主页面。</div>
+          >{coreMessage('core.WarpPointWorkflow.2cd0f3be8738')}</AppButton>
+          <div className="text-xs text-gray-600">{coreMessage('core.WarpPointWorkflow.6aed786f9027')}</div>
         </div>
       </div>
     </div>

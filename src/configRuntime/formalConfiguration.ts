@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {fixedGalleryImages,verifyFixedGalleryImages,verifyCachedProjectGallery,activateProjectGallery,projectAssetsEnabled,projectConfigurationUrl,readProjectGallery,type ProjectGallery,type ProjectMap,type ProjectAssetSource} from './projectGallery';
 import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {useLoadingStore} from '../store/loadingStore';
@@ -10,6 +11,7 @@ import seed from '../configStudio/defaults/manifest.json';
 import {stableConfigText} from './configurationFingerprint';
 import { readFormalCache, writeFormalCache, type ValidationReceipt } from './formalCache';
 import { decodeVerifiedConfiguration, receiptFor, receiptMatches } from './configurationVerification';
+import {measuredFetch,readJsonResponse,diagnosticError} from '../feedback/network';
 import {withStartupTimeout} from './formalStartup';
 import webBaseline from '../../public/configuration/current.json';
 export { sha256Bytes } from './configurationVerification';
@@ -66,9 +68,9 @@ const notify = () => { for (const listener of subscribers) listener(); };
 export function assertConfigurationIdentity(value: unknown): asserts value is ConfigurationIdentity {
   const v = value as ConfigurationIdentity;
   if (!v || !v.releaseId || !v.packageId || !v.projectId || !Number.isSafeInteger(v.revision) || v.revision < 1 || !supportsContract('publication',v.contractRevision) ||
-    !/^[a-f0-9]{64}$/.test(v.configSha256) || !/^[a-f0-9]{64}$/.test(v.manifestSha256) || typeof v.configUrl !== 'string') throw Error('正式配置索引身份无效。');
+    !/^[a-f0-9]{64}$/.test(v.configSha256) || !/^[a-f0-9]{64}$/.test(v.manifestSha256) || typeof v.configUrl !== 'string') throw Error(webMessage('web.formalConfiguration.88babeba0008'));
   const url = new URL(v.configUrl, location.origin);
-  if (url.origin !== location.origin || url.pathname!==`/configuration/releases/${v.configSha256}/config.json` || url.search || url.hash) throw Error('正式配置必须使用站内受控的内容散列地址。');
+  if (url.origin !== location.origin || url.pathname!==`/configuration/releases/${v.configSha256}/config.json` || url.search || url.hash) throw Error(webMessage('web.formalConfiguration.dd9de6cce625'));
 }
 async function decode(identity: ConfigurationIdentity, bytes: Uint8Array, receipt?: ValidationReceipt): Promise<ConfigPackageV3> {
   if (receiptMatches(identity, receipt) || typeof Worker === 'undefined') return decodeVerifiedConfiguration(identity, bytes, receipt);
@@ -77,7 +79,7 @@ async function decode(identity: ConfigurationIdentity, bytes: Uint8Array, receip
     let worker: Worker;
     try { worker = new Worker(new URL('./configurationWorker.ts', import.meta.url), { type: 'module' }); }
     catch { void decodeVerifiedConfiguration(identity, bytes, receipt).then(resolve, reject); return; }
-    const timer = setTimeout(() => { worker.terminate(); reject(Error('正式配置核验超时，请重试。')); }, 30000);
+    const timer = setTimeout(() => { worker.terminate(); reject(Error(webMessage('web.formalConfiguration.f356c63f2cdd'))); }, 30000);
     worker.onmessage = event => { clearTimeout(timer); worker.terminate(); event.data.error ? reject(Error(event.data.error)) : resolve(event.data.config); };
     worker.onerror = () => { clearTimeout(timer); worker.terminate(); void decodeVerifiedConfiguration(identity, bytes, receipt).then(resolve, reject); };
     worker.postMessage({ identity, bytes, receipt });
@@ -92,9 +94,8 @@ export async function verifyFormalConfiguration(identity: ConfigurationIdentity,
 async function readJson(path: string, signal?: AbortSignal): Promise<unknown> {
   assertOnlineOperation('configuration-update');
   const timeout = AbortSignal.timeout(18000);
-  const response = await fetch(path, {cache: 'no-store', redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout});
-  if (!response.ok) throw Error(`配置身份读取失败（${path}，HTTP ${response.status}）。`);
-  return response.json();
+  const response=await measuredFetch('identity',()=>fetch(path,{cache:'no-store',redirect:'error',signal:signal?AbortSignal.any([signal,timeout]):timeout}),false,signal);
+  return readJsonResponse(response,'identity');
 }
 
 async function readWebIdentity(signal?: AbortSignal): Promise<ConfigurationIdentity> {
@@ -109,7 +110,7 @@ export async function readAuthoritativeProjectAssets(signal?: AbortSignal) {
   const assets = body.projectAssets;
   if (!assets || (assets.mode !== 'cos' && assets.mode !== 'web') ||
       (assets.gallery !== null && !/^[a-f0-9]{64}$/.test(assets.gallery))) {
-    throw Error('正式配置与图库读取模式未就绪。');
+    throw Error(webMessage('web.formalConfiguration.3f720990bc4b'));
   }
   return {identity: body.identity, assets};
 }
@@ -132,7 +133,7 @@ async function readSelection(source: ProjectAssetSource, signal?: AbortSignal): 
   }
   if (source === 'cos') {
     const {identity, assets} = await readAuthoritativeProjectAssets(signal);
-    if (assets?.mode === 'cos' && !assets.gallery) throw Error('COS 图库尚未建立正式基线。');
+    if (assets?.mode === 'cos' && !assets.gallery) throw Error(webMessage('web.formalConfiguration.d3bc35caceab'));
     return {
       identity,
       source: assets?.mode === 'cos' ? 'cos' : 'web',
@@ -147,14 +148,14 @@ async function readSelection(source: ProjectAssetSource, signal?: AbortSignal): 
   ]);
   if (descriptor?.schemaVersion !== 'cairnmap.project-web-mirror.v1' ||
       descriptor.configurationSha256 !== identity.configSha256 || !/^[a-f0-9]{64}$/.test(descriptor.gallerySha256 ?? '')) {
-    throw Error('Web 部署副本的配置与图库身份不匹配，请重试。');
+    throw Error(webMessage('web.formalConfiguration.265d26579dcb'));
   }
   return {identity, source: 'web', configUrl: identity.configUrl, gallerySha256: descriptor.gallerySha256, gallerySource: 'web'};
 }
 
 function assertProject(identity: ConfigurationIdentity) {
   if (projectAssetsEnabled() && (identity.projectId !== webBaseline.projectId || identity.packageId !== webBaseline.packageId))
-    throw Error('配置副本不属于当前项目。');
+    throw Error(webMessage('web.formalConfiguration.ad4fb52808a0'));
 }
 
 export function configReadUrl(value: Pick<FormalConfiguration, 'identity' | 'source'>): string {
@@ -163,18 +164,21 @@ export function configReadUrl(value: Pick<FormalConfiguration, 'identity' | 'sou
 
 async function fetchConfigurationBytes(url: string, signal?: AbortSignal): Promise<Uint8Array> {
   const timeout = AbortSignal.timeout(30000);
-  const response = await fetch(url, {cache: 'force-cache', redirect: 'error', signal: signal ? AbortSignal.any([signal, timeout]) : timeout});
-  if (!response.ok) throw Error(`正式配置读取失败（HTTP ${response.status}）。`);
+  const response=await measuredFetch('config',()=>fetch(url,{cache:'force-cache',redirect:'error',signal:signal?AbortSignal.any([signal,timeout]):timeout}),false,signal);
+  if (!response.ok) throw diagnosticError('config',response);
   const limit = 64 * 1024 * 1024;
-  if (Number(response.headers.get('content-length')) > limit) throw Error('正式配置超过读取大小限制。');
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes.byteLength > limit) throw Error('正式配置超过读取大小限制。');
+  if (Number(response.headers.get('content-length')) > limit) throw Error(webMessage('web.formalConfiguration.41ffb4b00380'));
+  const bytes = new Uint8Array(await response.arrayBuffer().catch(error=>{
+    if(signal?.aborted)throw error;
+    throw diagnosticError('config',response,null,false,timeout.aborted?'timeout':'body');
+  }));
+  if (bytes.byteLength > limit) throw Error(webMessage('web.formalConfiguration.41ffb4b00380'));
   return bytes;
 }
 
 async function assertSelectionCurrent(selection: ReadIdentity, requested: ProjectAssetSource, signal?: AbortSignal) {
   const current = await readSelection(requested, signal);
-  if (stableConfigText(current) !== stableConfigText(selection)) throw Error('读取期间正式配置已更新或图库版本发生变化，请重试。');
+  if (stableConfigText(current) !== stableConfigText(selection)) throw Error(webMessage('web.formalConfiguration.ec9717a8f09e'));
 }
 
 async function readCandidate(source: ProjectAssetSource, options: {signal?: AbortSignal; progress?: boolean; fixedImages?: boolean} = {}): Promise<Candidate> {
@@ -194,7 +198,13 @@ async function readCandidate(source: ProjectAssetSource, options: {signal?: Abor
       }
       const bytes = await fetchConfigurationBytes(selection.configUrl, signal);
       if (progress) useLoadingStore.getState().configurationProgress('verifying');
-      return {value: await verifyFormalConfiguration(identity, bytes), bytes};
+      try { return {value: await verifyFormalConfiguration(identity, bytes), bytes}; }
+  catch(error){
+    if((error as Error)?.name==='AbortError')throw error;
+    const info=diagnosticError('config',undefined,null,false,'verify');
+    if(error instanceof Error){error.message+=' · '+info.message;throw error;}
+    throw info;
+  }
     })(),
     gallerySha256 ? readProjectGallery(gallerySha256, signal, gallerySource) : undefined,
   ]);
@@ -215,7 +225,7 @@ async function readCandidate(source: ProjectAssetSource, options: {signal?: Abor
       ...loaded.value, source: selection.source, requestedSource: source, gallery,
       authority: source === 'cos' || !projectAssetsEnabled() ? identity : authority?.identity,
       authorityGallery: source === 'cos' ? gallery?.sha256 : authority?.assets?.gallery,
-      ...(failures.length ? {warning: '部分图库图片读取失败，使用已配置的符号回退。 ' + failures.join(' ')} : {}),
+      ...(failures.length ? {warning: webMessage('web.formalConfiguration.d235855dbd3d') + failures.join(' ')} : {}),
     },
   };
 }
@@ -314,7 +324,7 @@ async function startOnlineConfiguration(): Promise<FormalConfiguration> {
           if (choice !== 'confirm') { source = 'cos'; selected = true; continue; }
           const reread = await readSelection(source);
           if (stableConfigText(reread.identity) !== stableConfigText(candidate.value.identity) ||
-              reread.gallerySha256 !== candidate.value.gallery?.sha256) throw Error('确认期间 Web 部署副本发生变化，请重新读取。');
+              reread.gallerySha256 !== candidate.value.gallery?.sha256) throw Error(webMessage('web.formalConfiguration.3d0883d3bb4e'));
         }
       }
       if (selected || source === 'web') rememberSource(source, candidate.value);
@@ -373,7 +383,7 @@ export async function applyProjectAssetSource(
     if (confirmation && !await confirm(confirmation)) return;
     const current = await readSelection(source, signal);
     if (stableConfigText(current.identity) !== stableConfigText(candidate.value.identity) ||
-        current.gallerySha256 !== candidate.value.gallery?.sha256) throw Error('应用期间配置或图库发生变化，请重试。');
+        current.gallerySha256 !== candidate.value.gallery?.sha256) throw Error(webMessage('web.formalConfiguration.507bed650747'));
     signal?.throwIfAborted();
     if (guard) {
       if (!await guard()) return;
@@ -381,7 +391,7 @@ export async function applyProjectAssetSource(
       await checkApplicationTransition(candidate.value.config.application);
     }
     signal?.throwIfAborted();
-    if (snapshot !== before) throw Error('当前正式配置发生变化，请重试。');
+    if (snapshot !== before) throw Error(webMessage('web.formalConfiguration.8ecd7f4b5e5f'));
     const applied = activate(candidate.value);
     rememberSource(source, applied);
     persist(applied, candidate.bytes);

@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import type { ReviewInboxItem } from './reviewStatusTypes';
 
 function formatDate(value?: string) {
@@ -19,14 +20,14 @@ export default function ReviewPackageListPanel({ items, selectedPackageId, loadi
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-2">
       <div>
-        <div className="text-sm font-semibold text-gray-900">审核队列</div>
-        <div className="text-xs text-gray-500">样例队列 / 本地传递包</div>
+        <div className="text-sm font-semibold text-gray-900">{webMessage('web.ReviewPackageListPanel.49a3a4c80ab6')}</div>
+        <div className="text-xs text-gray-500">{webMessage('web.ReviewPackageListPanel.25c53ab5ab61')}</div>
       </div>
 
-      {loading && <div className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-700">正在读取审核样例...</div>}
+      {loading && <div className="rounded-xl bg-blue-50 px-3 py-2 text-xs text-blue-700">{webMessage('web.ReviewPackageListPanel.5a5e1e0f3a6d')}</div>}
       {error && <div className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700">{error}</div>}
       {!loading && items.length === 0 && !error && (
-        <div className="rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-600">当前没有可显示的审核包。</div>
+        <div className="rounded-xl bg-gray-50 px-3 py-2 text-xs text-gray-600">{webMessage('web.ReviewPackageListPanel.4d8931adc2cd')}</div>
       )}
 
       <div className="min-h-0 flex-1 overflow-auto pr-1">
@@ -50,9 +51,9 @@ export default function ReviewPackageListPanel({ items, selectedPackageId, loadi
                   </span>
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-1 text-[11px] text-gray-600">
-                  <span>要素 {item.features.length}</span>
-                  <span>删除 {item.deleteMarks.length}</span>
-                  <span>图片 {Object.values(item.picturesById).reduce((sum, entries) => sum + entries.length, 0)}</span>
+                  <span>{webMessage('web.ReviewPackageListPanel.ab84107e0be0')}{item.features.length}</span>
+                  <span>{webMessage('web.ReviewPackageListPanel.b5e1bb61b32e')}{item.deleteMarks.length}</span>
+                  <span>{webMessage('web.ReviewPackageListPanel.779f05a21ba7')}{Object.values(item.picturesById).reduce((sum, entries) => sum + entries.length, 0)}</span>
                 </div>
                 <div className="mt-1 text-[11px] text-gray-400">{formatDate(item.updatedAt ?? item.createdAt)}</div>
               </button>

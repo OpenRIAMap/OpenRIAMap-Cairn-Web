@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {useEffect,useState} from 'react';
 import AppButton from '../ui/AppButton';
 import {isOfflineMode,mapModeUrl} from '../../offline/mode';
@@ -15,10 +16,10 @@ export function OfflineModeSettings(){
   },[]);
   const prepare=async()=>{setBusy(true);setError('');try{setSnapshot(await prepareOfflineBundle(setProgress));}catch(error){setError(String(error));}finally{setBusy(false);}};
   return <div className="space-y-2 break-words text-sm">
-    <p>当前模式：{isOfflineMode()?'离线模式':'联网模式'}</p>
-    {snapshot?<><p>本地配置：r{snapshot.configuration.identity.revision} / c{snapshot.configuration.identity.contractRevision}</p><p>可离线世界：{snapshot.enabledWorlds.join('、')} · {snapshot.scope==='world-recovery'?'单世界恢复缓存':'全部已发布世界'}</p>{snapshot.unpublishedWorlds?.length?<p>尚无正式数据，未覆盖离线：{snapshot.unpublishedWorlds.join('、')}</p>:null}<details className="text-xs"><summary>快照身份</summary>{snapshot.id}</details></>:<p>尚无完整快照；进入离线模式时会先核验现有本地缓存。</p>}
-    {isOfflineMode()?<a className="inline-block rounded border px-3 py-1" href={mapModeUrl('online')}>返回联网模式</a>:<div className="flex flex-wrap gap-2"><AppButton className="rounded border px-3 py-1" onClick={()=>void navigateMapMode('offline')}>进入离线模式</AppButton><AppButton disabled={busy} className="rounded border px-3 py-1" onClick={()=>void prepare()}>准备完整离线缓存</AppButton></div>}
+    <p>{webMessage('web.OfflineModeSettings.9f5d1d14493c')}{isOfflineMode()?webMessage('web.OfflineModeSettings.6c352ee0b0bd'):webMessage('web.OfflineModeSettings.2c5d95a4ccf6')}</p>
+    {snapshot?<><p>{webMessage('web.OfflineModeSettings.bb32654c60c7')}{snapshot.configuration.identity.revision} / c{snapshot.configuration.identity.contractRevision}</p><p>{webMessage('web.OfflineModeSettings.cf8449b65a0d')}{snapshot.enabledWorlds.join('、')} · {snapshot.scope==='world-recovery'?webMessage('web.OfflineModeSettings.a551b817f70f'):webMessage('web.OfflineModeSettings.e06384fde01f')}</p>{snapshot.unpublishedWorlds?.length?<p>{webMessage('web.OfflineModeSettings.580e705c0a45')}{snapshot.unpublishedWorlds.join('、')}</p>:null}<details className="text-xs"><summary>{webMessage('web.OfflineModeSettings.0eab17ea7821')}</summary>{snapshot.id}</details></>:<p>{webMessage('web.OfflineModeSettings.2ac55686a84b')}</p>}
+    {isOfflineMode()?<a className="inline-block rounded border px-3 py-1" href={mapModeUrl('online')}>{webMessage('web.OfflineModeSettings.1a8661f38389')}</a>:<div className="flex flex-wrap gap-2"><AppButton className="rounded border px-3 py-1" onClick={()=>void navigateMapMode('offline')}>{webMessage('web.OfflineModeSettings.cba70f8127df')}</AppButton><AppButton disabled={busy} className="rounded border px-3 py-1" onClick={()=>void prepare()}>{webMessage('web.OfflineModeSettings.95e149f0a6a5')}</AppButton></div>}
     {busy&&progress?<p role="status">{progress.message} · {progress.done}/{progress.total}</p>:null}{error?<p role="alert" className="text-red-600">{error}</p>:null}
-    <p className="text-xs opacity-75">离线模式使用本地配置、要素和地图符号；底图瓦片与信息卡照片仍尝试联网读取。</p>
+    <p className="text-xs opacity-75">{webMessage('web.OfflineModeSettings.616fffe9c95a')}</p>
   </div>;
 }

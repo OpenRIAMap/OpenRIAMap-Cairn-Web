@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 /**
  * 可拖拽面板容器组件
  * 仅桌面端支持拖拽，手机端保持固定布局
@@ -344,8 +345,8 @@ export function DraggablePanel({
                 type="button"
                 onClick={handleToggleMinimize}
                 className={minimizedControlButtonClass}
-                aria-label="展开面板"
-                title="展开面板"
+                aria-label={webMessage('web.DraggablePanel.41457ebc161b')}
+                title={webMessage('web.DraggablePanel.41457ebc161b')}
               >
                 <Square className="h-3.5 w-3.5" />
               </button>
@@ -354,8 +355,8 @@ export function DraggablePanel({
                   type="button"
                   onClick={handleRequestClose}
                   className={minimizedControlButtonClass}
-                  aria-label="关闭"
-                  title="关闭"
+                  aria-label={webMessage('web.DraggablePanel.3fd47edce45b')}
+                  title={webMessage('web.DraggablePanel.3fd47edce45b')}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -382,8 +383,8 @@ export function DraggablePanel({
               type="button"
               onClick={handleToggleMinimize}
               className={`absolute ${expandedControlButtonClass}`}
-              aria-label={docked ? '折叠面板' : '最小化面板'}
-              title={docked ? '折叠面板' : '最小化面板'}
+              aria-label={docked ? webMessage('web.DraggablePanel.24cc7160a77a') : webMessage('web.DraggablePanel.b2af0d996319')}
+              title={docked ? webMessage('web.DraggablePanel.24cc7160a77a') : webMessage('web.DraggablePanel.b2af0d996319')}
               style={{
                 top: expandedControlTop,
                 right: WINDOW_SIDE_PADDING + WINDOW_BUTTON_SIZE + WINDOW_BUTTON_GAP,
@@ -398,8 +399,8 @@ export function DraggablePanel({
                 type="button"
                 onClick={handleRequestClose}
                 className={`absolute ${expandedControlButtonClass}`}
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.DraggablePanel.3fd47edce45b')}
+                title={webMessage('web.DraggablePanel.3fd47edce45b')}
                 style={{
                   top: expandedControlTop,
                   right: WINDOW_SIDE_PADDING,

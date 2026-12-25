@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import type { ReviewLayerVisibility } from './reviewStatusTypes';
 
 const LAYERS: Array<{ key: keyof ReviewLayerVisibility; label: string; note: string }> = [
@@ -16,7 +17,7 @@ type ReviewLayerControlsProps = {
 export default function ReviewLayerControls({ value, onChange, disabled = false }: ReviewLayerControlsProps) {
   return (
     <section className="rounded-2xl border border-gray-200 bg-white p-3">
-      <div className="mb-2 text-sm font-semibold text-gray-900">Review Layers</div>
+      <div className="mb-2 text-sm font-semibold text-gray-900">{webMessage('web.ReviewLayerControls.b216e804fcb4')}</div>
       <div className="flex flex-col gap-2">
         {LAYERS.map((layer) => (
           <label key={layer.key} className={`flex items-center justify-between gap-3 rounded-xl px-2 py-1.5 ${disabled ? 'bg-gray-50 text-gray-400' : 'bg-gray-50 text-gray-700'}`}>

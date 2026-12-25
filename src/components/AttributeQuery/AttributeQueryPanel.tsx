@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { X, Filter, Search, Plus, Trash2 } from 'lucide-react';
@@ -279,9 +280,9 @@ export function AttributeQueryPanel({
       <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
         <div className="flex items-center gap-2">
           <Filter className="w-4 h-4 text-emerald-600" />
-          <h3 className="font-bold text-gray-800">按属性查询</h3>
+          <h3 className="font-bold text-gray-800">{webMessage('web.AttributeQueryPanel.e26cf63a956e')}</h3>
         </div>
-        <AppButton onClick={close} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title="关闭">
+        <AppButton onClick={close} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title={webMessage('web.AttributeQueryPanel.3fd47edce45b')}>
           <X className="w-4 h-4" />
         </AppButton>
       </div>
@@ -291,7 +292,7 @@ export function AttributeQueryPanel({
           {rows.map((row, idx) => (
             <div key={row.id} className="grid grid-cols-12 gap-2 items-center">
               {idx === 0 ? (
-                <div className="col-span-2 text-[11px] text-gray-500">条件</div>
+                <div className="col-span-2 text-[11px] text-gray-500">{webMessage('web.AttributeQueryPanel.16bb1d2b098c')}</div>
               ) : (
                 <select
                   className="col-span-2 px-2 py-1.5 border rounded text-sm bg-white"
@@ -299,17 +300,17 @@ export function AttributeQueryPanel({
                   onChange={(e) =>
                     setRows((p) => p.map((x) => (x.id === row.id ? { ...x, join: e.target.value as Join } : x)))
                   }
-                  title="与上一行组合"
+                  title={webMessage('web.AttributeQueryPanel.bf8a9f427f30')}
                 >
-                  <option value="INTERSECT">并</option>
-                  <option value="UNION">或</option>
+                  <option value="INTERSECT">{webMessage('web.AttributeQueryPanel.2f4b6032adda')}</option>
+                  <option value="UNION">{webMessage('web.AttributeQueryPanel.a2123d69506f')}</option>
                 </select>
               )}
 
               <input
                 ref={idx === 0 ? inputRef : undefined}
                 className="col-span-4 px-2 py-1.5 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                placeholder="字段（如 Class / tags.Kind）"
+                placeholder={webMessage('web.AttributeQueryPanel.60d829e67e39')}
                 value={row.field}
                 onChange={(e) => setRows((p) => p.map((x) => (x.id === row.id ? { ...x, field: e.target.value } : x)))}
                 onKeyDown={onKeyDown}
@@ -330,7 +331,7 @@ export function AttributeQueryPanel({
 
               <input
                 className="col-span-3 px-2 py-1.5 border rounded text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                placeholder="值"
+                placeholder={webMessage('web.AttributeQueryPanel.cda1d55c5231')}
                 value={row.value}
                 onChange={(e) => setRows((p) => p.map((x) => (x.id === row.id ? { ...x, value: e.target.value } : x)))}
                 onKeyDown={onKeyDown}
@@ -340,7 +341,7 @@ export function AttributeQueryPanel({
                 onClick={() => setRows((p) => (p.length <= 1 ? p : p.filter((x) => x.id !== row.id)))}
                 className="col-span-1 p-1.5 border rounded bg-white hover:bg-gray-50 text-gray-600 disabled:opacity-50"
                 disabled={rows.length <= 1}
-                title="删除此行"
+                title={webMessage('web.AttributeQueryPanel.9de7d82f6519')}
               >
                 <Trash2 className="w-4 h-4" />
               </AppButton>
@@ -348,42 +349,36 @@ export function AttributeQueryPanel({
           ))}
         </div>
         <div className="flex items-center justify-between mt-2">
-          <div className="text-[11px] text-gray-500">范围：当前世界预加载池（含临时挂载）</div>
+          <div className="text-[11px] text-gray-500">{webMessage('web.AttributeQueryPanel.ae22535dc359')}</div>
           <div className="flex items-center gap-2">
             <AppButton
               onClick={() => setRows((p) => [...p, makeRow('INTERSECT')])}
               className="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-50 text-gray-600 flex items-center gap-1"
-              title="添加条件"
+              title={webMessage('web.AttributeQueryPanel.236878c0b380')}
             >
-              <Plus className="w-3 h-3" />
-              添加
-            </AppButton>
+              <Plus className="w-3 h-3" />{webMessage('web.AttributeQueryPanel.7a8a11ead507')}</AppButton>
             <AppButton
               onClick={resetAll}
               className="px-2 py-1 text-xs border rounded bg-white hover:bg-gray-50 text-gray-600"
-              title="清空"
-            >
-              清空
-            </AppButton>
+              title={webMessage('web.AttributeQueryPanel.1ef3de06b32e')}
+            >{webMessage('web.AttributeQueryPanel.1ef3de06b32e')}</AppButton>
             <AppButton
               onClick={runSearch}
               className="px-2 py-1 text-xs rounded bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1"
-              title="搜索"
+              title={webMessage('web.AttributeQueryPanel.44ce7ae909bb')}
             >
-              <Search className="w-3 h-3" />
-              搜索
-            </AppButton>
+              <Search className="w-3 h-3" />{webMessage('web.AttributeQueryPanel.44ce7ae909bb')}</AppButton>
           </div>
         </div>
       </div>
 
       <div className="p-2 max-h-[50vh] overflow-auto">
         {searched && results.length === 0 && (
-          <div className="text-sm text-gray-500 px-2 py-3">未找到匹配要素</div>
+          <div className="text-sm text-gray-500 px-2 py-3">{webMessage('web.AttributeQueryPanel.712fe96b17d7')}</div>
         )}
 
         {results.length > 0 && (
-          <div className="text-[11px] text-gray-500 px-2 py-1">共 {results.length} 条（最多显示 200 条）</div>
+          <div className="text-[11px] text-gray-500 px-2 py-1">{webMessage('web.AttributeQueryPanel.2428420e407f')}{results.length}{webMessage('web.AttributeQueryPanel.e15a6ec6a51f')}</div>
         )}
 
         <div className="space-y-1">
@@ -403,13 +398,13 @@ export function AttributeQueryPanel({
                   });
                 }}
                 className="w-full px-2 py-2 text-left rounded hover:bg-gray-50 flex items-center justify-between"
-                title="定位并打开信息卡"
+                title={webMessage('web.AttributeQueryPanel.577453bed1e5')}
               >
                 <div className="min-w-0">
                   <div className="text-sm text-gray-800 truncate">{name}</div>
                   <div className="text-[11px] text-gray-500 truncate">{subtitle}</div>
                 </div>
-                <div className="text-[11px] text-emerald-600 flex-shrink-0">定位</div>
+                <div className="text-[11px] text-emerald-600 flex-shrink-0">{webMessage('web.AttributeQueryPanel.49726f09c812')}</div>
               </AppButton>
             );
           })}

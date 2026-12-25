@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {rawRuntimeDataset} from '@/configRuntime/runtimeDataView';
 import {deleteDraftIdentity,deleteIdentityKey} from './relayDeleteIdentity';
 import {fixedDrawingColor,workflowOutputColor} from './drawingColor';
@@ -373,7 +374,7 @@ const setTempPoints=useCallback((value:typeof tempPoints|((previous:typeof tempP
   if(writeBlocked())return;
   const next=typeof value==='function'?value(tempPointsRef.current):value;
   if(!internalWriteRef.current)completeHistory.current.redo=[];
-  if(!internalWriteRef.current){const active=pointSequenceRef.current.active;pointSequenceRef.current.sync(next);if(active&&!pointSequenceRef.current.active)setMultipartInputError('插入起点已失效，已恢复末端追加。');}
+  if(!internalWriteRef.current){const active=pointSequenceRef.current.active;pointSequenceRef.current.sync(next);if(active&&!pointSequenceRef.current.active)setMultipartInputError(webMessage('web.MeasuringModule.b0840b1f540f'));}
   tempPointsRef.current=next;setTempPointState(next);
 },[]);
 useEffect(()=>{for(const listener of drawingListeners.current)listener();},[tempPoints,drawingTargetRevision]);
@@ -548,9 +549,9 @@ const persistActiveEditorCoords = (coords: EditorCoord[]) => {
 
 /** Keep invalid hole points out of every editing entrance, not only Save. */
 const validateActiveMultipartCoords = (coords: EditorCoord[]): string | undefined => {
-  if(toolWriteBlocked())return '当前分类/数组上下文已锁定或变化，不能写入旧焦点坐标。';
-  if(showMultipartPartLabelsRef.current)return '部件编号显示中，关闭编号显示后才可编辑坐标。';
-  if(drawModeRef.current==='point'&&coords.length>1)return '每个点部件只能有一个坐标，请通过“多部件和内洞设置”添加其他部件。';
+  if(toolWriteBlocked())return webMessage('web.MeasuringModule.74fc4dfd354a');
+  if(showMultipartPartLabelsRef.current)return webMessage('web.MeasuringModule.22cb9e7314e4');
+  if(drawModeRef.current==='point'&&coords.length>1)return webMessage('web.MeasuringModule.05395a34f4c8');
   const geometry = multipartDraftRef.current;
   if (!multipartEnabledRef.current || !geometry || geometry.type !== 'Polygon' || !editSelectedInnerSpaceRef.current) return undefined;
   return validateMultipartHoleDraft(
@@ -734,10 +735,8 @@ const renderMultipartEditor = () => (
             multipartEnabledRef.current = true;
             setMultipartEnabled(true);
           }}
-          title="启用后，绘制、控制点、手工输入与数组编辑只作用于当前选定部件"
-        >
-          多部件和内洞设置
-        </AppButton>
+          title={webMessage('web.MeasuringModule.389dd2976f3d')}
+        >{webMessage('web.MeasuringModule.426bc8c69932')}</AppButton>
         {multipartEnabled && (
           <AppButton
             type="button"
@@ -745,36 +744,34 @@ const renderMultipartEditor = () => (
               showMultipartPartLabels ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
             }`}
             onClick={toggleMultipartPartLabels}
-            title="以独立标签层强制显示部件与当前部件的内部洞编号；开启后锁定编辑操作"
-          >
-            显示部件编号
-          </AppButton>
+            title={webMessage('web.MeasuringModule.def277046076')}
+          >{webMessage('web.MeasuringModule.26d588c944cb')}</AppButton>
         )}
       </div>
 
       {multipartEnabled && multipartPanelOpen && multipartDraftRef.current && (
         <>
-          {showMultipartPartLabels && <div className="mt-2 text-xs text-blue-700">部件编号显示中：已锁定部件、内洞与所有编辑工具；关闭此模式后才可继续编辑。</div>}
+          {showMultipartPartLabels && <div className="mt-2 text-xs text-blue-700">{webMessage('web.MeasuringModule.b34148845cb2')}</div>}
           {multipartInputError && <div className="mt-2 text-xs text-rose-700">{multipartInputError}</div>}
           <div className="mt-2 flex items-center gap-2">
             <select
-              aria-label="部件编号"
+              aria-label={webMessage('web.MeasuringModule.bcd1d8d56972')}
               className="min-w-0 flex-1 rounded border p-1 text-sm"
               value={activeMultipartPart}
               onChange={(event) => selectMultipartPart(Number(event.target.value))}
               disabled={partsLocked()}
             >
               {multipartDraftRef.current.parts.map((_, index) => (
-                <option key={index} value={index}>部件 {index + 1}</option>
+                <option key={index} value={index}>{webMessage('web.MeasuringModule.3195fcf4eb44')}{index + 1}</option>
               ))}
             </select>
-            <AppButton type="button" className="px-3 py-1 rounded border bg-white disabled:opacity-40" onClick={addMultipartPart} disabled={partsLocked()} title="添加部件">+</AppButton>
+            <AppButton type="button" className="px-3 py-1 rounded border bg-white disabled:opacity-40" onClick={addMultipartPart} disabled={partsLocked()} title={webMessage('web.MeasuringModule.515a8a81a377')}>+</AppButton>
             <AppButton
               type="button"
               className="px-3 py-1 rounded border bg-white disabled:opacity-40"
               onClick={removeMultipartPart}
               disabled={partsLocked() || multipartDraftRef.current.parts.length <= 1}
-              title="删除当前部件"
+              title={webMessage('web.MeasuringModule.1293ba7356dc')}
             >
               −
             </AppButton>
@@ -803,10 +800,8 @@ const renderMultipartEditor = () => (
                       renderSelectedMultipartCoords(multipartDraftRef.current, drawColorRef.current);
                     }
                   }}
-                  title="内部空间存在时会随所选部件自动保持开启"
-                >
-                  内部空间
-                </AppButton>
+                  title={webMessage('web.MeasuringModule.9e3fc89b7b74')}
+                >{webMessage('web.MeasuringModule.9925bc98e8f0')}</AppButton>
                 <AppButton
                   type="button"
                   className={`flex-1 px-2 py-1 rounded text-sm border ${
@@ -823,33 +818,31 @@ const renderMultipartEditor = () => (
                     }
                     selectInnerSpace(activeInnerSpace);
                   }}
-                  title="开启后，绘图状态与辅助工具编辑所选内部洞；关闭时编辑外边界"
-                >
-                  编辑所选内洞
-                </AppButton>
+                  title={webMessage('web.MeasuringModule.377dd66de8d9')}
+                >{webMessage('web.MeasuringModule.15c815ded016')}</AppButton>
               </div>
 
               {innerSpaceEnabled && (
                 <div className="mt-2 flex items-center gap-2">
                   <select
-                    aria-label="内部洞编号"
+                    aria-label={webMessage('web.MeasuringModule.51bfb4983039')}
                     className="min-w-0 flex-1 rounded border p-1 text-sm"
                     value={activeInnerSpace}
                     onChange={(event) => selectInnerSpace(Number(event.target.value))}
                     disabled={multipartStructureLocked || (multipartDraftRef.current.parts[activeMultipartPart]?.length ?? 1) <= 1}
                   >
                     {multipartDraftRef.current.parts[activeMultipartPart]?.slice(1).map((_, index) => (
-                      <option key={index} value={index}>内部洞 {index + 1}</option>
+                      <option key={index} value={index}>{webMessage('web.MeasuringModule.ae9e701111d3')}{index + 1}</option>
                     ))}
-                    {(multipartDraftRef.current.parts[activeMultipartPart]?.length ?? 1) <= 1 && <option value={0}>尚未添加内部洞</option>}
+                    {(multipartDraftRef.current.parts[activeMultipartPart]?.length ?? 1) <= 1 && <option value={0}>{webMessage('web.MeasuringModule.06e2270a16c7')}</option>}
                   </select>
-                  <AppButton type="button" className="px-3 py-1 rounded border bg-white disabled:opacity-40" onClick={addInnerSpace} disabled={multipartStructureLocked} title="添加内部洞">+</AppButton>
+                  <AppButton type="button" className="px-3 py-1 rounded border bg-white disabled:opacity-40" onClick={addInnerSpace} disabled={multipartStructureLocked} title={webMessage('web.MeasuringModule.494fad887bea')}>+</AppButton>
                   <AppButton
                     type="button"
                     className="px-3 py-1 rounded border bg-white disabled:opacity-40"
                     onClick={removeInnerSpace}
                     disabled={multipartStructureLocked || (multipartDraftRef.current.parts[activeMultipartPart]?.length ?? 1) <= 1}
-                    title="删除当前内部洞"
+                    title={webMessage('web.MeasuringModule.edb2789fefd1')}
                   >
                     −
                   </AppButton>
@@ -1225,7 +1218,7 @@ const [tempMountAllActive, setTempMountAllActive] = useState(false);
 const TEMP_MOUNT_READONLY_REASON = '临时挂载模式下仅可查看，无法编辑或保存。';
 const isTempMountReadonly = tempMountAllActive;
 const guardTempMountReadonly = () => {
-  if(writeBlocked()){window.alert('请先完成完整数组事务或恢复/完成分类切换。');return true;}
+  if(writeBlocked()){window.alert(webMessage('web.MeasuringModule.dff2e1433421'));return true;}
   if (!isTempMountReadonly) return false;
   window.alert(TEMP_MOUNT_READONLY_REASON);
   return true;
@@ -1296,7 +1289,7 @@ const hasSpecialDraftData = () => {
 
 const requestExitSpecialDraftIfNeeded = (next: () => void) => {
   if (specialDraftMode !== 'none' && hasSpecialDraftData()) {
-    if (!confirm('切换将退出“合一”模式并丢弃其中的附加信息，确定继续吗？')) return;
+    if (!confirm(webMessage('web.MeasuringModule.c80bdc327ff7'))) return;
   }
   next();
 };
@@ -1605,7 +1598,7 @@ const switchMeasuringVariantFromMenu = (target: 'full' | 'workflow') => {
     return;
   }
 
-  const label = target === 'full' ? '完整模式' : '快捷模式';
+  const label = target === 'full' ? webMessage('web.MeasuringModule.413088d3b1a0') : webMessage('web.MeasuringModule.844b89105482');
 
   const doSwitch = () => {
     // 切换时建议关闭导入面板，避免 UI 残留
@@ -1617,7 +1610,7 @@ const switchMeasuringVariantFromMenu = (target: 'full' | 'workflow') => {
 
   // 若存在未完成内容：提示确认（文案与“关闭时”保持同类语义，但仅清理临时/切断工作流）
   if (hasUnsavedWorkForVariantSwitch()) {
-    const ok = window.confirm(`切换到${label}将清除临时测绘图层并结束当前未完成的编辑/工作流，是否确认？`);
+    const ok = window.confirm(webMessage('web.MeasuringModule.d438b202d574',{value0:String(label)}));
     if (!ok) return;
   }
 
@@ -1841,8 +1834,8 @@ const getManualInputToken = () => JSON.stringify([coordinateContextKey,pointSequ
 const getCoordinateInputToken = () => JSON.stringify([drawingEpochRef.current, drawModeRef.current, currentWorldId, editingLayerId, activeMultipartPartRef.current, editSelectedInnerSpaceRef.current, activeInnerSpaceRef.current, pointSequenceRef.current.ids, pointSequenceRef.current.anchor, pointSequenceRef.current.cursor]);
 
 const validateCoordinateInput = (points: WorldPoint[], token?: string): string | undefined => {
-  if (writeBlocked() || isTempMountReadonly || !mapDraftInputActiveRef.current || showMultipartPartLabelsRef.current || controlPointSessionBusyRef.current) return '当前草稿不可写，请先结束其他控制点事务。';
-  if (token !== undefined && token !== getCoordinateInputToken()) return '输入位置或草稿已变化，请关闭后重新打开此输入工具；当前参数仍保留。';
+  if (writeBlocked() || isTempMountReadonly || !mapDraftInputActiveRef.current || showMultipartPartLabelsRef.current || controlPointSessionBusyRef.current) return webMessage('web.MeasuringModule.35faef689ce9');
+  if (token !== undefined && token !== getCoordinateInputToken()) return webMessage('web.MeasuringModule.3b47b6a89706');
   if (!points.length || points.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.z) || (point.y !== undefined && !Number.isFinite(point.y)))) return '输入序列包含无效坐标。';
   const candidate = drawModeRef.current === 'point' ? points.slice(0, 1) : pointSequenceRef.current.candidate(points, drawModeRef.current === 'polygon').points;
   const error = validateActiveMultipartCoords(candidate); if (error) return error;
@@ -1922,7 +1915,7 @@ const onMapDrawClick = (e: L.LeafletMouseEvent) => {
 onMapDrawClickRef.current = onMapDrawClick;
 
 const onManualPointSubmit = (v: { x: number; y: number; z: number }, token?:string) => {
-  if(token!==undefined&&token!==getManualInputToken()){setMultipartInputError('输入位置或草稿已变化，请关闭后重新打开手动输入。');return false;}
+  if(token!==undefined&&token!==getManualInputToken()){setMultipartInputError(webMessage('web.MeasuringModule.5f230c52620e'));return false;}
   if(writeBlocked())return false;
   if (showMultipartPartLabelsRef.current) return false;
   if (!measuringActive || !drawing || drawMode === 'none') return false;
@@ -2188,14 +2181,14 @@ useEffect(() => {
 
 
 const finishLayer = () => {
-  if(controlPointSessionBusyRef.current||curveInputFrozenRef.current||shapeInputOpenRef.current||insertionPickingRef.current){setMultipartInputError('请先完成或关闭当前坐标工具，再保存图层。');return;}
+  if(controlPointSessionBusyRef.current||curveInputFrozenRef.current||shapeInputOpenRef.current||insertionPickingRef.current){setMultipartInputError(webMessage('web.MeasuringModule.210721140ff4'));return;}
   if (guardTempMountReadonly()) return;
   const map = leafletMapRef.current;
   const proj = projectionRef.current;
   if (!map || !proj || writeBlocked()) return;
 
   if (drawMode === 'none') return;
-  if(activeEditWorld&&activeEditWorld!==normalizeV3WorldId(currentWorldId)){alert('请返回本次工作区所属世界后保存。');return;}
+  if(activeEditWorld&&activeEditWorld!==normalizeV3WorldId(currentWorldId)){alert(webMessage('web.MeasuringModule.2e2826d7d2ff'));return;}
 
   // —— 关键：编辑态允许“未改坐标直接保存”，此时用备份 coords 兜底
   const backup = editingBackupCoordsRef.current ?? [];
@@ -2260,11 +2253,11 @@ const finishLayer = () => {
   };
 
   if(specialDraftMode!=='none'){
-    if(editingLayerId!==null){alert('合并工具仅用于新建。');return;}
+    if(editingLayerId!==null){alert(webMessage('web.MeasuringModule.be2de94b34a9'));return;}
     const geometry=buildCurrentMultipartGeometry(drawMode as DrawMode,finalCoords);
     const bundles:DraftBundle[]=specialDraftMode==='merge-point-platform-station'?[...mergePointPSDraft.platforms,...(mergePointPSDraft.station?[mergePointPSDraft.station]:[])]:[...(mergePolygonOBDraft.outline?[mergePolygonOBDraft.outline]:[]),...(mergePolygonOBDraft.building?[mergePolygonOBDraft.building]:[])];
-    if(!bundles.length){alert('请至少添加一份要素信息。');return;}
-    if(specialDraftMode==='merge-point-platform-station'&&geometry.parts.length!==1){alert('多点合一需要一个共享坐标，不能截断多部件。');return;}
+    if(!bundles.length){alert(webMessage('web.MeasuringModule.01e68969526d'));return;}
+    if(specialDraftMode==='merge-point-platform-station'&&geometry.parts.length!==1){alert(webMessage('web.MeasuringModule.6632410c2177'));return;}
     const outputs:LayerType[]=[],records=getEffectiveRecords();
     try{for(const bundle of bundles){const record=prepareMergeDraft(bundle,geometry,currentWorldId,editorIdInput,[...records,...outputs.flatMap(layer=>layer.jsonInfo?.featureInfo?[layer.jsonInfo.featureInfo]:[])]);outputs.push({id:nextLayerId.current++,mode:drawMode as DrawMode,color:drawColor,coords:finalCoords,visible:true,leafletGroup:makeLeafletGroup(drawMode as DrawMode,finalCoords,drawColor,geometry),jsonInfo:{subType:classificationPathKey(recordCategory(record)),featureInfo:record}});}}catch(error){alert(error instanceof Error?error.message:String(error));return;}
     setLayers(previous=>{const next=[...previous,...outputs];syncFixedRoot(next,null);return next;});cleanupAfterFinish();return;
@@ -2273,7 +2266,7 @@ const finishLayer = () => {
   const finalGeometry = buildCurrentMultipartGeometry(drawMode as DrawMode, finalCoords);
   const geometryError = validateMultipartGeometry(finalGeometry);
   if (geometryError) {
-    alert(`无法保存，${geometryError}`);
+    alert(webMessage('web.MeasuringModule.7e2752610255',{value0:String(geometryError)}));
     return;
   }
   let finalFeatureInfo:Record<string,unknown>|undefined;
@@ -2283,8 +2276,8 @@ const finishLayer = () => {
     if(externalEdit&&editUiMode==='external-workflow')finalFeatureInfo=prepareTrpExternalEdit(externalEdit.config,externalEdit.workflow,externalEdit.session,finalGeometry,currentWorldId,editorIdInput,others);
     else if(nativeEdit&&editUiMode==='native-workflow')finalFeatureInfo=nativeEdit.original?prepareNativeWorkflowEdit(nativeEdit.config,nativeEdit.plan.workflow,nativeEdit.original,nativeEdit.draft,finalGeometry,currentWorldId,editorIdInput,others):prepareFullEditorCreate(nativeEdit.config,nativeEdit.plan.workflow,nativeEdit.draft,finalGeometry,currentWorldId,editorIdInput,others);
     else if(fullExternalCreate){const raw=mergeEditorDraftIntoFeatureInfo({originalFeatureInfo:{},view:fullExternalCreate.view,draftValues:fullExternalCreate.values});finalFeatureInfo=prepareNativeRecordCreate(fullExternalCreate.config,fullExternalCreate.path,finalGeometry,raw,currentWorldId,editorIdInput,others);}
-    else if(fullCategory.class)throw Error('请先完成分类选择并加载可用编辑方案。');
-  }catch(error){const message=`分类 ${workflowPathLabel(configRuntime!,fullCategory)}；${nativeEdit?`编辑方案 ${nativeEdit.plan.workflow.label.zh||nativeEdit.plan.workflow.id}：`:''}${error instanceof Error?error.message:'原生保存失败。'}\n请修正对应字段或设置后重试，当前草稿保持。`;setFullSubmissionError(message);alert(message);return;}
+    else if(fullCategory.class)throw Error(webMessage('web.MeasuringModule.239fd202da19'));
+  }catch(error){const message=webMessage('web.MeasuringModule.ef2084b03431',{value0:String(workflowPathLabel(configRuntime!,fullCategory)),value1:String(nativeEdit?`编辑方案 ${nativeEdit.plan.workflow.label.zh||nativeEdit.plan.workflow.id}：`:''),value2:String(error instanceof Error?error.message:'原生保存失败。')});setFullSubmissionError(message);alert(message);return;}
 
   const before=layersRef.current.find(layer=>layer.id===editingLayerId);
   const original=nativeEdit?.original??externalEdit?.session.original;
@@ -2386,7 +2379,7 @@ const layerFocusCenter=(layer:LayerType)=>{
   return projectedFeatureCenter(points,point=>projection.locationToLatLng(point.x,Number.isFinite(point.y)?point.y!:64,point.z));
 };
 const focusLayer=(layer:LayerType)=>{const map=leafletMapRef.current,center=layerFocusCenter(layer);if(!map||!center)return;map.stop();map.panTo(center);};
-const layerFocusButton=(layer:LayerType)=><AppButton type="button" className="h-[1.875rem] w-[1.875rem] shrink-0 justify-center p-0 text-sm border bg-white" aria-label="定位到要素" title={layerFocusCenter(layer)?'定位到要素':'当前要素没有有效坐标'} disabled={!layerFocusCenter(layer)} onClick={()=>focusLayer(layer)}><LocateFixed size={16}/></AppButton>;
+const layerFocusButton=(layer:LayerType)=><AppButton type="button" className="h-[1.875rem] w-[1.875rem] shrink-0 justify-center p-0 text-sm border bg-white" aria-label={webMessage('web.MeasuringModule.dfbc7cbcfb5d')} title={layerFocusCenter(layer)?webMessage('web.MeasuringModule.dfbc7cbcfb5d'):webMessage('web.MeasuringModule.da4c5a43ede6')} disabled={!layerFocusCenter(layer)} onClick={()=>focusLayer(layer)}><LocateFixed size={16}/></AppButton>;
 const getLayerDisplayTitle=(layer:LayerType)=>{const record=layer.jsonInfo?.featureInfo;return record?.ID?String(record.ID)+(record.Name?' '+String(record.Name):''):'#'+layer.id+' '+layer.mode;};
 const getLayerPrimaryIdValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.ID??'');
 const getLayerPrimaryNameValue=(layer:LayerType)=>String(layer.jsonInfo?.featureInfo?.Name??'');
@@ -2560,7 +2553,7 @@ const checkTempMountBusinessJson = (records: Parameters<typeof validateBusinessJ
     return [feature?.name, feature?.id && feature.id !== feature.name ? '(' + feature.id + ')' : '', issue.message]
       .filter(Boolean).join(' ');
   });
-  setTempMountConflictText('专用 JSON 格式核验未通过，请返回修正后再挂载。\n' + messages.join('\n'));
+  setTempMountConflictText(webMessage('web.MeasuringModule.584c1da9cbd4') + messages.join('\n'));
   setTempMountFormatBlocked(true);
   setTempMountConflictAllowOverride(false);
   setTempMountPendingLayers(null);
@@ -2781,7 +2774,7 @@ useEffect(() => {
 ]);
 
  
-const restorePointSequence=(snapshot?:SequenceSnapshot)=>{const sequence=pointSequenceRef.current,active=sequence.active;if(snapshot)sequence.restore(snapshot);else sequence.sync(tempPointsRef.current);if(active&&!sequence.active)setMultipartInputError('插入起点已失效，已恢复末端追加。');const endpoint=sequence.active?sequence.points[sequence.index]:tempPointsRef.current[tempPointsRef.current.length-1];if(endpoint)updateLatestEndpointMarker(endpoint,drawColorRef.current);else draftEndpointRef.current?.clearLayers();};
+const restorePointSequence=(snapshot?:SequenceSnapshot)=>{const sequence=pointSequenceRef.current,active=sequence.active;if(snapshot)sequence.restore(snapshot);else sequence.sync(tempPointsRef.current);if(active&&!sequence.active)setMultipartInputError(webMessage('web.MeasuringModule.b0840b1f540f'));const endpoint=sequence.active?sequence.points[sequence.index]:tempPointsRef.current[tempPointsRef.current.length-1];if(endpoint)updateLatestEndpointMarker(endpoint,drawColorRef.current);else draftEndpointRef.current?.clearLayers();};
 
 const handleUndo = () => {
   if(writeBlocked()||showMultipartPartLabelsRef.current||controlPointSessionBusyRef.current||curveInputFrozenRef.current||shapeInputOpenRef.current||insertionPickingRef.current)return;
@@ -2857,8 +2850,8 @@ useEffect(() => {
  
  // ========= 清除所有图层 =========
 const clearAllLayers = () => {
-  if(completeArrayOpenRef.current){window.alert('请先完成或关闭完整数组事务。');return;}
-  if(fullFrozenRef.current&&!window.confirm('当前正在切换分类，清空将放弃原分类快照和当前草稿，是否确认？'))return;
+  if(completeArrayOpenRef.current){window.alert(webMessage('web.MeasuringModule.e6de06573b79'));return;}
+  if(fullFrozenRef.current&&!window.confirm(webMessage('web.MeasuringModule.64f9c28919b5')))return;
   fullFrozenRef.current=false;worldReadOnlyRef.current=false;
   // 1) 清空三个容器（fixed + workflow + draft）
   fixedRootRef.current?.clearLayers();
@@ -2977,9 +2970,9 @@ const editLayer = (id: number) => {
     const workflow=findEditingWorkflow(configRuntime,layer.jsonInfo.featureInfo);
     if(workflow?.mode==='composed'){const config=structuredClone(configRuntime),plan=compileWorkflowEditPlan(workflow,config),original=structuredClone(layer.jsonInfo.featureInfo);nativeContext={config,plan,original,draft:hydrateWorkflowEdit(plan,original),world:normalizeV3WorldId(String(original.World??currentWorldId))};}
     else if(workflow?.mode==='external'&&workflow.external?.purpose==='edit'){const config=structuredClone(configRuntime),session=createTrpExternalEditSession(config,workflow,layer.jsonInfo.featureInfo);externalContext={config,workflow:structuredClone(workflow),session,world:normalizeV3WorldId(String(session.original.World??currentWorldId))};}
-  }catch(error){alert(error instanceof Error?error.message:'工作流编辑回填失败。');return;}
+  }catch(error){alert(error instanceof Error?error.message:webMessage('web.MeasuringModule.63b44b248ff8'));return;}
 
-  if(layer.jsonInfo?.featureInfo?.Class&&!nativeContext&&!externalContext){alert('该分类没有启用的编辑方案，原图层保持。');return;}
+  if(layer.jsonInfo?.featureInfo?.Class&&!nativeContext&&!externalContext){alert(webMessage('web.MeasuringModule.f0c002e62d69'));return;}
 
   // 从固定容器移除（用 removeLayer 更稳）
   fixedRootRef.current?.removeLayer(layer.leafletGroup);
@@ -3074,7 +3067,7 @@ if (editingLayerId === id) {
 
 
 const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly=false) => {
-  if(writeBlocked()){window.alert('请先完成完整数组事务或恢复/完成分类切换，再导入。');return;}
+  if(writeBlocked()){window.alert(webMessage('web.MeasuringModule.4a26e38d0630'));return;}
   const text = String(rawText ?? '').trim();
   if (!text) return;
 
@@ -3082,7 +3075,7 @@ const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly
   const fixedRoot = fixedRootRef.current;
 
   if (!proj || !fixedRoot) {
-    alert('地图/固定图层容器尚未就绪，无法导入');
+    alert(webMessage('web.MeasuringModule.78948673c87a'));
     return;
   }
 
@@ -3111,7 +3104,7 @@ const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly
 
   const parsed = tryParseFlexible(text);
   if (!parsed) {
-    alert(`${sourceLabel}：只支持合法 JSON（可为数组/对象/单对象，或多对象但外层未包 []）。`);
+    alert(webMessage('web.MeasuringModule.d78fb70a2b4f',{value0:String(sourceLabel)}));
     return;
   }
 
@@ -3124,7 +3117,7 @@ const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly
   }
 
   if (!items.length) {
-    alert(`${sourceLabel}失败：未找到可导入条目（需要数组或包含 items/features 的对象）。`);
+    alert(webMessage('web.MeasuringModule.d6d05796bbf5',{value0:String(sourceLabel)}));
     return;
   }
 
@@ -3135,7 +3128,7 @@ const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly
     const item = items[i];
     let nativeImport:ReturnType<typeof prepareDownstreamNativeImport>|undefined;
     if(configRuntime)try{nativeImport=prepareDownstreamNativeImport(configRuntime,item,currentWorldId,useRuleDataStore.getState().datasets[normalizeV3WorldId(currentWorldId)]?.features??[]);}catch(error){errors.push(`${sourceLabel} 第 ${i+1} 条：${error instanceof Error?error.message:'原生记录无效。'}`);continue;}
-    if(!nativeImport){errors.push(sourceLabel+' 第 '+(i+1)+' 条：缺少当前正式配置，无法核验原生记录。');continue;}
+    if(!nativeImport){errors.push(sourceLabel+' 第 '+(i+1)+webMessage('web.MeasuringModule.c4a96b1653a6'));continue;}
     const mode=nativeImport.mode,coords=nativeImport.coords,importedGeometry={geometry:nativeImport.geometry},featureInfoOut=nativeImport.record;
     const itemColor = randomColor();
     const group = L.layerGroup();
@@ -3185,7 +3178,7 @@ const runBatchImportFromText = (rawText: string, sourceLabel: string,prepareOnly
 
   if (errors.length) {
     if(prepareOnly)throw Error(errors.join('；'));
-    alert(`批量导入部分失败：\n\n${errors.slice(0, 10).join('\n\n')}${errors.length > 10 ? `\n\n...(共 ${errors.length} 条错误)` : ''}`);
+    alert(webMessage('web.MeasuringModule.ce8d61a52cc2',{value0:String(errors.slice(0, 10).join('\n\n')),value1:String(errors.length > 10 ? `\n\n...(共 ${errors.length} 条错误)` : '')}));
     return;
   }
 
@@ -3252,7 +3245,7 @@ const mergeRelayPackageDrafts = (base: RelayPackageDraft, incoming: RelayPackage
 };
 
 const applyParsedRelayPackage = (parsed: { draft: RelayPackageDraft; jsonItems: any[] }) => {
-  if(writeBlocked()){window.alert('当前编辑事务未结束，未导入标准包。');return;}
+  if(writeBlocked()){window.alert(webMessage('web.MeasuringModule.de497df18bfb'));return;}
   try{
     const incoming=parsed.jsonItems.length?runBatchImportFromText(JSON.stringify(parsed.jsonItems),'标准包导入',true):[];
     if(!incoming)return;
@@ -3262,11 +3255,11 @@ const applyParsedRelayPackage = (parsed: { draft: RelayPackageDraft; jsonItems: 
       if(!record)continue;
       const world=resolveRelayPackageWorldId(record.World,currentWorldId);
       const idKey=JSON.stringify([world,record.ID]);
-      if(ids.has(idKey))throw Error('包内业务 ID 重复：'+record.ID);
+      if(ids.has(idKey))throw Error(webMessage('web.MeasuringModule.6c8cba3e6af4')+record.ID);
       ids.add(idKey);
       if(record.OID!==undefined){
         const oidKey=JSON.stringify([world,record.OID]);
-        if(claimed.has(oidKey))throw Error('包内 OID 重复：'+record.OID);
+        if(claimed.has(oidKey))throw Error(webMessage('web.MeasuringModule.ab9e0ed37558')+record.OID);
         claimed.add(oidKey);
       }
       for(const existing of layersRef.current){
@@ -3287,7 +3280,7 @@ const applyParsedRelayPackage = (parsed: { draft: RelayPackageDraft; jsonItems: 
       for(const existing of remaining){
         const prior=existing.jsonInfo?.featureInfo;
         if(!prior||record.ID!==prior.ID||resolveRelayPackageWorldId(prior.World,currentWorldId)!==world)continue;
-        if(record.OID!==undefined&&prior.OID!==undefined)throw Error('业务 ID 已被另一个 OID 占用：'+record.ID);
+        if(record.OID!==undefined&&prior.OID!==undefined)throw Error(webMessage('web.MeasuringModule.8799afe274b8')+record.ID);
         removed.add(existing.id);
       }
     }
@@ -3346,10 +3339,10 @@ useEffect(()=>{
  if(!isReviewWorkspace||!request||reviewHandledRequest.current===request.requestId||!mapReady||!projectionRef.current||!fixedRootRef.current)return;
  reviewHandledRequest.current=request.requestId;
  try {
-  if(writeBlocked())throw Error('当前编辑事务未结束，未替换审核包。');
+  if(writeBlocked())throw Error(webMessage('web.MeasuringModule.79c6cacbf154'));
   const features=request.item.features??[];
   const prepared=features.length?runBatchImportFromText(JSON.stringify(features),'审核包导入',true):[];
-  if(!prepared)throw Error('审核图层尚未就绪，未应用审核包。');
+  if(!prepared)throw Error(webMessage('web.MeasuringModule.97001eeb2d54'));
   const draft=buildRelayDraftFromReviewItem(request.item);
   // Prepare all records before committing the replacement to the editor.
   onBecameActive?.();clearAllLayers();clearTempRuleOverrideIdsForWorld();clearTempRuleDeleteIdsForWorld();setTempMountAllActive(false);
@@ -3363,7 +3356,7 @@ useEffect(()=>{
 },[reviewLoadRequest,measuringActive,layers,relayPackageDraft,onReviewLoadResult]);
 
 const applyMinimalFeatureEditPackage = (pkg: MinimalFeatureEditPackage) => {
-  if(writeBlocked()){window.alert('当前编辑事务未结束，未替换要素编辑包。');return;}
+  if(writeBlocked()){window.alert(webMessage('web.MeasuringModule.ca2d471d16f9'));return;}
   const item = (pkg?.feature ?? {}) as any;
   if (!item || typeof item !== 'object') return;
 
@@ -3448,7 +3441,7 @@ const getLayerPictureBindingContext = (layerId: number | null) => {
   const name = String(fi?.Name ?? fi?.Label ?? getLayerDisplayTitle(layer)).trim() || id;
   return {
     id,
-    title: `${name} 图片绑定`,
+    title: webMessage('web.MeasuringModule.64f398cbc091',{value0:String(name)}),
     pictures: relayPackageDraft.picturesById[id] ?? [],
   };
 };
@@ -3477,7 +3470,7 @@ const buildRelayPackageArtifact = async (operator: string, note: string, confirm
   };
   let blob: Blob;
   try {
-    if(!configRuntime)throw Error('当前配置尚未就绪，请等待配置加载完成后重试。');
+    if(!configRuntime)throw Error(webMessage('web.MeasuringModule.29abe54389ea'));
     const datasets=useRuleDataStore.getState().datasets;
     assertExportStructureTargets(configRuntime,visibleList.flatMap(layer=>layer.jsonInfo?.featureInfo?[layer.jsonInfo.featureInfo]:[]),Object.values(datasets).flatMap(dataset=>dataset.features),relayPackageDraft.deleteMarks,Object.keys(datasets));
     blob = await buildRelayPackageZip({
@@ -3495,16 +3488,16 @@ const buildRelayPackageArtifact = async (operator: string, note: string, confirm
     });
   } catch (error) {
     if((error as {replacementToken?:string})?.replacementToken)throw error;
-    throw Object.assign(new Error(`标准包生成失败：${String((error as Error)?.message ?? error ?? '未知错误')}`), {issues:(error as {issues?:unknown})?.issues});
+    throw Object.assign(new Error(webMessage('web.MeasuringModule.3adc070617d6',{value0:String(String((error as Error)?.message ?? error ?? '未知错误'))})), {issues:(error as {issues?:unknown})?.issues});
   }
   const filename = relayPackageFilename(operator,currentWorldId);
   return { blob, filename, nextMeta };
 };
 
 const handleExportRelayPackage = async (operator: string, note: string,confirmedReplacements?:string): Promise<{ blob: Blob; filename: string }> => {
-  if(writeBlocked())throw Error('请先完成当前编辑事务再导出标准包。');
+  if(writeBlocked())throw Error(webMessage('web.MeasuringModule.5bb02968288c'));
   const artifact = await buildRelayPackageArtifact(operator, note,confirmedReplacements);
-  if(writeBlocked())throw Error('编辑上下文已锁定，未应用导出状态。');
+  if(writeBlocked())throw Error(webMessage('web.MeasuringModule.2a0a714a51d6'));
   setRelayPackageDraft((prev) => ({ ...prev, meta: { ...prev.meta, ...artifact.nextMeta } }));
   return artifact;
 };
@@ -3534,7 +3527,7 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
       return;
     }
     if (!lower.endsWith('.zip')) {
-      alert(`仅支持上传 .zip 或 .json 文件：${name}`);
+      alert(webMessage('web.MeasuringModule.3014717a2de1',{value0:String(name)}));
       return;
     }
 
@@ -3554,12 +3547,12 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
         }
 
         alert(
-          '标准包结构无法解析：检测到 RelayPackage 结构，但未找到可导入的 Data_Spilt 条目、图片或删除标记。请检查包内 INDEX.json / Data_Spilt / Picture / Delete.json 结构。'
+          webMessage('web.MeasuringModule.3c6e9b1d91cd')
         );
         return;
       }
     } catch (err: any) {
-      alert(`标准包结构无法解析：${String(err?.message ?? err)}`);
+      alert(webMessage('web.MeasuringModule.05454f6f1bd7',{value0:String(String(err?.message ?? err))}));
       return;
     }
 
@@ -3571,7 +3564,7 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
       // @ts-ignore
       JSZip = (await import('jszip')).default;
     } catch {
-      alert('无法解压 ZIP：缺少依赖 jszip。请先安装：npm i jszip');
+      alert(webMessage('web.MeasuringModule.82166a82d733'));
       return;
     }
 
@@ -3597,7 +3590,7 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     }
 
     if (!jsonFiles.length) {
-      alert(`ZIP 内未找到 .json 文件。${errors.length ? `\n\n${errors.slice(0, 10).join('\n')}` : ''}`);
+      alert(webMessage('web.MeasuringModule.83d114f1ae6b',{value0:String(errors.length ? `\n\n${errors.slice(0, 10).join('\n')}` : '')}));
       return;
     }
 
@@ -3610,7 +3603,7 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     }
 
     if (errors.length) {
-      alert(`上传导入完成，但存在问题：\n\n${errors.slice(0, 15).join('\n')}${errors.length > 15 ? `\n...(共 ${errors.length} 条)` : ''}`);
+      alert(webMessage('web.MeasuringModule.941040208c03',{value0:String(errors.slice(0, 15).join('\n')),value1:String(errors.length > 15 ? `\n...(共 ${errors.length} 条)` : '')}));
     }
     setImportPanelOpen(false);
   } finally {
@@ -3624,7 +3617,7 @@ const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
 const currentCreateForm=():CreateForm=>{
  if(nativeEdit&&!nativeEdit.original)return {kind:'native',plan:nativeEdit.plan,draft:nativeEdit.draft};
  if(fullExternalCreate)return {kind:'external',workflow:fullExternalCreate.workflow,view:fullExternalCreate.view,values:fullExternalCreate.values,unparsed:fullExternalCreate.unparsed};
- throw Error('当前没有已载入的完整新建表单。');
+ throw Error(webMessage('web.MeasuringModule.9104e92eb522'));
 };
 const applyCreateForm=(config:ConfigPackageV3,path:ClassificationPath,form:CreateForm,type:MultipartGeometry['type'],world:string,geometry?:WorkflowDrawingDraft)=>{
  drawingEpochRef.current++;
@@ -3646,13 +3639,13 @@ const confirmFullCategory=()=>{
 const unlockFullCategory=()=>{
  if(writeBlocked()||editingLayerId!==null||fullSelectionState!=='loaded')return;
  try {
-  if(specialDraftMode!=='none')throw Error('请先结束或放弃当前专用合并会话。');
-  if(manualPointInputOpen||curveInputOpen||shapeInputOpen||insertionPicking||pointSequenceRef.current.active||controlPointSessionBusy||showMultipartPartLabels)throw Error('请先结束坐标工具并关闭部件编号显示，再解锁分类。');
-  if(activeEditWorld!==normalizeV3WorldId(currentWorldId))throw Error('请返回本次新建所属世界。');
-  const form=currentCreateForm(),config=nativeEdit?.config??fullExternalCreate!.config,geometry=workflowBridge.getDrawingDraft?.();if(!geometry)throw Error('缺少当前绘图草稿。');
+  if(specialDraftMode!=='none')throw Error(webMessage('web.MeasuringModule.585b2625a211'));
+  if(manualPointInputOpen||curveInputOpen||shapeInputOpen||insertionPicking||pointSequenceRef.current.active||controlPointSessionBusy||showMultipartPartLabels)throw Error(webMessage('web.MeasuringModule.a9f9baaa2817'));
+  if(activeEditWorld!==normalizeV3WorldId(currentWorldId))throw Error(webMessage('web.MeasuringModule.8b8832ed57c4'));
+  const form=currentCreateForm(),config=nativeEdit?.config??fullExternalCreate!.config,geometry=workflowBridge.getDrawingDraft?.();if(!geometry)throw Error(webMessage('web.MeasuringModule.d179a7ae459d'));
   projectCreateDraft(config,fullCategory,form);
   const error=validateEditingGeometry(geometry.geometry);if(error)throw Error(error);
-  if(geometry.geometry.parts.length>1&&!categoryAllowsParts(config,fullCategory,geometry.geometry.type))throw Error('当前分类禁止多部件，请先处理现有部件。');
+  if(geometry.geometry.parts.length>1&&!categoryAllowsParts(config,fullCategory,geometry.geometry.type))throw Error(webMessage('web.MeasuringModule.3328d8c7b0e1'));
   fullSwitchSnapshot.current=structuredClone({config,path:fullCategory,form,geometry,world:activeEditWorld!,color:drawColor,actor:editorIdInput,history:completeHistory.current});
   drawingEpochRef.current++;fullFrozenRef.current=true;setCandidateCategory(fullCategory);setFullCategoryError('');setFullSubmissionError('');setFullSelectionState('switching');
  }catch(e){setFullCategoryError(e instanceof Error?e.message:String(e));}
@@ -3660,8 +3653,8 @@ const unlockFullCategory=()=>{
 const tryFullCategory=()=>{
  const saved=fullSwitchSnapshot.current;if(!saved||!fullFrozenRef.current)return;
  try {
-  if(saved.world!==normalizeV3WorldId(currentWorldId))throw Error('请返回原世界后切换分类。');
-  if(configRuntime&&(saved.config.packageId!==configRuntime.packageId||saved.config.revision!==configRuntime.revision||saved.config.contractRevision!==configRuntime.contractRevision||JSON.stringify(saved.config)!==JSON.stringify(configRuntime)))throw Error('配置上下文已经变化，请恢复原分类并结束此会话后重新载入。');
+  if(saved.world!==normalizeV3WorldId(currentWorldId))throw Error(webMessage('web.MeasuringModule.f134a69477ac'));
+  if(configRuntime&&(saved.config.packageId!==configRuntime.packageId||saved.config.revision!==configRuntime.revision||saved.config.contractRevision!==configRuntime.contractRevision||JSON.stringify(saved.config)!==JSON.stringify(configRuntime)))throw Error(webMessage('web.MeasuringModule.9bd3c2518ee1'));
   const target=resolveCreateForm(saved.config,candidateCategory),geometry=convertEditingGeometry(saved.geometry.geometry,target.type,categoryAllowsParts(saved.config,candidateCategory,target.type));
   const form=transferCreateDraft(saved.config,saved.path,saved.form,candidateCategory,target.form);
   const draft=replaceDraftGeometry(saved.geometry,geometry);draft.coordinates=structuredClone(saved.geometry.coordinates);draft.representatives=structuredClone(saved.geometry.representatives);draft.point=structuredClone(saved.geometry.point);
@@ -3675,18 +3668,18 @@ const restoreFullCategory=()=>{
 const sameDrawingValue=(a:WorkflowDrawingDraft|null|undefined,b:WorkflowDrawingDraft)=>!!a&&JSON.stringify(a.geometry)===JSON.stringify(b.geometry);
 const openCompleteArray=()=>{
  if(writeBlocked()||showMultipartPartLabelsRef.current||isTempMountReadonly||activeEditWorld&&activeEditWorld!==normalizeV3WorldId(currentWorldId))return;
- if(manualPointInputOpen||curveInputOpen||shapeInputOpen||insertionPicking||pointSequenceRef.current.active||controlPointSessionBusy){setMultipartInputError('请先完成当前坐标工具，再打开完整数组。');return;}
+ if(manualPointInputOpen||curveInputOpen||shapeInputOpen||insertionPicking||pointSequenceRef.current.active||controlPointSessionBusy){setMultipartInputError(webMessage('web.MeasuringModule.c32841720a7e'));return;}
  const draft=workflowBridge.getDrawingDraft?.();if(!draft)return;
  setMeasureDropdownOpen(false);completeArrayOpenRef.current=true;const id=++completeArrayEpoch.current;
  setCompleteArray({geometry:structuredClone(draft.geometry),id,world:normalizeV3WorldId(currentWorldId),allowParts:partsPermission()});
 };
 const closeCompleteArray=()=>{completeArrayOpenRef.current=false;completeArrayEpoch.current++;setCompleteArray(null);};
 const applyCompleteArray=(geometry:MultipartGeometry,id:number)=>{
- if(!completeArrayOpenRef.current||completeArrayEpoch.current!==id||!completeArray||completeArray.world!==normalizeV3WorldId(currentWorldId)||fullFrozenRef.current||showMultipartPartLabelsRef.current||isTempMountReadonly)throw Error('完整数组上下文已失效或只读，未应用。');
- const valid=parseCompleteArray(completeArrayText(geometry),geometry.type,partsPermission()),before=workflowBridge.getDrawingDraft?.();if(!before||before.geometry.type!==geometry.type)throw Error('绘图类型已变化，未应用。');
+ if(!completeArrayOpenRef.current||completeArrayEpoch.current!==id||!completeArray||completeArray.world!==normalizeV3WorldId(currentWorldId)||fullFrozenRef.current||showMultipartPartLabelsRef.current||isTempMountReadonly)throw Error(webMessage('web.MeasuringModule.7b2235282130'));
+ const valid=parseCompleteArray(completeArrayText(geometry),geometry.type,partsPermission()),before=workflowBridge.getDrawingDraft?.();if(!before||before.geometry.type!==geometry.type)throw Error(webMessage('web.MeasuringModule.4ce5bd458489'));
  const after=replaceDraftGeometry(before,valid);drawingEpochRef.current++;writeInternally(()=>workflowBridge.restoreDrawingDraft?.(after));
  completeHistory.current.undo.push({before,after});completeHistory.current.redo=[];setHistoryRevision(v=>v+1);
- setMultipartInputError('已按完整数组顺序更新部件和内洞编号。');
+ setMultipartInputError(webMessage('web.MeasuringModule.fbeef1bd8bda'));
 };
 
 const selectFullCategory=(path:ClassificationPath)=>{
@@ -3714,16 +3707,16 @@ const selectFullCategory=(path:ClassificationPath)=>{
       const snapshot=structuredClone(config),workflow=fullEditorWorkflow(snapshot,path,mode),world=normalizeV3WorldId(currentWorldId);
       if(workflow.mode==='composed'){const plan=compileWorkflowEditPlan(workflow,snapshot);setNativeEdit({config:snapshot,plan,draft:initializeFullEditor(snapshot,plan,path),world});setEditUiMode('native-workflow');}
       else {const view=specializedFormView(snapshot,workflow,path,'tradePoint'),fields=resolveEffectiveFields(snapshot,path),values:WorkflowEditorDraftValues={ID:''};for(const field of view.fields){const definition=fields.find(item=>item.key===field.path);values[field.path]=definition?.defaultValue!==undefined?structuredClone(definition.defaultValue):field.control==='bool'?false:field.control==='trpTrade'?[]:'';}setFullExternalCreate({config:snapshot,workflow,path,view,values,unparsed:[],world});}
-    }catch(error){setFullCategoryError(`当前选择 ${workflowPathLabel(config,path)}：${error instanceof Error?error.message:String(error)}；尚未应用。`);}
+    }catch(error){setFullCategoryError(webMessage('web.MeasuringModule.af6400b7e571',{value0:String(workflowPathLabel(config,path)),value1:String(error instanceof Error?error.message:String(error))}));}
   };
   if(editingLayerId!==null)apply();else requestSwitchWithExtraWarn(apply);
 };
 const renderFullCategoryPicker=()=>{
  const config=nativeEdit?.config??externalEdit?.config??fullExternalCreate?.config??configRuntime;
- if(!config)return <p role="alert">缺少当前配置，不能载入分类。</p>;
+ if(!config)return <p role="alert">{webMessage('web.MeasuringModule.37992b04e7e3')}</p>;
  return <div className="mb-2 space-y-2" data-full-category-state={editingLayerId!==null?'editing':fullSelectionState}>
-  {editingLayerId===null?<><CategoryPathPicker config={config} value={fullSelectionState==='loaded'?fullCategory:candidateCategory} onChange={path=>{if(fullSelectionState==='loaded'||completeArrayOpenRef.current)return;setCandidateCategory(path);setFullCategoryError('');}} disabled={fullSelectionState==='loaded'||completeArray!==null||isTempMountReadonly} label="要素分类"/>
-  {fullSelectionState==='unloaded'?<AppButton type="button" className="w-full rounded border px-3 py-2" disabled={isTempMountReadonly} onClick={confirmFullCategory}>确认选择并导入</AppButton>:fullSelectionState==='loaded'?<AppButton type="button" className="w-full rounded border px-3 py-2" disabled={completeArray!==null||isTempMountReadonly} onClick={unlockFullCategory}>解锁分类选择</AppButton>:<div className="flex gap-2"><AppButton type="button" className="flex-1 rounded border px-3 py-2" onClick={tryFullCategory}>尝试切换</AppButton><AppButton type="button" className="flex-1 rounded border px-3 py-2" onClick={restoreFullCategory}>恢复原分类</AppButton></div>}</>:null}
+  {editingLayerId===null?<><CategoryPathPicker config={config} value={fullSelectionState==='loaded'?fullCategory:candidateCategory} onChange={path=>{if(fullSelectionState==='loaded'||completeArrayOpenRef.current)return;setCandidateCategory(path);setFullCategoryError('');}} disabled={fullSelectionState==='loaded'||completeArray!==null||isTempMountReadonly} label={webMessage('web.MeasuringModule.830636d2008e')}/>
+  {fullSelectionState==='unloaded'?<AppButton type="button" className="w-full rounded border px-3 py-2" disabled={isTempMountReadonly} onClick={confirmFullCategory}>{webMessage('web.MeasuringModule.89d9f9dc7897')}</AppButton>:fullSelectionState==='loaded'?<AppButton type="button" className="w-full rounded border px-3 py-2" disabled={completeArray!==null||isTempMountReadonly} onClick={unlockFullCategory}>{webMessage('web.MeasuringModule.69da6f403045')}</AppButton>:<div className="flex gap-2"><AppButton type="button" className="flex-1 rounded border px-3 py-2" onClick={tryFullCategory}>{webMessage('web.MeasuringModule.26612f96d03a')}</AppButton><AppButton type="button" className="flex-1 rounded border px-3 py-2" onClick={restoreFullCategory}>{webMessage('web.MeasuringModule.722710d3644e')}</AppButton></div>}</>:null}
   {fullCategoryError?<p role="alert" className="whitespace-pre-line text-xs text-rose-700">{fullCategoryError}</p>:null}{fullSubmissionError?<p role="alert" className="whitespace-pre-line text-xs text-rose-700">{fullSubmissionError}</p>:null}
  </div>;
 };
@@ -3733,12 +3726,12 @@ const renderFullForm=()=>{
   const roles=new Set<ExternalRole>();
   for(const workflow of config.workflows.filter(workflow=>workflow.mode==='external'))for(const role of externalComponentRoles(config,workflow.external?.componentKey??''))try{if(externalRolePaths(config,workflow,role).some(path=>classificationPathKey(path)===classificationPathKey(fullCategory)))roles.add(role);}catch{/* The binding validator reports this declaration. */}
   const mergeProps={config,world:normalizeV3WorldId(currentWorldId),editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},records:nativeEditSearchRecords};
-  return <section className="mb-2 border-t pt-2"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">附加信息{nativeEdit?' · '+nativeEdit.plan.workflow.label.zh:externalEdit?' · '+externalEdit.workflow.label.zh:fullExternalCreate?' · '+fullExternalCreate.workflow.label.zh:''}</strong>
-    <div className="flex gap-2">{editingLayerId===null&&drawMode==='point'&&roles.has('platform')?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-point-platform-station'?'none':'merge-point-platform-station'))}>多点合一</AppButton>:null}
-    {editingLayerId===null&&drawMode==='polygon'&&(roles.has('platformFootprint')||roles.has('stationBuilding'))?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-polygon-outline-building'?'none':'merge-polygon-outline-building'))}>多面合一</AppButton>:null}
+  return <section className="mb-2 border-t pt-2"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><strong className="text-sm">{webMessage('web.MeasuringModule.5c1d9e0aaf19')}{nativeEdit?' · '+nativeEdit.plan.workflow.label.zh:externalEdit?' · '+externalEdit.workflow.label.zh:fullExternalCreate?' · '+fullExternalCreate.workflow.label.zh:''}</strong>
+    <div className="flex gap-2">{editingLayerId===null&&drawMode==='point'&&roles.has('platform')?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-point-platform-station'?'none':'merge-point-platform-station'))}>{webMessage('web.MeasuringModule.563b7d3e8156')}</AppButton>:null}
+    {editingLayerId===null&&drawMode==='polygon'&&(roles.has('platformFootprint')||roles.has('stationBuilding'))?<AppButton type="button" onClick={()=>requestExitSpecialDraftIfNeeded(()=>setSpecialDraftMode(specialDraftMode==='merge-polygon-outline-building'?'none':'merge-polygon-outline-building'))}>{webMessage('web.MeasuringModule.364928bcabab')}</AppButton>:null}
     {drawMode==='polyline'&&roles.has('railLine')?<RailwayDirectionReverseButton enabled={tempPoints.length>=2&&!drawClickSuppressed&&!showMultipartPartLabels} onReverse={()=>{if(showMultipartPartLabelsRef.current)return;const reversed=[...tempPoints].reverse();if(multipartEnabledRef.current)persistActiveEditorCoords(reversed);setTempPoints(reversed);drawDraftGeometry(reversed,'polyline',drawColor);setNativeEdit(current=>current?{...current,draft:reverseWorkflowEditEndpoints(current.plan,current.draft)}:current);}}/>:null}</div>
    </div>
-   {specialDraftMode==='merge-point-platform-station'?<MergePointPlatformStation {...mergeProps} draft={mergePointPSDraft} onChange={setMergePointPSDraft}/>:specialDraftMode==='merge-polygon-outline-building'?<MergePolygonOutlineBuilding {...mergeProps} draft={mergePolygonOBDraft} onChange={setMergePolygonOBDraft}/>:externalEdit?<fieldset disabled={externalEditWorldMismatch}><ExternalFeatureEditHost onClassificationChange={selectFullCategory} config={externalEdit.config} workflow={externalEdit.workflow} session={externalEdit.session} bridge={workflowBridge} context={{initialRecord:externalEdit.session.original,featureIdentity:{layerId:editingLayerId!,originalId:String(externalEdit.session.original.ID)},activeWorld:externalEdit.world,originalGeometry:externalEdit.session.originalGeometry,currentGeometry:multipartDraftRef.current??undefined,editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},onUpdate:finishLayer,onCancel:clearTemporaryForVariantSwitch,saveDisabled:isTempMountReadonly||externalEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}} onDraftChange={session=>!toolWriteBlocked()&&setExternalEdit(current=>current?{...current,session}:current)}/></fieldset>:nativeEdit?<fieldset disabled={nativeEditWorldMismatch}>{nativeEditWorldMismatch?<p role="alert">请返回 {nativeEdit.world} 后继续。</p>:null}<NativeWorkflowEditPanel turnoutDrawing={{enable:enabled=>setDrawing(enabled),clear:()=>{setTempPoints([]);clearDraftOverlays();},read:()=>buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current)}} idActions={nativeEdit.original&&nativeEdit.config.contractRevision>=26?{inspect:()=>setIdBatchAction('inspect'),batch:()=>setIdBatchAction('batch')}:undefined} config={nativeEdit.config} plan={nativeEdit.plan} draft={nativeEdit.draft} records={nativeEditSearchRecords} world={nativeEdit.world} editor={editorIdInput} onEditorChange={value=>{if(!writeBlocked())setEditorIdInput(value);}} onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} onChange={draft=>!toolWriteBlocked()&&setNativeEdit(current=>current?{...current,draft}:current)} mode={nativeEdit.original?'edit':'create'} hideClassification={!nativeEdit.original} onClassificationChange={selectFullCategory}/></fieldset>:fullExternalCreate?<fieldset disabled={fullExternalWorldMismatch}>{fullExternalWorldMismatch?<p role="alert">请返回 {fullExternalCreate.world} 后继续此新建。</p>:null}<WorkflowStyleEditPanel editorIdentityLast footer={<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>} view={fullExternalCreate.view} values={fullExternalCreate.values} unparsedEntries={fullExternalCreate.unparsed} bridge={{...workflowBridge,getCaptureContext:()=>({config:fullExternalCreate.config,workflow:fullExternalCreate.workflow})}} idFirst classificationContent={<p className="text-xs">分类由上方四级选择树指定；本次保存为新要素。</p>} onChangeValue={(key,value)=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,values:{...current.values,[key]:value}}:current)} onChangeUnparsedEntries={unparsed=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,unparsed}:current)} editorId={editorIdInput} onChangeEditorId={value=>{if(!writeBlocked())setEditorIdInput(value);}}/></fieldset>:<p className="text-xs text-slate-500">未分类几何草稿。选择分类后使用对应编辑方案填写新要素。</p>}
+   {specialDraftMode==='merge-point-platform-station'?<MergePointPlatformStation {...mergeProps} draft={mergePointPSDraft} onChange={setMergePointPSDraft}/>:specialDraftMode==='merge-polygon-outline-building'?<MergePolygonOutlineBuilding {...mergeProps} draft={mergePolygonOBDraft} onChange={setMergePolygonOBDraft}/>:externalEdit?<fieldset disabled={externalEditWorldMismatch}><ExternalFeatureEditHost onClassificationChange={selectFullCategory} config={externalEdit.config} workflow={externalEdit.workflow} session={externalEdit.session} bridge={workflowBridge} context={{initialRecord:externalEdit.session.original,featureIdentity:{layerId:editingLayerId!,originalId:String(externalEdit.session.original.ID)},activeWorld:externalEdit.world,originalGeometry:externalEdit.session.originalGeometry,currentGeometry:multipartDraftRef.current??undefined,editor:editorIdInput,onEditorChange:(value:string)=>{if(!writeBlocked())setEditorIdInput(value);},onUpdate:finishLayer,onCancel:clearTemporaryForVariantSwitch,saveDisabled:isTempMountReadonly||externalEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}} onDraftChange={session=>!toolWriteBlocked()&&setExternalEdit(current=>current?{...current,session}:current)}/></fieldset>:nativeEdit?<fieldset disabled={nativeEditWorldMismatch}>{nativeEditWorldMismatch?<p role="alert">{webMessage('web.MeasuringModule.0a7b62bed782')}{nativeEdit.world}{webMessage('web.MeasuringModule.68dc65c17777')}</p>:null}<NativeWorkflowEditPanel turnoutDrawing={{enable:enabled=>setDrawing(enabled),clear:()=>{setTempPoints([]);clearDraftOverlays();},read:()=>buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current)}} idActions={nativeEdit.original&&nativeEdit.config.contractRevision>=26?{inspect:()=>setIdBatchAction('inspect'),batch:()=>setIdBatchAction('batch')}:undefined} config={nativeEdit.config} plan={nativeEdit.plan} draft={nativeEdit.draft} records={nativeEditSearchRecords} world={nativeEdit.world} editor={editorIdInput} onEditorChange={value=>{if(!writeBlocked())setEditorIdInput(value);}} onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} onChange={draft=>!toolWriteBlocked()&&setNativeEdit(current=>current?{...current,draft}:current)} mode={nativeEdit.original?'edit':'create'} hideClassification={!nativeEdit.original} onClassificationChange={selectFullCategory}/></fieldset>:fullExternalCreate?<fieldset disabled={fullExternalWorldMismatch}>{fullExternalWorldMismatch?<p role="alert">{webMessage('web.MeasuringModule.0a7b62bed782')}{fullExternalCreate.world}{webMessage('web.MeasuringModule.ffde1ca74f49')}</p>:null}<WorkflowStyleEditPanel editorIdentityLast footer={<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>} view={fullExternalCreate.view} values={fullExternalCreate.values} unparsedEntries={fullExternalCreate.unparsed} bridge={{...workflowBridge,getCaptureContext:()=>({config:fullExternalCreate.config,workflow:fullExternalCreate.workflow})}} idFirst classificationContent={<p className="text-xs">{webMessage('web.MeasuringModule.a703c0ad7f50')}</p>} onChangeValue={(key,value)=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,values:{...current.values,[key]:value}}:current)} onChangeUnparsedEntries={unparsed=>!toolWriteBlocked()&&setFullExternalCreate(current=>current?{...current,unparsed}:current)} editorId={editorIdInput} onChangeEditorId={value=>{if(!writeBlocked())setEditorIdInput(value);}}/></fieldset>:<p className="text-xs text-slate-500">{webMessage('web.MeasuringModule.85f829bd8071')}</p>}
    {specialDraftMode!=='none'?<FeatureEditActions mode="create" onCancel={clearTemporaryForVariantSwitch} onSave={finishLayer} saveDisabled={isTempMountReadonly||nativeEditWorldMismatch||writeBlocked()||showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking}/>:null}
   </section>;
 };
@@ -3784,12 +3777,12 @@ const startWorkflow = () => {
   if (configRuntime) {
     const report = validateConfigPackage(configRuntime);
     const workflow = configRuntime.workflows.find(item => item.id === workflowKey);
-    if (!report.valid || !workflow||!isQuickMappingWorkflow(workflow)||!availableQuickWorkflows(configRuntime,currentWorldId).some(item=>item.id===workflow.id)) { window.alert('工作流或当前配置包无效，请在工作台修复。'); return; }
+    if (!report.valid || !workflow||!isQuickMappingWorkflow(workflow)||!availableQuickWorkflows(configRuntime,currentWorldId).some(item=>item.id===workflow.id)) { window.alert(webMessage('web.MeasuringModule.4d266aef4bba')); return; }
     setNativeWorkflowSnapshot({ config: structuredClone(configRuntime), workflow: structuredClone(workflow) });
   }
 
   try {
-    if(!configRuntime){alert('缺少当前正式配置，无法启动工作流。');return;}
+    if(!configRuntime){alert(webMessage('web.MeasuringModule.2d4160802be4'));return;}
   } catch {
     // config-driven workflow diagnostics should never block legacy workflow startup
   }
@@ -3814,7 +3807,7 @@ const startWorkflow = () => {
 const makeLeafletGroupForGeometry = (geometry:MultipartGeometry,color:string) => {
   color=fixedDrawingColor(color,drawColorRef.current);
   const proj=projectionRef.current;
-  if(!proj)throw Error('地图投影未就绪，无法构建完整固定图形。');
+  if(!proj)throw Error(webMessage('web.MeasuringModule.b8ae6f1a2b62'));
   const project=(point:{x:number;z:number})=>proj.locationToLatLng(point.x,64,point.z);
   const layers=geometry.type==='Point'?geometry.parts.map(point=>L.circleMarker(project(point),{color,fillColor:color,radius:6})):geometry.type==='LineString'?geometry.parts.map(part=>L.polyline(part.map(project),{color})):geometry.parts.map(part=>L.polygon(part.map(ring=>ring.map(project)),{color}));
   return L.layerGroup(layers);
@@ -3919,11 +3912,11 @@ const commitFeatureFromWorkflow = (args: WorkflowCommitArgs) => {
 };
 
 const commitNativeWorkflow = (config: ConfigPackageV3, workflow: WorkflowDefinition, outputs: V3WorkflowRunResult) => {
-  if(writeBlocked())throw Error('请先结束当前编辑事务再保存输出。');
-  if (!leafletMapRef.current || !projectionRef.current) throw new Error('地图未就绪。');
+  if(writeBlocked())throw Error(webMessage('web.MeasuringModule.b175fc199ccb'));
+  if (!leafletMapRef.current || !projectionRef.current) throw new Error(webMessage('web.MeasuringModule.cea400b7ccd8'));
   const prepared = prepareNativeWorkflowCommit(config, workflow, outputs, currentWorldId);
   const existing = new Set(layers.map(layer => String(layer.jsonInfo?.featureInfo?.ID ?? '')));
-  if (prepared.some(item => existing.has(String(item.record.ID)))) throw new Error('输出 ID 已存在于当前测绘图层。');
+  if (prepared.some(item => existing.has(String(item.record.ID)))) throw new Error(webMessage('web.MeasuringModule.b24ff1eb5f0c'));
   const firstId = nextLayerId.current;
   const batch: LayerType[] = prepared.map((item, index) => {
     const color = workflowOutputColor(undefined,drawColorRef.current);
@@ -3939,9 +3932,9 @@ const commitNativeWorkflow = (config: ConfigPackageV3, workflow: WorkflowDefinit
 type WorkflowBeforeImage={world:string;layers:LayerType[];temp:ReturnType<typeof readTempRuleSources>};
 const captureWorkflowCommittedState=():WorkflowBeforeImage=>({world:currentWorldId,layers:layersRef.current.map(layer=>({...layer,jsonInfo:layer.jsonInfo?structuredClone(layer.jsonInfo):undefined})),temp:structuredClone(readTempRuleSources())});
 const rollbackWorkflowWrites=(writes:ReadonlyArray<{layerId:number;before:unknown}>)=>{
-  if(writeBlocked())throw Error('请先结束当前编辑事务。');
+  if(writeBlocked())throw Error(webMessage('web.MeasuringModule.2e335fdeea58'));
   const snapshots=writes.map(write=>({...write,before:write.before as WorkflowBeforeImage}));
-  if(snapshots.some(write=>write.before?.world!==currentWorldId||!Array.isArray(write.before.layers)))throw Error('回退快照与当前世界不一致。');
+  if(snapshots.some(write=>write.before?.world!==currentWorldId||!Array.isArray(write.before.layers)))throw Error(webMessage('web.MeasuringModule.08d988952df0'));
   const oldTemp=readTempRuleSources(),nextTemp={...oldTemp};let next=[...layersRef.current];
   for(const {layerId,before} of snapshots){
     const index=next.findIndex(layer=>layer.id===layerId),prior=before.layers.find(layer=>layer.id===layerId);
@@ -3958,23 +3951,23 @@ const rollbackWorkflowWrites=(writes:ReadonlyArray<{layerId:number;before:unknow
 };
 
 const idBatchSnapshot=()=>{
-  if(!nativeEdit?.original||!configRuntime)throw Error('没有可修改 ID 的编辑记录。');
+  if(!nativeEdit?.original||!configRuntime)throw Error(webMessage('web.MeasuringModule.0dad3400ecd4'));
   return {config:configRuntime,records:getEffectiveRecords() as MountedFeatureRecord[],world:currentWorldId,revision:JSON.stringify([relayPackageDraft.deleteMarks,readTempRuleSources(),nativeEdit.draft,buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current)])};
 };
 const idBatchEditedSource=()=>{
-  if(!nativeEdit?.original)throw Error('请先加载要素编辑。');
+  if(!nativeEdit?.original)throw Error(webMessage('web.MeasuringModule.c2c8fa4af377'));
   const geometry=buildCurrentMultipartGeometry(drawMode as DrawMode,tempPointsRef.current);
   return prepareNativeWorkflowEdit(nativeEdit.config,nativeEdit.plan.workflow,nativeEdit.original,nativeEdit.draft,geometry,currentWorldId,editorIdInput,getEffectiveRecords(editingLayerId)) as MountedFeatureRecord;
 };
 const applyIdBatch=(plan:IdBatchPlan)=>{
-  if(writeBlocked()||!nativeEdit?.original)throw Error('当前工作区不可写。');
+  if(writeBlocked()||!nativeEdit?.original)throw Error(webMessage('web.MeasuringModule.ecad0d07926c'));
   assertIdBatchCurrent(plan,idBatchSnapshot());
   const beforeLayers=layersRef.current,beforePackage=relayPackageDraft,beforeTemp=readTempRuleSources(),nextTemp=structuredClone(beforeTemp);
   const beforeNextId=nextLayerId.current;let next=[...beforeLayers],nextId=beforeNextId;
   // Prepare every geometry and before-image before changing any public state.
   for(const write of plan.writes){
-    const kind=geometryTypeFromFeatureType(write.after.Type);if(!kind)throw Error('批量修改中存在未知几何类型。');
-    const read=readMultipartGeometry(write.after,kind);if(read.error||!read.geometry||validateMultipartGeometry(read.geometry))throw Error('批量修改几何无效：'+String(write.after.ID));
+    const kind=geometryTypeFromFeatureType(write.after.Type);if(!kind)throw Error(webMessage('web.MeasuringModule.f1fe1445e490'));
+    const read=readMultipartGeometry(write.after,kind);if(read.error||!read.geometry||validateMultipartGeometry(read.geometry))throw Error(webMessage('web.MeasuringModule.76f7476cb839')+String(write.after.ID));
     const geometry=read.geometry,mode:DrawMode=kind==='Point'?'point':kind==='LineString'?'polyline':'polygon',coords=geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0];
     const old=next.find(layer=>String(layer.jsonInfo?.featureInfo?.ID)===String(write.before.ID)&&normalizeV3WorldId(String(layer.jsonInfo?.featureInfo?.World??currentWorldId))===normalizeV3WorldId(currentWorldId));
     const id=old?.id??nextId++,color=fixedDrawingColor(old?.color,drawColorRef.current);
@@ -3993,16 +3986,16 @@ const applyIdBatch=(plan:IdBatchPlan)=>{
 
 const commitWorkflowBatch=(args:WorkflowBatchArgs):WorkflowBatchResult=>{
   try{
-    if(writeBlocked()||!configRuntime)throw Error('请先结束当前编辑事务。');
-    if(args.world!==currentWorldId||args.input!==JSON.stringify(getEffectiveRecords()))throw Error('世界或有效数据已变化，请重新确认本轮输出。');
-    if(JSON.stringify(args.configuration)!==JSON.stringify(configRuntime))throw Error('配置已变化，请重新进入工作流。');
+    if(writeBlocked()||!configRuntime)throw Error(webMessage('web.MeasuringModule.2e335fdeea58'));
+    if(args.world!==currentWorldId||args.input!==JSON.stringify(getEffectiveRecords()))throw Error(webMessage('web.MeasuringModule.33aec193fa94'));
+    if(JSON.stringify(args.configuration)!==JSON.stringify(configRuntime))throw Error(webMessage('web.MeasuringModule.f39ec1a9e121'));
     const before=layersRef.current,records=getEffectiveRecords(),priorIds=new Set<string>(),writeIds=new Set<string>();
     for(const item of args.writes){
       const paths=externalRolePaths(args.configuration,args.workflow,item.role),path=recordCategory(item.record);
-      if(!paths.some(candidate=>classificationPathKey(candidate)===classificationPathKey(path)))throw Error('输出不在登记的角色范围内。');
-      const id=String(item.record.ID??'');if(!id||writeIds.has(id))throw Error('批量输出 ID 为空或重复。');writeIds.add(id);
-      if(item.before){if(String(item.before.ID)!==id)throw Error('关联补丁不能变更既有 ID。');const current=records.filter(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId));if(current.length!==1||JSON.stringify(current[0])!==JSON.stringify(item.before))throw Error('关联目标已变化，请重新选择。');priorIds.add(id);}
-      else if(records.some(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId)))throw Error('输出 ID 已存在：'+id);
+      if(!paths.some(candidate=>classificationPathKey(candidate)===classificationPathKey(path)))throw Error(webMessage('web.MeasuringModule.8a1379cdee5b'));
+      const id=String(item.record.ID??'');if(!id||writeIds.has(id))throw Error(webMessage('web.MeasuringModule.4cc653814151'));writeIds.add(id);
+      if(item.before){if(String(item.before.ID)!==id)throw Error(webMessage('web.MeasuringModule.063ff57fa121'));const current=records.filter(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId));if(current.length!==1||JSON.stringify(current[0])!==JSON.stringify(item.before))throw Error(webMessage('web.MeasuringModule.7dd07fbdc711'));priorIds.add(id);}
+      else if(records.some(r=>r.ID===id&&normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId)))throw Error(webMessage('web.MeasuringModule.6bb28333eb33')+id);
       const geometryError=validateMultipartGeometry(item.geometry);if(geometryError)throw Error(geometryError);
     }
     const final=records.filter(r=>!(normalizeV3WorldId(String(r.World??currentWorldId))===normalizeV3WorldId(currentWorldId)&&priorIds.has(String(r.ID)))).concat(args.writes.map(w=>w.record));
@@ -4082,7 +4075,7 @@ const workflowBridge: WorkflowBridge = {
   subscribeDrawingChanges: listener => {drawingListeners.current.add(listener);return()=>{drawingListeners.current.delete(listener);};},
   setTempPoints: (pts: WorldPoint[]) => {
     if(toolWriteBlocked())return;
-    if(showMultipartPartLabelsRef.current){setMultipartInputError('部件编号显示中，关闭编号显示后才可编辑坐标。');return;}
+    if(showMultipartPartLabelsRef.current){setMultipartInputError(webMessage('web.MeasuringModule.22cb9e7314e4'));return;}
     const next = (pts ?? []) as any;
     // Legacy tool projection only. Native task archival uses getDrawingDraft.
     setTempPoints(next);
@@ -4115,7 +4108,7 @@ const workflowBridge: WorkflowBridge = {
   },
   restoreDrawingDraft:draft=>{
     if(toolWriteBlocked())return;
-    if(drawModeRef.current==='none'||draft.geometry.type!==geometryKindForDrawMode(drawModeRef.current))throw Error('完整草稿与当前绘制页几何类型不一致。');
+    if(drawModeRef.current==='none'||draft.geometry.type!==geometryKindForDrawMode(drawModeRef.current))throw Error(webMessage('web.MeasuringModule.f27d89640a72'));
     // Restore unfinished or newly incompatible drafts intact. Submission and
     // the editor's existing controls enforce policy; restoration never trims.
     resetMultipartEditor();
@@ -4140,9 +4133,9 @@ const workflowBridge: WorkflowBridge = {
   },
   setDrawingGeometry:geometry=>{
     if(toolWriteBlocked())return;
-    if(showMultipartPartLabelsRef.current){setMultipartInputError('部件编号显示中，关闭编号显示后才可编辑坐标。');return;}
-    if(drawModeRef.current==='none'||geometry.type!==geometryKindForDrawMode(drawModeRef.current))throw Error('草稿几何类型与当前绘制页不一致。');
-    if(geometry.parts.length>1&&workflowDrawingTargetRef.current?.allowParts===false)throw Error('当前绘制分类禁止多部件，不能截断导入几何。');
+    if(showMultipartPartLabelsRef.current){setMultipartInputError(webMessage('web.MeasuringModule.22cb9e7314e4'));return;}
+    if(drawModeRef.current==='none'||geometry.type!==geometryKindForDrawMode(drawModeRef.current))throw Error(webMessage('web.MeasuringModule.8a6cd3707dfe'));
+    if(geometry.parts.length>1&&workflowDrawingTargetRef.current?.allowParts===false)throw Error(webMessage('web.MeasuringModule.c82825218575'));
     resetMultipartEditor();
     multipartDraftRef.current=structuredClone(geometry);
     for(let index=0;index<geometry.parts.length;index++){
@@ -4191,7 +4184,7 @@ const workflowBridge: WorkflowBridge = {
             type="button"
           >
             <Pencil className="w-4 h-4" />
-            <span>开始测绘(完整)</span>
+            <span>{webMessage('web.MeasuringModule.85ce48dac35d')}</span>
           </AppButton>
 
           <AppButton
@@ -4200,7 +4193,7 @@ const workflowBridge: WorkflowBridge = {
             type="button"
           >
             <Pencil className="w-4 h-4" />
-            <span>开始测绘(快捷)</span>
+            <span>{webMessage('web.MeasuringModule.b59ed51e4ad1')}</span>
           </AppButton>
         </>
       ) : (
@@ -4214,10 +4207,10 @@ const workflowBridge: WorkflowBridge = {
             }`}
             type="button"
             disabled={measuringVariant === 'full'}
-            title={measuringVariant === 'full' ? '当前已是完整模式' : '切换到完整测绘模式'}
+            title={measuringVariant === 'full' ? webMessage('web.MeasuringModule.6734644d5c8a') : webMessage('web.MeasuringModule.d0b00d3f9627')}
           >
             <Pencil className="w-4 h-4" />
-            <span>切换到完整模式</span>
+            <span>{webMessage('web.MeasuringModule.2f042e5d7600')}</span>
           </AppButton>
 
           <AppButton
@@ -4229,10 +4222,10 @@ const workflowBridge: WorkflowBridge = {
             }`}
             type="button"
             disabled={measuringVariant === 'workflow'}
-            title={measuringVariant === 'workflow' ? '当前已是快捷模式' : '切换到快捷测绘模式'}
+            title={measuringVariant === 'workflow' ? webMessage('web.MeasuringModule.5ef1d0bcfb86') : webMessage('web.MeasuringModule.5ecfc207234e')}
           >
             <Pencil className="w-4 h-4" />
-            <span>切换到快捷模式</span>
+            <span>{webMessage('web.MeasuringModule.1ac64dabf341')}</span>
           </AppButton>
 
           <AppButton
@@ -4241,7 +4234,7 @@ const workflowBridge: WorkflowBridge = {
             type="button"
           >
             <X className="w-4 h-4" />
-            <span className="font-medium">结束测绘</span>
+            <span className="font-medium">{webMessage('web.MeasuringModule.e564d2357239')}</span>
           </AppButton>
         </>
       )}
@@ -4254,7 +4247,7 @@ const workflowBridge: WorkflowBridge = {
           type="button"
         >
           <Upload className="w-4 h-4" />
-          <span>导入数据</span>
+          <span>{webMessage('web.MeasuringModule.955e6f6be0d1')}</span>
         </AppButton>
       )}
 
@@ -4265,7 +4258,7 @@ const workflowBridge: WorkflowBridge = {
         type="button"
       >
         <Trash2 className="w-4 h-4" />
-        <span>清空所有图层</span>
+        <span>{webMessage('web.MeasuringModule.8e0d3bea3940')}</span>
       </AppButton>
     </AppCard>
   );
@@ -4290,7 +4283,7 @@ const workflowBridge: WorkflowBridge = {
   const launcherContent = (
     <div ref={measureLauncherRef} className="relative">
       <ToolIconButton
-        label="测绘"
+        label={webMessage('web.MeasuringModule.03e4b5b683cf')}
         icon={<Pencil className="w-5 h-5" />}
         active={measuringActive}
         tone="blue"
@@ -4364,12 +4357,12 @@ const workflowBridge: WorkflowBridge = {
     let shown = false;
     const timer = window.setTimeout(() => {
       shown = true;
-      setTempMountIdCheckText('正在对比临时图层ID...');
+      setTempMountIdCheckText(webMessage('web.MeasuringModule.7e0703f9e37a'));
       setTempMountIdCheckOpen(true);
     }, 1000);
 
     try {
-      setTempMountIdCheckText('正在读取全局数据库要素索引...');
+      setTempMountIdCheckText(webMessage('web.MeasuringModule.95cb2612a2d4'));
       const res = await checkTempMountIdConflictsDetailed({ worldId: currentWorldId, candidates });
       overrideIds=res.conflictIds;
       if (res.messages.length > 0) {
@@ -4387,7 +4380,7 @@ const workflowBridge: WorkflowBridge = {
 
         // 全局冲突：提供“返回/更新挂载”两个选项（使用站内弹窗，避免浏览器 confirm 被拦截）
         setTempMountConflictText(
-          `${res.messages.join('\n')}\n\n是否要“更新挂载”？\n- 返回：不挂载\n- 确定：更新挂载（按上述确认的正式身份覆盖要素）`
+          webMessage('web.MeasuringModule.53558ee728b1',{value0:String(res.messages.join('\n'))})
         );
         setTempMountConflictAllowOverride(true);
         setTempMountPendingLayers(layerList);
@@ -4461,7 +4454,7 @@ const workflowBridge: WorkflowBridge = {
   const handleReviewSaveAction = async (): Promise<boolean> => {
     if (!reviewDirtyRef.current || reviewSaveInProgress) return false;
     if (!onReviewSave) {
-      setReviewNotice('当前应用未配置审核修订保存通道。审核修改仍保留在本地工作区。');
+      setReviewNotice(webMessage('web.MeasuringModule.e4ce9ed42a84'));
       return false;
     }
     const operator = String(relayPackageDraft.meta.operator || reviewSession?.reviewerLabel || 'reviewer').trim() || 'reviewer';
@@ -4476,10 +4469,10 @@ const workflowBridge: WorkflowBridge = {
       });
       setRelayPackageDraft((prev) => ({ ...prev, meta: { ...prev.meta, ...artifact.nextMeta } }));
       resetReviewDirtyBaseline();
-      setReviewNotice('审核修改已保存为新的不可变版本。关闭审核图层管理后会回到审核包详情；刷新该包即可选择新版本。');
+      setReviewNotice(webMessage('web.MeasuringModule.ebb281756c73'));
       return true;
     } catch (error) {
-      setReviewNotice(`审核修改保存失败：${String((error as Error)?.message ?? error ?? '未知错误')}。本地修改仍保留，未生成成功的远端版本。`);
+      setReviewNotice(webMessage('web.MeasuringModule.920263c1f5d7',{value0:String(String((error as Error)?.message ?? error ?? '未知错误'))}));
       return false;
     } finally {
       setReviewSaveInProgress(false);
@@ -4492,7 +4485,7 @@ const workflowBridge: WorkflowBridge = {
   ) => {
     const submissionId = reviewSession?.submissionContext?.submissionId ?? reviewPackageLabel;
     if (!submissionId) {
-      setReviewNotice('请先从审核包详情下载并加载一个审核包，再设置审核状态。');
+      setReviewNotice(webMessage('web.MeasuringModule.ac32e4273ef0'));
       return;
     }
     // ReviewModule owns the authoritative in-session draft and renders the
@@ -4508,12 +4501,12 @@ const workflowBridge: WorkflowBridge = {
       <div ref={layerMgrCardRef} className={isReviewWorkspace ? 'flex min-h-0 flex-1 flex-col' : undefined}>
       {/* 标题栏（拖拽区域：前 48px） */}
       <div className="cm-panel-title-bar flex items-center justify-between px-4 py-3 border-b">
-        <h3 className="font-bold text-gray-800" data-draggable-title>{isReviewWorkspace ? '审核图层管理' : '图层'}</h3>
+        <h3 className="font-bold text-gray-800" data-draggable-title>{isReviewWorkspace ? webMessage('web.MeasuringModule.29764288a277') : webMessage('web.MeasuringModule.f2926eb3bb7c')}</h3>
         <AppButton
           onClick={closeMeasuringUI}
           className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-          aria-label="关闭"
-          title={isReviewWorkspace ? '关闭审核图层管理并清理' : '退出测绘并清理'}
+          aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
+          title={isReviewWorkspace ? webMessage('web.MeasuringModule.7a40f46064e2') : webMessage('web.MeasuringModule.390bb986c0df')}
           type="button"
         >
           <X className="w-4 h-4" />
@@ -4529,12 +4522,12 @@ const workflowBridge: WorkflowBridge = {
         const hasDefaultLayer = visibleList.some((l) => (l?.jsonInfo?.subType ?? '默认') === '默认'&&!nativeLayerRecord(l));
         const hasRelayExportContent = visibleList.length > 0 || relayPackageDraft.deleteMarks.length > 0;
         const relayExportTitle = busy
-          ? '当前有要素正在编辑/绘制，请先保存'
+          ? webMessage('web.MeasuringModule.39aba285bcf6')
           : !hasRelayExportContent
-            ? '暂无可导出内容'
+            ? webMessage('web.MeasuringModule.5ef0e617bfad')
             : visibleList.length === 0
-              ? '导出仅含删除标记的标准包'
-              : '导出当前图层管理区为标准包';
+              ? webMessage('web.MeasuringModule.ae79c6de5b1d')
+              : webMessage('web.MeasuringModule.723e9d54e07a');
 
         return (
           <>
@@ -4546,17 +4539,17 @@ const workflowBridge: WorkflowBridge = {
                 <AppButton
                   type="button"
                   className={`px-2 py-1 text-sm rounded border ${reviewActionDirty && !reviewSaveInProgress ? 'bg-blue-600 text-white hover:bg-blue-700 border-blue-700' : 'bg-gray-200 text-gray-400 cursor-not-allowed border-gray-200'}`}
-                  title={reviewActionDirty ? (reviewSaveInProgress ? '正在保存新的审核版本。' : '保存当前审核工作区修改为新的远端审核版本。') : '当前没有审核修改，保存保持锁定。'}
+                  title={reviewActionDirty ? (reviewSaveInProgress ? webMessage('web.MeasuringModule.7890d4a216ef') : webMessage('web.MeasuringModule.4895c7dab2e8')) : webMessage('web.MeasuringModule.2af5025a1be7')}
                   disabled={!reviewActionDirty || reviewSaveInProgress}
                   onClick={handleReviewSaveAction}
                 >
-                  {reviewSaveInProgress ? '保存中…' : '保存'}
+                  {reviewSaveInProgress ? webMessage('web.MeasuringModule.ff509c9ba052') : webMessage('web.MeasuringModule.a3030bf8f16d')}
                 </AppButton>
-                <AppButton type="button" aria-pressed={reviewStatusDraft === 'approved'} className={`px-2 py-1 text-sm rounded border bg-green-600 text-white border-green-700 hover:bg-green-700 ${reviewStatusDraft === 'approved' ? 'ring-2 ring-green-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('approved', 'approve')}>通过</AppButton>
-                <AppButton type="button" aria-pressed={reviewStatusDraft === 'rejected'} className={`px-2 py-1 text-sm rounded border bg-rose-600 text-white border-rose-700 hover:bg-rose-700 ${reviewStatusDraft === 'rejected' ? 'ring-2 ring-rose-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('rejected', 'reject')}>打回</AppButton>
-                <AppButton type="button" aria-pressed={reviewStatusDraft === 'archived'} className={`px-2 py-1 text-sm rounded border bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 ${reviewStatusDraft === 'archived' ? 'ring-2 ring-slate-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('archived', 'archive')}>归档</AppButton>
-                <AppButton type="button" aria-pressed={reviewStatusDraft === 'rejected'} className={`px-2 py-1 text-sm rounded border bg-red-50 text-red-700 border-red-200 hover:bg-red-100 ${reviewStatusDraft === 'rejected' ? 'ring-2 ring-rose-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('rejected', 'request-changes')}>要求修改</AppButton>
-                <AppButton type="button" aria-pressed={reviewStatusDraft === 'pending'} className={`px-2 py-1 text-sm rounded border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 ${reviewStatusDraft === 'pending' ? 'ring-2 ring-amber-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('pending', 'reopen')}>恢复待审</AppButton>
+                <AppButton type="button" aria-pressed={reviewStatusDraft === 'approved'} className={`px-2 py-1 text-sm rounded border bg-green-600 text-white border-green-700 hover:bg-green-700 ${reviewStatusDraft === 'approved' ? 'ring-2 ring-green-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('approved', 'approve')}>{webMessage('web.MeasuringModule.1e9f2561b7cf')}</AppButton>
+                <AppButton type="button" aria-pressed={reviewStatusDraft === 'rejected'} className={`px-2 py-1 text-sm rounded border bg-rose-600 text-white border-rose-700 hover:bg-rose-700 ${reviewStatusDraft === 'rejected' ? 'ring-2 ring-rose-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('rejected', 'reject')}>{webMessage('web.MeasuringModule.a20f13e2a0ce')}</AppButton>
+                <AppButton type="button" aria-pressed={reviewStatusDraft === 'archived'} className={`px-2 py-1 text-sm rounded border bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 ${reviewStatusDraft === 'archived' ? 'ring-2 ring-slate-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('archived', 'archive')}>{webMessage('web.MeasuringModule.5292ab1a36c5')}</AppButton>
+                <AppButton type="button" aria-pressed={reviewStatusDraft === 'rejected'} className={`px-2 py-1 text-sm rounded border bg-red-50 text-red-700 border-red-200 hover:bg-red-100 ${reviewStatusDraft === 'rejected' ? 'ring-2 ring-rose-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('rejected', 'request-changes')}>{webMessage('web.MeasuringModule.d7496aeeb259')}</AppButton>
+                <AppButton type="button" aria-pressed={reviewStatusDraft === 'pending'} className={`px-2 py-1 text-sm rounded border bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100 ${reviewStatusDraft === 'pending' ? 'ring-2 ring-amber-300 ring-offset-1' : ''}`} onClick={() => requestReviewStatusDraft('pending', 'reopen')}>{webMessage('web.MeasuringModule.af14a9387c7c')}</AppButton>
 
                 <AppButton
                   type="button"
@@ -4569,22 +4562,20 @@ const workflowBridge: WorkflowBridge = {
                   }`}
                   title={
                     busy
-                      ? '当前有要素正在编辑/绘制，请先保存'
+                      ? webMessage('web.MeasuringModule.39aba285bcf6')
                       : showMultipartPartLabels
-                        ? '显示部件编号期间锁定临时挂载，以保持部件边界稳定'
+                        ? webMessage('web.MeasuringModule.eeab82e07d05')
                       : visibleList.length === 0
-                        ? '暂无图层'
+                        ? webMessage('web.MeasuringModule.3b7d2a23a5b6')
                         : (!tempMountAllActive && hasDefaultLayer)
-                          ? '存在默认图层，无法挂载'
+                          ? webMessage('web.MeasuringModule.172d1bed57c3')
                         : tempMountAllActive
-                          ? '取消临时挂载（存在即移除）'
-                          : '临时挂载所有图层到规则图层，并运行 ID 冲突检查'
+                          ? webMessage('web.MeasuringModule.55f4537ba6e0')
+                          : webMessage('web.MeasuringModule.0ec0473fa6b0')
                   }
                   disabled={busy || showMultipartPartLabels || visibleList.length === 0 || (!tempMountAllActive && hasDefaultLayer)}
                   onClick={() => void toggleTempMountAllLayers(visibleList, busy)}
-                >
-                  临挂
-                </AppButton>
+                >{webMessage('web.MeasuringModule.64c42d793990')}</AppButton>
 
                 <AppButton
                   type="button"
@@ -4592,18 +4583,14 @@ const workflowBridge: WorkflowBridge = {
                   title={relayExportTitle}
                   disabled={busy || !hasRelayExportContent}
                   onClick={() => { if (!busy && hasRelayExportContent) setRelayPackageExportOpen(true); }}
-                >
-                  导出
-                </AppButton>
+                >{webMessage('web.MeasuringModule.76420433f22d')}</AppButton>
 
                 <AppButton
                   type="button"
                   className="px-2 py-1 text-sm rounded border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
-                  title="查看或添加待删除标记"
+                  title={webMessage('web.MeasuringModule.7ddb50a0363f')}
                   onClick={() => { setDeletePickedCandidate(null); setDeleteMapPickEnabled(false); setDeletePanelOpen(true); }}
-                >
-                  删除
-                </AppButton>
+                >{webMessage('web.MeasuringModule.2f9daa828907')}</AppButton>
               </div>
             ) : (
               <div className="flex items-center gap-2 px-4 py-2 border-b">
@@ -4616,10 +4603,10 @@ const workflowBridge: WorkflowBridge = {
                   }`}
                   title={
                     busy
-                      ? '当前有要素正在编辑/绘制，无法整体导出'
+                      ? webMessage('web.MeasuringModule.27171522a375')
                       : visibleList.length === 0
-                        ? '暂无图层'
-                        : '导出图层管理区全部图层 JSON'
+                        ? webMessage('web.MeasuringModule.3b7d2a23a5b6')
+                        : webMessage('web.MeasuringModule.f8926267185c')
                   }
                   disabled={busy || visibleList.length === 0}
                   onClick={() => {
@@ -4628,9 +4615,7 @@ const workflowBridge: WorkflowBridge = {
                     setJsonPanelText(getLayersJSONOutputBySubType('__ALL__'));
                     setJsonPanelOpen(true);
                   }}
-                >
-                  整体JSON
-                </AppButton>
+                >{webMessage('web.MeasuringModule.2b2c3143e8ad')}</AppButton>
 
                 <AppButton
                   type="button"
@@ -4641,12 +4626,12 @@ const workflowBridge: WorkflowBridge = {
                   }`}
                   title={
                     busy
-                      ? '当前有要素正在编辑/绘制，无法导出'
+                      ? webMessage('web.MeasuringModule.2d6ea522cc6a')
                       : visibleList.length === 0
-                        ? '暂无图层'
+                        ? webMessage('web.MeasuringModule.3b7d2a23a5b6')
                         : hasDefaultLayer
-                          ? '存在默认图层，无法导出简略CSV'
-                          : '导出 Type,Class,World,ID,Name 简略CSV（便于快速维护检查）'
+                          ? webMessage('web.MeasuringModule.7718da8c9d9c')
+                          : webMessage('web.MeasuringModule.beda9485b8aa')
                   }
                   disabled={busy || visibleList.length === 0 || hasDefaultLayer}
                   onClick={() => {
@@ -4659,9 +4644,7 @@ const workflowBridge: WorkflowBridge = {
                     const filename = `brief_${y}${m}${d}.csv`;
                     downloadTextFile(csv, filename, 'text/csv;charset=utf-8');
                   }}
-                >
-                  简略CSV文件
-                </AppButton>
+                >{webMessage('web.MeasuringModule.9f4561358b23')}</AppButton>
 
                 <AppButton
                   type="button"
@@ -4674,19 +4657,19 @@ const workflowBridge: WorkflowBridge = {
                   }`}
                   title={
                     busy
-                      ? '当前有要素正在编辑/绘制，请先保存'
+                      ? webMessage('web.MeasuringModule.39aba285bcf6')
                       : visibleList.length === 0
-                        ? '暂无图层'
+                        ? webMessage('web.MeasuringModule.3b7d2a23a5b6')
                         : (!tempMountAllActive && hasDefaultLayer)
-                          ? '存在默认图层，无法挂载'
+                          ? webMessage('web.MeasuringModule.172d1bed57c3')
                         : tempMountAllActive
-                          ? '取消临时挂载（存在即移除）'
-                          : '临时挂载所有图层到规则图层（用于测试显示/去重/关联）'
+                          ? webMessage('web.MeasuringModule.55f4537ba6e0')
+                          : webMessage('web.MeasuringModule.172e8f5a5bb7')
                   }
                   disabled={busy || visibleList.length === 0 || (!tempMountAllActive && hasDefaultLayer)}
                   onClick={() => void toggleTempMountAllLayers(visibleList, busy)}
                 >
-                  {tempMountAllActive ? '取消临时挂载' : '临时挂载'}
+                  {tempMountAllActive ? webMessage('web.MeasuringModule.7c9bcf918574') : webMessage('web.MeasuringModule.3e25504ff999')}
                 </AppButton>
 
                 <AppButton
@@ -4695,38 +4678,34 @@ const workflowBridge: WorkflowBridge = {
                   title={relayExportTitle}
                   disabled={busy || !hasRelayExportContent}
                   onClick={() => { if (!busy && hasRelayExportContent) setRelayPackageExportOpen(true); }}
-                >
-                  导出标准包
-                </AppButton>
+                >{webMessage('web.MeasuringModule.f20c537f71e3')}</AppButton>
 
                 <AppButton
                   type="button"
                   className="px-2 py-1 text-sm rounded border bg-white text-gray-800 hover:bg-gray-50 border-gray-300"
-                  title="查看待删除标记"
+                  title={webMessage('web.MeasuringModule.792b538466fc')}
                   onClick={() => { setDeletePickedCandidate(null); setDeleteMapPickEnabled(false); setDeletePanelOpen(true); }}
-                >
-                  删除要素
-                </AppButton>
+                >{webMessage('web.MeasuringModule.d5fd064d65d0')}</AppButton>
               </div>
             )}
 
             <div className="px-4 py-2 border-b text-xs text-gray-600 space-y-1">
               {isReviewWorkspace && reviewPackageLabel ? (
-                <div><span className="font-bold">审核包：</span>{reviewPackageLabel}</div>
+                <div><span className="font-bold">{webMessage('web.MeasuringModule.0922be5958ec')}</span>{reviewPackageLabel}</div>
               ) : null}
-              <div><span className="font-bold">标准包状态：</span>{relayDraftStatusLabel(relayPackageDraft.meta.draftStatus)}</div>
+              <div><span className="font-bold">{webMessage('web.MeasuringModule.00048133c50b')}</span>{relayDraftStatusLabel(relayPackageDraft.meta.draftStatus)}</div>
               {relayDraftShowsMeta(relayPackageDraft.meta.draftStatus) ? (
-                <div><span className="font-bold">Operator：</span>{relayPackageDraft.meta.operator || '-'}</div>
+                <div><span className="font-bold">{webMessage('web.MeasuringModule.77d7badec324')}</span>{relayPackageDraft.meta.operator || '-'}</div>
               ) : null}
               {relayDraftShowsMeta(relayPackageDraft.meta.draftStatus) ? (
-                <div><span className="font-bold">Note：</span>{relayPackageDraft.meta.note || '-'}</div>
+                <div><span className="font-bold">{webMessage('web.MeasuringModule.c2296fb7e7db')}</span>{relayPackageDraft.meta.note || '-'}</div>
               ) : null}
-              <div><span className="font-bold">待删除：</span>{relayPackageDraft.deleteMarks.length}　<span className="font-bold">已绑定图片：</span>{countActiveRelayPictures(relayPackageDraft)}</div>
+              <div><span className="font-bold">{webMessage('web.MeasuringModule.9aa6970baa2f')}</span>{relayPackageDraft.deleteMarks.length}　<span className="font-bold">{webMessage('web.MeasuringModule.863a8bc432ad')}</span>{countActiveRelayPictures(relayPackageDraft)}</div>
               <div>
                 {relayDraftShowsMeta(relayPackageDraft.meta.draftStatus) ? (
-                  <><span className="font-bold">包版本：</span>{relayPackageDraft.meta.packageVersion ?? '-'}　</>
+                  <><span className="font-bold">{webMessage('web.MeasuringModule.9121c6d40f59')}</span>{relayPackageDraft.meta.packageVersion ?? '-'}　</>
                 ) : null}
-                <span className="font-bold">更新时间：</span>{relayPackageDraft.meta.updatedAt || '-'}
+                <span className="font-bold">{webMessage('web.MeasuringModule.ccc10870c6e4')}</span>{relayPackageDraft.meta.updatedAt || '-'}
               </div>
             </div>
 
@@ -4735,7 +4714,7 @@ const workflowBridge: WorkflowBridge = {
               <div
                 ref={layerMgrTopXRef}
                 className="overflow-x-auto overflow-y-hidden h-3 rounded bg-gray-50 border"
-                title="左右滑动"
+                title={webMessage('web.MeasuringModule.453d08190ddc')}
               >
                 <div ref={layerMgrSpacerRef} className="h-1" />
               </div>
@@ -4748,12 +4727,12 @@ const workflowBridge: WorkflowBridge = {
                 className="cm-workspace-long-table cm-bounded-scroll"
                 style={{ maxHeight: isReviewWorkspace ? 'min(48vh, 34rem)' : layerMgrListMaxHeight }}
                 tabIndex={0}
-                aria-label="图层管理列表"
+                aria-label={webMessage('web.MeasuringModule.457d5666c277')}
                 onWheel={event=>event.stopPropagation()}
               >
                 {relayPackageDraft.deleteMarks.length > 0 && (
                   <div className="px-4 py-2 border-b text-xs text-gray-700 bg-rose-50/60 space-y-1">
-                    <div className="font-bold text-rose-800">待删除标记</div>
+                    <div className="font-bold text-rose-800">{webMessage('web.MeasuringModule.3cc6c94b2a49')}</div>
                     <div className="flex flex-wrap gap-1">
                       {relayPackageDraft.deleteMarks.map((it) => (
                         <button
@@ -4791,7 +4770,7 @@ const workflowBridge: WorkflowBridge = {
                               : 'bg-gray-200 text-gray-700 border-gray-300'
                           }`}
                           onClick={() => setTempMountedEnabledForLayer(l.id, !enabled)}
-                          title="作为规则图层开关：enabled=true/false"
+                          title={webMessage('web.MeasuringModule.732313cc3445')}
                         >
                           {enabled ? 'enabled=true' : 'enabled=false'}
                         </AppButton>
@@ -4813,7 +4792,7 @@ const workflowBridge: WorkflowBridge = {
                         className="px-2 py-1 text-sm border bg-white"
                         onClick={() => setExpandedLayerToolbars((prev) => ({ ...prev, [l.id]: !prev[l.id] }))}
                         type="button"
-                        title={toolbarExpanded ? '收起工具栏' : '展开工具栏'}
+                        title={toolbarExpanded ? webMessage('web.MeasuringModule.2ef750e5d8bb') : webMessage('web.MeasuringModule.08f5ae4059ca')}
                       >
                         {toolbarExpanded ? '<' : '>'}
                       </AppButton>
@@ -4822,10 +4801,8 @@ const workflowBridge: WorkflowBridge = {
                         className="px-2 py-1 text-sm border bg-white"
                         onClick={() => { setPicturePanelLayerId(l.id); setPicturePanelOpen(true); }}
                         type="button"
-                        title="要素绑定图片"
-                      >
-                        图
-                      </AppButton>
+                        title={webMessage('web.MeasuringModule.e38378efbc99')}
+                      >{webMessage('web.MeasuringModule.8013578e5e87')}</AppButton>
 
                       {toolbarExpanded ? (
                         <>
@@ -4834,7 +4811,7 @@ const workflowBridge: WorkflowBridge = {
                             onClick={() => toggleLayerVisible(l.id)}
                             type="button"
                           >
-                            {l.visible ? '隐藏' : '显示'}
+                            {l.visible ? webMessage('web.MeasuringModule.145219e726b8') : webMessage('web.MeasuringModule.4e1449e7d5e5')}
                           </AppButton>
 
                           <AppButton className="px-2 py-1 text-sm bg-blue-200" onClick={() => moveLayerUp(l.id)} type="button">↑</AppButton>
@@ -4845,16 +4822,16 @@ const workflowBridge: WorkflowBridge = {
                             disabled={busy || quickMeasuringActive}
                             onClick={() => { if (busy || quickMeasuringActive) return; editLayer(l.id); }}
                             type="button"
-                            title={busy ? '当前有要素正在编辑/绘制，请先保存' : quickMeasuringActive ? '快捷测绘模式启用时禁止编辑图层（避免图层被转移导致卡死）' : '编辑'}
-                          >编辑</AppButton>
+                            title={busy ? webMessage('web.MeasuringModule.39aba285bcf6') : quickMeasuringActive ? webMessage('web.MeasuringModule.a48a08b68891') : webMessage('web.MeasuringModule.051836569928')}
+                          >{webMessage('web.MeasuringModule.051836569928')}</AppButton>
 
-                          <AppButton className="px-2 py-1 text-sm bg-red-400 text-white" onClick={() => deleteLayer(l.id)} type="button">卸除</AppButton>
+                          <AppButton className="px-2 py-1 text-sm bg-red-400 text-white" onClick={() => deleteLayer(l.id)} type="button">{webMessage('web.MeasuringModule.7bf9abab4563')}</AppButton>
 
                           <AppButton
                             className="px-3 py-1 text-sm bg-purple-400 text-white"
                             onClick={() => { setJsonPanelText(getLayerJSONOutput(l)); setJsonPanelOpen(true); }}
                             type="button"
-                          >JSON</AppButton>
+                          >{webMessage('web.MeasuringModule.db1a21a0bc2e')}</AppButton>
                         </>
                       ) : null}
 
@@ -4936,8 +4913,8 @@ const measuringWindowActions = (
           ? 'border-blue-200 bg-blue-50 text-blue-600 hover:bg-blue-100'
           : 'border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:text-gray-600'
       }`}
-      aria-label="要素交互抑制"
-      title={featureInteractionSuppressionEnabled ? '要素交互抑制已开启：绘图时不再点开要素信息卡' : '要素交互抑制已关闭：绘图时允许点击要素信息卡'}
+      aria-label={webMessage('web.MeasuringModule.da047a3023a4')}
+      title={featureInteractionSuppressionEnabled ? webMessage('web.MeasuringModule.3f263b2dbc1f') : webMessage('web.MeasuringModule.bac777217f09')}
     >
       <MousePointerClick className="h-4 w-4" />
     </button>
@@ -4953,8 +4930,8 @@ const measuringWindowActions = (
           ? 'border-purple-200 bg-purple-50 text-purple-600 hover:bg-purple-100'
           : 'border-gray-200 bg-white text-gray-400 hover:bg-gray-50 hover:text-gray-600'
       }`}
-      aria-label="工具栏显示抑制"
-      title={toolPanelDisplaySuppressionEnabled ? '工具栏显示抑制已开启：未绘图时隐藏辅助工具区' : '工具栏显示抑制已关闭：辅助工具区始终显示'}
+      aria-label={webMessage('web.MeasuringModule.6d8fa264a867')}
+      title={toolPanelDisplaySuppressionEnabled ? webMessage('web.MeasuringModule.d2d692f80b27') : webMessage('web.MeasuringModule.e62917e7bba4')}
     >
       <EyeOff className="h-4 w-4" />
     </button>
@@ -4972,7 +4949,7 @@ useEffect(() => {
 }, [coordinateContextKey]);
 useEffect(() => {
   const wasActive=pointSequenceRef.current.active; pointSequenceRef.current.sync(tempPoints);
-  if(wasActive&&!pointSequenceRef.current.active){setMultipartInputError('插入起点已失效，已恢复末端追加。');setHistoryRevision(value=>value+1);}
+  if(wasActive&&!pointSequenceRef.current.active){setMultipartInputError(webMessage('web.MeasuringModule.b0840b1f540f'));setHistoryRevision(value=>value+1);}
 }, [tempPoints]);
 
   return (
@@ -4995,14 +4972,14 @@ useEffect(() => {
             <AppCard className="w-96 max-h-[70vh] overflow-hidden border" data-draggable-proxy-close="true">
               {/* 标题栏（拖拽区域） */}
               <div className="cm-panel-title-bar flex items-center px-4 py-3 pr-40 border-b">
-                <h3 className="font-bold text-gray-800" data-draggable-title>{isReviewWorkspace ? '审核测绘工作区' : '测绘'}</h3>
+                <h3 className="font-bold text-gray-800" data-draggable-title>{isReviewWorkspace ? webMessage('web.MeasuringModule.28a180881dec') : webMessage('web.MeasuringModule.03e4b5b683cf')}</h3>
                 <button
                   type="button"
                   data-draggable-close
                   onClick={closeMeasuringUI}
                   className="sr-only"
-                  aria-label="关闭"
-                  title="关闭"
+                  aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
+                  title={webMessage('web.MeasuringModule.3fd47edce45b')}
                 />
               </div>
 
@@ -5030,18 +5007,14 @@ useEffect(() => {
       type="button"
       disabled={workflowRunning || isTempMountReadonly}
       onClick={startWorkflow}
-    >
-      开始
-    </AppButton>
+    >{webMessage('web.MeasuringModule.d2bb025a2e51')}</AppButton>
 
     <AppButton
       className={`px-3 py-1 rounded border ${!workflowRunning ? 'opacity-50 cursor-not-allowed' : 'hover:bg-gray-50'}`}
       type="button"
       disabled={!workflowRunning}
       onClick={stopWorkflowToSelector}
-    >
-      结束
-    </AppButton>
+    >{webMessage('web.MeasuringModule.c7b24e7997e9')}</AppButton>
   </div>
 )}
 
@@ -5054,7 +5027,7 @@ useEffect(() => {
                 {/* 颜色 */}
                 {drawMode !== 'none' && (
                   <div className="mb-2">
-                    <label className="block mb-1 text-sm">颜色</label>
+                    <label className="block mb-1 text-sm">{webMessage('web.MeasuringModule.070a8016fcc3')}</label>
                     <input
                       type="color"
                       value={drawingColorHint??drawColor}
@@ -5066,12 +5039,8 @@ useEffect(() => {
 
 {drawMode !== 'none' && (
   <div className="flex gap-2 mb-2">
-    <AppButton className="bg-yellow-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleUndo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">
-      撤销
-    </AppButton>
-    <AppButton className="bg-orange-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleRedo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">
-      重做
-    </AppButton>
+    <AppButton className="bg-yellow-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleUndo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">{webMessage('web.MeasuringModule.926a50b98ece')}</AppButton>
+    <AppButton className="bg-orange-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleRedo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">{webMessage('web.MeasuringModule.03717b6f1070')}</AppButton>
 
 
   </div>
@@ -5095,10 +5064,8 @@ useEffect(() => {
         return next;
       });
     }}
-    title={showDraftControlPointsLocked || insertionOpen || pointSequenceRef.current.active ? '控制点修改/添加中：显示控制点已锁定开启' : '显示/隐藏控制点'}
-  >
-    显示控制点
-  </AppButton>
+    title={showDraftControlPointsLocked || insertionOpen || pointSequenceRef.current.active ? webMessage('web.MeasuringModule.879c79a3f315') : webMessage('web.MeasuringModule.36376f9adce4')}
+  >{webMessage('web.MeasuringModule.2d480b485570')}</AppButton>
 
   {(showDraftControlPoints || insertionOpen || pointSequenceRef.current.active) && (
     <AppButton
@@ -5107,10 +5074,8 @@ useEffect(() => {
         showDraftControlPointCoords ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
       }`}
       onClick={() => setShowDraftControlPointCoords((v) => !v)}
-      title="显示/隐藏控制点坐标"
-    >
-      显示坐标
-    </AppButton>
+      title={webMessage('web.MeasuringModule.9ef3d5b82961')}
+    >{webMessage('web.MeasuringModule.45469ef1b3e6')}</AppButton>
   )}
 </div>
 
@@ -5128,7 +5093,7 @@ useEffect(() => {
     onSubmit={onManualPointSubmit}
     onOpenChange={(open)=>{if(open)setInsertionPicking(false);setManualPointInputOpen(open);}}
     getInputToken={getManualInputToken}
-    onSubmitBatch={(points,token)=>{if(token!==undefined&&token!==getManualInputToken()){setMultipartInputError('输入位置或草稿已变化，请关闭后重新打开手动输入。');return false;}return commitCoordinatePoints(points,false);}}
+    onSubmitBatch={(points,token)=>{if(token!==undefined&&token!==getManualInputToken()){setMultipartInputError(webMessage('web.MeasuringModule.5f230c52620e'));return false;}return commitCoordinatePoints(points,false);}}
     outerClassName="flex-1"
   />
 
@@ -5259,7 +5224,7 @@ useEffect(() => {
   drawMode !== 'none' && subType === '默认' && !isWorkflowStyleEditing && (
     <div className="mb-2">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-bold">临时输出</label>
+        <label className="text-sm font-bold">{webMessage('web.MeasuringModule.2cd1de8f388e')}</label>
         <AppButton
           type="button"
           className={`px-2 py-1 text-xs rounded border ${
@@ -5267,12 +5232,12 @@ useEffect(() => {
           }`}
           onClick={() => setTempOutputOpen(v => !v)}
         >
-          {tempOutputOpen ? '收起' : '展开'}
+          {tempOutputOpen ? webMessage('web.MeasuringModule.afd4b783536b') : webMessage('web.MeasuringModule.00bd3960fea8')}
         </AppButton>
       </div>
 
       {tempOutputOpen && (
-        <textarea aria-label="当前要素 JSON" readOnly className="cm-workspace-output cm-bounded-scroll w-full h-20 border p-1 text-xs" value={currentTempOutput()} onWheel={event=>event.stopPropagation()}/>
+        <textarea aria-label={webMessage('web.MeasuringModule.b99e5cc36af7')} readOnly className="cm-workspace-output cm-bounded-scroll w-full h-20 border p-1 text-xs" value={currentTempOutput()} onWheel={event=>event.stopPropagation()}/>
       )}
     </div>
   )
@@ -5296,11 +5261,11 @@ useEffect(() => {
         <div className="sm:hidden fixed top-[240px] left-2 right-2 z-[1800]">
           <AppCard className="overflow-hidden border max-h-[70vh]">
             <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h3 className="font-bold text-gray-800">{isReviewWorkspace ? '审核测绘工作区' : '测绘'}</h3>
+              <h3 className="font-bold text-gray-800">{isReviewWorkspace ? webMessage('web.MeasuringModule.28a180881dec') : webMessage('web.MeasuringModule.03e4b5b683cf')}</h3>
               <AppButton
                 onClick={closeMeasuringUI}
                 className="text-gray-400 hover:text-gray-600"
-                aria-label="关闭"
+                aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
                 type="button"
               >
                 <X className="w-5 h-5" />
@@ -5313,7 +5278,7 @@ useEffect(() => {
 
               {drawMode !== 'none' && (
                 <div className="mb-2">
-                  <label className="block mb-1 text-sm">颜色</label>
+                  <label className="block mb-1 text-sm">{webMessage('web.MeasuringModule.070a8016fcc3')}</label>
                   <input
                     type="color"
                     value={drawingColorHint??drawColor}
@@ -5325,12 +5290,8 @@ useEffect(() => {
 
 {drawMode !== 'none' && (
   <div className="flex gap-2 mb-2">
-    <AppButton className="bg-yellow-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleUndo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">
-      撤销
-    </AppButton>
-    <AppButton className="bg-orange-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleRedo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">
-      重做
-    </AppButton>
+    <AppButton className="bg-yellow-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleUndo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">{webMessage('web.MeasuringModule.926a50b98ece')}</AppButton>
+    <AppButton className="bg-orange-400 text-white px-2 py-1 rounded flex-1 disabled:opacity-40" onClick={handleRedo} disabled={showMultipartPartLabels||controlPointSessionBusy||curveInputOpen||shapeInputOpen||insertionPicking} type="button">{webMessage('web.MeasuringModule.03717b6f1070')}</AppButton>
 
 
   </div>
@@ -5402,7 +5363,7 @@ useEffect(() => {
   drawMode !== 'none' && subType === '默认' && !isWorkflowStyleEditing && (
     <div className="mb-2">
       <div className="flex items-center justify-between">
-        <label className="text-sm font-bold">临时输出</label>
+        <label className="text-sm font-bold">{webMessage('web.MeasuringModule.2cd1de8f388e')}</label>
         <AppButton
           type="button"
           className={`px-2 py-1 text-xs rounded border ${
@@ -5410,7 +5371,7 @@ useEffect(() => {
           }`}
           onClick={() => setTempOutputOpen(v => !v)}
         >
-          {tempOutputOpen ? '收起' : '展开'}
+          {tempOutputOpen ? webMessage('web.MeasuringModule.afd4b783536b') : webMessage('web.MeasuringModule.00bd3960fea8')}
         </AppButton>
       </div>
 
@@ -5441,12 +5402,12 @@ useEffect(() => {
           <DraggablePanel id="measuring-import" inWorkspaceSidebar revealInWorkspaceSidebar defaultPosition={{ x: 420, y: 240 }} zIndex={1800}>
             <AppCard className="w-96 overflow-hidden border">
               <div className="flex items-center justify-between px-4 py-3 border-b">
-                <h3 className="font-bold text-gray-800">导入矢量数据</h3>
+                <h3 className="font-bold text-gray-800">{webMessage('web.MeasuringModule.afa453b37a8e')}</h3>
                 <AppButton
                   onClick={() => setImportPanelOpen(false)}
                   className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                  aria-label="关闭"
-                  title="关闭"
+                  aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
+                  title={webMessage('web.MeasuringModule.3fd47edce45b')}
                   type="button"
                 >
                   <X className="w-4 h-4" />
@@ -5454,16 +5415,16 @@ useEffect(() => {
               </div>
 
               <div className="cm-workspace-long-content p-4 space-y-3 max-h-[60vh] overflow-y-auto">
-                <div className="text-sm font-bold">格式</div>
-                <div className="text-xs text-gray-600">批量（JSON）</div>
+                <div className="text-sm font-bold">{webMessage('web.MeasuringModule.0e8b1c78c5f3')}</div>
+                <div className="text-xs text-gray-600">{webMessage('web.MeasuringModule.59d1db4756b8')}</div>
 
 
-                <label className="block text-sm font-bold mb-1">数据输入</label>
+                <label className="block text-sm font-bold mb-1">{webMessage('web.MeasuringModule.56737a981ff6')}</label>
                 <textarea
                   value={importText}
                   onChange={(e) => setImportText(e.target.value)}
                   className="w-full border rounded p-2 text-sm"
-placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。也允许多条对象粘贴但外层未包 []（例如 {..},{..} 或 换行分隔）。\n每条必须是“新规范 JSON”(含 Type/Class/World)，且 Class 必须可映射到已支持格式。'}
+placeholder={webMessage('web.MeasuringModule.abd331a87cae')}
                   rows={6}
                 />
 
@@ -5475,7 +5436,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 >
                   <span className="flex items-center justify-center gap-2">
                     <Upload className="w-4 h-4" />
-                    <span>上传文件</span>
+                    <span>{webMessage('web.MeasuringModule.bb5caa9c5976')}</span>
                   </span>
                 </AppButton>
                 <input
@@ -5485,9 +5446,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                   className="hidden"
                   onChange={handleImportFileSelected}
                 />
-                <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">
-                  导入
-                </AppButton>
+                <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">{webMessage('web.MeasuringModule.576d81bb0631')}</AppButton>
               </div>
             </AppCard>
           </DraggablePanel>
@@ -5499,12 +5458,12 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
         <div className="sm:hidden fixed bottom-24 left-2 right-2 z-[1800]">
           <AppCard className="overflow-hidden border">
             <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h3 className="font-bold text-gray-800">导入矢量数据</h3>
+              <h3 className="font-bold text-gray-800">{webMessage('web.MeasuringModule.afa453b37a8e')}</h3>
               <AppButton
                 onClick={() => setImportPanelOpen(false)}
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
+                title={webMessage('web.MeasuringModule.3fd47edce45b')}
                 type="button"
               >
                 <X className="w-4 h-4" />
@@ -5512,11 +5471,11 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
             </div>
 
             <div className="p-4 space-y-3">
-              <div className="text-sm font-bold">格式</div>
-                <div className="text-xs text-gray-600">批量（JSON）</div>
+              <div className="text-sm font-bold">{webMessage('web.MeasuringModule.0e8b1c78c5f3')}</div>
+                <div className="text-xs text-gray-600">{webMessage('web.MeasuringModule.59d1db4756b8')}</div>
 
 
-              <label className="block text-sm font-bold mb-1">数据输入</label>
+              <label className="block text-sm font-bold mb-1">{webMessage('web.MeasuringModule.56737a981ff6')}</label>
               <textarea
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
@@ -5532,7 +5491,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 >
                   <span className="flex items-center justify-center gap-2">
                     <Upload className="w-4 h-4" />
-                    <span>上传文件</span>
+                    <span>{webMessage('web.MeasuringModule.bb5caa9c5976')}</span>
                   </span>
                 </AppButton>
                 <input
@@ -5542,9 +5501,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                   className="hidden"
                   onChange={handleImportFileSelected}
                 />
-              <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">
-                导入
-              </AppButton>
+              <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">{webMessage('web.MeasuringModule.576d81bb0631')}</AppButton>
             </div>
           </AppCard>
         </div>
@@ -5563,12 +5520,12 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
   <DraggablePanel id="measuring-json-export" inWorkspaceSidebar revealInWorkspaceSidebar defaultPosition={{ x: 340, y: 260 }} zIndex={1900}>
     <AppCard className="w-[520px] max-h-[70vh] overflow-hidden border">
       <div className="flex items-center justify-between px-4 py-3 border-b">
-        <h3 className="font-bold text-gray-800">JSON 导出</h3>
+        <h3 className="font-bold text-gray-800">{webMessage('web.MeasuringModule.2105cf87ff00')}</h3>
         <AppButton
           onClick={() => setJsonPanelOpen(false)}
           className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-          aria-label="关闭"
-          title="关闭"
+          aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
+          title={webMessage('web.MeasuringModule.3fd47edce45b')}
           type="button"
         >
           <X className="w-4 h-4" />
@@ -5578,8 +5535,8 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
       <div className="cm-workspace-export p-3 flex gap-3">
         {/* 左侧：按要素类型分区导出 */}
         <div className="w-28 shrink-0 border rounded p-2 bg-gray-50 max-h-[50vh] overflow-hidden flex flex-col min-h-0">
-          <div className="text-xs text-gray-500 mb-2">导出范围</div>
-          <div className="cm-bounded-scroll space-y-1 flex-1" tabIndex={0} aria-label="JSON 导出范围" onWheel={event=>event.stopPropagation()}>
+          <div className="text-xs text-gray-500 mb-2">{webMessage('web.MeasuringModule.16ab91a55018')}</div>
+          <div className="cm-bounded-scroll space-y-1 flex-1" tabIndex={0} aria-label={webMessage('web.MeasuringModule.85b198500f57')} onWheel={event=>event.stopPropagation()}>
             <AppButton
               type="button"
               className={`w-full px-2 py-1 text-sm rounded border ${
@@ -5591,9 +5548,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 setJsonExportSubType('__ALL__');
                 setJsonPanelText(getLayersJSONOutputBySubType('__ALL__'));
               }}
-            >
-              全部
-            </AppButton>
+            >{webMessage('web.MeasuringModule.5c55a67935af')}</AppButton>
             {getAvailableSubTypes().map((k) => (
               <AppButton
                 key={k}
@@ -5613,9 +5568,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
             ))}
             {getAvailableWorkflowCatalogKeys().length > 0 && (
               <>
-                <div className="mt-3 pt-2 border-t border-black/10 text-xs text-black/60">
-                  按当前分类
-                </div>
+                <div className="mt-3 pt-2 border-t border-black/10 text-xs text-black/60">{webMessage('web.MeasuringModule.1c6d2398ffe7')}</div>
                 {getAvailableWorkflowCatalogKeys().map((it) => (
                   <AppButton
                     key={it.key}
@@ -5662,15 +5615,13 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 }
               }}
               type="button"
-            >
-              复制
-            </AppButton>
+            >{webMessage('web.MeasuringModule.63d90d977348')}</AppButton>
           </div>
         </div>
 
         {/* 右侧：内容 + 操作 */}
         <div className="min-w-0 flex-1 space-y-2">
-            <textarea aria-label="整体 JSON 内容" readOnly className="cm-workspace-output cm-bounded-scroll cm-workspace-export-text w-full border p-2 text-xs font-mono rounded" value={jsonPanelText} onWheel={event=>event.stopPropagation()}/>
+            <textarea aria-label={webMessage('web.MeasuringModule.e184707f1a62')} readOnly className="cm-workspace-output cm-bounded-scroll cm-workspace-export-text w-full border p-2 text-xs font-mono rounded" value={jsonPanelText} onWheel={event=>event.stopPropagation()}/>
 
           <div className="flex gap-2">
             {/* 原“复制” → 下载(分条) */}
@@ -5692,12 +5643,12 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                   if (Array.isArray(parsed)) arr = parsed;
                   else if (parsed && typeof parsed === 'object') arr = [parsed];
                 } catch {
-                  window.alert('无法解析当前 JSON 文本，无法进行分条下载。');
+                  window.alert(webMessage('web.MeasuringModule.f0931e1a971c'));
                   return;
                 }
 
                 if (!arr.length) {
-                  window.alert('当前导出内容为空。');
+                  window.alert(webMessage('web.MeasuringModule.3b168866fc1d'));
                   return;
                 }
 
@@ -5734,9 +5685,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 }
               }}
               type="button"
-            >
-              下载(分条)
-            </AppButton>
+            >{webMessage('web.MeasuringModule.38f71d55630d')}</AppButton>
 
             {/* 原“下载” → 下载(完整)（功能不变） */}
             <AppButton
@@ -5764,17 +5713,13 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
                 }
               }}
               type="button"
-            >
-              下载(完整)
-            </AppButton>
+            >{webMessage('web.MeasuringModule.850de7809053')}</AppButton>
 
             <AppButton
               className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg"
               onClick={() => setJsonPanelOpen(false)}
               type="button"
-            >
-              关闭
-            </AppButton>
+            >{webMessage('web.MeasuringModule.3fd47edce45b')}</AppButton>
           </div>
         </div>
       </div>
@@ -5785,27 +5730,19 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 {switchWarnOpen && (
   <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
     <AppCard className="w-[420px] max-w-[90vw] border">
-      <div className="px-4 py-3 border-b font-bold text-sm">
-        切换确认
-      </div>
-      <div className="px-4 py-3 text-sm text-gray-800">
-        特殊要素格式附加信息不为空，切换将会丢失所有信息，确定要切换吗？
-      </div>
+      <div className="px-4 py-3 border-b font-bold text-sm">{webMessage('web.MeasuringModule.b17de28c3f63')}</div>
+      <div className="px-4 py-3 text-sm text-gray-800">{webMessage('web.MeasuringModule.e08eabef1c51')}</div>
       <div className="px-4 py-3 border-t flex justify-end gap-2">
         <AppButton
           type="button"
           className="px-3 py-1.5 rounded border bg-white text-gray-800 hover:bg-gray-50"
           onClick={cancelExtraSwitch}
-        >
-          取消
-        </AppButton>
+        >{webMessage('web.MeasuringModule.2cd0f3be8738')}</AppButton>
         <AppButton
           type="button"
           className="px-3 py-1.5 rounded border bg-blue-600 text-white border-blue-700 hover:bg-blue-700"
           onClick={confirmExtraSwitch}
-        >
-          确定
-        </AppButton>
+        >{webMessage('web.MeasuringModule.fac2a67ad878')}</AppButton>
       </div>
     </AppCard>
   </div>
@@ -5818,7 +5755,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
       <div className="fixed inset-0 z-[9998] bg-black/40" />
       <DraggablePanel id="temp-mount-conflict" defaultPosition={{ x: 420, y: 220 }} zIndex={9999}>
         <AppCard className="w-[560px] max-w-[90vw] max-h-[70vh] overflow-hidden border">
-          <div className="px-4 py-3 border-b font-bold text-sm">{tempMountFormatBlocked ? '临时挂载核验' : 'ID 冲突提示'}</div>
+          <div className="px-4 py-3 border-b font-bold text-sm">{tempMountFormatBlocked ? webMessage('web.MeasuringModule.d2634431d48f') : webMessage('web.MeasuringModule.02d31e3eaa92')}</div>
           <div className="px-4 py-3 text-sm text-gray-800 whitespace-pre-wrap overflow-y-auto max-h-[calc(70vh-96px)]">
             {tempMountConflictText}
           </div>
@@ -5827,17 +5764,13 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
               type="button"
               className="px-3 py-1.5 rounded border bg-white text-gray-800 hover:bg-gray-50"
               onClick={cancelTempMountConflict}
-            >
-              返回
-            </AppButton>
+            >{webMessage('web.MeasuringModule.572cf45ba436')}</AppButton>
             {tempMountConflictAllowOverride && (
               <AppButton
                 type="button"
                 className="px-3 py-1.5 rounded border bg-blue-600 text-white border-blue-700 hover:bg-blue-700"
                 onClick={confirmTempMountConflictOverride}
-              >
-                确定
-              </AppButton>
+              >{webMessage('web.MeasuringModule.fac2a67ad878')}</AppButton>
             )}
           </div>
         </AppCard>
@@ -5847,7 +5780,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
     {/* 移动端：底部面板（固定高度 + 纵向滚动） */}
     <div className="sm:hidden fixed inset-0 z-[9999] bg-black/40 flex items-end">
       <AppCard className="w-full max-h-[70vh] overflow-hidden border rounded-t-2xl">
-        <div className="px-4 py-3 border-b font-bold text-sm">{tempMountFormatBlocked ? '临时挂载核验' : 'ID 冲突提示'}</div>
+        <div className="px-4 py-3 border-b font-bold text-sm">{tempMountFormatBlocked ? webMessage('web.MeasuringModule.d2634431d48f') : webMessage('web.MeasuringModule.02d31e3eaa92')}</div>
         <div className="px-4 py-3 text-sm text-gray-800 whitespace-pre-wrap overflow-y-auto max-h-[calc(70vh-96px)]">
           {tempMountConflictText}
         </div>
@@ -5856,17 +5789,13 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
             type="button"
             className="px-3 py-1.5 rounded border bg-white text-gray-800 hover:bg-gray-50"
             onClick={cancelTempMountConflict}
-          >
-            返回
-          </AppButton>
+          >{webMessage('web.MeasuringModule.572cf45ba436')}</AppButton>
           {tempMountConflictAllowOverride && (
             <AppButton
               type="button"
               className="px-3 py-1.5 rounded border bg-blue-600 text-white border-blue-700 hover:bg-blue-700"
               onClick={confirmTempMountConflictOverride}
-            >
-              确定
-            </AppButton>
+            >{webMessage('web.MeasuringModule.fac2a67ad878')}</AppButton>
           )}
         </div>
       </AppCard>
@@ -5877,7 +5806,7 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 {tempMountIdCheckOpen && (
   <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
     <AppCard className="w-[420px] max-w-[90vw] border">
-      <div className="px-4 py-3 border-b font-bold text-sm">加载中</div>
+      <div className="px-4 py-3 border-b font-bold text-sm">{webMessage('web.MeasuringModule.d04fcbda737f')}</div>
       <div className="px-4 py-3 text-sm text-gray-800">{tempMountIdCheckText}</div>
       <div className="px-4 py-3 border-t">
         <div className="h-2 bg-gray-200 rounded overflow-hidden">
@@ -5889,27 +5818,27 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 )}
 
 <BlockingFullscreenModal open={externalClearConfirmation !== null} onBackdropClick={() => resolveExternalClearConfirmation(false)}>
-  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="清理测绘工作区确认">
-    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">切换前确认</div>
+  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label={webMessage('web.MeasuringModule.00180b442813')}>
+    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">{webMessage('web.MeasuringModule.bbe038cd77d6')}</div>
     <div className="cm-modal-body px-5 py-4 text-sm leading-6 text-slate-700">
       {externalClearConfirmation?.mode === 'review-dirty'
-        ? `${externalClearConfirmation.label}会清除当前审核工作区的图层、删除标记、图片绑定与未保存编辑。可先保存为新的审核版本，或放弃本次编辑后继续。`
-        : `${externalClearConfirmation?.label ?? '此操作'}会关闭当前${isReviewWorkspace ? '审核' : '测绘'}工作区并清除其临时图层、删除标记和图片绑定。当前没有未保存编辑。是否继续？`}
+        ? webMessage('web.MeasuringModule.d4b21ccad9bc',{value0:String(externalClearConfirmation.label)})
+        : webMessage('web.MeasuringModule.4c8d0fb65207',{value0:String(externalClearConfirmation?.label ?? '此操作'),value1:String(isReviewWorkspace ? '审核' : '测绘')})}
     </div>
     <div className="cm-modal-actions flex justify-end gap-2 border-t border-slate-200 px-5 py-3">
-      <AppButton type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" onClick={() => resolveExternalClearConfirmation(false)}>{externalClearConfirmation?.mode === 'review-dirty' ? '继续编辑' : '取消'}</AppButton>
-      {externalClearConfirmation?.mode === 'review-dirty' ? <AppButton type="button" disabled={reviewSaveInProgress} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-blue-300" onClick={() => { void (async () => { if (await handleReviewSaveAction()) resolveExternalClearConfirmation(true); })(); }}>{reviewSaveInProgress ? '保存中…' : '保存新版本并继续'}</AppButton> : null}
-      <AppButton type="button" className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700" onClick={() => resolveExternalClearConfirmation(true)}>{externalClearConfirmation?.mode === 'review-dirty' ? '放弃编辑并继续' : '确认切换'}</AppButton>
+      <AppButton type="button" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50" onClick={() => resolveExternalClearConfirmation(false)}>{externalClearConfirmation?.mode === 'review-dirty' ? webMessage('web.MeasuringModule.fd4b9e3b6c68') : webMessage('web.MeasuringModule.2cd0f3be8738')}</AppButton>
+      {externalClearConfirmation?.mode === 'review-dirty' ? <AppButton type="button" disabled={reviewSaveInProgress} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:bg-blue-300" onClick={() => { void (async () => { if (await handleReviewSaveAction()) resolveExternalClearConfirmation(true); })(); }}>{reviewSaveInProgress ? webMessage('web.MeasuringModule.ff509c9ba052') : webMessage('web.MeasuringModule.c005c8de0828')}</AppButton> : null}
+      <AppButton type="button" className="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700" onClick={() => resolveExternalClearConfirmation(true)}>{externalClearConfirmation?.mode === 'review-dirty' ? webMessage('web.MeasuringModule.75a82d01bc9d') : webMessage('web.MeasuringModule.4ed43b57ba91')}</AppButton>
     </div>
   </AppCard>
 </BlockingFullscreenModal>
 
 <BlockingFullscreenModal open={reviewNotice !== null} onBackdropClick={() => setReviewNotice(null)}>
-  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label="审核工作区提示">
-    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">审核工作区</div>
+  <AppCard className="cm-modal-frame w-[440px] max-w-[92vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" role="dialog" aria-modal="true" aria-label={webMessage('web.MeasuringModule.8fa35d492a8d')}>
+    <div className="cm-modal-header border-b border-slate-200 px-5 py-4 text-lg font-bold text-slate-900">{webMessage('web.MeasuringModule.c9a6b98f784b')}</div>
     <div className="cm-modal-body whitespace-pre-wrap px-5 py-4 text-sm leading-6 text-slate-700">{reviewNotice}</div>
     <div className="cm-modal-actions flex justify-end border-t border-slate-200 px-5 py-3">
-      <AppButton type="button" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700" onClick={() => setReviewNotice(null)}>知道了</AppButton>
+      <AppButton type="button" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700" onClick={() => setReviewNotice(null)}>{webMessage('web.MeasuringModule.de32e20193ad')}</AppButton>
     </div>
   </AppCard>
 </BlockingFullscreenModal>
@@ -5917,25 +5846,19 @@ placeholder={'批量 JSON：支持数组或 {items:[...]} / {features:[...]}。�
 {endMeasuringWarnOpen && (
   <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/40">
     <AppCard className="w-[420px] max-w-[90vw] border">
-      <div className="px-4 py-3 border-b font-bold text-sm">结束测绘确认</div>
-      <div className="px-4 py-3 text-sm text-gray-800">
-        结束测绘将清除所有测绘图层，是否确认？
-      </div>
+      <div className="px-4 py-3 border-b font-bold text-sm">{webMessage('web.MeasuringModule.c7c1fd48e027')}</div>
+      <div className="px-4 py-3 text-sm text-gray-800">{webMessage('web.MeasuringModule.2c60b928320d')}</div>
       <div className="px-4 py-3 border-t flex justify-end gap-2">
         <AppButton
           type="button"
           className="px-3 py-1.5 rounded border bg-white text-gray-800 hover:bg-gray-50"
           onClick={cancelEndMeasuring}
-        >
-          返回
-        </AppButton>
+        >{webMessage('web.MeasuringModule.572cf45ba436')}</AppButton>
         <AppButton
           type="button"
           className="px-3 py-1.5 rounded border bg-blue-600 text-white border-blue-700 hover:bg-blue-700"
           onClick={confirmEndMeasuring}
-        >
-          确认
-        </AppButton>
+        >{webMessage('web.MeasuringModule.36f33adaf094')}</AppButton>
       </div>
     </AppCard>
   </div>

@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import * as L from 'leaflet';
 import type { DynmapProjection } from '@/lib/DynmapProjection';
@@ -63,22 +64,22 @@ function parseArrayEditorCoords(
   try {
     parsed = JSON.parse(rawText);
   } catch {
-    throw new Error('当前内容不是合法 JSON，请检查中括号、逗号和数字格式。');
+    throw new Error(webMessage('web.ControlPointsT.96ef1a14c7d7'));
   }
 
   if (!Array.isArray(parsed)) {
-    throw new Error('当前内容必须是 JSON 数组，格式应为 [[x,y,z],[x,y,z]]。');
+    throw new Error(webMessage('web.ControlPointsT.750972d19667'));
   }
 
   const coords: WorldPoint[] = [];
   for (let i = 0; i < parsed.length; i++) {
     const item = parsed[i];
     if (!Array.isArray(item) || item.length !== 3) {
-      throw new Error(`第 ${i + 1} 个坐标必须严格为 [x,y,z] 三元数组。`);
+      throw new Error(webMessage('web.ControlPointsT.229d88fa7181',{value0:String(i + 1)}));
     }
     const [x, y, z] = item;
     if (![x, y, z].every((n) => typeof n === 'number' && Number.isFinite(n))) {
-      throw new Error(`第 ${i + 1} 个坐标存在非法数值，x / y / z 都必须是有限数字。`);
+      throw new Error(webMessage('web.ControlPointsT.2cf6afa17a7f',{value0:String(i + 1)}));
     }
     coords.push({ x, y, z });
   }
@@ -86,7 +87,7 @@ function parseArrayEditorCoords(
   const minCount = getMinimumCountForGeometryType(geometryType);
   if (coords.length < minCount) {
     const name = geometryType === 'point' ? '点' : geometryType === 'polyline' ? '线' : '面';
-    throw new Error(`${name}要素至少需要 ${minCount} 个控制点，当前仅有 ${coords.length} 个。`);
+    throw new Error(webMessage('web.ControlPointsT.08028134e98e',{value0:String(name),value1:String(minCount),value2:String(coords.length)}));
   }
 
   return { coords, geometryType, defaultY: Number.isFinite(defaultY) ? defaultY : 0 };
@@ -145,15 +146,15 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
     if(readOnlyRef.current)return;
     if (arrayEditorOpen) return;
     if (!arrayGeometryType) {
-      setStatusText('数组编辑：当前没有可编辑的要素类型');
+      setStatusText(webMessage('web.ControlPointsT.4144b4a1e066'));
       return;
     }
     if (editing) {
-      setStatusText('数组编辑开启前，请先结束控制点修改、添加或删除');
+      setStatusText(webMessage('web.ControlPointsT.6e9bd3cc5678'));
       return;
     }
     if (!activeCoords.length) {
-      setStatusText('数组编辑：当前没有可导入的控制点');
+      setStatusText(webMessage('web.ControlPointsT.ffe6dfb5b0b8'));
       return;
     }
 
@@ -171,7 +172,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
     setArrayValidatedCoords(importedCoords);
     setArrayEditorOpen(true);
     onSetDrawClickSuppressed?.(true);
-    setStatusText('数组编辑已开启：当前控制点数组已导入并标记为“已校验”');
+    setStatusText(webMessage('web.ControlPointsT.0ee8ccca0f5b'));
   }, [arrayEditorOpen, arrayGeometryType, editing, activeCoords, onSetDrawClickSuppressed]);
 
   const closeArrayEditorNow = useCallback(() => {
@@ -183,7 +184,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
 
   const tryCloseArrayEditor = useCallback(() => {
     if (arrayDirty) {
-      const ok = window.confirm('数组编辑中存在未应用的修改，确定关闭并放弃这些修改吗？');
+      const ok = window.confirm(webMessage('web.ControlPointsT.028c11b20ec9'));
       if (!ok) return false;
     }
     closeArrayEditorNow();
@@ -192,7 +193,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
 
   const validateArrayEditor = useCallback(() => {
     if (!arrayGeometryType) {
-      window.alert('当前没有可校验的要素类型。');
+      window.alert(webMessage('web.ControlPointsT.5d8aab2aea9a'));
       return;
     }
 
@@ -202,9 +203,9 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
       if (error) throw new Error(error);
       setArrayValidated(true);
       setArrayValidatedCoords(parsed.coords);
-      setStatusText(`数组校验通过：当前控制点数 ${parsed.coords.length}`);
+      setStatusText(webMessage('web.ControlPointsT.775d6170d553',{value0:String(parsed.coords.length)}));
     } catch (error) {
-      const message = error instanceof Error ? error.message : '数组校验失败';
+      const message = error instanceof Error ? error.message : webMessage('web.ControlPointsT.255d44fe27aa');
       setArrayValidated(false);
       setArrayValidatedCoords(null);
       window.alert(message);
@@ -218,12 +219,12 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
     const applied = arrayValidatedCoords.map((p) => ({ ...p }));
     const error = validateCandidateCoords?.(applied);
     if (error) {
-      setStatusText(`数组未应用：${error}`);
+      setStatusText(webMessage('web.ControlPointsT.2d97fac71ca8',{value0:String(error)}));
       return false;
     }
     if (onApplyActiveCoords?.(applied) === false) return false;
     setArrayAppliedText(arrayText);
-    setStatusText(`已应用数组编辑结果：当前控制点数 ${applied.length}`);
+    setStatusText(webMessage('web.ControlPointsT.47a9f335f79d',{value0:String(applied.length)}));
     return true;
   }, [arrayValidated, arrayValidatedCoords, onApplyActiveCoords, arrayText, validateCandidateCoords]);
 
@@ -276,7 +277,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
     setArrayText(stringifyArrayEditorCoords(reversed));
     setArrayValidated(false);
     setArrayValidatedCoords(null);
-    setStatusText('数组编辑：已执行反转，请重新校验后再应用');
+    setStatusText(webMessage('web.ControlPointsT.36d35bf0460c'));
   }, [canArrayReverse, arrayValidatedCoords, arrayText]);
 
 
@@ -290,8 +291,8 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
   const canArrayEdit = !readOnly && Boolean(arrayGeometryType) && activeCoords.length > 0 && !editing;
   const canReverse = !readOnly && (activeMode === 'polyline' || activeMode === 'polygon') && activeCoords.length > 1 && !editing && !arrayEditorOpen;
   return <div className="space-y-2">
-    <div className="flex flex-wrap items-center gap-2" aria-label="控制点工具">
-      <span className="text-xs">控制点工具</span>
+    <div className="flex flex-wrap items-center gap-2" aria-label={webMessage('web.ControlPointsT.1edc8e11fa1d')}>
+      <span className="text-xs">{webMessage('web.ControlPointsT.1edc8e11fa1d')}</span>
       <DirectPointEditor ref={editor} mapReady={props.mapReady} leafletMapRef={props.leafletMapRef} projectionRef={props.projectionRef}
         points={activeCoords} polygon={activeMode === 'polygon'} color={activeColor} readOnly={readOnly}
         contextKey={props.contextKey ?? activeMode} disabled={readOnly || arrayEditorOpen || !['polyline','polygon'].includes(activeMode) || !activeCoords.length}
@@ -301,23 +302,23 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
         if (!canReverse || readOnlyRef.current) return;
         const next = logicalPoints(activeCoords, activeMode === 'polygon').slice().reverse();
         const error = validateCandidateCoords?.(next); if (error) { setStatusText(error); return; } onApplyActiveCoords?.(next);
-      }}>反转</AppButton>
-      <AppButton type="button" className="border rounded px-2 py-1 text-xs" disabled={!canArrayEdit || arrayEditorOpen} onClick={openArrayEditor}>数组</AppButton>
-      <AppButton type="button" className="border rounded px-2 py-1 text-xs" disabled={readOnly || editing || arrayEditorOpen} onClick={props.onOpenCompleteArray}>完整数组</AppButton>
+      }}>{webMessage('web.ControlPointsT.1c487acf1801')}</AppButton>
+      <AppButton type="button" className="border rounded px-2 py-1 text-xs" disabled={!canArrayEdit || arrayEditorOpen} onClick={openArrayEditor}>{webMessage('web.ControlPointsT.685bb17fdb2b')}</AppButton>
+      <AppButton type="button" className="border rounded px-2 py-1 text-xs" disabled={readOnly || editing || arrayEditorOpen} onClick={props.onOpenCompleteArray}>{webMessage('web.ControlPointsT.1fad9c1495a7')}</AppButton>
     </div>
       {arrayEditorOpen && (
         <DraggablePanel id="cpT-array-editor-panel" constrainToMap constrainExpandedToViewport defaultPosition={{ x: 392, y: 320 }} zIndex={1860}>
           <AppCard className="cm-control-point-panel w-[420px] overflow-hidden border">
             <div className="flex items-center justify-between px-4 py-3 border-b">
               <div className="flex items-center gap-2">
-                <h3 className="font-bold text-gray-800">数组编辑</h3>
-                {arrayValidated && <span className="text-[11px] px-2 py-0.5 rounded bg-green-100 text-green-700">已校验</span>}
+                <h3 className="font-bold text-gray-800">{webMessage('web.ControlPointsT.99db30f1c844')}</h3>
+                {arrayValidated && <span className="text-[11px] px-2 py-0.5 rounded bg-green-100 text-green-700">{webMessage('web.ControlPointsT.1936eafc0c3c')}</span>}
               </div>
               <AppButton
                 onClick={tryCloseArrayEditor}
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.ControlPointsT.3fd47edce45b')}
+                title={webMessage('web.ControlPointsT.3fd47edce45b')}
                 type="button"
               >
                 <X className="w-4 h-4" />
@@ -335,17 +336,15 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
                   doArrayReverse();
                 }}
                 disabled={!canArrayReverse}
-                title="反转"
+                title={webMessage('web.ControlPointsT.1c487acf1801')}
               >
-                <ArrowLeftRight size={14} />
-                反转
-              </AppButton>
+                <ArrowLeftRight size={14} />{webMessage('web.ControlPointsT.1c487acf1801')}</AppButton>
 
               <textarea
                 value={arrayText}
                 onChange={(e) => recordArrayTextChange(e.target.value)}
                 className="cm-bounded-scroll w-full h-56 px-3 py-2 border rounded text-sm font-mono"
-                placeholder="请输入严格 JSON 数组，例如：[[1,-64,2],[3,-64,4]]"
+                placeholder={webMessage('web.ControlPointsT.7f703a47bc4a')}
               />
 
               <div className="flex gap-2">
@@ -357,9 +356,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
                   disabled={!arrayUndoStack.length}
                   type="button"
                 >
-                  <Undo2 className="w-4 h-4" />
-                  撤回
-                </AppButton>
+                  <Undo2 className="w-4 h-4" />{webMessage('web.ControlPointsT.6b5819895525')}</AppButton>
 
                 <AppButton
                   className={`flex-1 px-2 py-2 rounded-lg text-sm bg-orange-400 text-white flex items-center justify-center gap-2 ${
@@ -369,9 +366,7 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
                   disabled={!arrayRedoStack.length}
                   type="button"
                 >
-                  <Redo2 className="w-4 h-4" />
-                  恢复
-                </AppButton>
+                  <Redo2 className="w-4 h-4" />{webMessage('web.ControlPointsT.e0534b8a4e46')}</AppButton>
               </div>
 
               <div className="grid grid-cols-3 gap-2">
@@ -380,32 +375,24 @@ export default forwardRef<ControlPointsTHandle, ControlPointsTProps>(function Co
                   onClick={validateArrayEditor}
                   disabled={arrayValidated}
                   type="button"
-                >
-                  校验
-                </AppButton>
+                >{webMessage('web.ControlPointsT.41b0af8c5c9f')}</AppButton>
 
                 <AppButton
                   className={`px-2 py-2 rounded-lg text-sm ${arrayValidated ? 'bg-green-600 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
                   onClick={applyArrayEditorToDraft}
                   disabled={!arrayValidated}
                   type="button"
-                >
-                  应用
-                </AppButton>
+                >{webMessage('web.ControlPointsT.63c73c4730f4')}</AppButton>
 
                 <AppButton
                   className={`px-2 py-2 rounded-lg text-sm ${arrayValidated ? 'bg-emerald-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
                   onClick={finishArrayEditor}
                   disabled={!arrayValidated}
                   type="button"
-                >
-                  完成
-                </AppButton>
+                >{webMessage('web.ControlPointsT.c0b3fbff51cc')}</AppButton>
               </div>
 
-              <div className="text-[11px] text-gray-500">
-                仅支持严格 [x,y,z] JSON 数组；点/线/面的最小控制点数会在校验时检查。
-              </div>
+              <div className="text-[11px] text-gray-500">{webMessage('web.ControlPointsT.a481b78bdec3')}</div>
               {statusText && <div className="text-xs text-gray-700">{statusText}</div>}
             </div>
           </AppCard>

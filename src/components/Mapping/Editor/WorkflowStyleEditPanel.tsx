@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {RequiredFieldsHint} from '@/configStudio/RequiredFieldsHint';
 import {externalRolePaths} from '@/configStudio/externalBindings';
 import {DatasetInput} from '@/configStudio/DatasetInput';
@@ -113,7 +114,7 @@ export default function WorkflowStyleEditPanel(props: Props) {
     const value = values[field.path];
     const label = field.label;
     if(field.path==='tags.dataset'&&context){const encoded=String(values[CLASSIFICATION_DRAFT_KEY]??''),[kind,skind,skind2]=encoded.split('||'),paths=externalRolePaths(context.config,context.workflow,'tradePoint'),path=paths.find(p=>(p.kind??'')===kind&&(p.skind??'')===skind&&(p.skind2??'')===skind2)??(paths.length===1?paths[0]:undefined);return <label key={field.path} className="mb-2 block text-xs">{label}<DatasetInput config={context.config} world={bridge.getCurrentWorldId()} path={path} value={value} onChange={value=>onChangeValue(field.path,value)}/></label>;}
-    if(field.control==='select')return <label key={field.path} data-editor-field={field.path} className="mb-2 block text-xs">{label}{field.required?' *':''}<select className="mt-1 w-full rounded border p-1 text-sm" value={getText(value)} onChange={event=>onChangeValue(field.path,event.target.value)}><option value="">请选择</option>{field.options?.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
+    if(field.control==='select')return <label key={field.path} data-editor-field={field.path} className="mb-2 block text-xs">{label}{field.required?' *':''}<select className="mt-1 w-full rounded border p-1 text-sm" value={getText(value)} onChange={event=>onChangeValue(field.path,event.target.value)}><option value="">{webMessage('web.WorkflowStyleEditPanel.da590a8fe3ce')}</option>{field.options?.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>;
 
     if (field.control === 'bool') {
       return (
@@ -336,13 +337,11 @@ export default function WorkflowStyleEditPanel(props: Props) {
             type="button"
             className="rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white"
             onClick={() => updateItems([...items, makeEmptyGroupItem(group)])}
-          >
-            添加
-          </button>
+          >{webMessage('web.WorkflowStyleEditPanel.7a8a11ead507')}</button>
         </div>
 
         {items.length === 0 ? (
-          <div className="text-xs text-gray-500">暂无条目</div>
+          <div className="text-xs text-gray-500">{webMessage('web.WorkflowStyleEditPanel.590fdddd01bd')}</div>
         ) : (
           <div className="space-y-2">
             {items.map((item, index) => {
@@ -352,14 +351,12 @@ export default function WorkflowStyleEditPanel(props: Props) {
               return (
                 <div key={`${group.path}:${index}`} className="rounded border bg-gray-50 p-2">
                   <div className="mb-2 flex items-center justify-between">
-                    <div className="text-[11px] font-semibold text-gray-600">第 {index + 1} 条</div>
+                    <div className="text-[11px] font-semibold text-gray-600">{webMessage('web.WorkflowStyleEditPanel.9552fe3bd366')}{index + 1}{webMessage('web.WorkflowStyleEditPanel.6fb2840d568a')}</div>
                     <button
                       type="button"
                       className="rounded bg-red-500 px-2 py-1 text-[11px] font-semibold text-white"
                       onClick={() => updateItems(items.filter((_, i) => i !== index))}
-                    >
-                      删除
-                    </button>
+                    >{webMessage('web.WorkflowStyleEditPanel.2f9daa828907')}</button>
                   </div>
                   <div className="space-y-2">
                     {group.fields.map((field) => renderGroupItemField(group, item, index, field, updateItem))}
@@ -380,16 +377,14 @@ export default function WorkflowStyleEditPanel(props: Props) {
 
   const editorIdentity = (
     <div className="border-t pt-2">
-      <label className="block text-xs font-bold mb-1">编辑者ID</label>
+      <label className="block text-xs font-bold mb-1">{webMessage('web.WorkflowStyleEditPanel.2704db5678ba')}</label>
       <input
         className="w-full border p-1 rounded text-sm"
-        placeholder="可选：用于写入 CreateBy / ModifityBy"
+        placeholder={webMessage('web.WorkflowStyleEditPanel.7a16c4cf01ff')}
         value={editorId}
         onChange={(e) => onChangeEditorId(e.target.value)}
       />
-      <div className="mt-1 text-[11px] text-gray-500">
-        初次绘制完成时（非空）写入 CreateBy；编辑保存时（非空）写入 ModifityBy。
-      </div>
+      <div className="mt-1 text-[11px] text-gray-500">{webMessage('web.WorkflowStyleEditPanel.76db5b848822')}</div>
     </div>
   );
 
@@ -400,8 +395,7 @@ export default function WorkflowStyleEditPanel(props: Props) {
       onPointerDownCapture={(e) => e.stopPropagation()}
       onTouchStartCapture={(e) => e.stopPropagation()}
     >
-      <div className="rounded border bg-blue-50 px-3 py-2 text-xs text-blue-900">
-        当前使用工作流式编辑：{view.displayName}
+      <div className="rounded border bg-blue-50 px-3 py-2 text-xs text-blue-900">{webMessage('web.WorkflowStyleEditPanel.ddf2b38134fa')}{view.displayName}
       </div>
 
       {idFirst?renderField(view.idField):null}
@@ -435,7 +429,7 @@ export default function WorkflowStyleEditPanel(props: Props) {
             {view.groups.map(renderGroup)}
           </>
         ) : (
-          <div className="text-xs text-gray-500">该注册类型暂无可解析编辑字段</div>
+          <div className="text-xs text-gray-500">{webMessage('web.WorkflowStyleEditPanel.a6ff01fb4216')}</div>
         )}
       </div>
 
@@ -444,7 +438,7 @@ export default function WorkflowStyleEditPanel(props: Props) {
 
       {view.allowUnparsedBlock && (
         <div className="border-t pt-2">
-          <div className="text-xs font-bold mb-2">无法解析区</div>
+          <div className="text-xs font-bold mb-2">{webMessage('web.WorkflowStyleEditPanel.bfc6be0f194f')}</div>
           {unparsedEntries.length ? (
             <div className="space-y-2">
               {unparsedEntries.map((entry, index) => (
@@ -468,7 +462,7 @@ export default function WorkflowStyleEditPanel(props: Props) {
               ))}
             </div>
           ) : (
-            <div className="text-xs text-gray-500">无无法解析字段</div>
+            <div className="text-xs text-gray-500">{webMessage('web.WorkflowStyleEditPanel.eba64def26c9')}</div>
           )}
         </div>
       )}

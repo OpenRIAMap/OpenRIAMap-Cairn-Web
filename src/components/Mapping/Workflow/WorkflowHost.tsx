@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 // File: src/components/Mapping/Workflow/WorkflowHost.tsx
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
 import * as L from 'leaflet';
@@ -209,9 +210,8 @@ export default function WorkflowHost(props: WorkflowHostProps) {
   if (!WorkflowComponent) {
     return (
       <div ref={hostRef} className="p-3 rounded border border-gray-300 bg-white">
-        <div className="text-sm font-semibold mb-1">工作流未注册</div>
-        <div className="text-xs text-gray-600">
-          当前选择的工作流 key：<span className="font-mono">{workflowKey}</span>
+        <div className="text-sm font-semibold mb-1">{coreMessage('core.WorkflowHost.4a9c6462dca3')}</div>
+        <div className="text-xs text-gray-600">{coreMessage('core.WorkflowHost.6be241afbf9f')}<span className="font-mono">{workflowKey}</span>
         </div>
         <div className="mt-3">
           <AppButton
@@ -224,9 +224,7 @@ export default function WorkflowHost(props: WorkflowHostProps) {
                 onExit();
               }
             }}
-          >
-            返回工作流选择
-          </AppButton>
+          >{coreMessage('core.WorkflowHost.fb3c4e13357d')}</AppButton>
         </div>
       </div>
     );

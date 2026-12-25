@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -305,10 +306,10 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
         return true;
       }
       const confirmed = await requestReviewConfirmation({
-        title: '切换前确认',
-        message: `${actionLabel}会清除当前测量工具的测线、形状和未完成输入。是否继续？`,
-        cancelLabel: '继续测量',
-        confirmLabel: '放弃测量并继续',
+        title: webMessage('web.Mtools.bbe038cd77d6'),
+        message: webMessage('web.Mtools.c27fb881d2c7',{value0:String(actionLabel)}),
+        cancelLabel: webMessage('web.Mtools.138b3bb51b59'),
+        confirmLabel: webMessage('web.Mtools.da37c266a71f'),
         tone: 'rose',
       });
       if (!confirmed) return false;
@@ -376,14 +377,14 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
   // 输出窗口（干净）
   summaryText:
     metric === 'manhattan'
-      ? `距离(曼哈顿): ${dist.toFixed(2)}`
-      : `距离(直线): ${dist.toFixed(2)}`,
+      ? webMessage('web.Mtools.9b3311954fe0',{value0:String(dist.toFixed(2))})
+      : webMessage('web.Mtools.89c9c4f93747',{value0:String(dist.toFixed(2))}),
 
   // 图层管理（细节）
   detailText:
     metric === 'manhattan'
-      ? `距离(曼哈顿) = ${dist.toFixed(2)}  [A(${fmtCoord(a)}), B(${fmtCoord(b)})]`
-      : `距离(直线) = ${dist.toFixed(2)}  [A(${fmtCoord(a)}), B(${fmtCoord(b)})]`,
+      ? webMessage('web.Mtools.8d0f0f8b4216',{value0:String(dist.toFixed(2)),value1:String(fmtCoord(a)),value2:String(fmtCoord(b))})
+      : webMessage('web.Mtools.52f4bca99e99',{value0:String(dist.toFixed(2)),value1:String(fmtCoord(a)),value2:String(fmtCoord(b))}),
 };
 
 
@@ -459,11 +460,11 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
   visible: true,
   leafletGroup: group,
 
-  summaryText: `面积: ${area.toFixed(2)}`,
+  summaryText: webMessage('web.Mtools.9d5ef3ab4922',{value0:String(area.toFixed(2))}),
 
-  detailText: `面积(椭圆) = ${area.toFixed(2)}  [center(${fmtCoord(data.center)}), rx=${data.rx.toFixed(
+  detailText: webMessage('web.Mtools.33f404176833',{value0:String(area.toFixed(2)),value1:String(fmtCoord(data.center)),value2:String(data.rx.toFixed(
     2
-  )}, rz=${data.rz.toFixed(2)}, rot=${data.rotationDeg.toFixed(0)}°]`,
+  )),value3:String(data.rz.toFixed(2)),value4:String(data.rotationDeg.toFixed(0))}),
 
   data,
 };
@@ -539,11 +540,11 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
   visible: true,
   leafletGroup: group,
 
-  summaryText: `面积: ${area.toFixed(2)}`,
+  summaryText: webMessage('web.Mtools.9d5ef3ab4922',{value0:String(area.toFixed(2))}),
 
-  detailText: `面积(方形) = ${area.toFixed(2)}  [p1(${fmtCoord(data.p1)}), p2(${fmtCoord(
+  detailText: webMessage('web.Mtools.e8081d15159a',{value0:String(area.toFixed(2)),value1:String(fmtCoord(data.p1)),value2:String(fmtCoord(
     data.p2
-  )}), rot=${data.rotationDeg.toFixed(0)}°]`,
+  )),value3:String(data.rotationDeg.toFixed(0))}),
 
   data,
 };
@@ -728,7 +729,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
     const rz = clampNumber(Number(rzInput), 0);
 
     if (rx <= 0 || rz <= 0) {
-      alert('半径必须为正数');
+      alert(webMessage('web.Mtools.b681d4dd228d'));
       return;
     }
 
@@ -746,11 +747,11 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
   // ---------- 预留：分析接口（未实装） ----------
   const runSpatialRelationAnalysis = () => {
     // TODO: 空间关系分析实现入口
-    alert('空间关系：未实装');
+    alert(webMessage('web.Mtools.09b2c2780383'));
   };
   const runAttributeQuery = () => {
     // TODO: 属性查询实现入口
-    alert('属性查询：未实装');
+    alert(webMessage('web.Mtools.de852573f99c'));
   };
 
   // ---------- 渲染 ----------
@@ -762,7 +763,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
 
   const launcher = (
     <ToolIconButton
-      label="测量工具"
+      label={webMessage('web.Mtools.bed9382b648c')}
       icon={<Ruler className="w-5 h-5" />}
       active={active}
       tone="blue"
@@ -790,8 +791,8 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
           <AppCard className="w-[520px] max-h-[70vh] overflow-hidden">
             {/* 标题栏（用于拖拽区域，右侧留出关闭按钮） */}
             <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
-              <h3 className="font-bold text-gray-800">测量工具</h3>
-              <AppButton onClick={handleClosePanels} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title="关闭">
+              <h3 className="font-bold text-gray-800">{webMessage('web.Mtools.bed9382b648c')}</h3>
+              <AppButton onClick={handleClosePanels} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title={webMessage('web.Mtools.3fd47edce45b')}>
                 <X className="w-4 h-4" />
               </AppButton>
             </div>
@@ -806,46 +807,36 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                       mainTab === 'measure' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600 hover:bg-gray-50'
                     }`}
                     onClick={() => setMainTab('measure')}
-                  >
-                    测量
-                  </AppButton>
+                  >{webMessage('web.Mtools.c7d9b81a063e')}</AppButton>
                   <AppButton
                     className={`px-4 py-2 text-sm transition-colors ${
                       mainTab === 'shape' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600 hover:bg-gray-50'
                     }`}
                     onClick={() => setMainTab('shape')}
-                  >
-                    形状
-                  </AppButton>
+                  >{webMessage('web.Mtools.c2f71c1b10ef')}</AppButton>
                   <AppButton
                     className={`px-4 py-2 text-sm transition-colors ${
                       mainTab === 'analysis' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600 hover:bg-gray-50'
                     }`}
                     onClick={() => setMainTab('analysis')}
-                  >
-                    分析
-                  </AppButton>
+                  >{webMessage('web.Mtools.2af437d328db')}</AppButton>
                 </div>
 
                 <div className="ml-auto">
                   <AppButton
                     className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-sm"
                     onClick={clearAllLayers}
-                  >
-                    清空本工具图层
-                  </AppButton>
+                  >{webMessage('web.Mtools.e82f68250e04')}</AppButton>
                 </div>
               </div>
 
               {/* 1) 测量 */}
               {mainTab === 'measure' && (
                 <div className="space-y-3">
-                  <div className="text-sm text-gray-700">
-                    使用方法：在地图上依次点击两点，自动生成连线，并在中点显示距离标签。
-                  </div>
+                  <div className="text-sm text-gray-700">{webMessage('web.Mtools.827f2d2bbed9')}</div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-sm text-gray-700 w-12">模式</span>
+                    <span className="text-sm text-gray-700 w-12">{webMessage('web.Mtools.47a270081ab2')}</span>
                     <select
                       className="border rounded-lg px-3 py-2 text-sm flex-1"
                       value={measureMetric}
@@ -860,9 +851,9 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                         setMeasureMetric(v as MeasureMetric);
                       }}
                     >
-                      <option value="euclidean">直线距离（默认）</option>
-                      <option value="manhattan">曼哈顿距离</option>
-                      <option value="clear">清除</option>
+                      <option value="euclidean">{webMessage('web.Mtools.dd72ad5c8adb')}</option>
+                      <option value="manhattan">{webMessage('web.Mtools.e0ecf7516f1d')}</option>
+                      <option value="clear">{webMessage('web.Mtools.bce2377283c2')}</option>
                     </select>
                   </div>
                 </div>
@@ -871,9 +862,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
               {/* 2) 形状 */}
               {mainTab === 'shape' && (
                 <div className="space-y-3">
-                  <div className="text-sm text-gray-700">
-                    圆/方形创建后，可在右侧图层列表选中该层，通过“旋转”滑条调整角度。
-                  </div>
+                  <div className="text-sm text-gray-700">{webMessage('web.Mtools.ddf8ed0ed272')}</div>
 
                   <div className="flex items-center gap-2 flex-wrap">
                     <AppButton
@@ -881,23 +870,15 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                         shapeKind === 'circle' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                       onClick={() => setShapeKind('circle')}
-                    >
-                      圆
-                    </AppButton>
+                    >{webMessage('web.Mtools.82d06faea185')}</AppButton>
                     <AppButton
                       className={`px-3 py-2 rounded-lg text-sm transition-colors ${
                         shapeKind === 'square' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                       }`}
                       onClick={() => setShapeKind('square')}
-                    >
-                      方形
-                    </AppButton>
-                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed text-sm" disabled>
-                      多边形:未实装
-                    </AppButton>
-                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed text-sm" disabled>
-                      曲线(未实装)
-                    </AppButton>
+                    >{webMessage('web.Mtools.936d73e9c365')}</AppButton>
+                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed text-sm" disabled>{webMessage('web.Mtools.38c2406821d1')}</AppButton>
+                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 cursor-not-allowed text-sm" disabled>{webMessage('web.Mtools.1302618e369f')}</AppButton>
                   </div>
                 </div>
               )}
@@ -905,20 +886,16 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
               {/* 3) 分析 */}
               {mainTab === 'analysis' && (
                 <div className="space-y-3">
-                  <div className="text-sm text-gray-700">分析模块预留接口（当前未实装）。</div>
+                  <div className="text-sm text-gray-700">{webMessage('web.Mtools.00a2ac699bc1')}</div>
                   <div className="flex items-center gap-2">
                     <AppButton
                       className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-sm"
                       onClick={runSpatialRelationAnalysis}
-                    >
-                      空间关系
-                    </AppButton>
+                    >{webMessage('web.Mtools.59419c80e872')}</AppButton>
                     <AppButton
                       className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-sm"
                       onClick={runAttributeQuery}
-                    >
-                      属性查询
-                    </AppButton>
+                    >{webMessage('web.Mtools.b7f39f56f81e')}</AppButton>
                   </div>
                 </div>
               )}
@@ -935,14 +912,14 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
         <DraggablePanel id="mtools-results" inWorkspaceSidebar defaultPosition={{ x: 16, y: 520 }} zIndex={2200}>
           <AppCard className="w-[520px] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h3 className="font-bold text-gray-800">测量结果</h3>
-              <AppButton onClick={handleClosePanels} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title="关闭">
+              <h3 className="font-bold text-gray-800">{webMessage('web.Mtools.286f8eed3252')}</h3>
+              <AppButton onClick={handleClosePanels} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" title={webMessage('web.Mtools.3fd47edce45b')}>
                 <X className="w-4 h-4" />
               </AppButton>
             </div>
             <div className="p-3">
-              <textarea aria-label="测量结果" className="cm-workspace-output cm-bounded-scroll w-full border rounded-lg p-2 h-28 text-xs" readOnly value={resultsText}
-                    placeholder="这里仅显示：Layer n + 面积/距离" onWheel={event=>event.stopPropagation()}/>
+              <textarea aria-label={webMessage('web.Mtools.286f8eed3252')} className="cm-workspace-output cm-bounded-scroll w-full border rounded-lg p-2 h-28 text-xs" readOnly value={resultsText}
+                    placeholder={webMessage('web.Mtools.1dd3479cb2af')} onWheel={event=>event.stopPropagation()}/>
             </div>
           </AppCard>
         </DraggablePanel>
@@ -956,7 +933,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
           <div className="sm:hidden fixed left-2 right-2 bottom-40 z-[2200] max-h-[55vh] overflow-y-auto">
             <AppCard className="overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b">
-                <h3 className="font-bold text-gray-800">测量工具</h3>
+                <h3 className="font-bold text-gray-800">{webMessage('web.Mtools.bed9382b648c')}</h3>
                 <AppButton onClick={handleClosePanels} className="text-gray-400 hover:text-gray-600">
                   <X className="w-5 h-5" />
                 </AppButton>
@@ -970,40 +947,30 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                         mainTab === 'measure' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600'
                       }`}
                       onClick={() => setMainTab('measure')}
-                    >
-                      测量
-                    </AppButton>
+                    >{webMessage('web.Mtools.c7d9b81a063e')}</AppButton>
                     <AppButton
                       className={`flex-1 px-4 py-2 text-sm transition-colors ${
                         mainTab === 'shape' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600'
                       }`}
                       onClick={() => setMainTab('shape')}
-                    >
-                      形状
-                    </AppButton>
+                    >{webMessage('web.Mtools.c2f71c1b10ef')}</AppButton>
                     <AppButton
                       className={`flex-1 px-4 py-2 text-sm transition-colors ${
                         mainTab === 'analysis' ? 'bg-blue-50 text-blue-600' : 'bg-white text-gray-600'
                       }`}
                       onClick={() => setMainTab('analysis')}
-                    >
-                      分析
-                    </AppButton>
+                    >{webMessage('web.Mtools.2af437d328db')}</AppButton>
                   </div>
 
                   <AppButton
                     className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors text-sm"
                     onClick={clearAllLayers}
-                  >
-                    清空
-                  </AppButton>
+                  >{webMessage('web.Mtools.1ef3de06b32e')}</AppButton>
                 </div>
 
                 {mainTab === 'measure' && (
                   <div className="space-y-3">
-                    <div className="text-sm text-gray-700">
-                      在地图上依次点击两点，自动生成连线，并在中点显示距离标签。
-                    </div>
+                    <div className="text-sm text-gray-700">{webMessage('web.Mtools.ec729bd26816')}</div>
                     <select
                       className="border rounded-lg px-3 py-2 text-sm w-full"
                       value={measureMetric}
@@ -1018,9 +985,9 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                         setMeasureMetric(v as MeasureMetric);
                       }}
                     >
-                      <option value="euclidean">直线距离（默认）</option>
-                      <option value="manhattan">曼哈顿距离</option>
-                      <option value="clear">清除</option>
+                      <option value="euclidean">{webMessage('web.Mtools.dd72ad5c8adb')}</option>
+                      <option value="manhattan">{webMessage('web.Mtools.e0ecf7516f1d')}</option>
+                      <option value="clear">{webMessage('web.Mtools.bce2377283c2')}</option>
                     </select>
                   </div>
                 )}
@@ -1033,23 +1000,15 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                           shapeKind === 'circle' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-700'
                         }`}
                         onClick={() => setShapeKind('circle')}
-                      >
-                        圆
-                      </AppButton>
+                      >{webMessage('web.Mtools.82d06faea185')}</AppButton>
                       <AppButton
                         className={`px-3 py-2 rounded-lg text-sm transition-colors ${
                           shapeKind === 'square' ? 'bg-blue-50 text-blue-600' : 'bg-gray-100 text-gray-700'
                         }`}
                         onClick={() => setShapeKind('square')}
-                      >
-                        方形
-                      </AppButton>
-                      <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm" disabled>
-                        多边形:未实装
-                      </AppButton>
-                      <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm" disabled>
-                        曲线(未实装)
-                      </AppButton>
+                      >{webMessage('web.Mtools.936d73e9c365')}</AppButton>
+                      <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm" disabled>{webMessage('web.Mtools.38c2406821d1')}</AppButton>
+                      <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-400 text-sm" disabled>{webMessage('web.Mtools.1302618e369f')}</AppButton>
                     </div>
                   </div>
                 )}
@@ -1059,12 +1018,8 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                     <AppButton
                       className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm"
                       onClick={runSpatialRelationAnalysis}
-                    >
-                      空间关系
-                    </AppButton>
-                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm" onClick={runAttributeQuery}>
-                      属性查询
-                    </AppButton>
+                    >{webMessage('web.Mtools.59419c80e872')}</AppButton>
+                    <AppButton className="px-3 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm" onClick={runAttributeQuery}>{webMessage('web.Mtools.b7f39f56f81e')}</AppButton>
                   </div>
                 )}
               </div>
@@ -1074,7 +1029,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
           <div className="sm:hidden fixed left-2 right-2 bottom-8 z-[2200]">
             <AppCard className="overflow-hidden">
               <div className="flex items-center justify-between px-4 py-3 border-b">
-                <h3 className="font-bold text-gray-800">测量结果</h3>
+                <h3 className="font-bold text-gray-800">{webMessage('web.Mtools.286f8eed3252')}</h3>
                 <AppButton onClick={handleClosePanels} className="text-gray-400 hover:text-gray-600">
                   <X className="w-5 h-5" />
                 </AppButton>
@@ -1097,12 +1052,12 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
         >
           <AppCard className="w-[360px] max-h-[calc(75vh)] overflow-hidden flex flex-col">
             <div className="cm-panel-title-bar flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
-              <h3 className="font-bold text-gray-800" data-draggable-title>测量图层管理</h3>
+              <h3 className="font-bold text-gray-800" data-draggable-title>{webMessage('web.Mtools.ebab630676d5')}</h3>
               <AppButton
                 onClick={handleClosePanels}
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.Mtools.3fd47edce45b')}
+                title={webMessage('web.Mtools.3fd47edce45b')}
                 type="button"
                 data-draggable-close
               >
@@ -1110,7 +1065,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
               </AppButton>
             </div>
             <div className="cm-workspace-long-content p-3 overflow-auto">
-              {layers.length === 0 && <div className="text-xs text-gray-500">暂无图层</div>}
+              {layers.length === 0 && <div className="text-xs text-gray-500">{webMessage('web.Mtools.3b7d2a23a5b6')}</div>}
 
               <div className="space-y-2">
                 {layers.map((l, idx) => {
@@ -1123,7 +1078,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                       role="button"
                     >
                       <div className="flex items-center gap-2">
-                        <div className="text-sm font-medium">Layer {idx + 1}</div>
+                        <div className="text-sm font-medium">{webMessage('web.Mtools.9d663a194931')}{idx + 1}</div>
 
                         <div className="ml-auto flex items-center gap-1">
                           <AppButton className="px-2 py-1 rounded bg-gray-200" onClick={e => (e.stopPropagation(), moveUp(l.id))}>
@@ -1136,14 +1091,12 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                             className="px-2 py-1 rounded bg-gray-200"
                             onClick={e => (e.stopPropagation(), toggleVisible(l.id))}
                           >
-                            {l.visible ? '隐藏' : '显示'}
+                            {l.visible ? webMessage('web.Mtools.145219e726b8') : webMessage('web.Mtools.4e1449e7d5e5')}
                           </AppButton>
                           <AppButton
                             className="px-2 py-1 rounded bg-red-600 text-white"
                             onClick={e => (e.stopPropagation(), deleteLayer(l.id))}
-                          >
-                            删除
-                          </AppButton>
+                          >{webMessage('web.Mtools.2f9daa828907')}</AppButton>
                         </div>
                       </div>
 
@@ -1153,7 +1106,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
 
                       {isSelected && (l.kind === 'shape-ellipse' || l.kind === 'shape-square') && (
                         <div className="mt-2">
-                          <div className="text-xs text-gray-600 mb-1">旋转（度）</div>
+                          <div className="text-xs text-gray-600 mb-1">{webMessage('web.Mtools.9a30795385bf')}</div>
                           <input
                             type="range"
                             min={0}
@@ -1180,14 +1133,14 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
         <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/40">
           <AppCard className="w-[420px] overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h3 className="font-bold text-gray-800">输入圆半径</h3>
+              <h3 className="font-bold text-gray-800">{webMessage('web.Mtools.ff389385feaf')}</h3>
               <AppButton
                 onClick={() => {
                   pendingCircleCenterRef.current = null;
                   setRadiusModalOpen(false);
                 }}
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                title="关闭"
+                title={webMessage('web.Mtools.3fd47edce45b')}
               >
                 <X className="w-4 h-4" />
               </AppButton>
@@ -1196,7 +1149,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
             <div className="p-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-20 text-sm">x 半径</div>
+                  <div className="w-20 text-sm">{webMessage('web.Mtools.13b91b39fb44')}</div>
                   <input
                     className="border rounded-lg px-2 py-2 flex-1"
                     value={rxInput}
@@ -1204,7 +1157,7 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                   />
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-20 text-sm">z 半径</div>
+                  <div className="w-20 text-sm">{webMessage('web.Mtools.499d7bf4a178')}</div>
                   <input
                     className="border rounded-lg px-2 py-2 flex-1"
                     value={rzInput}
@@ -1220,15 +1173,11 @@ const MeasurementToolsModule = forwardRef<MeasurementToolsHandle, MeasurementToo
                     pendingCircleCenterRef.current = null;
                     setRadiusModalOpen(false);
                   }}
-                >
-                  取消
-                </AppButton>
+                >{webMessage('web.Mtools.2cd0f3be8738')}</AppButton>
                 <AppButton
                   className="px-3 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors text-sm"
                   onClick={confirmCreateEllipse}
-                >
-                  确认生成
-                </AppButton>
+                >{webMessage('web.Mtools.a83a7f718ea7')}</AppButton>
               </div>
             </div>
           </AppCard>

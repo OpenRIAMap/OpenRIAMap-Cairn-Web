@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { reviewEndpoint } from '@/core/project/applicationRuntime';
 import {
@@ -50,21 +51,21 @@ async function beginPopupLogin(options: {signal?:AbortSignal} = {}): Promise<voi
   start.searchParams.set('mode', 'popup');
   start.searchParams.set('nonce', nonce);
   const popup = window.open(start.toString(), 'cairn-review-login', 'popup=yes,width=560,height=720,resizable=yes,scrollbars=yes');
-  if (!popup) throw new Error('登录窗口被浏览器拦截；请允许此站点打开登录窗口后重试。');
+  if (!popup) throw new Error(webMessage('web.openriamapReviewAuth.baa3b024af95'));
   await new Promise<void>((resolve, reject) => {
     let settled = false;
-    const timeout = window.setTimeout(() => finish(new Error('未收到登录完成回调，请关闭原登录窗口后重试。')), 5 * 60 * 1000);
+    const timeout = window.setTimeout(() => finish(new Error(webMessage('web.openriamapReviewAuth.d5e7119adc6c'))), 5 * 60 * 1000);
     const closed = window.setInterval(() => {
-      if (popup.closed) finish(new Error('登录窗口已关闭，未完成登录。'));
+      if (popup.closed) finish(new Error(webMessage('web.openriamapReviewAuth.2f0d664d1222')));
     }, 400);
     const onMessage = (event: MessageEvent<unknown>) => {
       if (event.origin !== window.location.origin || event.source !== popup || !event.data || typeof event.data !== 'object') return;
       const data = event.data as { type?: unknown; nonce?: unknown; status?: unknown; error?: unknown; message?: unknown };
       if (data.type !== AUTH_MESSAGE || data.nonce !== nonce) return;
       if (data.status === 'ok') finish();
-      else if (data.status === 'error') finish(new Error(typeof data.message === 'string' ? data.message : 'GitHub 登录未完成，请重试。'));
+      else if (data.status === 'error') finish(new Error(typeof data.message === 'string' ? data.message : webMessage('web.openriamapReviewAuth.295eba1eebfe')));
     };
-    const onAbort = () => finish(new Error('登录入口已关闭，本次登录等待已结束。'));
+    const onAbort = () => finish(new Error(webMessage('web.openriamapReviewAuth.c245e02e8c7e')));
     const finish = (error?: Error) => {
       if (settled) return;
       settled = true;

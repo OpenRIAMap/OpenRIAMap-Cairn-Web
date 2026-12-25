@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 /**
  * 线路列表页面
  * 展示所有线路信息
@@ -92,7 +93,7 @@ export function LinesPage({ onBack, onLineSelect }: LinesPageProps) {
           >
             <ChevronLeft className="w-5 h-5" />
           </AppButton>
-          <h1 className="text-lg font-bold">线路列表</h1>
+          <h1 className="text-lg font-bold">{webMessage('web.LinesPage.26a036948368')}</h1>
 
           {/* 世界切换 */}
           <div className="flex gap-1 ml-auto">
@@ -118,7 +119,7 @@ export function LinesPage({ onBack, onLineSelect }: LinesPageProps) {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="搜索线路或站点..."
+            placeholder={webMessage('web.LinesPage.05a92fdc8c00')}
             className="w-full px-4 py-2 border rounded-lg text-sm outline-none focus:border-blue-400"
           />
         </div>
@@ -127,13 +128,11 @@ export function LinesPage({ onBack, onLineSelect }: LinesPageProps) {
       {/* 内容 */}
       <div className="max-w-4xl mx-auto px-4 py-4">
         {loading ? (
-          <div className="text-center py-8 text-gray-500">加载中...</div>
+          <div className="text-center py-8 text-gray-500">{webMessage('web.LinesPage.9dc0825fba54')}</div>
         ) : filteredLines ? (
           // 搜索结果
           <div>
-            <div className="text-sm text-gray-500 mb-3">
-              找到 {filteredLines.length} 条线路
-            </div>
+            <div className="text-sm text-gray-500 mb-3">{webMessage('web.LinesPage.b0f5b7971853')}{filteredLines.length}{webMessage('web.LinesPage.0516cd9d2923')}</div>
             <div className="grid gap-3">
               {filteredLines.map(line => (
                 <LineCard key={line.lineId} line={line} onSelect={onLineSelect} />
@@ -146,12 +145,11 @@ export function LinesPage({ onBack, onLineSelect }: LinesPageProps) {
             {/* RIA 线路 */}
             {groupedLines['RIA'] && (
               <div>
-                <h2 className="text-lg font-bold mb-3 text-gray-800">RIA 官方线路</h2>
+                <h2 className="text-lg font-bold mb-3 text-gray-800">{webMessage('web.LinesPage.d7cee1447f1c')}</h2>
                 {Object.entries(groupedLines['RIA']).map(([bureau, bureauLines]) => (
                   <div key={bureau} className="mb-4">
                     <h3 className="text-sm font-medium text-gray-500 mb-2">
-                      {getBureauName(bureausConfig, bureau)} ({bureauLines.length} 条)
-                    </h3>
+                      {getBureauName(bureausConfig, bureau)} ({bureauLines.length}{webMessage('web.LinesPage.86f651cc8866')}</h3>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {bureauLines.map(line => (
                         <LineCard key={line.lineId} line={line} onSelect={onLineSelect} />
@@ -165,7 +163,7 @@ export function LinesPage({ onBack, onLineSelect }: LinesPageProps) {
             {/* RMP 线路 - 使用 SVG 地图展示 */}
             {rmpRawData && (
               <div>
-                <h2 className="text-lg font-bold mb-3 text-gray-800">RMP 线路图</h2>
+                <h2 className="text-lg font-bold mb-3 text-gray-800">{webMessage('web.LinesPage.1dfe6d822eda')}</h2>
                 <RMPMapView
                   rmpData={rmpRawData}
                   onStationClick={(station) => {
@@ -200,11 +198,10 @@ function LineCard({ line, onSelect }: { line: ParsedLine; onSelect?: (line: Pars
         {/* 线路信息 */}
         <div className="flex-1 min-w-0">
           <div className="font-medium text-gray-800">
-            {line.bureau === 'RMP' ? `线路 ${line.line}` : `${line.bureau}-${line.line}`}
+            {line.bureau === 'RMP' ? webMessage('web.LinesPage.c3983d2676d7',{value0:String(line.line)}) : `${line.bureau}-${line.line}`}
           </div>
           <div className="text-xs text-gray-500">
-            {line.stations.length} 站
-          </div>
+            {line.stations.length}{webMessage('web.LinesPage.dd905d7d992e')}</div>
         </div>
 
         {/* 展开/收起图标 */}
@@ -221,9 +218,7 @@ function LineCard({ line, onSelect }: { line: ParsedLine; onSelect?: (line: Pars
             <AppButton
               onClick={() => onSelect(line)}
               className="mt-2 mb-3 px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600"
-            >
-              在地图上查看
-            </AppButton>
+            >{webMessage('web.LinesPage.23fb8a3db855')}</AppButton>
           )}
 
           {/* 站点列表 */}

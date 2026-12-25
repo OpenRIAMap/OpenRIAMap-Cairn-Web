@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { RenderFieldCondition, RenderFieldGroup, ZoomPriorityRule } from './types';
 import { renderRuleRange } from './renderRuleConditions';
@@ -23,7 +24,7 @@ export function fieldGroupTitle(group: RenderFieldGroup): string {
 }
 export function renderRuleTitle(rule: ZoomPriorityRule, index: number) {
   const range = renderRuleRange(rule);
-  return `渲染规则 ${index + 1} · ${range.min} ≤ Zoom ≤ ${range.max}${rule.when?.fields ? ' · ' + fieldGroupTitle(rule.when.fields) : ''}`;
+  return webMessage('web.RenderRuleTitle.ef94f2ec2b59',{value0:String(index + 1),value1:String(range.min),value2:String(range.max),value3:String(rule.when?.fields ? ' · ' + fieldGroupTitle(rule.when.fields) : '')});
 }
 /** Literal three-dot truncation, remeasured after resize/font load; complete text remains accessible. */
 export function RenderRuleTitle({ rule, index }: { rule: ZoomPriorityRule; index: number }) {

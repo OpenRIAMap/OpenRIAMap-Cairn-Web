@@ -9,12 +9,32 @@ def page(scenario):
  b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/data-sync-settings.html?'+scenario})
  b.wait('Boolean(window.dataSyncFixture)',45)
  return b
-for scenario in ['scenario=anonymous','scenario=contributor','scenario=unbound','mode=offline']:
+for scenario in ['scenario=reviewer','scenario=admin','scenario=anonymous','scenario=contributor','scenario=unbound','mode=offline']:
  b=page(scenario);time.sleep(.5)
- assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))"),scenario
+ assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('管理员设置'))"),scenario
  assert b.evaluate('window.dataSyncFixture.calls.length')==0,scenario
  checks.append({'scenario':scenario,'hidden':True,'remoteRequests':0});b.call('Page.close');b.ws.close()
-for scenario in ['reviewer','lost','disabled']:
+b=page('scenario=lock')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('开启上传锁')")
+b.click('开启上传锁');b.click('取消')
+b.click('开启上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('解除上传锁') && document.body.innerText.includes('已回读确认')")
+b.screenshot('upload-lock-confirmed.png')
+b.click('解除上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('开启上传锁') && document.body.innerText.includes('状态版本 3')")
+assert not b.errors,b.errors
+checks.append({'scenario':'lock','lostResponseReconciled':True})
+b.call('Page.close');b.ws.close()
+b=page('scenario=lock-later')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('开启上传锁')")
+b.click('开启上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('此后状态又发生变化') && document.body.innerText.includes('状态版本 3')")
+assert not b.errors,b.errors
+checks.append({'scenario':'lock-later','confirmedEarlierVersion':True})
+b.call('Page.close');b.ws.close()
+for scenario in ['maintainer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
  assert b.evaluate('window.dataSyncFixture.calls.length')==0
@@ -22,7 +42,7 @@ for scenario in ['reviewer','lost','disabled']:
  b.wait("document.body.innerText.includes('当前执行与排队')")
  assert b.evaluate("document.body.innerText.includes('当前尚未确定目标版本')")
  assert b.evaluate("document.body.innerText.includes('批次 49')")
- assert b.evaluate("![...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步')")
+ assert b.evaluate("[...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步')")
  if scenario=='disabled':
   assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='数据同步').disabled")
  else:
@@ -43,6 +63,36 @@ for scenario in ['reviewer','lost','disabled']:
  checks.append({'scenario':scenario,'errors':b.errors,'calls':b.evaluate('window.dataSyncFixture.calls')})
  assert not b.errors,b.errors
  b.screenshot('data-sync-'+scenario+'.png');b.call('Page.close');b.ws.close()
+
+# A waiting reviewer never grants Data access through a configuration request.
+b=page('scenario=takeover')
+b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+b.wait("document.body.innerText.includes('配置同步不会授权此任务')")
+b.click('配置同步');b.wait("document.body.innerText.includes('已入队 #2')")
+b.click('查看接管范围')
+b.wait("['fixture-reviewer','fixture-maintainer','local-only/fake-data@main','local-only/fake-web@main','尚未冻结目标'].every(v=>document.body.innerText.includes(v))")
+b.click('取消接管')
+assert b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action!=='inspect').map(c=>c.request.action)")==['enqueue-web']
+b.click('查看接管范围')
+assert b.evaluate("""(()=>{
+ const [cancel,accept]=['取消接管','确认接管此任务'].map(label=>[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===label).getBoundingClientRect());
+ return cancel.height>=40 && accept.height>=40 && (accept.left-cancel.right>=8 || accept.top-cancel.bottom>=8);
+})()""")
+b.screenshot('data-sync-takeover.png')
+b.click('确认接管此任务')
+b.wait("document.body.innerText.includes('核对原接管请求')")
+replay=b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent.includes('核对原接管请求')).textContent.trim()")
+b.click(replay)
+b.wait("document.body.innerText.includes('已确认接管')")
+accepted=b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='takeover').map(c=>c.request)")
+assert len(accepted)==2 and accepted[0]==accepted[1] and accepted[0]['confirmed'] is True,accepted
+assert accepted[0]['jobId']=='data-sync-'+'a'*31+'1' and accepted[0]['expectedOperator']=='fixture-maintainer' and accepted[0]['expectedVersion']>0
+b.click('最近任务')
+b.wait("document.body.innerText.includes('旧目标不能重试')")
+assert not b.evaluate("document.body.innerText.includes('重试本次同步')")
+assert not b.errors,b.errors
+checks.append({'scenario':'takeover','cancelled':True,'replayed':True,'supersededBlocked':True})
+b.call('Page.close');b.ws.close()
 
 # The maintainer's configuration request keeps its target after a lost response.
 b=page('scenario=config-lost')

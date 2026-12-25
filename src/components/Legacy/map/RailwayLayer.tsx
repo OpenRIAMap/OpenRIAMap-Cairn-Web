@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 /**
  * 铁路图层组件
  * 在地图上渲染铁路线路和站点
@@ -322,20 +323,16 @@ export function RailwayControl({
   return (
     <AppCard className="railway-control p-3 max-h-80 overflow-y-auto">
       <div className="flex justify-between items-center mb-2">
-        <h3 className="font-bold text-sm">铁路线路</h3>
+        <h3 className="font-bold text-sm">{webMessage('web.RailwayLayer.9eb3d97ff343')}</h3>
         <div className="flex gap-1">
           <AppButton
             className="text-xs px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600"
             onClick={() => onToggleAll(true)}
-          >
-            全选
-          </AppButton>
+          >{webMessage('web.RailwayLayer.3a5040b68abf')}</AppButton>
           <AppButton
             className="text-xs px-2 py-1 bg-gray-300 text-gray-700 rounded hover:bg-gray-400"
             onClick={() => onToggleAll(false)}
-          >
-            全不选
-          </AppButton>
+          >{webMessage('web.RailwayLayer.ab9084a640fb')}</AppButton>
         </div>
       </div>
 

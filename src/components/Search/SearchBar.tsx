@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { captureNavigationContext } from '@/core/project/navigationRuntime';
 import { subscribeRuntimeConfiguration } from '@/configRuntime/runtimeDataView';
 import { subscribeApplication } from '@/core/project/applicationRuntime';
@@ -550,7 +551,7 @@ export function SearchBar({ disabled=false, configRuntime, stations, landmarks, 
             setIsOpen(true);
           }}
           onFocus={() => setIsOpen(true)}
-          placeholder="搜索线路、站点、地标、玩家或规则要素..."
+          placeholder={webMessage('web.SearchBar.2edef178bc56')}
           className={`cm-map-search-input ${inputClassName}`}
         />
       </AppCard>
@@ -559,7 +560,7 @@ export function SearchBar({ disabled=false, configRuntime, stations, landmarks, 
         <AppButton
           onClick={onAboutClick}
           className="h-[50px] w-[50px] rounded-[24px] bg-white/95 text-gray-600 flex items-center justify-center shadow-[0_12px_30px_rgba(0,0,0,0.12)] border border-gray-200/70 shrink-0"
-          title="关于"
+          title={webMessage('web.SearchBar.52d25a9e30ba')}
         >
           <HelpCircle className="w-5 h-5" />
         </AppButton>
@@ -667,9 +668,7 @@ export function SearchBar({ disabled=false, configRuntime, stations, landmarks, 
 
       {/* 无结果提示 */}
       {isOpen && query.length > 0 && results.length === 0 && (
-        <AppCard className="absolute top-full left-0 right-0 mt-1 p-3 text-sm text-gray-500 z-50">
-          未找到匹配结果
-        </AppCard>
+        <AppCard className="absolute top-full left-0 right-0 mt-1 p-3 text-sm text-gray-500 z-50">{webMessage('web.SearchBar.f6c08da715b6')}</AppCard>
       )}
     </div>
   );

@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {stableConfigText} from '../configRuntime/configurationFingerprint';
 import { getFormalConfiguration, readAppliedConfigurationBytes, verifyFormalConfiguration } from '../configRuntime/formalConfiguration';
 import { type FormalCacheRecord } from '../configRuntime/formalCache';
@@ -37,16 +38,16 @@ export async function verifySnapshotSymbols(symbols:SnapshotSymbol[],onProgress?
     for(let i=0;i<refs.length;i+=8)await Promise.all(refs.slice(i,i+8).map(async(ref,j)=>{
     const stored=rows[i+j],bytes=stored?await stored.blob.arrayBuffer():undefined;
     if(!stored||stored.key!==ref.key||stored.sha256!==ref.sha256||stored.id!==ref.key+'|'+ref.sha256||stored.blob.size!==stored.bytes
-      ||await symbolDigest(bytes!)!==ref.sha256)throw Error('地图符号缓存缺失或损坏：'+ref.key);
+      ||await symbolDigest(bytes!)!==ref.sha256)throw Error(webMessage('web.prepare.b07cf9b32791')+ref.key);
     if(stored.kind==='icon'){
-      if(!/^<svg[^>]+viewBox="0 0 15 15"[^>]*>\s*<path d="[Mm0-9., A-Za-z+\-]+"\s*\/>\s*<\/svg>\s*$/.test(new TextDecoder().decode(bytes)))throw Error('固定图标内容无效：'+ref.key);
+      if(!/^<svg[^>]+viewBox="0 0 15 15"[^>]*>\s*<path d="[Mm0-9., A-Za-z+\-]+"\s*\/>\s*<\/svg>\s*$/.test(new TextDecoder().decode(bytes)))throw Error(webMessage('web.prepare.6bd7556ab01f')+ref.key);
     }else{
       const url=URL.createObjectURL(new Blob([bytes!],{type:stored.mime}));
       try{await new Promise<void>((resolve,reject)=>{
-        const image=new Image(),timer=setTimeout(()=>done(Error('图片解码超时')),8000);
+        const image=new Image(),timer=setTimeout(()=>done(Error(webMessage('web.prepare.c90406566289'))),8000);
         const done=(error?:Error)=>{clearTimeout(timer);image.onload=image.onerror=null;image.removeAttribute('src');if(error)reject(error);else resolve();};
-        image.onload=()=>{if(!image.naturalWidth||!image.naturalHeight)done(Error('图片没有有效像素'));else if(image.decode)void image.decode().then(()=>done(),()=>done(Error('图片解码失败')));else done();};
-        image.onerror=()=>done(Error('图片加载失败'));image.src=url+new URL(stored.url,location.href).hash;
+        image.onload=()=>{if(!image.naturalWidth||!image.naturalHeight)done(Error(webMessage('web.prepare.914c536bb6e8')));else if(image.decode)void image.decode().then(()=>done(),()=>done(Error(webMessage('web.prepare.a3a188b7ee36'))));else done();};
+        image.onerror=()=>done(Error(webMessage('web.prepare.572993f5820a')));image.src=url+new URL(stored.url,location.href).hash;
       });}finally{URL.revokeObjectURL(url);}
     }
     onProgress?.(++count,symbols.length);
@@ -55,7 +56,7 @@ export async function verifySnapshotSymbols(symbols:SnapshotSymbol[],onProgress?
 }
 async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapshot>{
   assertOnlineOperation('prepare-offline');
-  const formal=getFormalConfiguration();if(!formal)throw Error('请等待正式地图配置加载完成后缓存。');
+  const formal=getFormalConfiguration();if(!formal)throw Error(webMessage('web.prepare.d1010b45464d'));
   signal.throwIfAborted();
   const configured=getApplicationSettings().worlds;
   const resourcesStillCurrent=async(refs:SnapshotSymbol[])=>{const inventory=await symbolDiskInventory();return refs.every(ref=>{const head=inventory.heads.get(ref.key);return !head||head.sha256===ref.sha256;});};
@@ -68,8 +69,8 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
       await verifyFormalConfiguration(previous.configuration.identity,previous.configuration.bytes,previous.configuration.receipt);
       await verifyApplicationShell(previous.buildId);
       await verifySnapshotSymbols(previous.symbols,(done,total)=>report('verification',done,total,'正在核验已有完整快照'),signal);
-      signal.throwIfAborted();if(!await resourcesStillCurrent(previous.symbols))throw Error('本地符号版本已变化，请重试准备。');report('complete',1,1,'完整本地快照已复用；未检查云端更新');return previous;
-      }catch(error){signal.throwIfAborted();report('verification',0,1,'已有快照需要补齐，保留原快照并开始准备：'+String(error));}
+      signal.throwIfAborted();if(!await resourcesStillCurrent(previous.symbols))throw Error(webMessage('web.prepare.1c7a6b52062d'));report('complete',1,1,'完整本地快照已复用；未检查云端更新');return previous;
+      }catch(error){signal.throwIfAborted();report('verification',0,1,webMessage('web.prepare.985f978e02a5')+String(error));}
     }
   }
   report('configuration',0,1,'正在核验正式配置');
@@ -79,22 +80,22 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   report('configuration',1,1,'正式配置已核验');
   const registration=await registerMapServiceWorker();
   const shell=await prepareApplicationShell((done,total)=>report('code',done,total,'正在缓存应用代码'),'full',signal);
-  if(!registration.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('应用壳尚未启用，请稍后重新缓存。')),30000))]);
+  if(!registration.active)await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error(webMessage('web.prepare.c7ffe1a7945b'))),30000))]);
   const statuses=await abortable(readWorldPublicationStatuses(configured),signal);
   signal.throwIfAborted();
-  const failed=statuses.filter(row=>row.state==='error');if(failed.length){const groups=new Map<string,string[]>();for(const row of failed){const message=row.message??'目录读取失败';groups.set(message,[...groups.get(message)??[],row.worldId]);}throw Error('世界目录核验失败：'+[...groups].map(([message,worlds])=>message+'（影响 '+worlds.join('、')+'）').join('；'));}
+  const failed=statuses.filter(row=>row.state==='error');if(failed.length){const groups=new Map<string,string[]>();for(const row of failed){const message=row.message??'目录读取失败';groups.set(message,[...groups.get(message)??[],row.worldId]);}throw Error(webMessage('web.prepare.fd26ece74978')+[...groups].map(([message,worlds])=>message+'（影响 '+worlds.join('、')+'）').join('；'));}
   const enabledWorlds=statuses.filter(row=>row.state==='published'||row.state==='unpublished').map(row=>row.worldId);
-  if(!enabledWorlds.length)throw Error('当前没有已启用的世界。');
+  if(!enabledWorlds.length)throw Error(webMessage('web.prepare.d1a54dbbe343'));
   const datasets:RuleWorldDataset[]=[],sources:Record<string,RuleDataSourceSnapshot>={};
   const resources:Array<{kind:'icon';id:string}|{kind:'image';url:string}>=allFixedIconIds().map(id=>({kind:'icon',id}));
   const problems:string[]=[],fallbacks:string[]=[];
   for(const world of enabledWorlds){
     signal.throwIfAborted();
     const source=getRuleDataSourceSnapshot(world);sources[world]=source;
-    report('worlds',datasets.length,enabledWorlds.length,'正在缓存世界：'+world);
+    report('worlds',datasets.length,enabledWorlds.length,webMessage('web.prepare.f1bcc16e4c7f')+world);
     const dataset=await loadWorldRuleDataset(world,undefined,source,{signal});datasets.push(worldDatasetForSnapshot(dataset));
     const expected=statuses.find(row=>row.worldId===world)!.version;
-    if(dataset.unpublished?!statuses.some(row=>row.worldId===world&&row.state==='unpublished'):dataset.releaseId!==expected.releaseId)throw Error('缓存期间世界版本已变化，请重试：'+world);
+    if(dataset.unpublished?!statuses.some(row=>row.worldId===world&&row.state==='unpublished'):dataset.releaseId!==expected.releaseId)throw Error(webMessage('web.prepare.3f69654e86fd')+world);
     const records=buildRecordsFromJson(dataset.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:formal.config});
     const demand=collectSymbolDemands(formal.config,records,world,store);resources.push(...demand.resources);problems.push(...demand.problems);fallbacks.push(...demand.fallbacks);
   }
@@ -103,15 +104,15 @@ async function prepare(signal:AbortSignal,refresh:boolean):Promise<OfflineSnapsh
   await rememberSymbolReferences({scope:'offline:'+snapshot.id,configuration:formal.identity.configSha256,keys:symbols.map(row=>row.key),ids:symbols.map(row=>row.key+'|'+row.sha256),updatedAt:Date.now(),preview:false});
   await verifySnapshotSymbols(symbols,(done,total)=>report('verification',done,total,'正在核验完整离线资源'),signal);
   signal.throwIfAborted();
-  if(getFormalConfiguration()!==formal||enabledWorlds.some(world=>JSON.stringify(getRuleDataSourceSnapshot(world))!==JSON.stringify(sources[world])))throw Error('缓存期间配置或数据来源已改变，请重试。');
+  if(getFormalConfiguration()!==formal||enabledWorlds.some(world=>JSON.stringify(getRuleDataSourceSnapshot(world))!==JSON.stringify(sources[world])))throw Error(webMessage('web.prepare.bb901926bcd3'));
   const finalStatuses=await abortable(readWorldPublicationStatuses(configured),signal);
-  if(stableConfigText(finalStatuses)!==stableConfigText(statuses))throw Error('缓存期间世界发布状态已改变，请重新缓存。');
-  signal.throwIfAborted();if(!await resourcesStillCurrent(symbols))throw Error('缓存期间符号资源版本已变化，请重试准备。');
+  if(stableConfigText(finalStatuses)!==stableConfigText(statuses))throw Error(webMessage('web.prepare.6aef103798b5'));
+  signal.throwIfAborted();if(!await resourcesStillCurrent(symbols))throw Error(webMessage('web.prepare.cc44e1a253af'));
   await commitOfflineSnapshot(snapshot,signal);window.dispatchEvent(new Event('cairn-offline-prepared'));report('complete',1,1,'完整本地快照已就绪'+(fallbacks.length?`；${new Set(fallbacks).size} 项动态图片使用已配置的基础符号回退`:''));return snapshot;
 }
 export async function prepareOfflineBundle(listener:Listener,options:{refresh?:boolean}={}):Promise<OfflineSnapshot>{
   const key=stableConfigText({build:currentShellBuild(),configuration:getFormalConfiguration()?.identity,gallery:getFormalConfiguration()?.gallery?.sha256,sources:getApplicationSettings().worlds.filter(row=>row.enabled).map(row=>getRuleDataSourceSnapshot(row.id)),refresh:Boolean(options.refresh)});
-  if(flight&&key!==flightKey)throw Error('另一个缓存准备任务正在进行，请等待或取消后重试。');
+  if(flight&&key!==flightKey)throw Error(webMessage('web.prepare.3876d69ddf86'));
   listeners.add(listener);
   try{if(!flight){flightKey=key;controller=new AbortController();flight=prepare(controller.signal,Boolean(options.refresh)).finally(()=>{flight=undefined;controller=undefined;flightKey='';});}return await flight;}finally{listeners.delete(listener);}
 }

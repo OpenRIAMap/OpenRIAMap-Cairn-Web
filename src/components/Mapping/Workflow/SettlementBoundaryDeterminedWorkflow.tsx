@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/SettlementBoundaryDeterminedWorkflow.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -93,9 +94,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.SettlementBoundaryDeterminedWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -105,9 +104,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.SettlementBoundaryDeterminedWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -377,11 +374,11 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
   if (step === 'creator') {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
-        <TopNav title="聚落范围-确定范围：填写者信息" showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
+        <TopNav title={coreMessage('core.SettlementBoundaryDeterminedWorkflow.e49d6d6e4ec4')} showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
 
         <div className="space-y-2">
-          <LabeledInput label="填写者ID（CreateBy）" value={creatorId} placeholder="例如：YZ1825" onChange={(v) => setCreatorId(v)} />
-          <div className="text-xs text-gray-600">该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。</div>
+          <LabeledInput label={coreMessage('core.SettlementBoundaryDeterminedWorkflow.90906ba337e6')} value={creatorId} placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.599de8d03541')} onChange={(v) => setCreatorId(v)} />
+          <div className="text-xs text-gray-600">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.8f5d3198db69')}</div>
         </div>
       </div>
     );
@@ -391,7 +388,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="聚落范围-确定范围：信息填写"
+          title={coreMessage('core.SettlementBoundaryDeterminedWorkflow.00c2744f7f64')}
           showPrev
           showNext
           prevDisabled={false}
@@ -411,7 +408,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
               onPointerDownCapture={(e) => e.stopPropagation()}
               onTouchStartCapture={(e) => e.stopPropagation()}
             >
-              <option value="">请选择...</option>
+              <option value="">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.b084edb35ac1')}</option>
               {skind2Options.map((o) => (
                 <option key={o.skind2} value={o.skind2}>
                   {o.label}
@@ -420,24 +417,23 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
             </select>
           </label>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：某某区" onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.03029fc8e0ae')} onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
 
           <LabeledInput
             label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')}
             value={info.abbr}
-            placeholder="仅建议使用字母/数字/下划线/短横线"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.b49ed3d5390c')}
             onChange={(v) => setInfo((prev) => ({ ...prev, abbr: v }))}
           />
           {info.abbr && abbrNormalized !== info.abbr.trim() ? (
-            <div className="text-xs text-gray-600">
-              将用于 ID 的简称：<span className="font-mono">{abbrNormalized || '(空)'}</span>
+            <div className="text-xs text-gray-600">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.4666a221feef')}<span className="font-mono">{abbrNormalized || '(空)'}</span>
             </div>
           ) : null}
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'nomenclator')}
             value={info.nomenclator}
-            placeholder="例如：XX社团 / 聚落 / 个人署名"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.559be1a410c9')}
             onChange={(v) => setInfo((prev) => ({ ...prev, nomenclator: v }))}
           />
 
@@ -445,7 +441,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
             value={String(info.land ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.fa6762e13eee')}
             config={landUnitSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, land: v }))}
           />
@@ -454,7 +450,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdm')}
             value={String(info.uadm ?? '')}
-            placeholder="输入关键词检索：可匹配 xxxName / xxxID"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.59c3ac214897')}
             config={uadmAdmAnySearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, uadm: v }))}
           />
@@ -462,21 +458,21 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Pop')}
             value={info.pop ?? ''}
-            placeholder="例如：Codusk"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.29ade9bd8460')}
             onChange={(v) => setInfo((prev) => ({ ...prev, pop: v }))}
           />
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'GAdm')}
             value={info.gadm ?? ''}
-            placeholder="例如：主岛聚落群"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.6f31a9721206')}
             onChange={(v) => setInfo((prev) => ({ ...prev, gadm: v }))}
           />
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')}
             value={info.wiki ?? ''}
-            placeholder="https://..."
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.e98a62ef23bb')}
             onChange={(v) => setInfo((prev) => ({ ...prev, wiki: v }))}
           />
 
@@ -485,33 +481,31 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
           <LabeledBriefInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'brief')}
             value={info.brief ?? ''}
-            placeholder="支持长文本输入（不支持换行）"
+            placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.e7ccc8d59f80')}
             onChange={(v) => setInfo((prev) => ({ ...prev, brief: v }))}
           />
           {/* extensions */}
           <div className="border rounded p-2 bg-gray-50">
             <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-semibold">extensions（可选）</div>
-              <AppButton type="button" className="px-2 py-1 text-sm rounded border hover:bg-white" onClick={addExtensionRow}>
-                添加扩展
-              </AppButton>
+              <div className="text-sm font-semibold">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.f9531b3f1fc9')}</div>
+              <AppButton type="button" className="px-2 py-1 text-sm rounded border hover:bg-white" onClick={addExtensionRow}>{coreMessage('core.SettlementBoundaryDeterminedWorkflow.4800e96e8320')}</AppButton>
             </div>
 
             {extItems.length === 0 ? (
-              <div className="text-xs text-gray-600">暂无扩展项（你可以在此页添加任意扩展组/字段）。</div>
+              <div className="text-xs text-gray-600">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.d08cfd6f6762')}</div>
             ) : (
               <div className="space-y-2">
                 {extItems.map((it, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 items-end">
                     <div className="col-span-3">
-                      <LabeledInput label="组(extGroup)" value={it.extGroup} placeholder="例如：meta" onChange={(v) => updateExtensionRow(idx, { extGroup: v })} />
+                      <LabeledInput label={coreMessage('core.SettlementBoundaryDeterminedWorkflow.22701c950494')} value={it.extGroup} placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.742c20154fcc')} onChange={(v) => updateExtensionRow(idx, { extGroup: v })} />
                     </div>
                     <div className="col-span-3">
-                      <LabeledInput label="字段(extKey)" value={it.extKey} placeholder="例如：source" onChange={(v) => updateExtensionRow(idx, { extKey: v })} />
+                      <LabeledInput label={coreMessage('core.SettlementBoundaryDeterminedWorkflow.ccd742195c24')} value={it.extKey} placeholder={coreMessage('core.SettlementBoundaryDeterminedWorkflow.708e814d0b2d')} onChange={(v) => updateExtensionRow(idx, { extKey: v })} />
                     </div>
                     <div className="col-span-3">
                       <label className="block space-y-1">
-                        <div className="text-xs opacity-80">值类型</div>
+                        <div className="text-xs opacity-80">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.e659c05e3760')}</div>
                         <select
                           className="w-full border p-1 rounded text-sm"
                           value={it.extType}
@@ -530,9 +524,9 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
                     </div>
                     <div className="col-span-2">
                       <LabeledInput
-                        label="值(extValue)"
+                        label={coreMessage('core.SettlementBoundaryDeterminedWorkflow.a1b7aa4776ff')}
                         value={it.extValue}
-                        placeholder={it.extType === 'null' ? 'null 类型可留空' : '...'}
+                        placeholder={it.extType === 'null' ? coreMessage('core.SettlementBoundaryDeterminedWorkflow.7ef0c6a6837e') : '...'}
                         onChange={(v) => updateExtensionRow(idx, { extValue: v })}
                       />
                     </div>
@@ -541,7 +535,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
                         type="button"
                         className="w-full px-2 py-1 text-sm rounded border bg-white hover:bg-gray-100"
                         onClick={() => removeExtensionRow(idx)}
-                        title="删除"
+                        title={coreMessage('core.SettlementBoundaryDeterminedWorkflow.2f9daa828907')}
                       >
                         ✕
                       </AppButton>
@@ -552,7 +546,7 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
             )}
           </div>
 
-          <div className="text-xs text-gray-600">下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。</div>
+          <div className="text-xs text-gray-600">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.aeb1b3ae21b0')}</div>
         </div>
       </div>
     );
@@ -562,15 +556,13 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <div className="text-sm font-semibold">聚落范围-确定范围：绘制（地物面 / ISG）</div>
+        <div className="text-sm font-semibold">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.fe0c1295e62a')}</div>
         <div className="flex items-center gap-2">
           <AppButton
             type="button"
             className="px-3 py-1.5 rounded text-sm border border-gray-300 bg-white text-gray-900 hover:bg-gray-100"
             onClick={() => setStep('info')}
-          >
-            返回
-          </AppButton>
+          >{coreMessage('core.SettlementBoundaryDeterminedWorkflow.572cf45ba436')}</AppButton>
 
           <AppButton
             type="button"
@@ -583,42 +575,34 @@ export default function SettlementBoundaryDeterminedWorkflow(props: WorkflowComp
             onClick={commit}
             title={
               !canGoNextFromInfo
-                ? '请先完善上一页信息'
+                ? coreMessage('core.SettlementBoundaryDeterminedWorkflow.d8378a4dfedd')
                 : (draftPolygon?.length ?? 0) < 3
-                  ? '请先绘制至少 3 个点形成面'
+                  ? coreMessage('core.SettlementBoundaryDeterminedWorkflow.41175c620202')
                   : saving
-                    ? '保存中'
-                    : '完成并保存'
+                    ? coreMessage('core.SettlementBoundaryDeterminedWorkflow.a1a1720d3eb5')
+                    : coreMessage('core.SettlementBoundaryDeterminedWorkflow.d727f7fa45f7')
             }
           >
-            {saving ? '保存中...' : '完成'}
+            {saving ? coreMessage('core.SettlementBoundaryDeterminedWorkflow.917b1c1f18d0') : coreMessage('core.SettlementBoundaryDeterminedWorkflow.c0b3fbff51cc')}
           </AppButton>
         </div>
       </div>
 
       <div className="space-y-2">
-        <div className="text-xs text-gray-600">
-          绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。
-        </div>
+        <div className="text-xs text-gray-600">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.b3cb74087716')}</div>
 
-        <div className="text-xs text-gray-700">
-          将生成：
-          <div className="mt-1 font-mono text-xs break-all">
-            ID = {worldPrefix}{kind}{skind}{info.skind2 || '...'}_{abbrNormalized || '...'}
+        <div className="text-xs text-gray-700">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.62f441bd973d')}<div className="mt-1 font-mono text-xs break-all">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.bcd70e6e0624')}{worldPrefix}{kind}{skind}{info.skind2 || '...'}_{abbrNormalized || '...'}
           </div>
         </div>
 
-        <div className="text-xs text-gray-700">
-          当前点数：<span className="font-mono">{Array.isArray(draftPolygon) ? draftPolygon.length : 0}</span>
+        <div className="text-xs text-gray-700">{coreMessage('core.SettlementBoundaryDeterminedWorkflow.9712a0b450ac')}<span className="font-mono">{Array.isArray(draftPolygon) ? draftPolygon.length : 0}</span>
           <AppButton
             type="button"
             className="ml-2 px-2 py-1 text-sm rounded border bg-white hover:bg-gray-100"
             onClick={() => {
               bridgeRef.current.clearTempPoints();
             }}
-          >
-            清空草稿
-          </AppButton>
+          >{coreMessage('core.SettlementBoundaryDeterminedWorkflow.b5c4f91f1ee4')}</AppButton>
         </div>
 
         {saveError ? <div className="text-sm text-red-600 whitespace-pre-wrap">{saveError}</div> : null}

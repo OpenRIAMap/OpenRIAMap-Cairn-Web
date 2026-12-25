@@ -1,0 +1,3880 @@
+{
+  "messages": {
+    "validation.required": {
+      "zh": "请填写「{field}」",
+      "en": "Please complete the {field} field."
+    },
+    "core.BuildingWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.BuildingWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.BuildingWorkflow.b8ff9b29e178": {
+      "zh": "建筑：填写者信息",
+      "en": ""
+    },
+    "core.BuildingWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.BuildingWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.BuildingWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.BuildingWorkflow.3241632fe72d": {
+      "zh": "建筑：信息填写",
+      "en": ""
+    },
+    "core.BuildingWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.BuildingWorkflow.e9b0e8c9a9cd": {
+      "zh": "例如：主岛码头",
+      "en": ""
+    },
+    "core.BuildingWorkflow.d72efd7cd3c3": {
+      "zh": "例如：HH",
+      "en": ""
+    },
+    "core.BuildingWorkflow.54e66c9efda9": {
+      "zh": "例如：ZDMT",
+      "en": ""
+    },
+    "core.BuildingWorkflow.29ade9bd8460": {
+      "zh": "例如：Codusk",
+      "en": ""
+    },
+    "core.BuildingWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.BuildingWorkflow.1ea8a55203b1": {
+      "zh": "例如：鳕鱼鱼",
+      "en": ""
+    },
+    "core.BuildingWorkflow.c60d167b3367": {
+      "zh": "例如：wiki.ria.red/xxx",
+      "en": ""
+    },
+    "core.BuildingWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.BuildingWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.BuildingWorkflow.42bb5c118d25": {
+      "zh": "+ 添加",
+      "en": ""
+    },
+    "core.BuildingWorkflow.c7bcc6d27f3a": {
+      "zh": "（无）",
+      "en": ""
+    },
+    "core.BuildingWorkflow.ad936fcbed63": {
+      "zh": "group",
+      "en": "group"
+    },
+    "core.BuildingWorkflow.2c70e12b7a06": {
+      "zh": "key",
+      "en": "key"
+    },
+    "core.BuildingWorkflow.cd42404d52ad": {
+      "zh": "value",
+      "en": "value"
+    },
+    "core.BuildingWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.BuildingWorkflow.d6ee62628570": {
+      "zh": "提示：wiki 链接会自动写入 extensions.link.wiki；如需更多字段可在此添加。",
+      "en": ""
+    },
+    "core.BuildingWorkflow.e6de7b232938": {
+      "zh": "建筑：绘制（面）",
+      "en": ""
+    },
+    "core.BuildingWorkflow.94cbfdb2dc94": {
+      "zh": "请在地图上绘制面要素（至少 3 个点）。完成后点击“保存”。",
+      "en": ""
+    },
+    "core.BuildingWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.BuildingWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.BuildingWorkflow.a3030bf8f16d": {
+      "zh": "保存",
+      "en": ""
+    },
+    "core.BuildingWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.BuildingWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.BuildingWorkflow.dc16b258019e": {
+      "zh": "将写入：ID = ",
+      "en": ""
+    },
+    "core.BuildingWorkflow.9fff604da448": {
+      "zh": "BUD",
+      "en": "BUD"
+    },
+    "core.ExternalFeatureEditHost.a435e1d157ed": {
+      "zh": "TRP 外部工作流式编辑",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.ae6527a4e37a": {
+      "zh": "TRP 外部编辑完成品 · v",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.8af5eb008871": {
+      "zh": "编辑原记录 ",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.3ead15a7696d": {
+      "zh": "；几何已恢复，保存替换原图层。",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.a1e658de4b6a": {
+      "zh": "分类由上方四级选择树指定。",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.b7a03da645ab": {
+      "zh": "交易点类型",
+      "en": ""
+    },
+    "core.ExternalFeatureEditHost.852be96ba9a0": {
+      "zh": "工作流分类",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.884447facb7e": {
+      "zh": "楼内单元：填写者信息",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.ef2da0059259": {
+      "zh": "楼内单元：信息填写",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.033c335379b4": {
+      "zh": "例如：站厅",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.d72efd7cd3c3": {
+      "zh": "例如：HH",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.2270d3642dbe": {
+      "zh": "例如：HALL",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.63745f9e5542": {
+      "zh": "例如：YZ",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.f83a8a1ebd9f": {
+      "zh": "输入关键词检索：可匹配 BuildingName / Name / ID",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.267995d35892": {
+      "zh": "例如：B1 / 1 / 2",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.1ea8a55203b1": {
+      "zh": "例如：鳕鱼鱼",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.c60d167b3367": {
+      "zh": "例如：wiki.ria.red/xxx",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.42bb5c118d25": {
+      "zh": "+ 添加",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.c7bcc6d27f3a": {
+      "zh": "（无）",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.ad936fcbed63": {
+      "zh": "group",
+      "en": "group"
+    },
+    "core.FloorUnitWorkflow.2c70e12b7a06": {
+      "zh": "key",
+      "en": "key"
+    },
+    "core.FloorUnitWorkflow.cd42404d52ad": {
+      "zh": "value",
+      "en": "value"
+    },
+    "core.FloorUnitWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.d6ee62628570": {
+      "zh": "提示：wiki 链接会自动写入 extensions.link.wiki；如需更多字段可在此添加。",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.287f5c45b7e3": {
+      "zh": "楼内单元：绘制（面）",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.94cbfdb2dc94": {
+      "zh": "请在地图上绘制面要素（至少 3 个点）。完成后点击“保存”。",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.a3030bf8f16d": {
+      "zh": "保存",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.dc16b258019e": {
+      "zh": "将写入：ID = ",
+      "en": ""
+    },
+    "core.FloorUnitWorkflow.d55eb644ebe7": {
+      "zh": "FLR",
+      "en": "FLR"
+    },
+    "core.FloorUnitWorkflow.e3485bcc1877": {
+      "zh": "；BuildingID = ",
+      "en": "；BuildingID = "
+    },
+    "core.FloorUnitWorkflow.20394fdfc603": {
+      "zh": "；NofFloor = ",
+      "en": "；NofFloor = "
+    },
+    "core.IntegratedRailCapture.bd519de30ff7": {
+      "zh": "请先关闭当前坐标编辑工具。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.1277d1a21ee6": {
+      "zh": "需要完整线路几何。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.149ecaf3da12": {
+      "zh": "请先完成展示线几何。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.59eb9325718e": {
+      "zh": "展示线几何缺失。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.9530e83b2abd": {
+      "zh": "原私有草稿已失效。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.92d229ce9601": {
+      "zh": "请先完成本任务所有必需项。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.474bd4c279e1": {
+      "zh": "站体不存在或已经改变，请重新选择。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.589dfafda997": {
+      "zh": "现有站体几何无效。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.18c335486f86": {
+      "zh": "当前宿主不支持批量提交。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.fada4dfc38e3": {
+      "zh": "取消修改",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.550bbf8a5612": {
+      "zh": "实际目标分类",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.da590a8fe3ce": {
+      "zh": "请选择",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.c2184cc28a53": {
+      "zh": "自动 ID：",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.6aef642064b5": {
+      "zh": "（请先填写自定义站台后缀）",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.90d4e76fcce4": {
+      "zh": "请先选择实际目标分类。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.622b442a6f42": {
+      "zh": "展示线",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.18eba5e7ae44": {
+      "zh": "下行运行线",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.d52df7973d91": {
+      "zh": "上行运行线",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.09bd3ffd20c1": {
+      "zh": "请选择本次铁路任务",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.4b4eca86c131": {
+      "zh": "请先选择本次任务。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.e53d790776c7": {
+      "zh": "填写者",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.329c6907bd8d": {
+      "zh": "世界：",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.b9c823f0184c": {
+      "zh": "复用站体",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.14bda88b821f": {
+      "zh": "填写人 ID *",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.ed0bc1bf364a": {
+      "zh": "填写人 ID",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.f6f4c4506839": {
+      "zh": "填写人必填。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.19457bce29e3": {
+      "zh": " · 线路信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.57dc8132538d": {
+      "zh": "运行线实际目标分类",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.a980115e7465": {
+      "zh": "整组输出预览",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.121f9ac9d8f4": {
+      "zh": "原点序对应方向",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.1cc22077b864": {
+      "zh": "下行",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.9043e17f4fbe": {
+      "zh": "上行",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.acb44865567c": {
+      "zh": "车站一体 · 站体方式",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.b8aca7e5fedb": {
+      "zh": "新绘车站建筑面",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.fb3325ee77b1": {
+      "zh": "新绘车站建筑点",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.d58ee96c3150": {
+      "zh": "复用既有车站",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.c4e8c425c0a2": {
+      "zh": "请选择站体方式或有效的既有车站。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.f36444ed8be2": {
+      "zh": "车站与站体信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.a0b730da2dc6": {
+      "zh": "车站共用名称 *",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.18fb5f9d8bdc": {
+      "zh": "车站共用名称",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.1056bfa0b44e": {
+      "zh": "车站共用名称必填。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.995ee26940f3": {
+      "zh": "是否绘制站场与站台轮廓",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.a9c91f75fa1c": {
+      "zh": "选择绘制后，STA和PFB都必须完成。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.4d2dd09419c0": {
+      "zh": "绘制STA和PFB",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.fb23865131cb": {
+      "zh": "本次不绘制",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.c34b024f8df3": {
+      "zh": "请先选择是否绘制。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.3e29f3c414b2": {
+      "zh": "站场信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.acc5c176eab5": {
+      "zh": "站台轮廓信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.06237599031c": {
+      "zh": "站台数量",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.6986d6b37421": {
+      "zh": "标准上下行",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.63520faa1d2f": {
+      "zh": "自行控制数量",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.d781a21dc9f9": {
+      "zh": "下行站台",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.9ac105e5bfe3": {
+      "zh": "上行站台",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.5d9e29a8852c": {
+      "zh": "删除此站台的私有草稿？",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.6135d4159e89": {
+      "zh": "移除",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.dfc64cad2739": {
+      "zh": "添加站台",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.71fb9e61ff3c": {
+      "zh": "请选择站台数量模式。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.1fa98f1fe6b7": {
+      "zh": "站台信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.993193753951": {
+      "zh": "整体核验与输出",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.f28461bb49c8": {
+      "zh": "已完成",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.6707de42c29d": {
+      "zh": "未完成",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.a6032fe19b5f": {
+      "zh": "修改信息",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.e1975805caee": {
+      "zh": "修改几何",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.b1cb2c2e35e3": {
+      "zh": "将更新既有站体：",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.b188fc6c60e1": {
+      "zh": "）的站台列表。",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.2ea6ef4a9478": {
+      "zh": "全部输出",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.89143ae01ae8": {
+      "zh": "c27车站一体采集",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.4a6e02251463": {
+      "zh": "c27铁路一体采集",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.498e1d59b4d7": {
+      "zh": "退出",
+      "en": ""
+    },
+    "core.IntegratedRailCapture.397d219c1450": {
+      "zh": "字段路径无效。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.19aafec9a71b": {
+      "zh": "返回任务选择会丢弃本次全部私有草稿，是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.9fe57f994d60": {
+      "zh": "当前编辑宿主不支持原子批量提交。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.3a574ee37ab1": {
+      "zh": "请先完成所有必需绘制项。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6d1cbc4da142": {
+      "zh": "请选择仍然有效的车站建筑。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.68029d19530f": {
+      "zh": "铁路任务选择",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.09bd3ffd20c1": {
+      "zh": "请选择本次铁路任务",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.498e1d59b4d7": {
+      "zh": "退出",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.2e61e0b0d17e": {
+      "zh": "车站一体采集",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.b6552b4d613b": {
+      "zh": "铁路一体采集",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.4daad66114de": {
+      "zh": "已完成的几何仅保存在本次私有草稿中，返回对应绘制页可继续编辑；统一输出前不会写入地图图层。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6a226affa25d": {
+      "zh": "既有车站建筑",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.c05864f47c75": {
+      "zh": "更换建筑会丢弃本次私有草稿，是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.e762217b3882": {
+      "zh": "站场轮廓绘制选择",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6e3c48c8e5a6": {
+      "zh": "是否绘制站场与站台轮廓？选择绘制后，两项均须完成。",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.4ce97caba372": {
+      "zh": "绘制 STA 和 PFB",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.fb23865131cb": {
+      "zh": "本次不绘制",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.fa097c292c88": {
+      "zh": "本次必须完成 STA 和 PFB",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.ea8e85c20508": {
+      "zh": "本次不创建 STA/PFB，PLF 可按配置引用已有站场",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.212ae5e8044e": {
+      "zh": "返回选择会丢弃本次 STA/PFB 及依赖它们的站台草稿，是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.ebaaceeeac8c": {
+      "zh": "返回是否绘制选择",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.03c3a6ca460c": {
+      "zh": "站台数量模式",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.06237599031c": {
+      "zh": "站台数量",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.24ac21dabe58": {
+      "zh": "更改模式会丢弃已有 PLF 草稿，STA/PFB 保留。是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6986d6b37421": {
+      "zh": "标准上下行",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.63520faa1d2f": {
+      "zh": "自行控制数量",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.dfc64cad2739": {
+      "zh": "添加站台",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.b1f409be9d7d": {
+      "zh": "合一绘制点序对应",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.f4aa5937ec20": {
+      "zh": "更改点序对应方向会重建上下行草稿，是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.1cc22077b864": {
+      "zh": "下行",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.9043e17f4fbe": {
+      "zh": "上行",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.0d6be225d236": {
+      "zh": "已暂存 · 返回修改",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.88262ff08d14": {
+      "zh": "绘制",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.a1471c173a93": {
+      "zh": "站场",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.cfa3a07a4841": {
+      "zh": "站台轮廓",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.622b442a6f42": {
+      "zh": "展示线",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.18eba5e7ae44": {
+      "zh": "下行运行线",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.d52df7973d91": {
+      "zh": "上行运行线",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.f4235b757e4f": {
+      "zh": "运行线",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.d781a21dc9f9": {
+      "zh": "下行站台",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.9ac105e5bfe3": {
+      "zh": "上行站台",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.785822af5417": {
+      "zh": "移除此站台私有草稿？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6135d4159e89": {
+      "zh": "移除",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.2c21ecad9853": {
+      "zh": "返回任务选择",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.e8d41c5fec25": {
+      "zh": "一同全部输出",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.c89e9df73f2a": {
+      "zh": "退出会放弃本次未输出草稿，是否继续？",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.49c08f089d58": {
+      "zh": "无效字段路径。",
+      "en": ""
+    },
+    "core.NativeRecordForm.0fc6c91b30fe": {
+      "zh": "请先绘制道岔点。",
+      "en": ""
+    },
+    "core.NativeRecordForm.b54ef9680dee": {
+      "zh": "编辑方案未绑定 Default 字段。",
+      "en": ""
+    },
+    "core.NativeRecordForm.1e06d4a9fd1d": {
+      "zh": "返回信息页会清除当前道岔位置和 Default，是否继续？",
+      "en": ""
+    },
+    "core.NativeRecordForm.852be96ba9a0": {
+      "zh": "工作流分类",
+      "en": ""
+    },
+    "core.NativeRecordForm.44dad382f068": {
+      "zh": "V3 工作流式编辑",
+      "en": ""
+    },
+    "core.NativeRecordForm.4788668d5a85": {
+      "zh": "道岔 {value0}/3 · ",
+      "en": ""
+    },
+    "core.NativeRecordForm.50ef2f4cf6a4": {
+      "zh": "新建",
+      "en": ""
+    },
+    "core.NativeRecordForm.051836569928": {
+      "zh": "编辑",
+      "en": ""
+    },
+    "core.NativeRecordForm.3843971dcfde": {
+      "zh": "ID",
+      "en": "ID"
+    },
+    "core.NativeRecordForm.1a1c5d10376a": {
+      "zh": "新建要素 ID",
+      "en": ""
+    },
+    "core.NativeRecordForm.854eabe6aa28": {
+      "zh": "编辑要素 ID",
+      "en": ""
+    },
+    "core.NativeRecordForm.e2018d7e0719": {
+      "zh": "检查关联",
+      "en": ""
+    },
+    "core.NativeRecordForm.48e7cad92a1f": {
+      "zh": "ID 批量修改",
+      "en": ""
+    },
+    "core.NativeRecordForm.ec71ce239068": {
+      "zh": "普通保存仅修改本要素；缺失引用可本地保留，审核发布前仍须修复。",
+      "en": ""
+    },
+    "core.NativeRecordForm.cd3082a981c7": {
+      "zh": "使用编辑方案填写新要素；保存时生成创建信息。",
+      "en": ""
+    },
+    "core.NativeRecordForm.1a2585946baa": {
+      "zh": "原几何已恢复。保存替换当前图层；未修改字段和创建信息保留。",
+      "en": ""
+    },
+    "core.NativeRecordForm.b4906d8a68f5": {
+      "zh": "在地图上定位一个道岔点；每个声明端口必须距相应线路或指定端点不超过 3 格。",
+      "en": ""
+    },
+    "core.NativeRecordForm.50d2a10eb238": {
+      "zh": "Default *",
+      "en": "Default *"
+    },
+    "core.NativeRecordForm.5c6d9e03a91e": {
+      "zh": "道岔默认出口",
+      "en": ""
+    },
+    "core.NativeRecordForm.6b6d3dfe9273": {
+      "zh": "请选择有效出口",
+      "en": ""
+    },
+    "core.NativeRecordForm.e372d165aa7b": {
+      "zh": "填写人",
+      "en": ""
+    },
+    "core.NativeRecordForm.6adcbb6c1a19": {
+      "zh": "编辑人",
+      "en": ""
+    },
+    "core.NativeRecordForm.4fdb230a8672": {
+      "zh": "工作流编辑人",
+      "en": ""
+    },
+    "core.NativeRecordForm.e7f51b070eff": {
+      "zh": "放弃",
+      "en": ""
+    },
+    "core.NativeRecordForm.5826a6f23a23": {
+      "zh": "确认信息并绘制",
+      "en": ""
+    },
+    "core.NativeRecordForm.41f7878c172f": {
+      "zh": "返回信息页",
+      "en": ""
+    },
+    "core.NativeRecordForm.41275a4e9637": {
+      "zh": "确认位置并设置 Default",
+      "en": ""
+    },
+    "core.NativeRecordForm.1d37158e089f": {
+      "zh": "返回定位",
+      "en": ""
+    },
+    "core.NativeRecordForm.cb5c55b1348f": {
+      "zh": "确认并保存",
+      "en": ""
+    },
+    "core.NativeRecordForm.68405ddb31a3": {
+      "zh": "放弃此新建",
+      "en": ""
+    },
+    "core.NativeRecordForm.fa297514a8c8": {
+      "zh": "放弃要素编辑",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.d99294281cb8": {
+      "zh": "此方案专供编辑或已关闭便捷测绘，不能从采集入口执行。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.caccc80f0efd": {
+      "zh": "整体采集绑定无效：",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.17c365959570": {
+      "zh": "退出工作流",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.0a7b62bed782": {
+      "zh": "请返回 ",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.68dc65c17777": {
+      "zh": " 后继续。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.1f35e64d0582": {
+      "zh": " 后继续此工作流。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.9f80a570c78b": {
+      "zh": "目标分类",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.9d0aaadb7ae5": {
+      "zh": "请选择实际目标分类",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.88977c61a9fb": {
+      "zh": " · 所属数据集",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.9c9bc273da93": {
+      "zh": "外部工作流未获得受控绑定。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.689959f8f7a0": {
+      "zh": "此工作流属于 ",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.26870f5ca489": {
+      "zh": "。请返回原世界继续，或退出后重新开始。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.37bb28a32924": {
+      "zh": "请先完成或关闭完整数组。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.a199bb57233b": {
+      "zh": "请返回原世界并重新进入绘制。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.4c5a9a223031": {
+      "zh": "当前完整草稿与绘制页几何类型不一致。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.807d9f301386": {
+      "zh": "当前世界与工作流坐标不一致。",
+      "en": ""
+    },
+    "core.NativeWorkflowHost.ef2830c47878": {
+      "zh": "请先完成或关闭当前坐标编辑工具，再确认保存。",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.eb6a78898335": {
+      "zh": "自然要素-地理边界：填写者信息",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.5b078ee666e6": {
+      "zh": "自然要素-地理边界：信息填写",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.94dbafffa138": {
+      "zh": "例如：xx大陆海上边界",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.NaturalBoundaryWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.480d23367bd5": {
+      "zh": "下一步将进入线要素绘制。完成后会写入 ISL（地物线）图层。",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.1524ae06b70d": {
+      "zh": "自然要素-地理边界：绘制（地物线 / ISL）",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.e20ca7bf17ac": {
+      "zh": "请先绘制至少 2 个点形成线",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.a56a9ca25522": {
+      "zh": "绘制说明：当前已启用线绘制模式。请在地图上点击添加节点形成折线；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.NaturalBoundaryWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.NaturalBoundaryWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.69df17c23ced": {
+      "zh": "自然要素-陆面要素：填写者信息",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.3435289b8ae0": {
+      "zh": "自然要素-陆面要素：信息填写",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.fa9b9279396a": {
+      "zh": "例如：南山",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.1ea8a55203b1": {
+      "zh": "例如：鳕鱼鱼",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.NaturalLandSurfaceWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.aeb1b3ae21b0": {
+      "zh": "下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.639ca6d28ba5": {
+      "zh": "自然要素-陆面要素：绘制（地物面 / ISG）",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.41175c620202": {
+      "zh": "请先绘制至少 3 个点形成面",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.b3cb74087716": {
+      "zh": "绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.NaturalLandSurfaceWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.NaturalLandSurfaceWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.ab0f951c5841": {
+      "zh": "自然要素-陆地：填写者信息",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.1563c1f56d6e": {
+      "zh": "自然要素-陆地：信息填写",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.a553057164b2": {
+      "zh": "例如：主岛",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.02bd1560b05d": {
+      "zh": "例如：XXX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.NaturalLandWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.aeb1b3ae21b0": {
+      "zh": "下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.9dab79508756": {
+      "zh": "自然要素-陆地：绘制（地物面 / ISG）",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.41175c620202": {
+      "zh": "请先绘制至少 3 个点形成面",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.b3cb74087716": {
+      "zh": "绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.NaturalLandWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.NaturalLandWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.8eb687c021a7": {
+      "zh": "自然要素-水域：填写者信息",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.7cd96285c433": {
+      "zh": "自然要素-水域：信息填写",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.6d55d0777516": {
+      "zh": "例如：内海",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.NaturalWaterbodyWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.aeb1b3ae21b0": {
+      "zh": "下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.860a05779269": {
+      "zh": "自然要素-水域：绘制（地物面 / ISG）",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.41175c620202": {
+      "zh": "请先绘制至少 3 个点形成面",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.b3cb74087716": {
+      "zh": "绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.NaturalWaterbodyWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.NaturalWaterbodyWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.bef70fb59ab4": {
+      "zh": "自然要素-河道：填写者信息",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.3420dbc3adae": {
+      "zh": "自然要素-河道：信息填写",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.5df9f21b4ff7": {
+      "zh": "例如：北川",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.NaturalWaterwayWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.480d23367bd5": {
+      "zh": "下一步将进入线要素绘制。完成后会写入 ISL（地物线）图层。",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.f38b755ab1d8": {
+      "zh": "自然要素-河道：绘制（地物线 / ISL）",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.e20ca7bf17ac": {
+      "zh": "请先绘制至少 2 个点形成线",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.a56a9ca25522": {
+      "zh": "绘制说明：当前已启用线绘制模式。请在地图上点击添加节点形成折线；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.NaturalWaterwayWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.NaturalWaterwayWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.PrivateRailCapture.824eef986e01": {
+      "zh": "请先填写路局代码、线路编号，并确认总体设计中的世界前缀。",
+      "en": ""
+    },
+    "core.PrivateRailCapture.bd519de30ff7": {
+      "zh": "请先关闭当前坐标编辑工具。",
+      "en": ""
+    },
+    "core.PrivateRailCapture.9554a8e53844": {
+      "zh": "绘制类型不符。",
+      "en": ""
+    },
+    "core.PrivateRailCapture.c6398ca6454e": {
+      "zh": "私有绘制 ",
+      "en": ""
+    },
+    "core.PrivateRailCapture.e7028601e7da": {
+      "zh": "信息",
+      "en": ""
+    },
+    "core.PrivateRailCapture.88262ff08d14": {
+      "zh": "绘制",
+      "en": ""
+    },
+    "core.PrivateRailCapture.9f80a570c78b": {
+      "zh": "目标分类",
+      "en": ""
+    },
+    "core.PrivateRailCapture.550bbf8a5612": {
+      "zh": "实际目标分类",
+      "en": ""
+    },
+    "core.PrivateRailCapture.da590a8fe3ce": {
+      "zh": "请选择",
+      "en": ""
+    },
+    "core.PrivateRailCapture.3843971dcfde": {
+      "zh": "ID",
+      "en": "ID"
+    },
+    "core.PrivateRailCapture.9a5188d20165": {
+      "zh": "私有要素 ID",
+      "en": ""
+    },
+    "core.PrivateRailCapture.e372d165aa7b": {
+      "zh": "填写人",
+      "en": ""
+    },
+    "core.PrivateRailCapture.a11a32df5a5c": {
+      "zh": "区段代码（仅用于 ID 组装）",
+      "en": ""
+    },
+    "core.PrivateRailCapture.355cb8aec8a8": {
+      "zh": "区段代码",
+      "en": ""
+    },
+    "core.PrivateRailCapture.74e23211097d": {
+      "zh": "按路局、线路编号和区段组装 ID",
+      "en": ""
+    },
+    "core.PrivateRailCapture.85e36c4d06f3": {
+      "zh": "沿用世界前缀＋R＋路局＋线路编号＋可选区段的组成，仍可在上方核对或修改 ID。",
+      "en": ""
+    },
+    "core.PrivateRailCapture.c8f2ba1a20e9": {
+      "zh": "沿用地图上的坐标编辑工具。确认后仅暂存此项并隐藏几何，最后统一输出。",
+      "en": ""
+    },
+    "core.PrivateRailCapture.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.PrivateRailCapture.43407c599026": {
+      "zh": "进入绘制",
+      "en": ""
+    },
+    "core.PrivateRailCapture.f786d82e3908": {
+      "zh": "确认并暂存",
+      "en": ""
+    },
+    "core.RailCaptureDrawing.bf75c9e607fd": {
+      "zh": "使用现有地图绘图工具。完成后隐藏暂存，最后一同输出。",
+      "en": ""
+    },
+    "core.RailCaptureDrawing.fada4dfc38e3": {
+      "zh": "取消修改",
+      "en": ""
+    },
+    "core.RailCaptureDrawing.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.RailCaptureDrawing.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.RailCaptureDrawing.f7b1060b4841": {
+      "zh": "暂存并下一步",
+      "en": ""
+    },
+    "core.RailCaptureFields.9aad3df6b3c7": {
+      "zh": "已选引用预览",
+      "en": ""
+    },
+    "core.RailwayWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.RailwayWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.RailwayWorkflow.9695e65f053b": {
+      "zh": "请填写填写者ID",
+      "en": ""
+    },
+    "core.RailwayWorkflow.7558b68eb35f": {
+      "zh": "中心线控制点至少需要 2 个点",
+      "en": ""
+    },
+    "core.RailwayWorkflow.ade1bc6ca798": {
+      "zh": "线路名",
+      "en": ""
+    },
+    "core.RailwayWorkflow.cc179fd0eced": {
+      "zh": "路局代码",
+      "en": ""
+    },
+    "core.RailwayWorkflow.57cd7df0be81": {
+      "zh": "线路编号",
+      "en": ""
+    },
+    "core.RailwayWorkflow.d993b73df064": {
+      "zh": "标准色号",
+      "en": ""
+    },
+    "core.RailwayWorkflow.c95c05bc3c5c": {
+      "zh": "起始站",
+      "en": ""
+    },
+    "core.RailwayWorkflow.6f9ccd47bf72": {
+      "zh": "终点站",
+      "en": ""
+    },
+    "core.RailwayWorkflow.20a48a5ca400": {
+      "zh": "填写者ID为空，请返回第一步填写",
+      "en": ""
+    },
+    "core.RailwayWorkflow.6f71efb5b451": {
+      "zh": "中心线为空或点数不足，请返回第二步绘制中心线",
+      "en": ""
+    },
+    "core.RailwayWorkflow.1b94d1d0a9e7": {
+      "zh": "输出失败：{value0}",
+      "en": ""
+    },
+    "core.RailwayWorkflow.d3e183cc8cdd": {
+      "zh": "未选择工作流分支",
+      "en": ""
+    },
+    "core.RailwayWorkflow.afe95b616023": {
+      "zh": "输出下行失败：{value0}",
+      "en": ""
+    },
+    "core.RailwayWorkflow.1885fc02cf9d": {
+      "zh": "输出上行失败：{value0}",
+      "en": ""
+    },
+    "core.RailwayWorkflow.a812c4e105df": {
+      "zh": "下行方向至少需要 2 个点",
+      "en": ""
+    },
+    "core.RailwayWorkflow.9a8afabb1944": {
+      "zh": "上行方向至少需要 2 个点",
+      "en": ""
+    },
+    "core.RailwayWorkflow.396cb203031d": {
+      "zh": "下行方向为空或点数不足，请先完成下行绘制",
+      "en": ""
+    },
+    "core.RailwayWorkflow.ca74617e7150": {
+      "zh": "铁路工作流：填写者",
+      "en": ""
+    },
+    "core.RailwayWorkflow.4b4b63f3002e": {
+      "zh": "填写者ID（将写入所有输出图层的 CreateBy）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.fa0533e13255": {
+      "zh": "例如：Ozstk639",
+      "en": ""
+    },
+    "core.RailwayWorkflow.0b4a2004e575": {
+      "zh": "此步骤不涉及坐标采集。完成后进入中心线绘制。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.3ac4ca8778b1": {
+      "zh": "铁路工作流：中心线",
+      "en": ""
+    },
+    "core.RailwayWorkflow.14aba3be5c1d": {
+      "zh": "请在地图上绘制中心线（Polyline）。当前点数：",
+      "en": ""
+    },
+    "core.RailwayWorkflow.4828e4e80ad6": {
+      "zh": "选择方向",
+      "en": ""
+    },
+    "core.RailwayWorkflow.9043e17f4fbe": {
+      "zh": "上行",
+      "en": ""
+    },
+    "core.RailwayWorkflow.1cc22077b864": {
+      "zh": "下行",
+      "en": ""
+    },
+    "core.RailwayWorkflow.5764b8cf5e40": {
+      "zh": "联络线",
+      "en": ""
+    },
+    "core.RailwayWorkflow.7efbac9f515c": {
+      "zh": "股道",
+      "en": ""
+    },
+    "core.RailwayWorkflow.245ef833a5db": {
+      "zh": "支线",
+      "en": ""
+    },
+    "core.RailwayWorkflow.cd4f207a8a54": {
+      "zh": "无方向联络线",
+      "en": ""
+    },
+    "core.RailwayWorkflow.d2909f1647e7": {
+      "zh": "其他",
+      "en": ""
+    },
+    "core.RailwayWorkflow.3cb638145032": {
+      "zh": "点击“下一步”会自动保存中心线点序并保持显示。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.f688b50b0eaf": {
+      "zh": "中心线已保存（后续上下行页可导入中心线到当前工作区）。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.df7868111c4c": {
+      "zh": "中心线尚未保存：点击“上一步/下一步”会自动保存一次中心线点序。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.0047e8508ce2": {
+      "zh": "铁路工作流：绘制方式选择",
+      "en": ""
+    },
+    "core.RailwayWorkflow.193ebb2dc971": {
+      "zh": "三线合一",
+      "en": ""
+    },
+    "core.RailwayWorkflow.9cd3d751c655": {
+      "zh": "完成信息后将输出：展示线(dir=3) + 下行(dir=0) + 上行(dir=1)",
+      "en": ""
+    },
+    "core.RailwayWorkflow.deab2f9cbdf8": {
+      "zh": "上下行单划",
+      "en": ""
+    },
+    "core.RailwayWorkflow.d74a36f0c210": {
+      "zh": "完成信息后进入下行/上行两页，分别绘制并输出(dir=0/1)",
+      "en": ""
+    },
+    "core.RailwayWorkflow.57944453f9c5": {
+      "zh": "返回此页需确认并清除后续填写内容",
+      "en": ""
+    },
+    "core.RailwayWorkflow.19dda8336543": {
+      "zh": "铁路工作流：信息填写",
+      "en": ""
+    },
+    "core.RailwayWorkflow.4a9b849c40a6": {
+      "zh": "确认退出当前工作流？已填写信息将不会输出。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.498e1d59b4d7": {
+      "zh": "退出",
+      "en": ""
+    },
+    "core.RailwayWorkflow.15d479ee6e4e": {
+      "zh": "区段代码（可选）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.190581317da0": {
+      "zh": "例如：A",
+      "en": ""
+    },
+    "core.RailwayWorkflow.36996bc2a5c1": {
+      "zh": "路局代码（bureau）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.a5e990a25720": {
+      "zh": "例如：T",
+      "en": ""
+    },
+    "core.RailwayWorkflow.c7c4325a47c8": {
+      "zh": "线路编号（line）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.f2b493a4085d": {
+      "zh": "例如：1",
+      "en": ""
+    },
+    "core.RailwayWorkflow.f45eb58fd789": {
+      "zh": "标准色号（不含 #）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.652c7e9fe068": {
+      "zh": "例如：ff0000",
+      "en": ""
+    },
+    "core.RailwayWorkflow.32d30747d034": {
+      "zh": "起始站（当前画线方向）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.93e9a940a803": {
+      "zh": "终点站（当前画线方向）",
+      "en": ""
+    },
+    "core.RailwayWorkflow.3bac0cd9683c": {
+      "zh": "完成并输出",
+      "en": ""
+    },
+    "core.RailwayWorkflow.299d60a330e8": {
+      "zh": "点击完成将：构建 ID、输出展示线（dir=3；联络线=4；股道=5；支线=6；无方向联络线=7；其他=2），并按选择生成后续上下行线。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.f253416f9e77": {
+      "zh": "下行方向",
+      "en": ""
+    },
+    "core.RailwayWorkflow.5338766693fd": {
+      "zh": "请绘制下行线路（Polyline）。当前点数：",
+      "en": ""
+    },
+    "core.RailwayWorkflow.b74d50ce8661": {
+      "zh": "中心线为空或点数不足，无法导入",
+      "en": ""
+    },
+    "core.RailwayWorkflow.04e2565bf763": {
+      "zh": "导入中心线坐标到当前工作区",
+      "en": ""
+    },
+    "core.RailwayWorkflow.2ce98a31d01b": {
+      "zh": "点击“下一步”会临时保存下行点序并进入上行绘制。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.ace868051f59": {
+      "zh": "上行方向",
+      "en": ""
+    },
+    "core.RailwayWorkflow.7a9e01e88b92": {
+      "zh": "确认退出当前工作流？已绘制内容将不会输出。",
+      "en": ""
+    },
+    "core.RailwayWorkflow.c69d6c911d25": {
+      "zh": "请绘制上行线路（Polyline）。当前点数：",
+      "en": ""
+    },
+    "core.RailwayWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.RailwayWorkflow.85d9c1f3fa96": {
+      "zh": "将检查上下行均非空，并输出下行(dir=0)与上行(dir=1)。点序原样保留；起终站字段将依据点序相对中心线方向自动交换以匹配点序。",
+      "en": ""
+    },
+    "core.RoadWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.RoadWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.RoadWorkflow.7c692c495fac": {
+      "zh": "道路：填写者信息",
+      "en": ""
+    },
+    "core.RoadWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.RoadWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.RoadWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.RoadWorkflow.bcb09d36ad04": {
+      "zh": "道路：信息填写",
+      "en": ""
+    },
+    "core.RoadWorkflow.fcbcf165908d": {
+      "zh": "false",
+      "en": "false"
+    },
+    "core.RoadWorkflow.b5bea41b6c62": {
+      "zh": "true",
+      "en": "true"
+    },
+    "core.RoadWorkflow.6159e861e89c": {
+      "zh": "例如：中央大道",
+      "en": ""
+    },
+    "core.RoadWorkflow.7871ff6f3264": {
+      "zh": "例如：HHBE",
+      "en": ""
+    },
+    "core.RoadWorkflow.ee142d19c712": {
+      "zh": "例如：CDA",
+      "en": ""
+    },
+    "core.RoadWorkflow.001733c2be27": {
+      "zh": "ID 将写成：",
+      "en": ""
+    },
+    "core.RoadWorkflow.9e5b0ee018f9": {
+      "zh": "ROD",
+      "en": "ROD"
+    },
+    "core.RoadWorkflow.a06b641cc098": {
+      "zh": "（abbr/分类代号 仅允许字母数字与 _-）。",
+      "en": ""
+    },
+    "core.RoadWorkflow.384506b83fc0": {
+      "zh": "ConnectL 非空时，仅按指定方式连接指定道路，停止自然连接并忽略本路的 Blacklist；为空时采用自然连接及 Blacklist。",
+      "en": ""
+    },
+    "core.RoadWorkflow.52fff1680de1": {
+      "zh": "端点",
+      "en": ""
+    },
+    "core.RoadWorkflow.74f20f4406a2": {
+      "zh": "中段",
+      "en": ""
+    },
+    "core.RoadWorkflow.1968fa29603b": {
+      "zh": "检索道路（Name/ID），选择后写入ID",
+      "en": ""
+    },
+    "core.RoadWorkflow.57f2bf9c2d7b": {
+      "zh": "不填写则按自然规则连接。",
+      "en": ""
+    },
+    "core.RoadWorkflow.d35b4711da1a": {
+      "zh": "不填写则不启用黑名单。",
+      "en": ""
+    },
+    "core.RoadWorkflow.b68a8eebe42f": {
+      "zh": "不填写则不限制出行方式（所有出行方式均可走）。",
+      "en": ""
+    },
+    "core.RoadWorkflow.72c4b8b0e229": {
+      "zh": "例如：4.5（留空则使用默认出行方式速度）",
+      "en": ""
+    },
+    "core.RoadWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.RoadWorkflow.5730f4e2e5fc": {
+      "zh": "例如：https://...",
+      "en": ""
+    },
+    "core.RoadWorkflow.84a4c3e2fe50": {
+      "zh": "扩展字段（extensions，可选）",
+      "en": ""
+    },
+    "core.RoadWorkflow.754ae9e27165": {
+      "zh": "添加一行",
+      "en": ""
+    },
+    "core.RoadWorkflow.34ca0e766088": {
+      "zh": "Group",
+      "en": "Group"
+    },
+    "core.RoadWorkflow.99a52df3ff3d": {
+      "zh": "Key",
+      "en": "Key"
+    },
+    "core.RoadWorkflow.baaddf70fb5d": {
+      "zh": "Type",
+      "en": "Type"
+    },
+    "core.RoadWorkflow.8e37953d23da": {
+      "zh": "Value",
+      "en": "Value"
+    },
+    "core.RoadWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.RoadWorkflow.748a3fb93083": {
+      "zh": "（未添加扩展字段）",
+      "en": ""
+    },
+    "core.RoadWorkflow.f9b3c1b376c3": {
+      "zh": "绘制道路",
+      "en": ""
+    },
+    "core.RoadWorkflow.08a4b1f7882b": {
+      "zh": "请在地图上绘制一条道路折线（至少 2 个点）。完成后点击“保存并退出”。",
+      "en": ""
+    },
+    "core.RoadWorkflow.63dce4bafa86": {
+      "zh": "立交规则：不同 Level 的道路在空间相交时不会连通（导航构图使用）。",
+      "en": ""
+    },
+    "core.RoadWorkflow.ff509c9ba052": {
+      "zh": "保存中…",
+      "en": ""
+    },
+    "core.RoadWorkflow.ed2c563efd0e": {
+      "zh": "保存并退出",
+      "en": ""
+    },
+    "core.RoadWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.RoadWorkflow.59b80d1598d3": {
+      "zh": "草稿点数：",
+      "en": ""
+    },
+    "core.RoadWorkflow.7ad47e85e3fc": {
+      "zh": "（需要 ≥2）",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.e49d6d6e4ec4": {
+      "zh": "聚落范围-确定范围：填写者信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.00c2744f7f64": {
+      "zh": "聚落范围-确定范围：信息填写",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.03029fc8e0ae": {
+      "zh": "例如：某某区",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.59c3ac214897": {
+      "zh": "输入关键词检索：可匹配 xxxName / xxxID",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.29ade9bd8460": {
+      "zh": "例如：Codusk",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.6f31a9721206": {
+      "zh": "例如：主岛聚落群",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.aeb1b3ae21b0": {
+      "zh": "下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.fe0c1295e62a": {
+      "zh": "聚落范围-确定范围：绘制（地物面 / ISG）",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.41175c620202": {
+      "zh": "请先绘制至少 3 个点形成面",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.b3cb74087716": {
+      "zh": "绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.SettlementBoundaryDeterminedWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.6e11a49473b3": {
+      "zh": "聚落边界线要素：填写者信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.a108bc39f4b5": {
+      "zh": "聚落边界线要素：信息填写",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.564e7845d668": {
+      "zh": "例如：某某区边界",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.6f31a9721206": {
+      "zh": "例如：主岛聚落群",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.SettlementBoundaryLineWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.480d23367bd5": {
+      "zh": "下一步将进入线要素绘制。完成后会写入 ISL（地物线）图层。",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.7d698f6c9128": {
+      "zh": "聚落边界线要素：绘制（地物线 / ISL）",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.e20ca7bf17ac": {
+      "zh": "请先绘制至少 2 个点形成线",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.9538979735fa": {
+      "zh": "绘制说明：当前已启用线绘制模式。请在地图上点击添加节点；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.SettlementBoundaryLineWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.b231ea4645ad": {
+      "zh": "聚落范围-规划范围：填写者信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.082077600aad": {
+      "zh": "聚落范围-规划范围：信息填写",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.73cf544dc49f": {
+      "zh": "例如：某某规划区",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.559be1a410c9": {
+      "zh": "例如：XX社团 / 聚落 / 个人署名",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.59c3ac214897": {
+      "zh": "输入关键词检索：可匹配 xxxName / xxxID",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.29ade9bd8460": {
+      "zh": "例如：Codusk",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.6f31a9721206": {
+      "zh": "例如：主岛聚落群",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.ef26cae851d2": {
+      "zh": "例如：2026-12 / 2027Q2",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.SettlementBoundaryPlannedWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.aeb1b3ae21b0": {
+      "zh": "下一步将进入面要素绘制。完成后会写入 ISG（地物面）图层。",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.0a6dfbe283a5": {
+      "zh": "聚落范围-规划范围：绘制（地物面 / ISG）",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.41175c620202": {
+      "zh": "请先绘制至少 3 个点形成面",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.b3cb74087716": {
+      "zh": "绘制说明：当前已启用面绘制模式。请在地图上点击添加顶点，形成闭合多边形；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.SettlementBoundaryPlannedWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.SettlementBoundaryPlannedWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.315231340b18": {
+      "zh": "特殊人文点要素：填写者信息",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.9d81fda98433": {
+      "zh": "特殊人文点要素：信息填写",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.be06d9c1f28f": {
+      "zh": "例如：历史地标",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.fa70923deb76": {
+      "zh": "例如：官方公告 / OSM / 个人署名",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.59c3ac214897": {
+      "zh": "输入关键词检索：可匹配 xxxName / xxxID",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.29ade9bd8460": {
+      "zh": "例如：Codusk",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.6204f2e3e4b7": {
+      "zh": "例如：纪念碑 / 战役 / 历史事件",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.SpecialCulturalPointWorkflow.e7ccc8d59f80": {
+      "zh": "支持长文本输入（不支持换行）",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.f9531b3f1fc9": {
+      "zh": "extensions（可选）",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.4800e96e8320": {
+      "zh": "添加扩展",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.d08cfd6f6762": {
+      "zh": "暂无扩展项（你可以在此页添加任意扩展组/字段）。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.22701c950494": {
+      "zh": "组(extGroup)",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.742c20154fcc": {
+      "zh": "例如：meta",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.ccd742195c24": {
+      "zh": "字段(extKey)",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.708e814d0b2d": {
+      "zh": "例如：source",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.e659c05e3760": {
+      "zh": "值类型",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.a1b7aa4776ff": {
+      "zh": "值(extValue)",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.7ef0c6a6837e": {
+      "zh": "null 类型可留空",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.ec42f4f4cf99": {
+      "zh": "下一步将进入点要素绘制。完成后会写入 ISP（地物点）图层。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.71b7df501f12": {
+      "zh": "特殊人文点要素：绘制（地物点 / ISP）",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.d8378a4dfedd": {
+      "zh": "请先完善上一页信息",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.bb63a07fbd0d": {
+      "zh": "请先点选一个位置",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.a1a1720d3eb5": {
+      "zh": "保存中",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.d727f7fa45f7": {
+      "zh": "完成并保存",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.917b1c1f18d0": {
+      "zh": "保存中...",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.c0b3fbff51cc": {
+      "zh": "完成",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.3579dfcc08c5": {
+      "zh": "绘制说明：当前已启用点绘制模式。请在地图上点选位置；完成后点击右上角“完成”。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.62f441bd973d": {
+      "zh": "将生成：",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.bcd70e6e0624": {
+      "zh": "ID = ",
+      "en": "ID = "
+    },
+    "core.SpecialCulturalPointWorkflow.75f9365f9131": {
+      "zh": "DBZ",
+      "en": "DBZ"
+    },
+    "core.SpecialCulturalPointWorkflow.9712a0b450ac": {
+      "zh": "当前点数：",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.b5c4f91f1ee4": {
+      "zh": "清空草稿",
+      "en": ""
+    },
+    "core.StationWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.StationWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.StationWorkflow.61c52eb9528a": {
+      "zh": "请填写“车站名字符简称”。",
+      "en": ""
+    },
+    "core.StationWorkflow.f5f1a96cd25d": {
+      "zh": "基础信息不完整。",
+      "en": ""
+    },
+    "core.StationWorkflow.e659414c2bcf": {
+      "zh": "无法生成 ID（请检查路局代码/线路编号/区段代码）。",
+      "en": ""
+    },
+    "core.StationWorkflow.19c4a1af5ca9": {
+      "zh": "基础信息不完整：无法生成 ID。",
+      "en": ""
+    },
+    "core.StationWorkflow.2ee2bd83b5cb": {
+      "zh": "请先完成下行与上行站台绘制。",
+      "en": ""
+    },
+    "core.StationWorkflow.c1221a8d2582": {
+      "zh": "车站建筑ID为空。",
+      "en": ""
+    },
+    "core.StationWorkflow.7540c7b5f2d1": {
+      "zh": "车站和站台：填写者",
+      "en": ""
+    },
+    "core.StationWorkflow.4b4b63f3002e": {
+      "zh": "填写者ID（将写入所有输出图层的 CreateBy）",
+      "en": ""
+    },
+    "core.StationWorkflow.fa0533e13255": {
+      "zh": "例如：Ozstk639",
+      "en": ""
+    },
+    "core.StationWorkflow.a8c5a6249a6d": {
+      "zh": "此步骤不涉及坐标采集。完成后进入信息填写。",
+      "en": ""
+    },
+    "core.StationWorkflow.1f2409fd0c0a": {
+      "zh": "车站和站台：基础信息",
+      "en": ""
+    },
+    "core.StationWorkflow.c6a656389746": {
+      "zh": "路局代码 (bureau)",
+      "en": ""
+    },
+    "core.StationWorkflow.6618c6f5651f": {
+      "zh": "线路编号 (line)",
+      "en": ""
+    },
+    "core.StationWorkflow.15d479ee6e4e": {
+      "zh": "区段代码（可选）",
+      "en": ""
+    },
+    "core.StationWorkflow.190581317da0": {
+      "zh": "例如：A",
+      "en": ""
+    },
+    "core.StationWorkflow.972b1bb14d7f": {
+      "zh": "当前车站编号",
+      "en": ""
+    },
+    "core.StationWorkflow.a384bad80a06": {
+      "zh": "例如：01",
+      "en": ""
+    },
+    "core.StationWorkflow.25e1b1046552": {
+      "zh": "车站名",
+      "en": ""
+    },
+    "core.StationWorkflow.4b68e7ae035c": {
+      "zh": "例如：西直门",
+      "en": ""
+    },
+    "core.StationWorkflow.6ed14f45c001": {
+      "zh": "World 前缀：",
+      "en": ""
+    },
+    "core.StationWorkflow.f6f6e209cd2c": {
+      "zh": "返回此页时将清除本页及后续采集结果，需要重新填写。",
+      "en": ""
+    },
+    "core.StationWorkflow.530de435aeb4": {
+      "zh": "车站和站台：车站总建筑",
+      "en": ""
+    },
+    "core.StationWorkflow.48dd85673316": {
+      "zh": "车站名字符简称（1）",
+      "en": ""
+    },
+    "core.StationWorkflow.41f38084a6bb": {
+      "zh": "例如：XZM",
+      "en": ""
+    },
+    "core.StationWorkflow.5cce0fd8e969": {
+      "zh": "请使用面要素绘制模式绘制车站总建筑（STB）。",
+      "en": ""
+    },
+    "core.StationWorkflow.fc50a99caae0": {
+      "zh": "跳过",
+      "en": ""
+    },
+    "core.StationWorkflow.29d94497a1a5": {
+      "zh": "当绘制区为空时可跳过；绘制完成后请点击右上角“下一步”。",
+      "en": ""
+    },
+    "core.StationWorkflow.216a0a5e5283": {
+      "zh": "车站和站台：车站轮廓（仅单线）",
+      "en": ""
+    },
+    "core.StationWorkflow.c2ba9db078c0": {
+      "zh": "请使用面要素绘制模式绘制车站轮廓（PFB）。",
+      "en": ""
+    },
+    "core.StationWorkflow.244f88315bb9": {
+      "zh": "从车站总建筑导入坐标",
+      "en": ""
+    },
+    "core.StationWorkflow.bbf5220793bc": {
+      "zh": "保存后将输出到图层管理：ID=",
+      "en": ""
+    },
+    "core.StationWorkflow.6492bccc094f": {
+      "zh": "车站和站台：下行站台",
+      "en": ""
+    },
+    "core.StationWorkflow.72bfa9d19029": {
+      "zh": "车站内站台编号",
+      "en": ""
+    },
+    "core.StationWorkflow.f2b493a4085d": {
+      "zh": "例如：1",
+      "en": ""
+    },
+    "core.StationWorkflow.fbc425aef3a1": {
+      "zh": "站台是否启用 (Situation)",
+      "en": ""
+    },
+    "core.StationWorkflow.cd311bc1fed8": {
+      "zh": "外部连接功能 (Connect)",
+      "en": ""
+    },
+    "core.StationWorkflow.c5e2c630a82d": {
+      "zh": "经行线路（lines）",
+      "en": ""
+    },
+    "core.StationWorkflow.22ffff705efd": {
+      "zh": "线路条目 #",
+      "en": ""
+    },
+    "core.StationWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.StationWorkflow.1885374caba9": {
+      "zh": "线路ID (ID)",
+      "en": ""
+    },
+    "core.StationWorkflow.1a84c5cf6d2c": {
+      "zh": "站台编号 (stationCode，可选)",
+      "en": ""
+    },
+    "core.StationWorkflow.d4af33e75107": {
+      "zh": "线路距离 (stationDistance，可选)",
+      "en": ""
+    },
+    "core.StationWorkflow.293b74110f45": {
+      "zh": "可留空",
+      "en": ""
+    },
+    "core.StationWorkflow.14664443dc53": {
+      "zh": "可使用性 (Avaliable)",
+      "en": ""
+    },
+    "core.StationWorkflow.d2d0cad6ecd6": {
+      "zh": "越行 (Overtaking)",
+      "en": ""
+    },
+    "core.StationWorkflow.677aa89eb85a": {
+      "zh": "可上车 (getin)",
+      "en": ""
+    },
+    "core.StationWorkflow.fd9f17e7a00a": {
+      "zh": "可下车 (getout)",
+      "en": ""
+    },
+    "core.StationWorkflow.c08bba25b96c": {
+      "zh": "添加其他线路",
+      "en": ""
+    },
+    "core.StationWorkflow.73571a33559e": {
+      "zh": "车站和站台：上行站台",
+      "en": ""
+    },
+    "core.StationWorkflow.ef152fafb2cf": {
+      "zh": "可选：导入下行站台点坐标到当前工作区。",
+      "en": ""
+    },
+    "core.StationWorkflow.5280525411b1": {
+      "zh": "导入下行站台点",
+      "en": ""
+    },
+    "core.StationWorkflow.42f4af12e473": {
+      "zh": "车站和站台：站场",
+      "en": ""
+    },
+    "core.StationWorkflow.c9c6e1f87809": {
+      "zh": "导入上行站台点",
+      "en": ""
+    },
+    "core.StationWorkflow.69fd332fd3d5": {
+      "zh": "车站建筑ID（第三页跳过时必填）",
+      "en": ""
+    },
+    "core.StationWorkflow.6a83f219b7ff": {
+      "zh": "搜索车站建筑 ID 或名称",
+      "en": ""
+    },
+    "core.StationWorkflow.e440605dd189": {
+      "zh": "车站建筑ID：",
+      "en": ""
+    },
+    "core.StationWorkflow.113fda8806ed": {
+      "zh": "（来自第三页）",
+      "en": ""
+    },
+    "core.StationWorkflow.98c5414f30db": {
+      "zh": "ID：",
+      "en": "ID："
+    },
+    "core.StationWorkflow.a07d56845710": {
+      "zh": "；platforms：",
+      "en": "；platforms："
+    },
+    "core.TeleportPointWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.493b82be5daf": {
+      "zh": "传送点：填写者信息",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.90906ba337e6": {
+      "zh": "填写者ID（CreateBy）",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.599de8d03541": {
+      "zh": "例如：YZ1825",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.8f5d3198db69": {
+      "zh": "该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.1f39e23792f5": {
+      "zh": "传送点：信息填写",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.6567667ffcfb": {
+      "zh": "例如：主城传送柱-北门",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.b49ed3d5390c": {
+      "zh": "仅建议使用字母/数字/下划线/短横线",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.4666a221feef": {
+      "zh": "将用于 ID 的简称：",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.c7bcc6d27f3a": {
+      "zh": "（无）",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.TeleportPointWorkflow.ebb6c117a61f": {
+      "zh": "输入关键词检索：可匹配 Name、ID 或 WRPointI2D",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.889c9584f095": {
+      "zh": "Warp点列表加载失败：",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.d4102e5d06a3": {
+      "zh": "已选择：",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.7d9795bb2599": {
+      "zh": "（之后将优先以该 Warp 点坐标作为目标点）",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.7d02c9cb77d5": {
+      "zh": "生成 ID 规则：",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.bb9af644ff54": {
+      "zh": "TPP",
+      "en": "TPP"
+    },
+    "core.TeleportPointWorkflow.179b78515818": {
+      "zh": "传送点：起点坐标",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.760c9280b7a4": {
+      "zh": "请在地图上点选起点坐标（触发方块位置）。",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.db0a0a5eafba": {
+      "zh": "例如：64",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.07eae73a97d0": {
+      "zh": "当前点：",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.1182c5454f11": {
+      "zh": "未选择",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.24ab990468b1": {
+      "zh": "传送点：目标点坐标",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.e14abb1372c4": {
+      "zh": "请在地图上点选目标点坐标（传送到达位置）。",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.2cd0f3be8738": {
+      "zh": "取消",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.6aed786f9027": {
+      "zh": "保存后将写入固定图层，并返回快捷测绘主页面。",
+      "en": ""
+    },
+    "core.TradePointWorkflow.572cf45ba436": {
+      "zh": "返回",
+      "en": ""
+    },
+    "core.TradePointWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.TradePointWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.TradePointWorkflow.e7d3dbd8d282": {
+      "zh": "交易点：填写者",
+      "en": ""
+    },
+    "core.TradePointWorkflow.6541ad352e2e": {
+      "zh": "填写者ID (CreateBy)",
+      "en": ""
+    },
+    "core.TradePointWorkflow.2e7a57faee26": {
+      "zh": "例如：yz1825",
+      "en": ""
+    },
+    "core.TradePointWorkflow.dc0903c4ea73": {
+      "zh": "此工作流用于快速建立交易点测试数据集。",
+      "en": ""
+    },
+    "core.TradePointWorkflow.d71d7754e4ed": {
+      "zh": "交易点：信息填写",
+      "en": ""
+    },
+    "core.TradePointWorkflow.b084edb35ac1": {
+      "zh": "请选择...",
+      "en": ""
+    },
+    "core.TradePointWorkflow.03ceda340213": {
+      "zh": "例如：村民交易站",
+      "en": ""
+    },
+    "core.TradePointWorkflow.f8140eb1d230": {
+      "zh": "例如：VIL",
+      "en": ""
+    },
+    "core.TradePointWorkflow.7daec7b1e07d": {
+      "zh": "所属数据集",
+      "en": ""
+    },
+    "core.TradePointWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.TradePointWorkflow.e98a62ef23bb": {
+      "zh": "https://...",
+      "en": "https://..."
+    },
+    "core.TradePointWorkflow.faa07bf0b4dc": {
+      "zh": "例如：右键打开",
+      "en": ""
+    },
+    "core.TradePointWorkflow.8f2e5703cb6c": {
+      "zh": "例如：Enable",
+      "en": ""
+    },
+    "core.TradePointWorkflow.ae325b1340b4": {
+      "zh": "支持换行",
+      "en": ""
+    },
+    "core.TradePointWorkflow.7d02c9cb77d5": {
+      "zh": "生成 ID 规则：",
+      "en": ""
+    },
+    "core.TradePointWorkflow.d957c6d10e65": {
+      "zh": "交易点：Trade 信息",
+      "en": ""
+    },
+    "core.TradePointWorkflow.6d8bc70e0cfa": {
+      "zh": "交易条目（Trade）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.836c6f096f70": {
+      "zh": "添加交易",
+      "en": ""
+    },
+    "core.TradePointWorkflow.dc253701e9ea": {
+      "zh": "交易条目 #",
+      "en": ""
+    },
+    "core.TradePointWorkflow.acb7375b18f1": {
+      "zh": "交易列表中编号 (TradeNum，必填)",
+      "en": ""
+    },
+    "core.TradePointWorkflow.8dcefd75a699": {
+      "zh": "备注 (Note，可选)",
+      "en": ""
+    },
+    "core.TradePointWorkflow.fd84dc99c63b": {
+      "zh": "提供物品（OfferItems）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.2f757b3bfb8e": {
+      "zh": "添加提供物品",
+      "en": ""
+    },
+    "core.TradePointWorkflow.078140913171": {
+      "zh": "提供物品 #",
+      "en": ""
+    },
+    "core.TradePointWorkflow.2f9daa828907": {
+      "zh": "删除",
+      "en": ""
+    },
+    "core.TradePointWorkflow.abde0291c402": {
+      "zh": "物品名称（必填）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.94c00a683739": {
+      "zh": "图像（可选，仅支持 http/https 外部链接；其他输入将回退默认图标）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.66212e50a4f1": {
+      "zh": "输入外部图片链接（http/https）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.d4102e5d06a3": {
+      "zh": "已选择：",
+      "en": ""
+    },
+    "core.TradePointWorkflow.1eefb8ff59d1": {
+      "zh": "数量（必填）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.7318b436e4f0": {
+      "zh": "物品ID（可选）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.fb96b53e682c": {
+      "zh": "minecraft:xxx",
+      "en": "minecraft:xxx"
+    },
+    "core.TradePointWorkflow.8fecaddf9443": {
+      "zh": "简介（可选）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.a465933de3f1": {
+      "zh": "获得物品（ReceiveItems）",
+      "en": ""
+    },
+    "core.TradePointWorkflow.df9aaf8d1131": {
+      "zh": "添加获得物品",
+      "en": ""
+    },
+    "core.TradePointWorkflow.0d290e922711": {
+      "zh": "获得物品 #",
+      "en": ""
+    },
+    "core.TradePointWorkflow.01f1c99dc016": {
+      "zh": "交易点：交易点点坐标",
+      "en": ""
+    },
+    "core.TradePointWorkflow.0aadec55e355": {
+      "zh": "请在地图上点选交易点坐标。",
+      "en": ""
+    },
+    "core.TradePointWorkflow.db0a0a5eafba": {
+      "zh": "例如：64",
+      "en": ""
+    },
+    "core.TradePointWorkflow.13442d9df754": {
+      "zh": "当前点：x=",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.bebf4707e285": {
+      "zh": "定位道岔",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.c771d4b08faf": {
+      "zh": "在地图上定位一个点。每个端口到相应运行线或指定端点不得超过 3 格。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.8a79c40d7e3f": {
+      "zh": "返回信息",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.954a7163fe32": {
+      "zh": "确认位置",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.97cf2030374b": {
+      "zh": "道岔输出分类未配置。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.f6f4c4506839": {
+      "zh": "填写人必填。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.222bda8a17cb": {
+      "zh": "道岔采集需要唯一的实际输出分类。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.b22865e1fad6": {
+      "zh": "采集方案未绑定默认出口。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.24b9c8525577": {
+      "zh": "请先确认道岔位置。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.ee8c9b378510": {
+      "zh": "请选择有效的默认出口。",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.9552fe3bd366": {
+      "zh": "第 ",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.f9d529eacdf3": {
+      "zh": " 项",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.fd8a5f4c890a": {
+      "zh": "删除第 ",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.4655f7c41936": {
+      "zh": "铁路道岔采集",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.f7f86063545e": {
+      "zh": "道岔 ",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.7710ebeb4b38": {
+      "zh": "填写人 *",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.4fdb230a8672": {
+      "zh": "工作流编辑人",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.aa7af365a2bb": {
+      "zh": "铁路道岔 · ",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.40ae31d7e85f": {
+      "zh": "要素 ID *",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.1a1c5d10376a": {
+      "zh": "新建要素 ID",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.a85bd9bb0785": {
+      "zh": "道岔 ID 预览",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.c2184cc28a53": {
+      "zh": "自动 ID：",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.498e1d59b4d7": {
+      "zh": "退出",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.381469b7f95a": {
+      "zh": "下一步：定位道岔",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.67d42d7df38d": {
+      "zh": "返回信息页会清除当前道岔位置和默认出口，是否继续？",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.5c6d9e03a91e": {
+      "zh": "道岔默认出口",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.6b6d3dfe9273": {
+      "zh": "请选择有效出口",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.1d37158e089f": {
+      "zh": "返回定位",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.17d54634d4f4": {
+      "zh": "正在输出",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.c1d80bf6bf55": {
+      "zh": "输出道岔",
+      "en": ""
+    },
+    "core.useExternalWorkflowPages.e2b780add8ed": {
+      "zh": "回退失败，当前填写已保留。",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.da336fdc0dbd": {
+      "zh": "上一步",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.acfc4e74a650": {
+      "zh": "下一步",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.2791db1c9af1": {
+      "zh": "Warp点：填写者信息",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.283e9e840f49": {
+      "zh": "填写者（CreateBy）",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.2e7a57faee26": {
+      "zh": "例如：yz1825",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.2af6684e246a": {
+      "zh": "填写者会写入 CreateBy，并用于后续编辑记录。",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.4f860c3f9f8a": {
+      "zh": "Warp点：信息填写",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.2ff5a40d4071": {
+      "zh": "类别（Kind/SKind）",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.c1d4b5b8b2d3": {
+      "zh": "例如：主城-中心",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.85ec4bc3256c": {
+      "zh": "例如：MAIN1",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.675805262cd7": {
+      "zh": "例如：zthspawn",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.c7bcc6d27f3a": {
+      "zh": "（无）",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.fa6762e13eee": {
+      "zh": "输入关键词检索：可匹配 Name / ID",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.c60d167b3367": {
+      "zh": "例如：wiki.ria.red/xxx",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.3860764cc6ea": {
+      "zh": "Warp点坐标",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.8f2f76d683cd": {
+      "zh": "请在地图上点选 Warp 点坐标。",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.db0a0a5eafba": {
+      "zh": "例如：64",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.07eae73a97d0": {
+      "zh": "当前点：",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.1182c5454f11": {
+      "zh": "未选择",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.2cd0f3be8738": {
+      "zh": "取消",
+      "en": ""
+    },
+    "core.WarpPointWorkflow.6aed786f9027": {
+      "zh": "保存后将写入固定图层，并返回快捷测绘主页面。",
+      "en": ""
+    },
+    "core.WorkflowClassificationSelect.852be96ba9a0": {
+      "zh": "工作流分类",
+      "en": ""
+    },
+    "core.WorkflowClassificationSelect.8d928c5bebad": {
+      "zh": "请选择类型",
+      "en": ""
+    },
+    "core.WorkflowClassificationSelect.76fc3ebcc4db": {
+      "zh": "没有符合范围的分类",
+      "en": ""
+    },
+    "core.WorkflowClassificationSelect.24c56baaad23": {
+      "zh": "原选择已不属于当前可选范围，请重新选择。",
+      "en": ""
+    },
+    "core.WorkflowClassificationSelect.42885f0a20ed": {
+      "zh": "分类组没有符合当前绘制及编辑范围的分类。",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.ac6a5d5f2bda": {
+      "zh": "搜索准备超时，请重试。",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.6eb6a5e497d6": {
+      "zh": "数据来源已改变，请重试。",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.8d5791882303": {
+      "zh": "已取消搜索等待。",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.eaf4732ae3e9": {
+      "zh": "（等待中）",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.717cbb943d75": {
+      "zh": "正在准备搜索候选",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.fdc423587f24": {
+      "zh": "取消等待",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.7f7cbc870c8d": {
+      "zh": "检索池加载失败：{value0}",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.ed39fbe40504": {
+      "zh": "已取消搜索等待，编辑内容保留。",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.b8784c8dd563": {
+      "zh": "重试",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.77e7d1633c2f": {
+      "zh": "没有匹配的候选要素。",
+      "en": ""
+    },
+    "core.WorkflowHost.4a9c6462dca3": {
+      "zh": "工作流未注册",
+      "en": ""
+    },
+    "core.WorkflowHost.6be241afbf9f": {
+      "zh": "当前选择的工作流 key：",
+      "en": ""
+    },
+    "core.WorkflowHost.fb3c4e13357d": {
+      "zh": "返回工作流选择",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.3badcaef3337": {
+      "zh": "展示线＋上下行分别绘制",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.7974bf7e8d06": {
+      "zh": "展示线＋上下行合一绘制",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.54e5bed7d177": {
+      "zh": "单独绘制运行线",
+      "en": ""
+    },
+    "core.IntegratedRailWorkflowV2.6b6a46fc1a84": {
+      "zh": "单独绘制展示线",
+      "en": ""
+    },
+    "core.NativeRecordForm.37e0c2792f12": {
+      "zh": "存在缺失引用，可先本地保存，审核发布前须修复：\n",
+      "en": ""
+    },
+    "core.RoadWorkflow.714d87eb752b": {
+      "zh": "草稿点不足（至少 2 点）",
+      "en": ""
+    },
+    "core.SettlementBoundaryLineWorkflow.2bd8a1bca5a6": {
+      "zh": "类型选择无效，请返回上一页重新选择。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.d3b78912935f": {
+      "zh": "请先在地图上点选一个位置。",
+      "en": ""
+    },
+    "core.SpecialCulturalPointWorkflow.2bd8a1bca5a6": {
+      "zh": "类型选择无效，请返回上一页重新选择。",
+      "en": ""
+    },
+    "core.TeleportPointWorkflow.3fcfc3543325": {
+      "zh": "未选择目标 Warp 点",
+      "en": ""
+    },
+    "core.TradePointWorkflow.a8cea1cc765c": {
+      "zh": "未绘制点坐标",
+      "en": ""
+    },
+    "core.TurnoutCaptureHost.ad3d8289c637": {
+      "zh": "ID 已存在：",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.0a91dd58e61c": {
+      "zh": "正在确认数据发布",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.a891a581ecf1": {
+      "zh": "正在检查数据缓存",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.cd5f2ab3793c": {
+      "zh": "正在读取数据目录",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.74ef0482c2f8": {
+      "zh": "正在读取要素数据",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.950ec2db83e6": {
+      "zh": "正在更新数据缓存",
+      "en": ""
+    },
+    "core.WorkflowFeatureSearchSelect.d6a867bc1914": {
+      "zh": "正在生成搜索候选",
+      "en": ""
+    }
+  }
+}

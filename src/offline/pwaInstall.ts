@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {isOfflineMode,mapModeUrl} from './mode';
 interface InstallEvent extends Event {prompt():Promise<void>;userChoice:Promise<{outcome:'accepted'|'dismissed'}>}
 let prompt:InstallEvent|undefined,installed=false;
@@ -10,7 +11,7 @@ export function initializeInstallEvents(){
   window.addEventListener('appinstalled',()=>{installed=true;prompt=undefined;publish();});
 }
 export async function installCurrentApplication(){
-  const event=prompt;if(!event)throw Error('此浏览器没有提供安装请求，请使用浏览器菜单中的“安装应用/添加到主屏幕”。');
+  const event=prompt;if(!event)throw Error(webMessage('web.pwaInstall.a1497f62df69'));
   // This function is called directly from a separate user click, never after
   // asynchronous cache preparation (which loses the native user gesture).
   await event.prompt();const result=await event.userChoice;prompt=undefined;publish();return result;

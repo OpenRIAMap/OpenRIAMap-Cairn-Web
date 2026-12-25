@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {lazy,Suspense,type ComponentType} from 'react';
 import { Building2, Home, Leaf, Map, Route, ShoppingCart, Train, Zap } from 'lucide-react';
 const legacy:Record<string,ComponentType<{className?:string}>>={train:Train,route:Route,leaf:Leaf,home:Home,map:Map,zap:Zap,shoppingCart:ShoppingCart,building2:Building2};
@@ -31,5 +32,5 @@ const extra={
 export function resolveRuleButtonIcon(iconKey:string){
   const Icon=legacy[iconKey];if(Icon)return <Icon className="h-5 w-5"/>;
   const Extra=extra[iconKey as keyof typeof extra];
-  return Extra?<Suspense fallback={<span role="status" aria-label="图标加载中">…</span>}><Extra className="h-5 w-5"/></Suspense>:<span role="img" aria-label={`未注册图标 ${iconKey}`} className="text-red-600">?</span>;
+  return Extra?<Suspense fallback={<span role="status" aria-label={webMessage('web.ruleButtonIconRegistry.603a83d9cec6')}>…</span>}><Extra className="h-5 w-5"/></Suspense>:<span role="img" aria-label={webMessage('web.ruleButtonIconRegistry.0ef1666642f2',{value0:String(iconKey)})} className="text-red-600">?</span>;
 }

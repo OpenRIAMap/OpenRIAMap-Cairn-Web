@@ -1,3 +1,5 @@
+import {webMessage} from '../../i18n/web';
+import {UploadLock} from './UploadLock';
 import {GalleryMaintenance} from './GalleryMaintenance';
 import {projectAssetsEnabled} from '../../configRuntime/projectGallery';
 import {OfflineModeSettings} from './OfflineModeSettings';
@@ -175,12 +177,12 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
 
   const handleApplyDataSource = async () => {
     assertOnlineOperation('change-source');
-    setDataSourceStatus({ tone: 'info', text: '正在应用并重新读取当前世界数据…' });
+    setDataSourceStatus({ tone: 'info', text: webMessage('web.SettingsPanel.41ea3beca54d') });
     try {
       await applyDataSource(dataSourceDraft, 'settings');
-      setDataSourceStatus({ tone: 'success', text: '已应用，当前世界数据已按所选来源重新读取。' });
+      setDataSourceStatus({ tone: 'success', text: webMessage('web.SettingsPanel.a85dc4a89ed1') });
     } catch {
-      setDataSourceStatus({ tone: 'error', text: '读取失败。请在提示窗口中选择来源并明确重试。' });
+      setDataSourceStatus({ tone: 'error', text: webMessage('web.SettingsPanel.81ad17676830') });
     }
   };
 
@@ -221,7 +223,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
     setIsSyncingRules(true);
     try {
       if(isOfflineMode()){
-        const rows=await Promise.all((getOfflineSnapshot()?.worlds??[]).map(async ({worldId,dataset})=>({...await buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??'',unpublished:!!dataset.unpublished},false),localVersion:dataset.unpublished?'缓存时尚未发布':String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:dataset.unpublished?'按缓存时已核实的未发布状态进入；未进行联网检查。':'离线快照版本；未进行联网检查。'})));
+        const rows=await Promise.all((getOfflineSnapshot()?.worlds??[]).map(async ({worldId,dataset})=>({...await buildRuleWorldRow(worldId,{formalVersion:dataset.formalVersion===undefined?null:String(dataset.formalVersion),releaseId:dataset.releaseId??'',unpublished:!!dataset.unpublished},false),localVersion:dataset.unpublished?'缓存时尚未发布':String(dataset.formalVersion??dataset.mergeVersion),localReleaseId:dataset.releaseId??null,featureCount:dataset.features.length,errorMessage:dataset.unpublished?webMessage('web.SettingsPanel.75b9c91d238d'):webMessage('web.SettingsPanel.b428c4156c9c')})));
         const size=await storedWorldCacheSize();
       if(epoch===worldSyncEpoch.current){setRuleWorldRows(rows);setRuleCacheSize(size);}return rows;
       }
@@ -275,14 +277,14 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
   };
 
   const getRuleRowStatus = (row: RuleWorldRow): { text: string; className: string; icon: 'ok' | 'warn' | 'none' } => {
-    if(isOfflineMode())return {text:'离线快照',className:'text-blue-600',icon:'ok'};
-    if(row.cacheWarning)return {text:'在线可用 · 未保存',className:'text-orange-600',icon:'warn'};
-    if(row.publicationState==='unpublished')return {text:'尚未发布',className:'text-gray-600',icon:'none'};
-    if(row.publicationState==='disabled')return {text:'未启用',className:'text-gray-600',icon:'none'};
-    if (!row.remoteOk) return { text: '远端读取失败', className: 'text-orange-600', icon: 'warn' };
-    if (!row.localReleaseId) return { text: row.isLoaded ? '仅内存已加载' : '未缓存', className: 'text-gray-600', icon: 'none' };
-    if (row.localReleaseId === row.remoteReleaseId && row.localVersion === row.remoteVersion && (row.bindingRevision===undefined||row.bindingRevision===row.localBindingRevision)) return { text: '已缓存', className: 'text-green-600', icon: 'ok' };
-    return { text: '缓存待刷新', className: 'text-orange-600', icon: 'warn' };
+    if(isOfflineMode())return {text:webMessage('web.SettingsPanel.2d9a4ddbe96f'),className:'text-blue-600',icon:'ok'};
+    if(row.cacheWarning)return {text:webMessage('web.SettingsPanel.58e8966ab035'),className:'text-orange-600',icon:'warn'};
+    if(row.publicationState==='unpublished')return {text:webMessage('web.SettingsPanel.98d5200f51fa'),className:'text-gray-600',icon:'none'};
+    if(row.publicationState==='disabled')return {text:webMessage('web.SettingsPanel.f95ea7f4c063'),className:'text-gray-600',icon:'none'};
+    if (!row.remoteOk) return { text: webMessage('web.SettingsPanel.998b76421ab6'), className: 'text-orange-600', icon: 'warn' };
+    if (!row.localReleaseId) return { text: row.isLoaded ? webMessage('web.SettingsPanel.83683583ec75') : webMessage('web.SettingsPanel.727c5d912b4b'), className: 'text-gray-600', icon: 'none' };
+    if (row.localReleaseId === row.remoteReleaseId && row.localVersion === row.remoteVersion && (row.bindingRevision===undefined||row.bindingRevision===row.localBindingRevision)) return { text: webMessage('web.SettingsPanel.f1c11f48a592'), className: 'text-green-600', icon: 'ok' };
+    return { text: webMessage('web.SettingsPanel.094bf8049996'), className: 'text-orange-600', icon: 'warn' };
   };
 
   // 刷新当前主数据（Rules）
@@ -315,7 +317,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
 
   // 清除当前主数据缓存（Rules）
   const handleClearRuleCache = async () => {
-    if (!confirm('确定要清除当前世界数据缓存吗？已加载到内存的数据会在后续按需重新缓存。')) return;
+    if (!confirm(webMessage('web.SettingsPanel.75456c7b2690'))) return;
     if(dataSource.worldId)await clearStoredWorldsForSource(dataSource.worldId,dataSource);
     await syncRuleWorldRows();
   };
@@ -324,10 +326,10 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
     <AppCard className="w-full overflow-hidden sm:w-80 sm:max-h-[80vh] sm:flex sm:flex-col">
       {/* 头部 */}
       <div className="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
-        <h2 className="font-bold text-gray-800">设置</h2>
+        <h2 className="font-bold text-gray-800">{webMessage('web.SettingsPanel.df3d58c7d84b')}</h2>
         <AppButton
           onClick={onClose}
-          aria-label="关闭设置"
+          aria-label={webMessage('web.SettingsPanel.77b17fc4a52a')}
           className="p-1 hover:bg-gray-200 rounded"
         >
           <X className="w-5 h-5 text-gray-500" />
@@ -336,22 +338,22 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
 
       {/* 内容 */}
       <div className="cm-settings-disclosures space-y-4 p-4 sm:flex-1 sm:overflow-y-auto">
-        <SettingsDisclosure title="登录状态" icon={ShieldCheck}>
+        <SettingsDisclosure title={webMessage('web.SettingsPanel.0b83f3d0fe97')} icon={ShieldCheck}>
           {reviewAuth ? <SettingsSection title={reviewAuthTitle ?? '登录状态'} icon={ShieldCheck} grouped={false}><fieldset disabled={isOfflineMode()}><ReviewAuthSettingsSection auth={reviewAuth} hideTitle loginLabel={reviewAuthLoginLabel} onSessionChange={setVersionSession}/></fieldset></SettingsSection> : null}
-          <SettingsSection title="用户预填设置" icon={UserRound}><UserPrefillSettings/></SettingsSection>
+          <SettingsSection title={webMessage('web.SettingsPanel.2200126d7286')} icon={UserRound}><UserPrefillSettings/></SettingsSection>
         </SettingsDisclosure>
         {/* 世界数据版本 */}
-        <SettingsDisclosure title="数据和符号资源" icon={Database}><SettingsSection title="世界数据版本" icon={Database} grouped={false}>
+        <SettingsDisclosure title={webMessage('web.SettingsPanel.141a0d8dc73c')} icon={Database}><SettingsSection title={webMessage('web.SettingsPanel.a5fe34af4afe')} icon={Database} grouped={false}>
           <div className="bg-gray-50 rounded-lg p-3 space-y-3 text-sm">
             <div className="flex items-center justify-between text-xs text-gray-500">
-              <span>缓存大小</span>
+              <span>{webMessage('web.SettingsPanel.153ade311dd2')}</span>
               <span>{formatSize(ruleCacheSize)}</span>
             </div>
 
             {isSyncingRules && ruleWorldRows.length === 0 ? (
               <div className="flex items-center justify-center gap-2 py-4 text-gray-500">
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>正在读取世界版本…</span>
+                <span>{webMessage('web.SettingsPanel.35d76c82142d')}</span>
               </div>
             ) : (
               <div className="space-y-2">
@@ -369,31 +371,31 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
                       </div>
                       <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-gray-600">
                         <div className="flex justify-between gap-2">
-                          <span className="text-gray-500">远端版本</span>
-                          <span className="truncate text-gray-700" title={`正式版本：${row.remoteVersion}\n技术 ID：${row.remoteReleaseId ?? '—'}`}>
+                          <span className="text-gray-500">{webMessage('web.SettingsPanel.36eba02144da')}</span>
+                          <span className="truncate text-gray-700" title={webMessage('web.SettingsPanel.0c0be1a967b5',{value0:String(row.remoteVersion),value1:String(row.remoteReleaseId ?? '—')})}>
                             {compactFormalVersion(row.remoteVersion)}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-gray-500">持久版本</span>
-                          <span className="truncate text-gray-700" title={`正式版本：${row.localVersion ?? '未分配'}\n技术 ID：${row.localReleaseId ?? '—'}`}>
+                          <span className="text-gray-500">{webMessage('web.SettingsPanel.15566e9d2033')}</span>
+                          <span className="truncate text-gray-700" title={webMessage('web.SettingsPanel.0c0be1a967b5',{value0:String(row.localVersion ?? '未分配'),value1:String(row.localReleaseId ?? '—')})}>
                             {compactFormalVersion(row.localVersion)}
                           </span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
-                          <span className="text-gray-500">实际缓存时间</span>
+                          <span className="text-gray-500">{webMessage('web.SettingsPanel.d379b84978f2')}</span>
                           <span className="text-gray-700">{formatDate(row.cachedAt)}</span>
                         </div>
                         <div className="flex justify-between gap-2 col-span-2">
-                          <span className="text-gray-500">Features</span>
-                          <span className="text-gray-700">{row.featureCount ?? '—'}{row.isLoaded ? '（已加载）' : ''}</span>
+                          <span className="text-gray-500">{webMessage('web.SettingsPanel.5697d03daef4')}</span>
+                          <span className="text-gray-700">{row.featureCount ?? '—'}{row.isLoaded ? webMessage('web.SettingsPanel.d2fdb2369b6b') : ''}</span>
                         </div>
                       </div>
-                      {row.shownVersion?<p className="text-xs text-gray-600">当前显示版本：{row.shownVersion}</p>:null}
-                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}；当前在线数据可用，本版本尚未保存。完整离线就绪请以“PWA 和离线模式”中“运行模式与离线缓存”的核验结果为准。</p>:null}
-                      {row.localRecovery?<p className="text-xs text-amber-700">已使用同来源本地完整版本，尚未确认远端最新状态。</p>:null}
+                      {row.shownVersion?<p className="text-xs text-gray-600">{webMessage('web.SettingsPanel.7ba638eeb4c9')}{row.shownVersion}</p>:null}
+                      {row.cacheWarning?<p className="text-xs text-orange-700">{row.cacheWarning}{webMessage('web.SettingsPanel.32608da33109')}</p>:null}
+                      {row.localRecovery?<p className="text-xs text-amber-700">{webMessage('web.SettingsPanel.8dde5aac865c')}</p>:null}
                       {row.errorMessage?<p className="text-xs text-orange-700 break-words [overflow-wrap:anywhere]">{row.errorMessage}</p>:null}
-                      {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>数据发布身份</summary><p>远端技术数据 ID：{row.remoteReleaseId||'—'}</p><p>本地技术数据 ID：{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>发布批次：{row.publicationVersion} · 绑定修订：{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={!isOfflineMode()&&versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}
+                      {row.remoteReleaseId||row.localReleaseId?<details className="text-[11px] text-gray-500 break-words [overflow-wrap:anywhere]"><summary>{webMessage('web.SettingsPanel.909fed5e49d9')}</summary><p>{webMessage('web.SettingsPanel.453ec962a760')}{row.remoteReleaseId||'—'}</p><p>{webMessage('web.SettingsPanel.80e525fc93b3')}{row.localReleaseId||'—'}</p>{row.publicationVersion?<p>{webMessage('web.SettingsPanel.0ec4c61b165e')}{row.publicationVersion}{webMessage('web.SettingsPanel.b1a0177c69e2')}{row.bindingRevision??'—'}</p>:null}<WorldVersionControl worldId={row.worldId} name={row.name} canManage={!isOfflineMode()&&versionSession.status==='authenticated'&&Boolean(versionSession.roles?.some(role=>role==='maintainer'||role==='admin'))} onChanged={async()=>{await useRuleDataStore.getState().refreshWorlds([row.worldId]);await syncRuleWorldRows();}}/></details>:null}
                     </div>
                   );
                 })}
@@ -402,7 +404,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
           </div>
 
           </SettingsSection>
-          <SettingsSection title="运行数据读取来源" icon={Layers} grouped={false}>
+          <SettingsSection title={webMessage('web.SettingsPanel.81a65ef80e0f')} icon={Layers} grouped={false}>
           <fieldset disabled={isOfflineMode()} className="min-w-0"><DataSourceSelectionSection
             sources={dataSourceController.getSources()}
             policy={dataSourcePolicy}
@@ -412,11 +414,11 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
             status={dataSourceStatus??(retiredSourceNotice(dataSource.worldId)?{tone:'info',text:retiredSourceNotice(dataSource.worldId)}:null)}
             onDraftSourceIdChange={setDataSourceDraft}
             onApply={() => { void handleApplyDataSource(); }}
-            title="运行数据读取来源" hideTitle
+            title={webMessage('web.SettingsPanel.81a65ef80e0f')} hideTitle
             applyLabel="应用"
             appliedLabel="当前已应用"
             defaultSuffix="（默认）"
-            hint="切换后会清除仅依赖当前运行数据源的缓存，并重新读取当前世界；读取失败不会自动改用其他来源。"
+            hint={webMessage('web.SettingsPanel.7668a544fe53')}
             renderSupplemental={(context) => {
               const isGithubCandidate = isFormalGithubTransportSource(context.draftSource?.id,dataSource.worldId);
               const isGithubApplied = context.appliedSource?.id === context.draftSource?.id
@@ -424,7 +426,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
               if (!isGithubCandidate) return null;
               return (
                 <div className="rounded-md border border-gray-200 bg-gray-50 px-3 py-3 space-y-2">
-                  <div className="text-xs font-semibold text-gray-700">源数据仓库链接模式</div>
+                  <div className="text-xs font-semibold text-gray-700">{webMessage('web.SettingsPanel.9ec3540f0f2f')}</div>
                   <div className="flex items-center gap-2">
                     <select
                       className="min-w-0 flex-1 rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 disabled:bg-gray-100 disabled:text-gray-500"
@@ -437,7 +439,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
                     >
                       {sourceLinkModeDefs.map((mode) => (
                         <option key={mode.id} value={mode.id}>
-                          {mode.label}{mode.id === getDefaultSourceLinkModeId() ? '（默认）' : ''}
+                          {mode.label}{mode.id === getDefaultSourceLinkModeId() ? webMessage('web.SettingsPanel.a10f79ad92e6') : ''}
                         </option>
                       ))}
                     </select>
@@ -445,14 +447,12 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
                       onClick={() => { void handleApplySourceLinkMode(); }}
                       disabled={!isGithubApplied || context.isApplying}
                       className="shrink-0 rounded bg-blue-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-blue-600 disabled:bg-blue-300"
-                    >
-                      应用
-                    </AppButton>
+                    >{webMessage('web.SettingsPanel.63c73c4730f4')}</AppButton>
                   </div>
                   <div className="text-[11px] leading-relaxed text-gray-500">
                     {isGithubApplied
-                      ? `当前已应用：${sourceLinkModeDefs.find((mode) => mode.id === sourceLinkModeApplied)?.label ?? sourceLinkModeApplied}。应用后会清空运行数据缓存、刷新并重新尝试当前世界；失败不会自动切换来源。`
-                      : '请先应用 GitHub 镜像作为运行数据读取来源，再选择链接模式。'}
+                      ? webMessage('web.SettingsPanel.555ad791ba38',{value0:String(sourceLinkModeDefs.find((mode) => mode.id === sourceLinkModeApplied)?.label ?? sourceLinkModeApplied)})
+                      : webMessage('web.SettingsPanel.7c88d2158559')}
                   </div>
                   {sourceLinkModeStatus ? <div className="text-[11px] text-green-600">{sourceLinkModeStatus}</div> : null}
                 </div>
@@ -460,11 +460,11 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
             }}
           />
 
-          </fieldset><div className="flex gap-2"><AppButton disabled={isOfflineMode()||comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?'正在比较…':'比较权威来源和镜像'}</AppButton></div>
-          <ConfigDialog open={comparisonOpen} title="权威来源和镜像对比" onClose={()=>setComparisonOpen(false)}><p role="status">{comparisonBusy?'正在读取并比较来源版本…':comparisonError||sourceComparison?.text||'尚未获得比较结果。'}</p></ConfigDialog>
+          </fieldset><div className="flex gap-2"><AppButton disabled={isOfflineMode()||comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?webMessage('web.SettingsPanel.24ddfe750363'):webMessage('web.SettingsPanel.a45c66cf5653')}</AppButton></div>
+          <ConfigDialog open={comparisonOpen} title={webMessage('web.SettingsPanel.7fc29bdd9291')} onClose={()=>setComparisonOpen(false)}><p role="status">{comparisonBusy?webMessage('web.SettingsPanel.000fa4757666'):comparisonError||sourceComparison?.text||'尚未获得比较结果。'}</p></ConfigDialog>
 
           </SettingsSection>
-          <SettingsSection title="数据缓存" icon={Archive}>
+          <SettingsSection title={webMessage('web.SettingsPanel.e8527559e64d')} icon={Archive}>
           <div className="flex flex-wrap gap-2">
             <AppButton
               onClick={handleRefreshRules}
@@ -476,7 +476,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
               ) : (
                 <RefreshCw className="w-4 h-4" />
               )}
-              <span>刷新数据</span>
+              <span>{webMessage('web.SettingsPanel.0468ee76ee3d')}</span>
             </AppButton>
 
             <AppButton
@@ -485,7 +485,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
               className="flex items-center justify-center gap-1.5 px-3 py-2 bg-gray-200 hover:bg-gray-300 disabled:bg-gray-100 text-gray-700 text-sm rounded-lg transition-colors"
             >
               <Trash2 className="w-4 h-4" />
-              <span>清除缓存</span>
+              <span>{webMessage('web.SettingsPanel.9a816c6580ef')}</span>
             </AppButton>
           </div>
           {rulesRefreshProgress ? (
@@ -497,72 +497,74 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
         </SettingsSection>
         <MapSymbolCacheSettings world={dataSource.worldId}/>
         </SettingsDisclosure>
-        <SettingsDisclosure title="PWA 和离线模式" icon={Smartphone}>
-          <SettingsSection title="运行模式与离线缓存" icon={Archive}><OfflineModeSettings/></SettingsSection>
-          <SettingsSection title="PWA 与离线应用" icon={Smartphone}><PwaSettings/></SettingsSection>
+        <SettingsDisclosure title={webMessage('web.SettingsPanel.d26a9e439fb2')} icon={Smartphone}>
+          <SettingsSection title={webMessage('web.SettingsPanel.0e52848441fe')} icon={Archive}><OfflineModeSettings/></SettingsSection>
+          <SettingsSection title={webMessage('web.SettingsPanel.71ce773a56d2')} icon={Smartphone}><PwaSettings/></SettingsSection>
         </SettingsDisclosure>
-        <SettingsDisclosure title="界面外观" icon={Palette}><SettingsSection title="界面外观" icon={Palette}>
+        <SettingsDisclosure title={webMessage('web.SettingsPanel.484e7d0609b1')} icon={Palette}><SettingsSection title={webMessage('web.SettingsPanel.484e7d0609b1')} icon={Palette}>
             <label className="flex flex-wrap items-center justify-between gap-2">
-              <span>页面配色</span>
+              <span>{webMessage('web.SettingsPanel.e2ac03b1100a')}</span>
               <select className="max-w-full rounded border px-2 py-1" value={appearance.color}
                 onChange={event => setAppearancePreferences({ color: event.currentTarget.value as ColorPreference })}>
-                <option value="light">浅色</option>
-                <option value="dark">深色</option>
-                <option value="system">遵照浏览器配色</option>
+                <option value="light">{webMessage('web.SettingsPanel.aa0819dfc4d8')}</option>
+                <option value="dark">{webMessage('web.SettingsPanel.a6b75d068032')}</option>
+                <option value="system">{webMessage('web.SettingsPanel.c6e0b209edb1')}</option>
               </select>
             </label>
             <label className="hidden flex-wrap items-center justify-between gap-2 sm:flex">
-              <span>显示效果</span>
+              <span>{webMessage('web.SettingsPanel.0dd8e40ab20f')}</span>
               <select className="max-w-full rounded border px-2 py-1" value={appearance.layout}
                 onChange={event => setAppearancePreferences({ layout: event.currentTarget.value as PanelLayout })}>
-                <option value="cards">方正卡片与边栏</option>
-                <option value="floating">浮动卡片</option>
-                <option value="compact">紧凑型与边栏</option>
+                <option value="cards">{webMessage('web.SettingsPanel.c38e74ab05c2')}</option>
+                <option value="floating">{webMessage('web.SettingsPanel.caf35c8cee57')}</option>
+                <option value="compact">{webMessage('web.SettingsPanel.0304bfe62f2f')}</option>
               </select>
             </label>
         </SettingsSection></SettingsDisclosure>
 
         {/* 配置编辑入口 */}
         {onOpenConfigStudio ? (
-          <SettingsDisclosure title="配置文件工作台" icon={SlidersHorizontal}><SettingsSection title="配置文件工作台" icon={SlidersHorizontal}>
+          <SettingsDisclosure title={webMessage('web.SettingsPanel.7e5c7a745e76')} icon={SlidersHorizontal}><SettingsSection title={webMessage('web.SettingsPanel.7e5c7a745e76')} icon={SlidersHorizontal}>
             <div className="bg-blue-50 rounded-lg p-3 space-y-2 text-sm text-blue-900">
-              <p>本地可视化编辑分类、字段、渲染规则、交互基线与通用包含关系。</p>
-              <p className="text-xs">主地图使用正式发布配置。工作台保存本地编辑版本，实验室用于试运行；正式发布需通过全局核验和维护者身份确认。</p>
-              {compatibility.length?<details className="text-xs"><summary>{compatibility.length} 条历史记录的分类未包含在当前配置中</summary><p>这些记录暂不进入显示、搜索和引用池，原始数据保留。补充合法分类并发布后可重新读取。</p>{compatibility.map((item,index)=><p className="break-all" key={index}>{item.id} · {Object.values(item.path).join('/')}</p>)}</details>:null}
+              <p>{webMessage('web.SettingsPanel.a387926a87ee')}</p>
+              <p className="text-xs">{webMessage('web.SettingsPanel.787bb352d7e8')}</p>
+              {compatibility.length?<details className="text-xs"><summary>{compatibility.length}{webMessage('web.SettingsPanel.06dd1cc5b438')}</summary><p>{webMessage('web.SettingsPanel.23fbc55355be')}</p>{compatibility.map((item,index)=><p className="break-all" key={index}>{item.id} · {Object.values(item.path).join('/')}</p>)}</details>:null}
             </div>
             <AppButton
               onClick={onOpenConfigStudio}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-indigo-500 hover:bg-indigo-600 text-white text-sm rounded-lg transition-colors"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>打开配置文件工作台</span>
+              <span>{webMessage('web.SettingsPanel.530ee23c664c')}</span>
             </AppButton>
             {onOpenConfigLab ? <AppButton
               onClick={onOpenConfigLab}
               className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-sm rounded-lg transition-colors"
             >
               <SlidersHorizontal className="w-4 h-4" />
-              <span>打开配置运行实验室</span>
+              <span>{webMessage('web.SettingsPanel.f2e0bedfd97d')}</span>
             </AppButton> : null}
             <AppButton disabled={isOfflineMode()} onClick={() => window.location.assign('/legacy-v1/')} className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm rounded-lg">
-              <SlidersHorizontal className="w-4 h-4" /><span>旧渲染规则入口</span>
+              <SlidersHorizontal className="w-4 h-4" /><span>{webMessage('web.SettingsPanel.3179d8c78417')}</span>
             </AppButton>
           </SettingsSection></SettingsDisclosure>
         ) : null}
 
-        {formal&&formalConfiguration?<SettingsDisclosure title="正式配置身份" icon={SlidersHorizontal}>
-          <SettingsSection title="正式配置身份" icon={SlidersHorizontal}>
-          <p>当前使用：{configurationSourceLabel(formalConfiguration.source)}</p>
-          <p>权威正式配置：{formalConfiguration.authority ? `r${formalConfiguration.authority.revision} / c${formalConfiguration.authority.contractRevision}` : '云端最新版本未确认'}</p>
-          {formalConfiguration.gallery ? <p className="break-all">实际图库：{formalConfiguration.gallery.sha256}</p> : null}
-          <p>{formal.packageId} · 契约c{formal.contractRevision} / 修订r{formal.revision}</p>
+        {formal&&formalConfiguration?<SettingsDisclosure title={webMessage('web.SettingsPanel.3322da4494cc')} icon={SlidersHorizontal}>
+          <SettingsSection title={webMessage('web.SettingsPanel.3322da4494cc')} icon={SlidersHorizontal}>
+          <p>{webMessage('web.SettingsPanel.b4c445e694bd')}{configurationSourceLabel(formalConfiguration.source)}</p>
+          <p>{webMessage('web.SettingsPanel.843088520f6f')}{formalConfiguration.authority ? `r${formalConfiguration.authority.revision} / c${formalConfiguration.authority.contractRevision}` : webMessage('web.SettingsPanel.7253b4ef3ca0')}</p>
+          {formalConfiguration.gallery ? <p className="break-all">{webMessage('web.SettingsPanel.66c6a460a56a')}{formalConfiguration.gallery.sha256}</p> : null}
+          <p>{formal.packageId}{webMessage('web.SettingsPanel.19989b76117c')}{formal.contractRevision}{webMessage('web.SettingsPanel.723b9012c938')}{formal.revision}</p>
           <p>{formal.releaseId}</p>
-          <details><summary>配置摘要</summary><p>{formal.configSha256}</p></details>
-          <p>本地工作台草稿与试运行版本独立保存，不作为主地图正式配置。</p>
+          <details><summary>{webMessage('web.SettingsPanel.f715ec23919e')}</summary><p>{formal.configSha256}</p></details>
+          <p>{webMessage('web.SettingsPanel.eb80ac318db4')}</p>
           </SettingsSection>
-          {projectAssetsEnabled() ? <SettingsSection title="配置和图库读取来源" icon={Layers} grouped={false}><ConfigurationSourceSettings formal={formalConfiguration} guardConfigurationChange={guardConfigurationChange}/></SettingsSection> : null}
+          {projectAssetsEnabled() ? <SettingsSection title={webMessage('web.SettingsPanel.c3001beb0f69')} icon={Layers} grouped={false}><ConfigurationSourceSettings formal={formalConfiguration} guardConfigurationChange={guardConfigurationChange}/></SettingsSection> : null}
         </SettingsDisclosure>:null}
-        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsDisclosure title="管理员设置" icon={ShieldCheck}><SettingsSection title="管理员设置" icon={ShieldCheck}><GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure={versionSession.roles?.some(role=>['maintainer','admin'].includes(role))??false}/>{projectAssetsEnabled()&&versionSession.roles?.some(role=>['maintainer','admin'].includes(role))?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsSection></SettingsDisclosure>:null}
+        {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsDisclosure title={webMessage('web.SettingsPanel.8dd597bd5d21')} icon={ShieldCheck}><SettingsSection title={webMessage('web.SettingsPanel.8dd597bd5d21')} icon={ShieldCheck}><UploadLock key={'lock-'+versionSession.principalId+sourceScope} worldId={dataSource.worldId} onDenied={()=>setVersionSession({status:'anonymous'})}/>
+            <GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure onDenied={()=>setVersionSession({status:'anonymous'})}/>
+            {projectAssetsEnabled()?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsSection></SettingsDisclosure>:null}
       </div>
     </AppCard>
   );

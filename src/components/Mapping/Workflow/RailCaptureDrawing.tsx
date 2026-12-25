@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowLeft,Check} from 'lucide-react';
 import AppButton from '../../ui/AppButton';
@@ -18,5 +19,5 @@ export function RailCaptureDrawing({identity,title,summary,path,kind,allowParts=
     return saved.current;
   };
   useEffect(()=>{const b=latest.current.bridge;b.setDrawingTarget?.(path,allowParts);b.setDrawMode(kind==='Point'?'point':kind==='LineString'?'polyline':'polygon');if(saved.current.drawing)b.restoreDrawingDraft?.(saved.current.drawing);else if(saved.current.geometry)b.setDrawingGeometry?.(saved.current.geometry);setDrawingReady(true);return()=>{archive();b.suspendDrawMode();b.clearTempPoints();};},[identity]);
-  return <section aria-label={title+'绘制'} className="space-y-3"><h3 className="text-sm font-semibold">{title}</h3>{typeof summary==='function'?summary(drawingReady?bridge.getDrawingGeometry?.()??initial?.geometry:initial?.geometry):summary}<p className="text-xs opacity-70">使用现有地图绘图工具。完成后隐藏暂存，最后一同输出。</p><div className="flex flex-wrap justify-between gap-2"><AppButton className={captureButton} onClick={()=>returning?onCancel?.():onBack(archive())}><ArrowLeft size={17}/>{returning?'取消修改':'上一步'}</AppButton><AppButton className={captureButton} onClick={()=>onConfirm(archive())}><Check size={17}/>{returning?'返回':'暂存并下一步'}</AppButton></div></section>;
+  return <section aria-label={title+'绘制'} className="space-y-3"><h3 className="text-sm font-semibold">{title}</h3>{typeof summary==='function'?summary(drawingReady?bridge.getDrawingGeometry?.()??initial?.geometry:initial?.geometry):summary}<p className="text-xs opacity-70">{coreMessage('core.RailCaptureDrawing.bf75c9e607fd')}</p><div className="flex flex-wrap justify-between gap-2"><AppButton className={captureButton} onClick={()=>returning?onCancel?.():onBack(archive())}><ArrowLeft size={17}/>{returning?coreMessage('core.RailCaptureDrawing.fada4dfc38e3'):coreMessage('core.RailCaptureDrawing.da336fdc0dbd')}</AppButton><AppButton className={captureButton} onClick={()=>onConfirm(archive())}><Check size={17}/>{returning?coreMessage('core.RailCaptureDrawing.572cf45ba436'):coreMessage('core.RailCaptureDrawing.f7b1060b4841')}</AppButton></div></section>;
 }

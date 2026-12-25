@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import type { ConfigurationIdentity } from './formalConfiguration';
 export type ValidationReceipt = { configSha256: string; contractRevision: number; validatorFingerprint: string; resourceFingerprint: string };
 export type FormalCacheRecord = { identity: ConfigurationIdentity; bytes: Uint8Array; receipt: ValidationReceipt; savedAt: string; gallery?: import('./projectGallery').ProjectGallery; source?: import('./projectGallery').ProjectAssetSource };
@@ -6,8 +7,8 @@ async function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1);
     let settled=false;const fail=(error:unknown)=>{if(settled)return;settled=true;clearTimeout(timer);reject(error);};
-    const timer=setTimeout(()=>fail(Error('正式配置缓存暂时不可读')),500);
-    request.onblocked=()=>fail(Error('正式配置缓存被其他页面占用'));
+    const timer=setTimeout(()=>fail(Error(webMessage('web.formalCache.251af7198357'))),500);
+    request.onblocked=()=>fail(Error(webMessage('web.formalCache.ab87a80f042a')));
     request.onupgradeneeded = () => { request.result.createObjectStore(storeName); };
     request.onsuccess = () => {if(settled){request.result.close();return;}settled=true;clearTimeout(timer);request.result.onversionchange=()=>request.result.close();resolve(request.result);};
     request.onerror = () => fail(request.error);

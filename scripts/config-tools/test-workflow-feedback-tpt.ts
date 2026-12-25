@@ -55,3 +55,84 @@ assert.throws(()=>validateIncomingBatch(c19,entrances,[],[],{checkAffectedStruct
  return true;
 });
 console.log(JSON.stringify({valid:report.valid,warnings:report.issues.length,designNotes:report.designNotes?.length,originalUnchanged:true}));
+
+import {format,coreText} from '../../src/i18n/core';
+import {text as interfaceText,setInterfaceLocale} from '../../src/i18n/web';
+import {currentDiagnostics,diagnosticError,measuredFetch,readJsonResponse} from '../../src/feedback/network';
+{
+ const keys=new Set<string>();
+ const placeholders=(value:string)=>[...value.matchAll(/\{([A-Za-z][\w]*)\}/g)].map(m=>m[1]).sort();
+ for(const side of ['Web','Core']){
+   const raw=fs.readFileSync('src/i18n/CairnMap.'+side+'.lang.json','utf8').replaceAll('\r\n','\n');
+   const parsed=JSON.parse(raw);
+   assert.equal(raw,JSON.stringify(parsed,null,2)+'\n','Catalog has duplicate keys or unstable formatting');
+   for(const [key,row] of Object.entries(parsed.messages) as [string,{zh:string,en:string}][]){
+     assert(!keys.has(key),key);keys.add(key);
+     assert(row.zh.trim() && typeof row.en==='string',key);
+     const legacy=key.match(/\.([a-f0-9]{12})$/);
+     if(!legacy)assert(row.en.trim(),key);
+     if(row.en)assert.deepEqual(placeholders(row.zh),placeholders(row.en),key);
+   }
+   if(side==='Web'){
+     assert.equal(Object.keys(parsed.feedback).length,244);
+     const original=Object.fromEntries(Object.entries(parsed.feedback).slice(0,234));
+     assert.equal(createHash('sha256').update(JSON.stringify(original,null,2)+'\n').digest('hex'),
+       'f15223fa8dabb96dfb0d0e3c6369e996627614f2e5e57597e36c2e8da4632da2');
+     for(const [code,row] of Object.entries(parsed.feedback).slice(234) as [string,any][]){
+       assert(!parsed.messages[code]&&row.zh.trim()&&row.en.trim(),code);
+     }
+     assert.equal(Object.values(parsed.feedback).filter((entry:any)=>!entry.en.trim()).length,134);
+     assert.deepEqual(parsed.feedback,JSON.parse(fs.readFileSync('src/feedback/remoteFeedbackCatalog.json','utf8')));
+   }
+ }
+ for(const file of fs.readdirSync('src',{recursive:true}) as string[]){
+   if(!/\.tsx?$/.test(file))continue;
+   const source=fs.readFileSync('src/'+file,'utf8');
+   for(const [,key] of source.matchAll(/(?:webMessage|coreMessage)\('([^']+)'/g))assert(keys.has(key),key);
+ }
+ assert.equal(coreText('validation.required','zh',{field:'{field}'}),'请填写「{field}」');
+ assert.equal(format({zh:'正文',en:''},'fr'),'正文');
+ assert.equal(format(undefined,'zh'),'—');
+ setInterfaceLocale('en');assert.match(interfaceText('diag.timeout'),/[a-z]/i);setInterfaceLocale('zh');
+ const count=currentDiagnostics().length;
+ await assert.rejects(measuredFetch('review',()=>Promise.reject(new DOMException('cancelled','AbortError'))),{name:'AbortError'});
+ assert.equal(currentDiagnostics().length,count);
+ await assert.rejects(readJsonResponse(new Response('<private>'),'review',true),(e:any)=>e.uncertain&&!e.message.includes('private'));
+ const bad=diagnosticError('upload',new Response('',{status:423}),{error:'maintenance-active',token:'secret-test'},true);
+ assert.match(bad.message,/维护/);assert.equal(bad.uncertain,false);
+ const lost=diagnosticError('lock',undefined,{detail:'secret-test'},true,'loading');
+ assert.ok(lost.uncertain);assert.equal(lost.diagnostic.server,false);
+ for(let i=0;i<35;i++)diagnosticError('sync',undefined,{detail:'secret-test'});
+ assert.equal(currentDiagnostics().length,32);
+ assert.doesNotMatch(JSON.stringify(currentDiagnostics()),/secret-test/);
+}
+console.log('Language ownership, parameters, compatibility, cancellation, bounded local diagnostics passed.');
+
+{
+ const {localeBundles}=await import('../locale-bundles.mjs');
+ const plugin=localeBundles() as any;
+ plugin.configResolved({root:process.cwd()});
+ let seen=0;
+ for(const side of ['Web','Core']){
+   const startup=JSON.parse(plugin.load(process.cwd()+'/src/i18n/CairnMap.'+side+'.lang.json'));
+   assert(!Object.keys(startup.messages).some(k=>/\.[a-f0-9]{12}$/.test(k)));
+ }
+ for(const name of fs.readdirSync('src',{recursive:true}) as string[]){
+   if(!/\.tsx?$/.test(name))continue;
+   const code=fs.readFileSync('src/'+name,'utf8');
+   const built=plugin.transform(code,'/src/'+name)?.code??code;
+   const keys=[...code.matchAll(/(?:webMessage|coreMessage)\('([^']+\.[a-f0-9]{12})'/g)];
+   for(const [,k] of keys)assert(!built.includes("'"+k+"'"),k);
+   seen+=keys.length;
+ }
+ assert(seen>6600);
+ setInterfaceLocale('fr','en');
+ assert.match(interfaceText('diag.timeout'),/[a-z]/i);
+ setInterfaceLocale('zh');
+ for(const [code,status] of [['review-revision-conflict',409],['data-sync-admission-paused',409],['data-sync-queue-capacity',429]] as const){
+   await assert.rejects(readJsonResponse(Response.json({error:code},{status}),'upload',true),
+     (error:any)=>error.code===code&&error.status===status&&!error.uncertain);
+ }
+ const bad=diagnosticError('upload',new Response('{}'),{error:'https://local.invalid/?signature=PRIVATE_SAMPLE'},false,'verification');
+ assert(!bad.message.includes('PRIVATE_SAMPLE'));
+}

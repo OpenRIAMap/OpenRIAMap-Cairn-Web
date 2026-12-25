@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import { ConfigDialog } from './ConfigDialog';
 import { classificationPathKey } from './runtime';
 import type { prepareCategoryDeletion } from './categoryDeletion';
@@ -9,19 +10,19 @@ export function CategoryDeletionDialog({ plan, onClose, onConfirm }: {
 }) {
   const errors = plan?.report.issues.filter(issue => issue.severity === 'error') ?? [];
   const occupied = plan?.occupied.reduce((sum, issue) => sum + (issue.count ?? 0), 0) ?? 0;
-  return <ConfigDialog open={Boolean(plan)} title="删除分类及其全部子分类" onClose={onClose}>
+  return <ConfigDialog open={Boolean(plan)} title={webMessage('web.CategoryDeletionDialog.1727a7461dc9')} onClose={onClose}>
     {plan ? <>
-      <p className="text-sm">将删除以下 {plan.nodes.length} 个分类定义；不会删除实际要素数据或其他模块。当前挂载记录中有 {occupied} 条仍使用这些分类。</p>
-      <details open className="cm-subsection text-xs"><summary>完整删除范围</summary>
+      <p className="text-sm">{webMessage('web.CategoryDeletionDialog.99186888219b')}{plan.nodes.length}{webMessage('web.CategoryDeletionDialog.841ad8e98be4')}{occupied}{webMessage('web.CategoryDeletionDialog.f1f8b192e81b')}</p>
+      <details open className="cm-subsection text-xs"><summary>{webMessage('web.CategoryDeletionDialog.9c0f22145e88')}</summary>
         <ul className="mt-2 max-h-48 overflow-auto">{plan.nodes.map(node => <li key={node.nodeId}>{classificationPathKey(node.path)}</li>)}</ul>
       </details>
-      {errors.length ? <details open className="cm-subsection text-xs text-rose-700"><summary>删除后需修复的核验问题（{errors.length}）</summary>
+      {errors.length ? <details open className="cm-subsection text-xs text-rose-700"><summary>{webMessage('web.CategoryDeletionDialog.57f5b8c11668')}{errors.length}）</summary>
         <ul className="mt-2 max-h-48 overflow-auto">{errors.map((issue, index) => <li key={index}>{issue.path}：{issue.message}</li>)}</ul>
       </details> : null}
-      <p className="text-xs text-slate-600">确认后只暂存到整包草稿，可切换区域修复引用；仍有数据占用或有效引用时，顶部整包核验保存会被阻断。放弃整包草稿可恢复。</p>
+      <p className="text-xs text-slate-600">{webMessage('web.CategoryDeletionDialog.614c3c8980a0')}</p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={onClose}>取消删除分类</button>
-        <button type="button" className="rounded bg-rose-700 px-3 py-1.5 text-sm text-white" onClick={onConfirm}>暂存删除到整包草稿</button>
+        <button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={onClose}>{webMessage('web.CategoryDeletionDialog.8ae3e8352a77')}</button>
+        <button type="button" className="rounded bg-rose-700 px-3 py-1.5 text-sm text-white" onClick={onConfirm}>{webMessage('web.CategoryDeletionDialog.0e6d17b8e0ed')}</button>
       </div>
     </> : null}
   </ConfigDialog>;

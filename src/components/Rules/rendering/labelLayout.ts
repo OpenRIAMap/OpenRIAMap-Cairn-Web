@@ -1,3 +1,4 @@
+import {noteIntersection} from '../../../feedback/performance';
 import {fontMeasurementEpoch} from './label/measurementEpoch';
 import {fullLabelWrapCandidates,type AdaptiveWrapPolicy} from './label/adaptiveWrap';
 import {displayCharacters} from './label/labelTextFormat';
@@ -489,6 +490,7 @@ export type AvoidRectPx = {
 type Rect = { x: number; y: number; w: number; h: number };
 
 function rectIntersects(a: Rect, b: Rect) {
+  noteIntersection();
   return (
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y
   );

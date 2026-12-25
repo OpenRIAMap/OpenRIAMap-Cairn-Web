@@ -1,14 +1,15 @@
+import {webMessage} from '../../i18n/web';
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, PackageOpen } from 'lucide-react';
 import AppCard from '@/components/ui/AppCard';
 import { useFeatureModuleStore } from '@/store/featureModuleStore';
 
 const MODULE_LABELS = {
-  measuring: '测绘扩展模块',
-  review: '审核与测绘扩展模块',
-  legacy: '旧图层扩展模块',
-  configuration: '配置编辑分包',
-  'legacy-v1': 'V1 兼容分包',
+  measuring: webMessage('web.FeatureModuleLoadingOverlay.fe17a312a37e'),
+  review: webMessage('web.FeatureModuleLoadingOverlay.46edac55002e'),
+  legacy: webMessage('web.FeatureModuleLoadingOverlay.917645e9fe12'),
+  configuration: webMessage('web.FeatureModuleLoadingOverlay.71f611dcaf19'),
+  'legacy-v1': webMessage('web.FeatureModuleLoadingOverlay.c666eaa613f2'),
 } as const;
 
 const STEP_TEXTS = {
@@ -78,9 +79,7 @@ export default function FeatureModuleLoadingOverlay() {
               <PackageOpen className="h-5 w-5 text-blue-600" />
               <span>{MODULE_LABELS[overlay.moduleKey]}</span>
             </div>
-            <p className="mt-1 text-sm leading-6 text-slate-600">
-              正在加载扩展模块资源，完成后将自动继续刚才的操作。
-            </p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">{webMessage('web.FeatureModuleLoadingOverlay.eeaef2fc69c5')}</p>
           </div>
         </div>
 

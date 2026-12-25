@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {reportExternalMissing} from './externalFormFeedback';
 import {RequiredFieldsHint} from '@/configStudio/RequiredFieldsHint';
 import {ExternalWorkflowJournal} from './externalWorkflowJournal';
@@ -126,9 +127,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -138,9 +137,7 @@ function TopNav(props: TopNavProps) {
             aria-disabled={!!nextDisabled}
             onClick={event=>{const root=event.currentTarget.closest<HTMLElement>('.p-3');if(root&&!reportExternalMissing(root))return;if(!nextDisabled)onNext?.();}}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
       <RequiredFieldsHint/>
@@ -309,7 +306,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
   const onNextFromCreator = () => {
     const id = creatorId.trim();
     if (!id) {
-      window.alert('请填写填写者ID');
+      window.alert(coreMessage('core.RailwayWorkflow.9695e65f053b'));
       return;
     }
     bridgeRef.current.setEditorId(id);
@@ -329,7 +326,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       return;
     }
     if (!saved.pts || saved.pts.length < 2) {
-      window.alert('中心线控制点至少需要 2 个点');
+      window.alert(coreMessage('core.RailwayWorkflow.7558b68eb35f'));
       return;
     }
 
@@ -433,12 +430,12 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
   // --------- Info page: Complete actions ----------
   const validateInfoForm = () => {
     const need: Array<[keyof InfoForm, string]> = [
-      ['lineName', '线路名'],
-      ['bureau', '路局代码'],
-      ['lineNo', '线路编号'],
-      ['colorHexNoHash', '标准色号'],
-      ['startStation', '起始站'],
-      ['endStation', '终点站'],
+      ['lineName', coreMessage('core.RailwayWorkflow.ade1bc6ca798')],
+      ['bureau', coreMessage('core.RailwayWorkflow.cc179fd0eced')],
+      ['lineNo', coreMessage('core.RailwayWorkflow.57cd7df0be81')],
+      ['colorHexNoHash', coreMessage('core.RailwayWorkflow.d993b73df064')],
+      ['startStation', coreMessage('core.RailwayWorkflow.c95c05bc3c5c')],
+      ['endStation', coreMessage('core.RailwayWorkflow.6f9ccd47bf72')],
     ];
     for (const [k, label] of need) {
       if (!nonEmpty(info[k])) return { ok: false as const, error: `信息未填写完成：缺少 ${label}` };
@@ -457,11 +454,11 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       return;
     }
     if (!creatorId.trim()) {
-      window.alert('填写者ID为空，请返回第一步填写');
+      window.alert(coreMessage('core.RailwayWorkflow.20a48a5ca400'));
       return;
     }
     if (centerPoints.length < 2) {
-      window.alert('中心线为空或点数不足，请返回第二步绘制中心线');
+      window.alert(coreMessage('core.RailwayWorkflow.6f71efb5b451'));
       return;
     }
 
@@ -483,7 +480,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
     });
 
     if (!baseCommit.ok) {
-      window.alert(`输出失败：${baseCommit.error}`);
+      window.alert(coreMessage('core.RailwayWorkflow.1b94d1d0a9e7',{value0:String(baseCommit.error)}));
       return;
     }
 
@@ -496,7 +493,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
     // 上/下行：根据分支处理
     if (!branchChoice) {
       // 理论上不会发生（因为会经过 branch 页），但做兜底
-      window.alert('未选择工作流分支');
+      window.alert(coreMessage('core.RailwayWorkflow.d3e183cc8cdd'));
       return;
     }
 
@@ -551,7 +548,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
           allowAutoSwapByCanonical: false,
         });
         if (!c1.ok) {
-          window.alert(`输出下行失败：${c1.error}`);
+          window.alert(coreMessage('core.RailwayWorkflow.afe95b616023',{value0:String(c1.error)}));
           return;
         }
 
@@ -565,7 +562,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
           allowAutoSwapByCanonical: false,
         });
         if (!c2.ok) {
-          window.alert(`输出上行失败：${c2.error}`);
+          window.alert(coreMessage('core.RailwayWorkflow.1885fc02cf9d',{value0:String(c2.error)}));
           return;
         }
       } else {
@@ -579,7 +576,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
           allowAutoSwapByCanonical: false,
         });
         if (!c1.ok) {
-          window.alert(`输出上行失败：${c1.error}`);
+          window.alert(coreMessage('core.RailwayWorkflow.1885fc02cf9d',{value0:String(c1.error)}));
           return;
         }
 
@@ -593,7 +590,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
           allowAutoSwapByCanonical: false,
         });
         if (!c2.ok) {
-          window.alert(`输出下行失败：${c2.error}`);
+          window.alert(coreMessage('core.RailwayWorkflow.afe95b616023',{value0:String(c2.error)}));
           return;
         }
       }
@@ -621,7 +618,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       return;
     }
     if (!saved.pts || saved.pts.length < 2) {
-      window.alert('下行方向至少需要 2 个点');
+      window.alert(coreMessage('core.RailwayWorkflow.a812c4e105df'));
       return;
     }
     goTo('up');
@@ -634,11 +631,11 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       return;
     }
     if (!saved.pts || saved.pts.length < 2) {
-      window.alert('上行方向至少需要 2 个点');
+      window.alert(coreMessage('core.RailwayWorkflow.9a8afabb1944'));
       return;
     }
     if (downPoints.length < 2) {
-      window.alert('下行方向为空或点数不足，请先完成下行绘制');
+      window.alert(coreMessage('core.RailwayWorkflow.396cb203031d'));
       return;
     }
 
@@ -668,7 +665,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       allowAutoSwapByCanonical: true, // 按点序决定是否交换 start/end
     });
     if (!downCommit.ok) {
-      window.alert(`输出下行失败：${downCommit.error}`);
+      window.alert(coreMessage('core.RailwayWorkflow.afe95b616023',{value0:String(downCommit.error)}));
       return;
     }
 
@@ -682,7 +679,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
       allowAutoSwapByCanonical: true, // 按点序决定是否交换 start/end
     });
     if (!upCommit.ok) {
-      window.alert(`输出上行失败：${upCommit.error}`);
+      window.alert(coreMessage('core.RailwayWorkflow.1885fc02cf9d',{value0:String(upCommit.error)}));
       return;
     }
 
@@ -697,7 +694,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3">
         <TopNav
-          title="铁路工作流：填写者"
+          title={coreMessage('core.RailwayWorkflow.ca74617e7150')}
           showNext
           nextDisabled={!creatorId.trim()}
           onNext={onNextFromCreator}
@@ -705,15 +702,13 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
 
         <div className="space-y-3">
           <LabeledInput
-            label="填写者ID（将写入所有输出图层的 CreateBy）"
+            label={coreMessage('core.RailwayWorkflow.4b4b63f3002e')}
             value={creatorId}
-            placeholder="例如：Ozstk639"
+            placeholder={coreMessage('core.RailwayWorkflow.fa0533e13255')}
             onChange={setCreatorId}
           />
 
-          <div className="text-xs opacity-80">
-            此步骤不涉及坐标采集。完成后进入中心线绘制。
-          </div>
+          <div className="text-xs opacity-80">{coreMessage('core.RailwayWorkflow.0b4a2004e575')}</div>
         </div>
       </div>
     );
@@ -725,7 +720,7 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3">
         <TopNav
-          title="铁路工作流：中心线"
+          title={coreMessage('core.RailwayWorkflow.3ac4ca8778b1')}
           showPrev
           showNext
           onPrev={onPrevFromCenter}
@@ -733,39 +728,32 @@ export default function RailwayWorkflow(props: WorkflowComponentProps) {
         />
 
         <div className="space-y-3">
-          <div className="text-xs opacity-80">
-            请在地图上绘制中心线（Polyline）。当前点数：{draftCount}
+          <div className="text-xs opacity-80">{coreMessage('core.RailwayWorkflow.14aba3be5c1d')}{draftCount}
           </div>
 
           <label className="block space-y-1">
-            <div className="text-xs opacity-80">选择方向</div>
+            <div className="text-xs opacity-80">{coreMessage('core.RailwayWorkflow.4828e4e80ad6')}</div>
             <select
               className="w-full px-3 py-2 rounded bg-white border border-gray-300 text-sm text-gray-900 outline-none focus:border-gray-500"
               value={dirChoice}
               onChange={(e) => setDirChoice(e.target.value as DirChoice)}
             >
-              <option value="上行">上行</option>
-              <option value="下行">下行</option>
-              <option value="联络线">联络线</option>
-              <option value="股道">股道</option>
-              <option value="支线">支线</option>
-              <option value="无方向联络线">无方向联络线</option>
-              <option value="其他">其他</option>
+              <option value="上行">{coreMessage('core.RailwayWorkflow.9043e17f4fbe')}</option>
+              <option value="下行">{coreMessage('core.RailwayWorkflow.1cc22077b864')}</option>
+              <option value="联络线">{coreMessage('core.RailwayWorkflow.5764b8cf5e40')}</option>
+              <option value="股道">{coreMessage('core.RailwayWorkflow.7efbac9f515c')}</option>
+              <option value="支线">{coreMessage('core.RailwayWorkflow.245ef833a5db')}</option>
+              <option value="无方向联络线">{coreMessage('core.RailwayWorkflow.cd4f207a8a54')}</option>
+              <option value="其他">{coreMessage('core.RailwayWorkflow.d2909f1647e7')}</option>
             </select>
           </label>
 
-          <div className="text-xs opacity-70">
-            点击“下一步”会自动保存中心线点序并保持显示。
-          </div>
+          <div className="text-xs opacity-70">{coreMessage('core.RailwayWorkflow.3cb638145032')}</div>
 
           {centerSavedOnce ? (
-  <div className="text-xs text-emerald-600">
-    中心线已保存（后续上下行页可导入中心线到当前工作区）。
-  </div>
+  <div className="text-xs text-emerald-600">{coreMessage('core.RailwayWorkflow.f688b50b0eaf')}</div>
 ) : (
-  <div className="text-xs text-gray-500">
-    中心线尚未保存：点击“上一步/下一步”会自动保存一次中心线点序。
-  </div>
+  <div className="text-xs text-gray-500">{coreMessage('core.RailwayWorkflow.df7868111c4c')}</div>
 )}
 
         </div>
@@ -779,7 +767,7 @@ if (step === 'branch') {
   return (
     <div className="p-3">
       <TopNav
-        title="铁路工作流：绘制方式选择"
+        title={coreMessage('core.RailwayWorkflow.0047e8508ce2')}
         showPrev
         showNext={canNext}
         prevDisabled={false}
@@ -802,10 +790,8 @@ if (step === 'branch') {
               setBranchChoice('三线合一');
             }}
           >
-            <div className="text-sm font-semibold mb-1 text-gray-900">三线合一</div>
-            <div className="text-xs text-gray-600">
-              完成信息后将输出：展示线(dir=3) + 下行(dir=0) + 上行(dir=1)
-            </div>
+            <div className="text-sm font-semibold mb-1 text-gray-900">{coreMessage('core.RailwayWorkflow.193ebb2dc971')}</div>
+            <div className="text-xs text-gray-600">{coreMessage('core.RailwayWorkflow.9cd3d751c655')}</div>
           </AppButton>
 
           <AppButton
@@ -820,17 +806,13 @@ if (step === 'branch') {
               setBranchChoice('上下行单划');
             }}
           >
-            <div className="text-sm font-semibold mb-1 text-gray-900">上下行单划</div>
-            <div className="text-xs text-gray-600">
-              完成信息后进入下行/上行两页，分别绘制并输出(dir=0/1)
-            </div>
+            <div className="text-sm font-semibold mb-1 text-gray-900">{coreMessage('core.RailwayWorkflow.deab2f9cbdf8')}</div>
+            <div className="text-xs text-gray-600">{coreMessage('core.RailwayWorkflow.d74a36f0c210')}</div>
           </AppButton>
         </div>
 
         {branchChoice ? (
-          <div className="text-xs text-amber-600">
-            返回此页需确认并清除后续填写内容
-          </div>
+          <div className="text-xs text-amber-600">{coreMessage('core.RailwayWorkflow.57944453f9c5')}</div>
         ) : null}
       </div>
     </div>
@@ -841,64 +823,62 @@ if (step === 'branch') {
   if (step === 'info') {
     return (
       <div className="p-3" data-workflow-external-page="info"><RequiredFieldsHint/>
-        <div className="flex items-center justify-between gap-2 mb-3"><AppButton type="button" className="rounded border px-3 py-1" onClick={()=>goTo('down')}>上一步</AppButton>
-          <div className="text-sm font-semibold">铁路工作流：信息填写</div><AppButton type="button" className="rounded border px-3 py-1" onClick={()=>goTo(shouldSkipBranch?'center':'branch')}>上一步</AppButton>
+        <div className="flex items-center justify-between gap-2 mb-3"><AppButton type="button" className="rounded border px-3 py-1" onClick={()=>goTo('down')}>{coreMessage('core.RailwayWorkflow.da336fdc0dbd')}</AppButton>
+          <div className="text-sm font-semibold">{coreMessage('core.RailwayWorkflow.19dda8336543')}</div><AppButton type="button" className="rounded border px-3 py-1" onClick={()=>goTo(shouldSkipBranch?'center':'branch')}>{coreMessage('core.RailwayWorkflow.da336fdc0dbd')}</AppButton>
           <AppButton
             className="px-3 py-1.5 rounded border text-sm hover:bg-gray-100"
             onClick={() => {
               // 信息页无“前一步/后一步”，但允许用户直接退出回到工作流选择（不输出）
-              const ok = window.confirm('确认退出当前工作流？已填写信息将不会输出。');
+              const ok = window.confirm(coreMessage('core.RailwayWorkflow.4a9b849c40a6'));
               if (!ok) return;
               bridgeRef.current.exitWorkflowToSelector();
             }}
-          >
-            退出
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.498e1d59b4d7')}</AppButton>
         </div>
 
         <div className="space-y-3">
           <LabeledInput
-            label="线路名"
+            label={coreMessage('core.RailwayWorkflow.ade1bc6ca798')}
             value={info.lineName}
             onChange={(v) => setInfo((s) => ({ ...s, lineName: v }))}
           />
           <LabeledInput
-              label="区段代码（可选）"
+              label={coreMessage('core.RailwayWorkflow.15d479ee6e4e')}
               value={info.sectionCode}
               onChange={(v) => setInfo((s) => ({ ...s, sectionCode: v }))}
-              placeholder="例如：A"
+              placeholder={coreMessage('core.RailwayWorkflow.190581317da0')}
             />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <LabeledInput
-              label="路局代码（bureau）"
+              label={coreMessage('core.RailwayWorkflow.36996bc2a5c1')}
               value={info.bureau}
               onChange={(v) => setInfo((s) => ({ ...s, bureau: v }))}
-              placeholder="例如：T"
+              placeholder={coreMessage('core.RailwayWorkflow.a5e990a25720')}
             />
             <LabeledInput
-              label="线路编号（line）"
+              label={coreMessage('core.RailwayWorkflow.c7c4325a47c8')}
               value={info.lineNo}
               onChange={(v) => setInfo((s) => ({ ...s, lineNo: v }))}
-              placeholder="例如：1"
+              placeholder={coreMessage('core.RailwayWorkflow.f2b493a4085d')}
             />
           </div>
 
           <LabeledInput
-            label="标准色号（不含 #）"
+            label={coreMessage('core.RailwayWorkflow.f45eb58fd789')}
             value={info.colorHexNoHash}
             onChange={(v) => setInfo((s) => ({ ...s, colorHexNoHash: v }))}
-            placeholder="例如：ff0000"
+            placeholder={coreMessage('core.RailwayWorkflow.652c7e9fe068')}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <LabeledInput
-              label="起始站（当前画线方向）"
+              label={coreMessage('core.RailwayWorkflow.32d30747d034')}
               value={info.startStation}
               onChange={(v) => setInfo((s) => ({ ...s, startStation: v }))}
             />
             <LabeledInput
-              label="终点站（当前画线方向）"
+              label={coreMessage('core.RailwayWorkflow.93e9a940a803')}
               value={info.endStation}
               onChange={(v) => setInfo((s) => ({ ...s, endStation: v }))}
             />
@@ -907,13 +887,9 @@ if (step === 'branch') {
           <AppButton
             className="w-full px-4 py-2.5 rounded bg-emerald-600 text-white text-sm hover:bg-emerald-700"
             onClick={onCompleteInfo}
-          >
-            完成并输出
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.3bac0cd9683c')}</AppButton>
 
-          <div className="text-xs opacity-70">
-            点击完成将：构建 ID、输出展示线（dir=3；联络线=4；股道=5；支线=6；无方向联络线=7；其他=2），并按选择生成后续上下行线。
-          </div>
+          <div className="text-xs opacity-70">{coreMessage('core.RailwayWorkflow.299d60a330e8')}</div>
         </div>
       </div>
     );
@@ -924,30 +900,25 @@ if (step === 'branch') {
 
     return (
       <div className="p-3">
-        <TopNav title="下行方向" showNext onNext={onNextFromDown} />
+        <TopNav title={coreMessage('core.RailwayWorkflow.f253416f9e77')} showNext onNext={onNextFromDown} />
 
         <div className="space-y-3">
-          <div className="text-xs opacity-80">
-            请绘制下行线路（Polyline）。当前点数：{draftCount}
+          <div className="text-xs opacity-80">{coreMessage('core.RailwayWorkflow.5338766693fd')}{draftCount}
           </div>
 
           <AppButton
             className="px-3 py-2 rounded border text-sm hover:bg-gray-100"
             onClick={() => {
               if (centerPoints.length < 2) {
-                window.alert('中心线为空或点数不足，无法导入');
+                window.alert(coreMessage('core.RailwayWorkflow.b74d50ce8661'));
                 return;
               }
               // 导入中心线点序到当前工作区（便于分离绘制）
               bridgeRef.current.setTempPoints(centerPoints);
             }}
-          >
-            导入中心线坐标到当前工作区
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.04e2565bf763')}</AppButton>
 
-          <div className="text-xs opacity-70">
-            点击“下一步”会临时保存下行点序并进入上行绘制。
-          </div>
+          <div className="text-xs opacity-70">{coreMessage('core.RailwayWorkflow.2ce98a31d01b')}</div>
         </div>
       </div>
     );
@@ -960,48 +931,39 @@ if (step === 'branch') {
     return (
       <div className="p-3">
         <div className="flex items-center justify-between gap-2 mb-3">
-          <div className="text-sm font-semibold">上行方向</div>
+          <div className="text-sm font-semibold">{coreMessage('core.RailwayWorkflow.ace868051f59')}</div>
           <AppButton
             className="px-3 py-1.5 rounded border text-sm hover:bg-gray-100"
             onClick={() => {
-              const ok = window.confirm('确认退出当前工作流？已绘制内容将不会输出。');
+              const ok = window.confirm(coreMessage('core.RailwayWorkflow.7a9e01e88b92'));
               if (!ok) return;
               bridgeRef.current.exitWorkflowToSelector();
             }}
-          >
-            退出
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.498e1d59b4d7')}</AppButton>
         </div>
 
         <div className="space-y-3">
-          <div className="text-xs opacity-80">
-            请绘制上行线路（Polyline）。当前点数：{draftCount}
+          <div className="text-xs opacity-80">{coreMessage('core.RailwayWorkflow.c69d6c911d25')}{draftCount}
           </div>
 
           <AppButton
             className="px-3 py-2 rounded border text-sm hover:bg-gray-100"
             onClick={() => {
               if (centerPoints.length < 2) {
-                window.alert('中心线为空或点数不足，无法导入');
+                window.alert(coreMessage('core.RailwayWorkflow.b74d50ce8661'));
                 return;
               }
               // 导入中心线点序到当前工作区（便于分离绘制）
               bridgeRef.current.setTempPoints(centerPoints);
             }}
-          >
-            导入中心线坐标到当前工作区
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.04e2565bf763')}</AppButton>
 
           <AppButton
             className="w-full px-4 py-2.5 rounded bg-emerald-600 text-white text-sm hover:bg-emerald-700"
             onClick={onCompleteUp}
-          >
-            完成并保存
-          </AppButton>
+          >{coreMessage('core.RailwayWorkflow.d727f7fa45f7')}</AppButton>
 
-          <div className="text-xs opacity-70">
-            将检查上下行均非空，并输出下行(dir=0)与上行(dir=1)。点序原样保留；起终站字段将依据点序相对中心线方向自动交换以匹配点序。
-          </div>
+          <div className="text-xs opacity-70">{coreMessage('core.RailwayWorkflow.85d9c1f3fa96')}</div>
         </div>
       </div>
     );

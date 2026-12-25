@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import * as L from 'leaflet';
 import type { DynmapProjection } from '@/lib/DynmapProjection';
@@ -18,7 +19,7 @@ type Props = {
   validate: (points: InputPoint[], token: string) => string | undefined;
   commit: (points: InputPoint[], token: string) => boolean;
 };
-const names: Record<ShapeKind, string> = { circle: '圆', ellipse: '椭圆', square: '正方形', rectangle: '矩形', polygon: '正多边形' };
+const names: Record<ShapeKind, string> = { get circle(){return webMessage('web.ShapeInputT.82d06faea185');}, get ellipse(){return webMessage('web.ShapeInputT.7cd7a8146fca');}, get square(){return webMessage('web.ShapeInputT.3379dba0f10b');}, get rectangle(){return webMessage('web.ShapeInputT.88b75a101595');}, get polygon(){return webMessage('web.ShapeInputT.25105782f394');} };
 export default forwardRef<ShapeInputHandle, Props>(function ShapeInputT(props, ref) {
   const sidebar = useContext(WorkspaceSidebarContext);
   const latest = useRef(props); latest.current = props;
@@ -62,7 +63,7 @@ export default forwardRef<ShapeInputHandle, Props>(function ShapeInputT(props, r
       const world = proj.latLngToLocation(e.latlng, -64), point = { x: world.x, z: world.z };
       const filtered = latest.current.filterWorldPoint?.(point) ?? point;
       const center = { ...snapWorldPointByMode(filtered), y: modelRef.current.center.y };
-      start.current = center; update({ ...modelRef.current, center }); placingRef.current = false; setPlacing(false); setMessage('拖动中心移动；拖动外侧手柄旋转和调整形状');
+      start.current = center; update({ ...modelRef.current, center }); placingRef.current = false; setPlacing(false); setMessage(webMessage('web.ShapeInputT.e378a5666ef2'));
     };
     const blur = () => endDrag(); map.on('click', click); window.addEventListener('blur', blur);
     return () => { endDrag(); map.off('click', click); window.removeEventListener('blur', blur); group.current?.remove(); group.current = null; latest.current.onOpenChange(false); };
@@ -157,13 +158,13 @@ export default forwardRef<ShapeInputHandle, Props>(function ShapeInputT(props, r
       const loc = proj.latLngToLocation(map.containerPointToLatLng(L.point(Math.max(0, Math.min(rect.width, right - rect.left)) / 2, rect.height / 2)), -64);
       const center = { x: loc.x, z: loc.z, y: props.defaultY ?? -64 };
       start.current = center; token.current = props.getInputToken(); update(newShape(model.kind, center, Number.isFinite(model.radius) && model.radius > 0 ? model.radius : 10));
-      setCount(model.kind === 'polygon' ? 6 : ['circle', 'ellipse'].includes(model.kind) ? 32 : 4); setMessage('设置参数后点击放置，或直接拖动预览'); openRef.current = true; setOpen(true); props.onOpenChange(true);
-    }}>图形输入</AppButton>
+      setCount(model.kind === 'polygon' ? 6 : ['circle', 'ellipse'].includes(model.kind) ? 32 : 4); setMessage(webMessage('web.ShapeInputT.e7f536edfb59')); openRef.current = true; setOpen(true); props.onOpenChange(true);
+    }}>{webMessage('web.ShapeInputT.a40b6a0ad69a')}</AppButton>
     {open && <DraggablePanel id="shape-input" inWorkspaceSidebar constrainToMap constrainExpandedToViewport defaultPosition={{ x: 24, y: 130 }} zIndex={1870}>
       <AppCard className="cm-control-point-panel w-80 overflow-hidden border">
-        <div className="flex items-center justify-between border-b p-3"><h3 data-draggable-title className="font-bold">图形输入</h3><AppButton aria-label="关闭" onClick={close}>×</AppButton></div>
+        <div className="flex items-center justify-between border-b p-3"><h3 data-draggable-title className="font-bold">{webMessage('web.ShapeInputT.a40b6a0ad69a')}</h3><AppButton aria-label={webMessage('web.ShapeInputT.3fd47edce45b')} onClick={close}>×</AppButton></div>
         <div className="p-3 space-y-3">
-          <label className="block text-sm">图形<select aria-label="图形类型" className="border rounded p-2 w-full" value={model.kind} onChange={e => {
+          <label className="block text-sm">{webMessage('web.ShapeInputT.d3425cdb5f87')}<select aria-label={webMessage('web.ShapeInputT.c29a88f37679')} className="border rounded p-2 w-full" value={model.kind} onChange={e => {
             if (drag.current) return; const kind = e.target.value as ShapeKind; update(newShape(kind, { ...start.current, y: model.center.y }, model.radius, model.sides));
             setCount(['circle', 'ellipse'].includes(kind) ? 32 : kind === 'polygon' ? model.sides : 4); placingRef.current = false; setPlacing(false);
           }}>{Object.entries(names).map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>
@@ -177,15 +178,15 @@ export default forwardRef<ShapeInputHandle, Props>(function ShapeInputT(props, r
             {numberInput('高度 Y', model.center.y ?? -64, value => update({ ...model, center: { ...model.center, y: value } }))}
             {numberInput('旋转角度', model.angle, value => setParam('angle', value))}
           </div>
-          <AppButton className="border rounded px-3 py-1" aria-pressed={placing} onClick={() => { placingRef.current = !placingRef.current; setPlacing(placingRef.current); }}>{placing ? '正在放置：点击地图选择中心' : '放置'}</AppButton>
-          {model.vertices && <p className="text-xs">已调整顶点；切换图形或更改边数将重置轮廓</p>}
+          <AppButton className="border rounded px-3 py-1" aria-pressed={placing} onClick={() => { placingRef.current = !placingRef.current; setPlacing(placingRef.current); }}>{placing ? webMessage('web.ShapeInputT.da3f1d89b7df') : webMessage('web.ShapeInputT.901d1623fc1e')}</AppButton>
+          {model.vertices && <p className="text-xs">{webMessage('web.ShapeInputT.cf0bf9828a33')}</p>}
           {numberInput('输出控制点数量', count, setCount, 3)}
-          <p className="text-xs" role="status">{output.error || candidateError || message}；{props.polygon ? `${count} 个逻辑点` : `${count} 个逻辑点／${count + 1} 条坐标`}</p>
+          <p className="text-xs" role="status">{output.error || candidateError || message}；{props.polygon ? webMessage('web.ShapeInputT.0d4b30ae2146',{value0:String(count)}) : webMessage('web.ShapeInputT.41e9a006f1cd',{value0:String(count),value1:String(count + 1)})}</p>
           <AppButton className="bg-green-600 text-white w-full rounded p-2" disabled={!!output.error || !!candidateError || placing} onClick={() => {
             if (drag.current || inputPending.current || !openRef.current) return; inputPending.current = true;
             try { const error = latest.current.validate(output.points, token.current); if (error) { setMessage(error); return; } if (latest.current.commit(output.points, token.current)) close(); }
             finally { inputPending.current = false; }
-          }}>输入</AppButton>
+          }}>{webMessage('web.ShapeInputT.2087c777c06f')}</AppButton>
         </div>
       </AppCard>
     </DraggablePanel>}

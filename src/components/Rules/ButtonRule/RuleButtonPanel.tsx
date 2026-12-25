@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { getApplicationSettings } from '@/core/project/applicationRuntime';
 import AppCard from '@/components/ui/AppCard';
@@ -50,7 +51,7 @@ export default function RuleButtonPanel({ activeButtonIds, onToggle, mode = 'des
           onClick={() => onToggle(d.id)}
         />
       ))}
-      {onTogglePlayers ? <ToolIconButton label="玩家" icon={<User className="w-5 h-5" />} active={showPlayers} tone="cyan" onClick={() => onTogglePlayers(!showPlayers)} /> : null}
+      {onTogglePlayers ? <ToolIconButton label={webMessage('web.RuleButtonPanel.991e63fe2920')} icon={<User className="w-5 h-5" />} active={showPlayers} tone="cyan" onClick={() => onTogglePlayers(!showPlayers)} /> : null}
     </div>
   );
 

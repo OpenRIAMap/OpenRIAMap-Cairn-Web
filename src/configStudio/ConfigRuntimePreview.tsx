@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {usePreviewRuntime} from './usePreviewRuntime';
 import { resolveNodeFieldSettings } from './nodeFieldSettings';
 import { MAP_ZOOM_BOUNDS, TILE_ZOOM_BOUNDS } from '@/lib/mapZoom';
@@ -13,16 +14,16 @@ import { toLeafletZoom, toZoomLevel } from '@/components/Rules/rendering/renderP
 import type { CategoryNode, ConfigPackageV3, GeometryKind, PreviewScenario } from './types';
 
 export const PREVIEW_SCENARIOS: Array<{ id: PreviewScenario; label: string; geometry: GeometryKind; multipart: boolean; zoom: number }> = [
-  { id: 'singlePoint', label: '单点', geometry: 'Point', multipart: false, zoom: 6 },
-  { id: 'multiPoint', label: '多点', geometry: 'Point', multipart: true, zoom: 6 },
-  { id: 'largePolygon', label: '大面（约 Zoom 2 全图）', geometry: 'Polygon', multipart: false, zoom: 2 },
-  { id: 'mediumPolygon', label: '中面（约 Zoom 4）', geometry: 'Polygon', multipart: false, zoom: 4 },
-  { id: 'smallPolygon', label: '小面（约 Zoom 6）', geometry: 'Polygon', multipart: false, zoom: 6 },
-  { id: 'tinyPolygon', label: '极小面（约 Zoom 8）', geometry: 'Polygon', multipart: false, zoom: 8 },
-  { id: 'multiMediumPolygon', label: '多中面', geometry: 'Polygon', multipart: true, zoom: 4 },
-  { id: 'multiSmallPolygon', label: '多小面', geometry: 'Polygon', multipart: true, zoom: 6 },
-  { id: 'singleLine', label: '单线', geometry: 'LineString', multipart: false, zoom: 6 },
-  { id: 'multiLine', label: '多线', geometry: 'LineString', multipart: true, zoom: 6 },
+  { id: 'singlePoint', label: webMessage('web.ConfigRuntimePreview.2251eaf725bf'), geometry: 'Point', multipart: false, zoom: 6 },
+  { id: 'multiPoint', label: webMessage('web.ConfigRuntimePreview.4900dc1c24cb'), geometry: 'Point', multipart: true, zoom: 6 },
+  { id: 'largePolygon', label: webMessage('web.ConfigRuntimePreview.6fbcf0625ad9'), geometry: 'Polygon', multipart: false, zoom: 2 },
+  { id: 'mediumPolygon', label: webMessage('web.ConfigRuntimePreview.c105bb8cd48b'), geometry: 'Polygon', multipart: false, zoom: 4 },
+  { id: 'smallPolygon', label: webMessage('web.ConfigRuntimePreview.890d63ca8cbd'), geometry: 'Polygon', multipart: false, zoom: 6 },
+  { id: 'tinyPolygon', label: webMessage('web.ConfigRuntimePreview.e093e7950fe7'), geometry: 'Polygon', multipart: false, zoom: 8 },
+  { id: 'multiMediumPolygon', label: webMessage('web.ConfigRuntimePreview.9e203fe40781'), geometry: 'Polygon', multipart: true, zoom: 4 },
+  { id: 'multiSmallPolygon', label: webMessage('web.ConfigRuntimePreview.d61adbc166c9'), geometry: 'Polygon', multipart: true, zoom: 6 },
+  { id: 'singleLine', label: webMessage('web.ConfigRuntimePreview.5cec891513ce'), geometry: 'LineString', multipart: false, zoom: 6 },
+  { id: 'multiLine', label: webMessage('web.ConfigRuntimePreview.373d6aee1a1e'), geometry: 'LineString', multipart: true, zoom: 6 },
 ];
 
 const t = (x: number, z: number): [number, number, number] => [x, -64, z];
@@ -205,11 +206,11 @@ function PointNeighborStatusListener(){
 }
 function PointNeighborDetails({rows}:{rows:NeighborStatus[]}){
   const [open,setOpen]=useState(false);
-  return rows.length?<details data-fold-transient open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="my-2 min-w-0 rounded border bg-white/95 p-2 text-xs [overflow-wrap:anywhere]" aria-label="标签定位诊断">
-    <summary className="cursor-pointer font-semibold">标签定位诊断</summary>
-    <div className="mt-2" aria-label="贴邻间距诊断"><p>首选位置与 X/Y 优先检查；备选继承净间距，允许 0–8 CSS px。</p>{rows.slice(0,3).map(row=>{
+  return rows.length?<details data-fold-transient open={open} onToggle={event=>setOpen(event.currentTarget.open)} className="my-2 min-w-0 rounded border bg-white/95 p-2 text-xs [overflow-wrap:anywhere]" aria-label={webMessage('web.ConfigRuntimePreview.641bc854f2f2')}>
+    <summary className="cursor-pointer font-semibold">{webMessage('web.ConfigRuntimePreview.641bc854f2f2')}</summary>
+    <div className="mt-2" aria-label={webMessage('web.ConfigRuntimePreview.6e12cd7ed0cb')}><p>{webMessage('web.ConfigRuntimePreview.21873bf77c2e')}</p>{rows.slice(0,3).map(row=>{
     const primary=row.outcome?.attempts[0],failed=primary&&!primary.accepted;
-    return <p key={row.id}>{row.text}：{row.pending?'等待符号度量':`${row.gapPx.toFixed(2)} px`} · 执行顺序 {row.executionOrder.join(' → ')} · {row.pending?'等待度量':row.hidden?'全部失败隐藏':primary?.accepted?'首选成功':`当前备选 ${row.candidate??'—'}`}{failed?` · 首选失败：${primary.reason??'未通过约束'}`:row.reason?` · ${row.reason}`:''}</p>;
+    return <p key={row.id}>{row.text}：{row.pending?webMessage('web.ConfigRuntimePreview.42a5fb4123b9'):`${row.gapPx.toFixed(2)} px`}{webMessage('web.ConfigRuntimePreview.e13f4b9835a6')}{row.executionOrder.join(' → ')} · {row.pending?webMessage('web.ConfigRuntimePreview.7237c5e5712d'):row.hidden?webMessage('web.ConfigRuntimePreview.1f76f6477e58'):primary?.accepted?webMessage('web.ConfigRuntimePreview.cc521ac05302'):webMessage('web.ConfigRuntimePreview.1523615f6897',{value0:String(row.candidate??'—')})}{failed?webMessage('web.ConfigRuntimePreview.14a3d4f2e414',{value0:String(primary.reason??'未通过约束')}):row.reason?` · ${row.reason}`:''}</p>;
   })}</div></details>:null;
 }
 function PointNeighborDiagnostics({scope,children}:{scope:string;children:ReactNode}){
@@ -244,7 +245,7 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
   const leafletZoom = toLeafletZoom(zoom);
   useLayoutEffect(() => {
     if (!map) return;
-    try { map.setView([0, 0], leafletZoom, { animate: false }); } catch (error) { onRuntimeError?.(error instanceof Error ? error : new Error('验证器缩放失败')); }
+    try { map.setView([0, 0], leafletZoom, { animate: false }); } catch (error) { onRuntimeError?.(error instanceof Error ? error : new Error(webMessage('web.ConfigRuntimePreview.1084f2db8440'))); }
   }, [map, leafletZoom, onRuntimeError]);
   useLayoutEffect(() => {
     if (!map || !containerRef.current) return undefined;
@@ -268,13 +269,13 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
       <LockedViewport zoom={leafletZoom} onReady={setMap} onZoom={(value) => setZoom(toZoomLevel(value))} />
       {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId="zth" visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources manageWorldLoading={false} configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
     </MapContainer>
-    {preview.pending&&activeConfig?<p role="status" className="absolute bottom-3 left-3 z-[1100] rounded bg-white/95 p-2 text-xs">预览更新中，暂显示上次有效结果。</p>:null}
+    {preview.pending&&activeConfig?<p role="status" className="absolute bottom-3 left-3 z-[1100] rounded bg-white/95 p-2 text-xs">{webMessage('web.ConfigRuntimePreview.1fd0e6fe2431')}</p>:null}
     {tileError ? <p role="alert" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-rose-50/95 p-2 text-xs text-rose-800">{tileError}</p> : null}
-    {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">{preview.pending?'正在后台核验预览…':preview.error??'当前草稿尚未通过核验，完善条件或引用后恢复原生预览。'}</p> : null}
+    {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">{preview.pending?webMessage('web.ConfigRuntimePreview.f89fa4e38dd0'):preview.error??'当前草稿尚未通过核验，完善条件或引用后恢复原生预览。'}</p> : null}
     <div className="absolute left-3 top-3 z-[1100] flex overflow-hidden rounded border border-slate-300 bg-white/95 shadow">
-      <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label="缩小验证器" onClick={() => setZoom((value) => Math.max(0, value - 1))}>−</button>
-      <span aria-live="polite" className="min-w-20 border-x px-2 py-1 text-center text-xs leading-6">规则 Zoom {zoom}</span>
-      <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label="放大验证器" onClick={() => setZoom((value) => Math.min(8, value + 1))}>＋</button>
+      <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label={webMessage('web.ConfigRuntimePreview.f041227eda87')} onClick={() => setZoom((value) => Math.max(0, value - 1))}>−</button>
+      <span aria-live="polite" className="min-w-20 border-x px-2 py-1 text-center text-xs leading-6">{webMessage('web.ConfigRuntimePreview.f748ef84fbd3')}{zoom}</span>
+      <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label={webMessage('web.ConfigRuntimePreview.167357ad89d8')} onClick={() => setZoom((value) => Math.min(8, value + 1))}>＋</button>
     </div>
   </div></PointNeighborDiagnostics>;
 }

@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {projectedFeaturePoints} from '@/core/geometry/featureFocus';
 import type {FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
 import {getOfflineSnapshot} from '../../offline/context';
@@ -124,17 +125,17 @@ function createShareLookupState(
 function getShareLookupText(state: ShareLookupState): string {
   switch (state.phase) {
     case 'waiting-map-ready':
-      return '正在等待地图数据加载完成...';
+      return webMessage('web.MapContainer.4d2325de4477');
     case 'waiting-pool':
-      return '正在准备分享目标索引...';
+      return webMessage('web.MapContainer.b98d17ca93f4');
     case 'searching-feature':
-      return '正在查找分享目标...';
+      return webMessage('web.MapContainer.5f571e81d785');
     case 'waiting-player-list':
-      return '正在同步玩家状态...';
+      return webMessage('web.MapContainer.547d1ead6650');
     case 'searching-player':
-      return '正在查找在线玩家...';
+      return webMessage('web.MapContainer.66718d502c3d');
     default:
-      return '正在打开分享链接...';
+      return webMessage('web.MapContainer.465a93df43c3');
   }
 }
 
@@ -327,7 +328,7 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
       initialPendingShareRef.current = null;
       shareTargetConsumedRef.current = true;
       setShareLookupState(null);
-      setShareLinkMessage('无效世界或玩家ID');
+      setShareLinkMessage(webMessage('web.MapContainer.f0ad82d6b334'));
       return;
     }
 
@@ -335,14 +336,14 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
       initialPendingShareRef.current = null;
       shareTargetConsumedRef.current = true;
       setShareLookupState(null);
-      setShareLinkMessage('无效世界或要素ID');
+      setShareLinkMessage(webMessage('web.MapContainer.541e1904b4de'));
       return;
     }
 
     const pending: PendingShareTarget = result.kind === 'player'
       ? { type: 'player', target: normalizeShareWorld(result.target) }
       : { type: 'feature', target: normalizeShareWorld(result.target) };
-    if(!application.worlds.some(world=>world.id===pending.target.worldId&&world.enabled)){setShareLinkMessage('分享链接的世界未启用或不存在。');return;}
+    if(!application.worlds.some(world=>world.id===pending.target.worldId&&world.enabled)){setShareLinkMessage(webMessage('web.MapContainer.fa6f23a2dd17'));return;}
     initialPendingShareRef.current = pending;
     shareTargetConsumedRef.current = false;
     setShareLinkMessage(null);
@@ -509,8 +510,8 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
   const sidebarEnabled = layout !== 'floating';
   const sidebarAvailable = sidebarEnabled && sidebarPanels > 0;
   const sidebarVisible = sidebarAvailable && !sidebarHidden;
-  const sidebarTitle = activeWorkspace === 'review' ? '审核'
-    : activeWorkspace === 'measurement' ? '测量工具' : '测绘';
+  const sidebarTitle = activeWorkspace === 'review' ? webMessage('web.MapContainer.948c5c16d8fe')
+    : activeWorkspace === 'measurement' ? webMessage('web.MapContainer.bed9382b648c') : webMessage('web.MapContainer.03e4b5b683cf');
   const registerPanel = useCallback((_id: string) => {
     setSidebarPanels(count => count + 1);
     return () => setSidebarPanels(count => count - 1);
@@ -769,7 +770,7 @@ useEffect(() => {
     syncWorkspaceCoordinator();
 
     if (transition.source !== 'runtime') {
-      const sourceLabel = target === 'review' ? '启动审核模块' : target === 'mapping' ? '切换至测绘模块' : '切换至测量工具';
+      const sourceLabel = target === 'review' ? webMessage('web.MapContainer.8e07aa9b5971') : target === 'mapping' ? webMessage('web.MapContainer.8ff6d2063213') : webMessage('web.MapContainer.b612ee186e27');
       const sourceClosed = transition.source === 'measurement'
         ? await (measurementToolsRef.current?.requestCloseAndClear(sourceLabel) ?? Promise.resolve(true))
         : await (measuringModuleRef.current?.requestCloseAndClear(sourceLabel) ?? Promise.resolve(true));
@@ -797,8 +798,8 @@ useEffect(() => {
       if (target === 'review') {
         requestFeatureModuleActivation('review', measuringModuleLoaded
           ? {
-              title: '需要下载审核分包',
-              description: '审核分包尚未加载。确认后将下载并启用审核代码；审核包、图片、图层和草稿仍只保留在当前浏览器会话。',
+              title: webMessage('web.MapContainer.e1ba29ff5f4f'),
+              description: webMessage('web.MapContainer.5e74db3ae3e5'),
             }
           : undefined);
       } else {
@@ -904,7 +905,7 @@ useEffect(() => {
     // panel disappearing and a MappingWorkspace appearing in its place.
     const ok = await (measuringModuleRef.current?.confirmReviewPackageReplacement?.('切换审核包') ?? Promise.resolve(true));
     if (!ok) return false;
-    if(reviewLoadRef.current)throw Error('已有审核包正在加载，请等待完成。');
+    if(reviewLoadRef.current)throw Error(webMessage('web.MapContainer.23096f2d822f'));
     const requestId=crypto.randomUUID();
     return await new Promise<boolean>((resolve,reject)=>{
       reviewLoadRef.current={requestId,previous:reviewSession,resolve,reject};
@@ -1862,29 +1863,29 @@ map.on('mousemove', handleMouseMove);
   }, []);
 
   const mobileSheetTitle = highlightedLine
-    ? '线路详情'
+    ? webMessage('web.MapContainer.fe02f97154a0')
     : selectedPoint
-      ? '点位详情'
+      ? webMessage('web.MapContainer.01993f7727aa')
       : selectedPlayer
-        ? '玩家详情'
+        ? webMessage('web.MapContainer.ee6f30dec448')
         : selectedRuleFeature
-          ? '要素信息'
+          ? webMessage('web.MapContainer.c9ae6e1cd50f')
           : mobileActivePanel === 'navigation'
-            ? '路径规划'
+            ? webMessage('web.MapContainer.a9f33c20dd02')
             : mobileActivePanel === 'attributeQuery'
-              ? '按属性查询'
+              ? webMessage('web.MapContainer.e26cf63a956e')
               : mobileActivePanel === 'players'
-                ? '在线玩家'
+                ? webMessage('web.MapContainer.d22b87455752')
                 : mobileActivePanel === 'about'
-                  ? '关于'
+                  ? webMessage('web.MapContainer.52d25a9e30ba')
                 : mobileActivePanel === 'settings'
-                  ? '设置'
+                  ? webMessage('web.MapContainer.df3d58c7d84b')
                   : mobileActivePanel === 'releaseRecords'
-                    ? '发布记录'
+                    ? webMessage('web.MapContainer.7290d89a6d74')
                   : mobileActivePanel === 'featureJson'
-                      ? 'JSON 详情'
+                      ? webMessage('web.MapContainer.9fbedfb03da7')
                       : mobileActivePanel === 'featureShare'
-                        ? '分享要素'
+                        ? webMessage('web.MapContainer.ed7f70798ea2')
                         : '';
 
   const shouldShowMobileSheet = Boolean(highlightedLine || selectedPoint || selectedPlayer || selectedRuleFeature || mobileActivePanel);
@@ -2074,8 +2075,8 @@ case 'players':
       <div ref={mapRef} className="cm-sidebar-map h-full" />
       {sidebarAvailable && (
         <button type="button" className="cm-sidebar-handle"
-          aria-label={sidebarHidden ? '显示侧栏' : '隐藏侧栏'}
-          title={sidebarHidden ? '显示侧栏' : '隐藏侧栏'}
+          aria-label={sidebarHidden ? webMessage('web.MapContainer.bd124fe23e18') : webMessage('web.MapContainer.e1143cb7e7ef')}
+          title={sidebarHidden ? webMessage('web.MapContainer.bd124fe23e18') : webMessage('web.MapContainer.e1143cb7e7ef')}
           aria-expanded={sidebarVisible} aria-controls="cm-workspace-sidebar"
           onClick={() => setSidebarHidden(hidden => !hidden)}>
           <span className="cm-fold-triangle" aria-hidden="true" />
@@ -2084,7 +2085,7 @@ case 'players':
       <aside id="cm-workspace-sidebar" className="cm-workspace-sidebar" aria-label={sidebarTitle} hidden={!sidebarVisible}>
         <header>
           <strong>{sidebarTitle}</strong>
-          <button type="button" aria-label={sidebarWide ? '缩小侧栏' : '放大侧栏'} title={sidebarWide ? '缩小侧栏' : '放大侧栏'}
+          <button type="button" aria-label={sidebarWide ? webMessage('web.MapContainer.a557fa4d4046') : webMessage('web.MapContainer.0510c0e2901a')} title={sidebarWide ? webMessage('web.MapContainer.a557fa4d4046') : webMessage('web.MapContainer.0510c0e2901a')}
             aria-pressed={sidebarWide} onClick={() => setSidebarWide(wide => !wide)}>
             {sidebarWide ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
           </button>
@@ -2096,7 +2097,7 @@ case 'players':
         <div className="absolute top-4 left-1/2 z-[2400] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2">
           <AppCard className="bg-white/95 border border-blue-100 shadow-xl">
             <div className="px-4 py-3 text-sm text-gray-800">
-              <div className="font-semibold text-blue-700">{shareLookupState.pending.type === 'player' ? '正在打开玩家分享链接' : '正在打开分享链接'}</div>
+              <div className="font-semibold text-blue-700">{shareLookupState.pending.type === 'player' ? webMessage('web.MapContainer.fdc3ee7e4901') : webMessage('web.MapContainer.5b6bc49048fa')}</div>
               <div className="mt-1 text-xs text-gray-600">{getShareLookupText(shareLookupState)}</div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-200">
                 <div
@@ -2113,15 +2114,13 @@ case 'players':
         <div className="absolute top-4 left-1/2 z-[2500] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2">
           <AppCard className="bg-white/95 border border-amber-200 shadow-xl">
             <div className="px-4 py-3 text-sm text-gray-800">
-              <div className="font-semibold text-amber-700">分享链接无法打开</div>
+              <div className="font-semibold text-amber-700">{webMessage('web.MapContainer.442751bdc107')}</div>
               <div className="mt-1">{shareLinkMessage}</div>
               <div className="mt-3 flex justify-end">
                 <AppButton
                   onClick={() => setShareLinkMessage(null)}
                   className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-600"
-                >
-                  知道了
-                </AppButton>
+                >{webMessage('web.MapContainer.de32e20193ad')}</AppButton>
               </div>
             </div>
           </AppCard>
@@ -2145,7 +2144,7 @@ case 'players':
       {reviewAccessBlockedMessage ? (
         <div className="fixed inset-0 z-[14000] flex items-center justify-center bg-slate-950/55 p-4" role="dialog" aria-modal="true" aria-labelledby="review-access-gate-title">
           <AppCard className="cm-modal-frame w-full max-w-[460px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-            <div className="cm-modal-header border-b border-slate-200 px-5 py-4"><h2 id="review-access-gate-title" className="text-lg font-bold text-slate-900">需要登录后才能进入审核</h2></div>
+            <div className="cm-modal-header border-b border-slate-200 px-5 py-4"><h2 id="review-access-gate-title" className="text-lg font-bold text-slate-900">{webMessage('web.MapContainer.ec04dfbd92b4')}</h2></div>
             <p className="cm-modal-body whitespace-pre-wrap px-5 py-5 text-sm leading-6 text-slate-700">{reviewAccessBlockedMessage}</p>
             <div className="cm-modal-actions flex justify-end border-t border-slate-200 bg-slate-50 px-5 py-4">
               <AppButton
@@ -2163,9 +2162,7 @@ case 'players':
                   // until its review-auth section has subscribed to it.
                   window.setTimeout(() => window.dispatchEvent(new CustomEvent('ria:focus-review-auth-settings')), 0);
                 }}
-              >
-                确认并前往设置
-              </AppButton>
+              >{webMessage('web.MapContainer.7f6f463dd294')}</AppButton>
             </div>
           </AppCard>
         </div>
@@ -2177,7 +2174,7 @@ case 'players':
             id="public-release-records"
             defaultPosition={{ x: 760, y: 160 }}
             constrainExpandedToViewport
-            expandedHeaderActions={<>{releaseRecordsAuthorized?<AppButton className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={()=>void openContributionAudit()} title="审计"><Calculator className="h-5 w-5"/></AppButton>:null}<AppButton className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={() => setPublicReleaseRecordsRefreshSignal((value) => value + 1)} title="刷新发布记录"><RefreshCw className="h-5 w-5" /></AppButton></>}
+            expandedHeaderActions={<>{releaseRecordsAuthorized?<AppButton className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={()=>void openContributionAudit()} title={webMessage('web.MapContainer.e73d84773a07')}><Calculator className="h-5 w-5"/></AppButton>:null}<AppButton className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" onClick={() => setPublicReleaseRecordsRefreshSignal((value) => value + 1)} title={webMessage('web.MapContainer.892c7350eaaa')}><RefreshCw className="h-5 w-5" /></AppButton></>}
           >
             <PublicReleaseRecordsPanel onClose={() => setShowPublicReleaseRecords(false)} refreshSignal={publicReleaseRecordsRefreshSignal} onOpenAudit={()=>void openContributionAudit()} onAuthorizationChange={setReleaseRecordsAuthorized} />
           </DraggablePanel>
@@ -2281,7 +2278,7 @@ case 'players':
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
-            <span>清除路径</span>
+            <span>{webMessage('web.MapContainer.0bc0a46e702c')}</span>
           </AppButton>
         )}
       </div>
@@ -2308,10 +2305,10 @@ case 'players':
           activeKey={mobileQuickPanel}
           onToggle={(key) => toggleMobileQuickPanel(key as MobileQuickPanelKey)}
           items={[
-            { key: 'worlds', label: '世界切换', icon: <Globe2 className="w-5 h-5" />, activeClassName: 'bg-rose-100 text-rose-700' },
-            { key: 'toolbar', label: '工具栏', icon: <PanelsTopLeft className="w-5 h-5" />, activeClassName: 'bg-violet-100 text-violet-700' },
-            { key: 'ruleButtons', label: '图层切换按钮', icon: <Layers3 className="w-5 h-5" />, activeClassName: 'bg-emerald-100 text-emerald-700' },
-            { key: 'modeTools', label: '模式工具', icon: <SlidersHorizontal className="w-5 h-5" />, activeClassName: 'bg-sky-100 text-sky-700' },
+            { key: 'worlds', label: webMessage('web.MapContainer.24169648a419'), icon: <Globe2 className="w-5 h-5" />, activeClassName: 'bg-rose-100 text-rose-700' },
+            { key: 'toolbar', label: webMessage('web.MapContainer.3166d8af51f1'), icon: <PanelsTopLeft className="w-5 h-5" />, activeClassName: 'bg-violet-100 text-violet-700' },
+            { key: 'ruleButtons', label: webMessage('web.MapContainer.b87fa776c377'), icon: <Layers3 className="w-5 h-5" />, activeClassName: 'bg-emerald-100 text-emerald-700' },
+            { key: 'modeTools', label: webMessage('web.MapContainer.3ba20d04d6da'), icon: <SlidersHorizontal className="w-5 h-5" />, activeClassName: 'bg-sky-100 text-sky-700' },
           ]}
           directionMap={{ worlds: 'down', toolbar: 'down', ruleButtons: shouldShowMobileSheet ? 'up' : 'down', modeTools: shouldShowMobileSheet ? 'up' : 'down' }}
           renderPanel={(key) => {
@@ -2367,8 +2364,8 @@ case 'players':
                 onToggleDimBackground={setDimBackground}
                 onToggleMapStyle={setMapStyle}
               >
-                <ToolIconButton label="发布记录" icon={<History className="w-5 h-5" />} tone="purple" onClick={() => openMobilePanel('releaseRecords')} />
-                <ToolIconButton label="测量工具" icon={<Ruler className="w-5 h-5" />} active={activeWorkspace === 'measurement'} disabled={!moduleEnabled('measurement')||workspaceTransitionPhase !== 'idle'} onClick={() => { requestMeasuringModuleEntry('mtools'); setMobileQuickPanel(null); }} />
+                <ToolIconButton label={webMessage('web.MapContainer.7290d89a6d74')} icon={<History className="w-5 h-5" />} tone="purple" onClick={() => openMobilePanel('releaseRecords')} />
+                <ToolIconButton label={webMessage('web.MapContainer.bed9382b648c')} icon={<Ruler className="w-5 h-5" />} active={activeWorkspace === 'measurement'} disabled={!moduleEnabled('measurement')||workspaceTransitionPhase !== 'idle'} onClick={() => { requestMeasuringModuleEntry('mtools'); setMobileQuickPanel(null); }} />
               </LayerControl>
             );
           }}
@@ -2378,14 +2375,14 @@ case 'players':
               <AppButton
                 onClick={() => leafletMapRef.current?.zoomIn()}
                 className="h-9 w-9 text-gray-700 active:bg-gray-100"
-                title="放大"
+                title={webMessage('web.MapContainer.80f8fbcfa011')}
               >
                 <Plus className="w-5 h-5" />
               </AppButton>
               <AppButton
                 onClick={() => leafletMapRef.current?.zoomOut()}
                 className="h-9 w-9 text-gray-700 active:bg-gray-100"
-                title="缩小"
+                title={webMessage('web.MapContainer.290f68030501')}
               >
                 <Minus className="w-5 h-5" />
               </AppButton>
@@ -2590,7 +2587,7 @@ case 'players':
       {/* 桌面端：右上角图层控制 */}
       <div className="cm-map-toolbar hidden sm:flex absolute top-4 z-[1000]">
         <div ref={desktopToolbarRef} data-desktop-map-toolbar data-toolbar-side={application.preferences.toolbar.position}>
-          <FoldableToolbarPanel kind="layers" label="图层面板" icon={<Layers3 className="h-5 w-5" aria-hidden="true" />}
+          <FoldableToolbarPanel kind="layers" label={webMessage('web.MapContainer.bf8cf85148dc')} icon={<Layers3 className="h-5 w-5" aria-hidden="true" />}
             collapsed={rulePanelCollapsed} onToggle={() => setRulePanelCollapsed(value => !value)}>
           <RuleButtonPanel frameless
             activeButtonIds={activeRuleButtonIds}
@@ -2600,7 +2597,7 @@ case 'players':
           />
           </FoldableToolbarPanel>
 
-          <FoldableToolbarPanel kind="mode" label="模式面板" icon={<SlidersHorizontal className="h-5 w-5" aria-hidden="true" />}
+          <FoldableToolbarPanel kind="mode" label={webMessage('web.MapContainer.e0b1df1040af')} icon={<SlidersHorizontal className="h-5 w-5" aria-hidden="true" />}
             collapsed={modePanelCollapsed} onToggle={() => setModePanelCollapsed(value => !value)}>
           <LayerControl frameless
             dimBackground={dimBackground}
@@ -2608,10 +2605,10 @@ case 'players':
             onToggleDimBackground={setDimBackground}
             onToggleMapStyle={setMapStyle}
           >
-          <div className="hidden sm:block"><ToolIconButton label="发布记录" icon={<History className="w-5 h-5" />} tone="purple" onClick={() => setShowPublicReleaseRecords(true)} /></div>
+          <div className="hidden sm:block"><ToolIconButton label={webMessage('web.MapContainer.7290d89a6d74')} icon={<History className="w-5 h-5" />} tone="purple" onClick={() => setShowPublicReleaseRecords(true)} /></div>
           <div className="hidden sm:block">
             <ToolIconButton
-              label="测量工具"
+              label={webMessage('web.MapContainer.bed9382b648c')}
               icon={<Ruler className="w-5 h-5" />}
               active={activeWorkspace === 'measurement'}
               tone="blue"
@@ -2621,7 +2618,7 @@ case 'players':
           </div>
           <div ref={mappingLauncherAnchorRef} className="hidden sm:block">
             <ToolIconButton
-              label="测绘"
+              label={webMessage('web.MapContainer.03e4b5b683cf')}
               icon={<Pencil className="w-5 h-5" />}
               active={activeWorkspace === 'mapping'}
               tone="blue"

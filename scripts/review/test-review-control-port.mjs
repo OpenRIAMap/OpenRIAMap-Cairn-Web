@@ -12,6 +12,12 @@ const request = { requestId: 'r1', correlationId: 'c1', idempotencyKey: 'submiss
 const normalized = normalizeReviewControlRequest({ operation: 'approve', request, actor: { principalId: 'attacker' } }, { principalId: session.login });
 const sync=normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{action:'enqueue',requestId:'manual-test'},actor:{principalId:'system',role:'admin'}},{principalId:session.login});
 assert.deepEqual(sync,{operation:'data-snapshot-sync',actor:{principalId:'alice'},request:{action:'enqueue',requestId:'manual-test'}});
+const takeover={action:'takeover',jobId:'data-sync-'+'a'.repeat(32),requestId:'takeover-1',expectedVersion:5,expectedOperator:'alice',confirmed:true};
+assert.deepEqual(normalizeReviewControlRequest({operation:'data-snapshot-sync',request:takeover,actor:{principalId:'other'}},{principalId:'alice'}),
+ {operation:'data-snapshot-sync',actor:{principalId:'alice'},request:takeover});
+for(const patch of [{confirmed:false},{expectedVersion:-1},{expectedVersion:'5'},{expectedOperator:'bob'},{jobId:'*'},{requestId:['abc']},{action:'enqueue-web'},{actor:'alice'}]){
+ assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{...takeover,...patch}},{principalId:'alice'}),/invalid-data-sync-request/);
+}
 for(const request of [{action:'activate'},{action:'inspect',actor:'system'},{action:'enqueue',requestId:'good-id',repository:'other'},{action:'progress',jobId:'../../other'},{action:'enqueue',requestId:'bad path'}])
  assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request},{principalId:'alice'}),/invalid-data-sync-request/);
 const originHint={submissionId:'submission-1',releaseId:'review-origin-one'};
@@ -71,3 +77,36 @@ assert.equal(forwarded.url, 'https://dispatcher.example/v1/review-intents');
 assert.equal(forwarded.body.actor.principalId, 'alice');
 assert.equal(forwarded.body.request.submissionId, 'submission-1');
 console.log('Review submission control broker port: PASS');
+
+import {diagnosedJson} from '../../api/_networkDiagnostic.mjs';
+const logs=[], prior=console.error;
+const sensitive='Cookie=do-not-copy&signature=secret-test';
+try {
+  console.error=line=>logs.push(line);
+  for(const [cause,expected] of [['ENOTFOUND','dns'],['ECONNRESET','connection'],['CERT_HAS_EXPIRED','tls'],
+    ['UND_ERR_CONNECT_TIMEOUT','timeout'],['UNKNOWN','unavailable']]){
+    const failure=await diagnosedJson('list',async()=>{throw new TypeError(sensitive,{cause:Object.assign(Error(sensitive),{code:cause})});});
+    assert.equal(failure.status,502);assert.equal(failure.payload.network.category,expected);
+    assert.ok(!JSON.stringify(failure).includes('do-not-copy'));
+    assert.equal(JSON.parse(logs.at(-1)).diagnosticId,failure.payload.diagnosticId);
+  }
+  for(const status of [401,403,409,423,429,502,503]){
+    const error=status===423?'maintenance-active':'review-state-changed';
+    const failure=await diagnosedJson('approve',()=>Response.json({error,message:sensitive,request:{token:sensitive}},{status}));
+    assert.equal(failure.status,status);assert.equal(failure.payload.error,error);
+    assert.equal(failure.payload.network.stage,'http');
+    assert.ok(!JSON.stringify(failure).includes('do-not-copy'));
+  }
+  const invalid=await diagnosedJson('list',()=>new Response(sensitive,{status:503}));
+  assert.equal(invalid.status,503);assert.equal(invalid.payload.network.stage,'parse');
+  const missing=await diagnosedJson('identity',()=>Response.json({}),v=>!!v.identity,true);
+  assert.equal(missing.status,503);assert.equal(missing.payload.network.stage,'identity');
+  assert.ok(!logs.join('').includes('do-not-copy'));
+} finally {console.error=prior;}
+console.log('Network stages, transport causes, HTTP codes, JSON safety and log correlation passed.');
+
+{
+ const inspect=requestId=>normalizeReviewControlRequest({operation:'maintenance',request:{action:'inspect',requestId}},{principalId:'maintainer-one'});
+ assert.equal(inspect('request-001').request.requestId,'request-001');
+ for(const id of ['bad','no spaces in request','a'.repeat(91),{},null])assert.throws(()=>inspect(id),/invalid-maintenance/);
+}

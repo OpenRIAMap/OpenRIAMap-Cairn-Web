@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 /**
  * RMP SVG 地图视图组件
  * 将 RMP JSON 数据渲染为可交互的 SVG 路线图
@@ -456,28 +457,28 @@ export function RMPMapView({ rmpData, onStationClick }: RMPMapViewProps) {
         <AppButton
           onClick={zoomIn}
           className="p-2 bg-white rounded shadow hover:bg-gray-100"
-          title="放大"
+          title={webMessage('web.RMPMapView.80f8fbcfa011')}
         >
           <ZoomIn className="w-4 h-4" />
         </AppButton>
         <AppButton
           onClick={zoomOut}
           className="p-2 bg-white rounded shadow hover:bg-gray-100"
-          title="缩小"
+          title={webMessage('web.RMPMapView.290f68030501')}
         >
           <ZoomOut className="w-4 h-4" />
         </AppButton>
         <AppButton
           onClick={resetView}
           className="p-2 bg-white rounded shadow hover:bg-gray-100"
-          title="重置视图"
+          title={webMessage('web.RMPMapView.764aba1c4a9d')}
         >
           <RotateCcw className="w-4 h-4" />
         </AppButton>
         <AppButton
           onClick={toggleFullscreen}
           className="p-2 bg-white rounded shadow hover:bg-gray-100"
-          title={isFullscreen ? "退出全屏" : "全屏"}
+          title={isFullscreen ? webMessage('web.RMPMapView.0f1505b6ad3f') : webMessage('web.RMPMapView.22ea3f47fee8')}
         >
           {isFullscreen ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
         </AppButton>
@@ -520,9 +521,7 @@ export function RMPMapView({ rmpData, onStationClick }: RMPMapViewProps) {
       </div>
 
       {/* 提示信息 */}
-      <div className="absolute bottom-2 left-2 text-xs text-gray-500">
-        滚轮缩放 · 拖拽平移 · 点击站点查看详情
-      </div>
+      <div className="absolute bottom-2 left-2 text-xs text-gray-500">{webMessage('web.RMPMapView.70c383bcd7a6')}</div>
     </>
   );
 

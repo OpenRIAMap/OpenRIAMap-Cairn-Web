@@ -1,3 +1,4 @@
+import {recordMetric} from '../feedback/performance';
 
 import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
@@ -97,6 +98,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     if (pending && get().pendingGeneration[worldId] === source.generation) return pending;
     const epoch = nextEpoch(worldId);
 
+    const worldStarted=performance.now();
     const ruleFlowId = `rule-world:${worldId}:${source.generation}:${epoch}`;
     const { startLoading, updateStage } = useLoadingStore.getState();
     startLoading(WORLD_LOADING_STAGES, { flowId: ruleFlowId, ruleWorldId: worldId });
@@ -136,7 +138,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
       pendingGeneration: { ...state.pendingGeneration, [worldId]: source.generation },
       dataSource: source,
     }));
-    return promise;
+    return promise.finally(()=>recordMetric('world-ready',performance.now()-worldStarted));
   },
   refreshWorlds: async (worldIds: string[]) => {
     assertOnlineOperation('refresh-worlds');

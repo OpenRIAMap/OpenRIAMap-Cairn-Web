@@ -1,5 +1,7 @@
 # 更新记录索引
 
+- [四项更新 v1.1 候选、部署前修正与镜像接管](20261225-pre-core-v11.md)
+
 - [预览标签诊断下置与默认折叠候选](20261224-preview-diagnostic-layout.md)
 
 - [关于／公告、显式符号避让、登录反馈与搜索框联合修复候选](20261224-rich-text-symbol-auth-search.md)

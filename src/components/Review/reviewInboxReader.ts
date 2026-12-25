@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import type { ReviewInboxItem, ReviewInboxPayload, ReviewInboxPayloadItem, ReviewPictureEntry } from './reviewStatusTypes';
 import type { ParsedRelayPackage } from '@/components/Mapping/core/relayPackageParser';
 
@@ -88,7 +89,7 @@ function normalizeReviewItem(item: ReviewInboxPayloadItem): ReviewInboxItem | nu
 export async function loadSampleReviewInbox(): Promise<ReviewInboxItem[]> {
   const response = await fetch(SAMPLE_INBOX_URL, { cache: 'no-store' });
   if (!response.ok) {
-    throw new Error(`无法读取内置审核样例：${response.status} ${response.statusText}`);
+    throw new Error(webMessage('web.reviewInboxReader.ef356ae03f55',{value0:String(response.status),value1:String(response.statusText)}));
   }
   const payload = (await response.json()) as ReviewInboxPayload;
   return (payload.items ?? [])

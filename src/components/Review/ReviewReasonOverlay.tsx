@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -24,12 +25,12 @@ export function ReviewReasonOverlay({ request, onSubmit, onCancel }: ReviewReaso
       <div className="cm-modal-header border-b border-slate-200 px-5 py-4"><h2 id="review-reason-title" className="text-lg font-bold text-slate-900">{request.title}</h2></div>
       <div className="cm-modal-body space-y-3 px-5 py-5">
         <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">{request.message}</p>
-        <label className="block text-sm font-medium text-slate-700" htmlFor="review-decision-reason">审核意见</label>
-        <textarea id="review-decision-reason" autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={6} maxLength={2000} placeholder="可输入多行说明；该内容会显示在公开发布记录中。" className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm leading-relaxed outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
+        <label className="block text-sm font-medium text-slate-700" htmlFor="review-decision-reason">{webMessage('web.ReviewReasonOverlay.99cf82d15b08')}</label>
+        <textarea id="review-decision-reason" autoFocus value={reason} onChange={(event) => setReason(event.target.value)} rows={6} maxLength={2000} placeholder={webMessage('web.ReviewReasonOverlay.905c341d2639')} className="w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm leading-relaxed outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" />
         <div className="text-right text-xs text-slate-500">{reason.length}/2000</div>
       </div>
       <div className="cm-modal-actions flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-        <button type="button" onClick={onCancel} className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">取消</button>
+        <button type="button" onClick={onCancel} className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">{webMessage('web.ReviewReasonOverlay.2cd0f3be8738')}</button>
         <button type="submit" disabled={!valid} className="rounded-xl bg-rose-600 px-4 py-2 text-sm font-medium text-white hover:bg-rose-700 disabled:bg-rose-300">{request.submitLabel}</button>
       </div>
     </form>

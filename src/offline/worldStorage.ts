@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import type { RuleWorldDataset } from '../components/Rules/data/sourceTypes';
 
 export const WORLD_STORAGE = 'cairnmap-world-storage-v1';
@@ -89,7 +90,7 @@ export async function prepareWorldContent(input: RuleWorldDataset): Promise<Worl
   const digest = await hash(bytes);
   if (!input.unpublished && (!input.cacheProof || input.cacheProof.schemaVersion !== 'cairnmap.world-cache-integrity.v1'
       || input.cacheProof.featureCount !== features.length || input.cacheProof.featuresSha256 !== digest)) {
-    throw Error('世界缓存缺少匹配的完整性证明。');
+    throw Error(webMessage('web.worldStorage.a2645afacb5b'));
   }
   return { digest, dataset, text, bytes: bytes.length };
 }
@@ -99,12 +100,12 @@ export async function readWorldContent(tx: IDBTransaction, ref: WorldContentRef)
 }
 
 export async function hydrateWorldContent(ref: WorldContentRef, text: string | undefined): Promise<RuleWorldDataset> {
-  if (typeof text !== 'string' || await hash(new TextEncoder().encode(text)) !== ref.digest) throw Error('世界缓存内容缺失或摘要不符。');
+  if (typeof text !== 'string' || await hash(new TextEncoder().encode(text)) !== ref.digest) throw Error(webMessage('web.worldStorage.3617c00b3a8c'));
   const features: RuleWorldDataset['features'] = JSON.parse(text);
-  if (!Array.isArray(features) || !features.every(feature => feature && typeof feature === 'object' && !Array.isArray(feature))) throw Error('世界缓存要素格式无效。');
+  if (!Array.isArray(features) || !features.every(feature => feature && typeof feature === 'object' && !Array.isArray(feature))) throw Error(webMessage('web.worldStorage.85cb8bad960a'));
   const data = { ...ref.dataset, features };
   if (!data.unpublished && (!data.cacheProof || data.cacheProof.schemaVersion !== 'cairnmap.world-cache-integrity.v1'
-      || data.cacheProof.featureCount !== features.length || data.cacheProof.featuresSha256 !== ref.digest)) throw Error('世界缓存证明无效。');
+      || data.cacheProof.featureCount !== features.length || data.cacheProof.featuresSha256 !== ref.digest)) throw Error(webMessage('web.worldStorage.916120fe37d0'));
   return data;
 }
 
@@ -114,7 +115,7 @@ export async function putWorldContent(tx: IDBTransaction, content: WorldContent)
   const values = tx.objectStore('contents');
   if (await request(values.get(content.digest)) !== content.text) {
     await request(values.put(content.text, content.digest));
-    if (await request(values.get(content.digest)) !== content.text) throw Error('世界缓存回读失败。');
+    if (await request(values.get(content.digest)) !== content.text) throw Error(webMessage('web.worldStorage.167f45502a1f'));
   }
   tx.objectStore('sizes').put({ digest: content.digest, bytes: content.bytes }, content.digest);
 }

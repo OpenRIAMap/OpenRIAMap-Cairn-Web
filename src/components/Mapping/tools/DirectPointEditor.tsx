@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
 import * as L from 'leaflet';
 import type { DynmapProjection } from '@/lib/DynmapProjection';
@@ -61,7 +62,7 @@ export default forwardRef<DirectPointEditorHandle, Props>(function DirectPointEd
   };
   const close = () => {
     if (dragging.current) return false;
-    if (openRef.current && !equalPoints(state.current.points, logicalPoints(latest.current.points, latest.current.polygon)) && !window.confirm('修改未保存，确定关闭并丢弃本次修改吗？')) return false;
+    if (openRef.current && !equalPoints(state.current.points, logicalPoints(latest.current.points, latest.current.polygon)) && !window.confirm(webMessage('web.DirectPointEditor.6cfd47be8ba0'))) return false;
     closeNow(); return true;
   };
   useImperativeHandle(ref, () => ({ close, busy: () => openRef.current }));
@@ -98,10 +99,10 @@ export default forwardRef<DirectPointEditorHandle, Props>(function DirectPointEd
           if (deletingRef.current) {
             const base = state.current.points;
             const minimum = latest.current.polygon ? 3 : 2;
-            if (base.length <= minimum) { setMessage(`至少保留 ${minimum} 个控制点`); return; }
+            if (base.length <= minimum) { setMessage(webMessage('web.DirectPointEditor.fe9f3025f04e',{value0:String(minimum)})); return; }
             const next = base.slice(); next.splice(i, 1);
             if (commit(next, `已删除控制点 #${i + 1}`)) setSelected(null);
-          } else { setSelected(i); setMessage(`已选择 #${i + 1}；可直接拖动`); }
+          } else { setSelected(i); setMessage(webMessage('web.DirectPointEditor.16b63e781b76',{value0:String(i + 1)})); }
         });
         marker.on('dragstart', () => {
           if (latest.current.readOnly || deletingRef.current || !openRef.current) return;
@@ -170,28 +171,28 @@ export default forwardRef<DirectPointEditorHandle, Props>(function DirectPointEd
       if (open) { close(); return; }
       if (latest.current.disabled || latest.current.readOnly) return;
       sessionContext.current = props.contextKey; publish({ points: logicalPoints(props.points, props.polygon).map(p => ({ ...p })), undo: [], redo: [] });
-      deletingRef.current = false; setDeleting(false); setSelected(null); openRef.current = true; setOpen(true); props.onSession(true); setMessage('拖动控制点；点击当前线段插入点');
-    }}>修改</AppButton>
+      deletingRef.current = false; setDeleting(false); setSelected(null); openRef.current = true; setOpen(true); props.onSession(true); setMessage(webMessage('web.DirectPointEditor.8c044d19fc96'));
+    }}>{webMessage('web.DirectPointEditor.37090f456516')}</AppButton>
     {open && <DraggablePanel id="cpT-edit-panel" constrainToMap constrainExpandedToViewport defaultPosition={{ x: 24, y: 360 }} zIndex={1850}>
       <AppCard className="cm-control-point-panel w-80 overflow-hidden border">
-        <div className="flex items-center justify-between border-b p-3"><h3 className="font-bold" data-draggable-title>控制点修改</h3><AppButton aria-label="关闭" onClick={close}>×</AppButton></div>
+        <div className="flex items-center justify-between border-b p-3"><h3 className="font-bold" data-draggable-title>{webMessage('web.DirectPointEditor.63fd09ac58eb')}</h3><AppButton aria-label={webMessage('web.DirectPointEditor.3fd47edce45b')} onClick={close}>×</AppButton></div>
         <div className="p-3 space-y-3">
           <AppButton className={`border rounded px-3 py-2 ${deleting ? 'bg-rose-600 text-white' : ''}`} aria-pressed={deleting} disabled={props.readOnly} onClick={() => {
             if (dragging.current) return; deletingRef.current = !deletingRef.current; setDeleting(deletingRef.current); setSelected(null);
-            setMessage(deletingRef.current ? '点击控制点删除；关闭删除点返回正常修改' : '拖动控制点；点击当前线段插入点');
-          }}>删除点：{deleting ? '开' : '关'}</AppButton>
-          <p className="text-xs">当前控制点数：{history.points.length}；{selected === null ? '未选择控制点' : `已选 #${selected + 1}`}</p>
+            setMessage(deletingRef.current ? webMessage('web.DirectPointEditor.2f190aa54824') : webMessage('web.DirectPointEditor.8c044d19fc96'));
+          }}>{webMessage('web.DirectPointEditor.12d787b181ea')}{deleting ? webMessage('web.DirectPointEditor.39eae64cfc41') : webMessage('web.DirectPointEditor.5d0ae622f61f')}</AppButton>
+          <p className="text-xs">{webMessage('web.DirectPointEditor.5e5dd0bb63cb')}{history.points.length}；{selected === null ? webMessage('web.DirectPointEditor.cb7aeafb9ebf') : webMessage('web.DirectPointEditor.644b7d6fab06',{value0:String(selected + 1)})}</p>
           <p className="text-xs" role="status">{message}</p>
           <div className="flex gap-2">
-            <AppButton disabled={!history.undo.length || props.readOnly} onClick={() => { if (!dragging.current) { publish(undoPointEdit(state.current)); setSelected(null); } }}>撤回</AppButton>
-            <AppButton disabled={!history.redo.length || props.readOnly} onClick={() => { if (!dragging.current) { publish(undoPointEdit(state.current, true)); setSelected(null); } }}>恢复</AppButton>
+            <AppButton disabled={!history.undo.length || props.readOnly} onClick={() => { if (!dragging.current) { publish(undoPointEdit(state.current)); setSelected(null); } }}>{webMessage('web.DirectPointEditor.6b5819895525')}</AppButton>
+            <AppButton disabled={!history.redo.length || props.readOnly} onClick={() => { if (!dragging.current) { publish(undoPointEdit(state.current, true)); setSelected(null); } }}>{webMessage('web.DirectPointEditor.e0534b8a4e46')}</AppButton>
             <AppButton className="bg-green-600 text-white" disabled={props.readOnly} onClick={() => {
               if (dragging.current || latest.current.contextKey !== sessionContext.current) return; const error = latest.current.validate?.(state.current.points);
               if (error) { setMessage(error); return; }
               const points = state.current.points.map(p => ({ ...p }));
               if (latest.current.polygon && logicalPoints(latest.current.points, true).length < latest.current.points.length && points.length) points.push({ ...points[0] });
               if (latest.current.apply?.(points) !== false) closeNow();
-            }}>保存</AppButton>
+            }}>{webMessage('web.DirectPointEditor.a3030bf8f16d')}</AppButton>
           </div>
         </div>
       </AppCard>

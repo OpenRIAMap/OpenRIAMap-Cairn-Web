@@ -1,3 +1,4 @@
+import {localeBundles} from './scripts/locale-bundles.mjs';
 import {runtimeCapabilitiesPlugin} from './scripts/runtime-capabilities-plugin.mjs';
 import { offlineShellPlugin } from './scripts/offline-shell-plugin.mjs';
 import { defineConfig } from 'vite';
@@ -7,7 +8,7 @@ import pkg from './package.json' with { type: 'json' };
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), imageLibraryPlugin(), runtimeCapabilitiesPlugin(), offlineShellPlugin()],
+  plugins: [localeBundles(), react(), imageLibraryPlugin(), runtimeCapabilitiesPlugin(), offlineShellPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },

@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import * as L from 'leaflet';
 import type { DynmapProjection } from '@/lib/DynmapProjection';
@@ -33,17 +34,17 @@ export default function PointInsertionTool(props: Props) {
   return <>
     <AppButton type="button" className={`border rounded px-2 py-1 text-xs ${props.sequence.active ? 'bg-blue-600 text-white' : ''}`} disabled={props.disabled && !props.sequence.active} onClick={() => {
       if (props.sequence.active) stop(); else props.onOpen(true);
-    }}>{props.sequence.active ? '插入启用' : '插入'}</AppButton>
+    }}>{props.sequence.active ? webMessage('web.PointInsertionTool.48a97f15a9c4') : webMessage('web.PointInsertionTool.4268493cd34f')}</AppButton>
     {props.open && <DraggablePanel id="cpT-insertion-panel" constrainToMap constrainExpandedToViewport defaultPosition={{ x: 28, y: 320 }} zIndex={1860}>
       <AppCard className="cm-control-point-panel w-80 overflow-hidden border">
-        <div className="flex items-center justify-between border-b p-3"><h3 className="font-bold" data-draggable-title>控制点插入</h3><AppButton aria-label="关闭" onClick={() => { props.onPicking(false); props.onOpen(false); }}>×</AppButton></div>
+        <div className="flex items-center justify-between border-b p-3"><h3 className="font-bold" data-draggable-title>{webMessage('web.PointInsertionTool.35ddc2b7f2a4')}</h3><AppButton aria-label={webMessage('web.PointInsertionTool.3fd47edce45b')} onClick={() => { props.onPicking(false); props.onOpen(false); }}>×</AppButton></div>
         <div className="p-3 space-y-3">
-          <p className="text-sm" role="status">{props.picking ? '正在选择控制点；原目标保留至新选择成功' : props.sequence.active ? `插入已启用：起点 #${props.sequence.anchorIndex + 1}，当前游标 #${props.sequence.index + 1}` : '请选择插入起点'}</p>
+          <p className="text-sm" role="status">{props.picking ? webMessage('web.PointInsertionTool.476e71719838') : props.sequence.active ? webMessage('web.PointInsertionTool.4da365bd893f',{value0:String(props.sequence.anchorIndex + 1),value1:String(props.sequence.index + 1)}) : webMessage('web.PointInsertionTool.dd22f85c2ea5')}</p>
           <div className="flex gap-2">
-            <AppButton className="border rounded p-2" disabled={props.disabled || !props.sequence.points.length} onClick={() => props.onPicking(true)}>{props.sequence.active ? '重新选择插入点' : '选择插入点'}</AppButton>
-            <AppButton className="border rounded p-2" onClick={stop}>清除选择</AppButton>
+            <AppButton className="border rounded p-2" disabled={props.disabled || !props.sequence.points.length} onClick={() => props.onPicking(true)}>{props.sequence.active ? webMessage('web.PointInsertionTool.27c5689540d1') : webMessage('web.PointInsertionTool.32891371a4ab')}</AppButton>
+            <AppButton className="border rounded p-2" onClick={stop}>{webMessage('web.PointInsertionTool.5288519d856d')}</AppButton>
           </div>
-          <p className="text-xs">关闭窗口保留插入；点击“插入启用”或“清除选择”才恢复末端追加。</p>
+          <p className="text-xs">{webMessage('web.PointInsertionTool.d064239b6537')}</p>
         </div>
       </AppCard>
     </DraggablePanel>}

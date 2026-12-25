@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {isOfflineMode} from '../../offline/mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
@@ -13,9 +14,9 @@ export type ReviewAuthSettingsSectionProps = {
 
 function highestRole(roles?: string[]) {
   const normalized = new Set((roles ?? []).map((role) => role.toLowerCase()));
-  if (normalized.has('maintainer')) return '维护者';
-  if (normalized.has('reviewer')) return '审核员';
-  if (normalized.has('contributor')) return '贡献者';
+  if (normalized.has('maintainer')) return webMessage('web.ReviewAuthSettingsSection.9221f1f7c3c5');
+  if (normalized.has('reviewer')) return webMessage('web.ReviewAuthSettingsSection.408f226a3287');
+  if (normalized.has('contributor')) return webMessage('web.ReviewAuthSettingsSection.0dd5ba052d62');
   return null;
 }
 
@@ -23,8 +24,8 @@ function presentation(session: ReviewAuthSessionState): { tone: string; text: st
   switch (session.status) {
     case 'authenticated': {
       const account = `已登录：${session.principalId ?? '已验证用户'}`;
-      if (session.authorization === 'failed') return { tone: 'text-orange-600', text: `${account}。项目权限查询失败，暂无法确认操作权限，请刷新重试。` };
-      if (session.authorization === 'none') return { tone: 'text-orange-600', text: `${account}。当前未获得本项目操作权限，请联系维护者申请加入权限组。` };
+      if (session.authorization === 'failed') return { tone: 'text-orange-600', text: webMessage('web.ReviewAuthSettingsSection.77ce1ad73e38',{value0:String(account)}) };
+      if (session.authorization === 'none') return { tone: 'text-orange-600', text: webMessage('web.ReviewAuthSettingsSection.e88b2cc3ae77',{value0:String(account)}) };
       return { tone: 'text-green-600', text: `${account}${highestRole(session.roles) ? `（${highestRole(session.roles)}）` : '。项目权限尚未查询。'}` };
     }
     case 'expired': return { tone: 'text-orange-600', text: session.message || '登录会话已过期，请重新登录。' };
@@ -50,13 +51,13 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
   const refresh = useCallback(async () => {
     const request = ++serial.current;
     setLoginError('');
-    if(isOfflineMode()){setSession({status:'unavailable',message:'离线模式不读取审核身份。'});setLoading(false);return;}
+    if(isOfflineMode()){setSession({status:'unavailable',message:webMessage('web.ReviewAuthSettingsSection.92802eb89fa4')});setLoading(false);return;}
     setLoading(true);
     try {
       const next = await auth.getSession();
       if (request === serial.current) setSession(next);
     } catch {
-      if (request === serial.current) setSession({ status: 'unavailable', message: '无法读取审核身份状态，请稍后重试。' });
+      if (request === serial.current) setSession({ status: 'unavailable', message: webMessage('web.ReviewAuthSettingsSection.ad1243d5710d') });
     } finally {
       if (request === serial.current) setLoading(false);
     }
@@ -81,9 +82,9 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
   return (
     <div ref={sectionRef} tabIndex={-1} className="rounded-lg border border-gray-200 bg-white px-3 py-3 space-y-2 outline-none">
       {hideTitle ? null : <div className="text-xs font-semibold text-gray-700">{title}</div>}
-      <div className={`text-[11px] leading-relaxed ${view.tone}`}>{loading ? isAuthenticated ? `已登录：${session.principalId ?? '已验证用户'}。正在查询项目权限…` : '正在读取登录状态…' : view.text}</div>
+      <div className={`text-[11px] leading-relaxed ${view.tone}`}>{loading ? isAuthenticated ? webMessage('web.ReviewAuthSettingsSection.a0a6ea3af621',{value0:String(session.principalId ?? '已验证用户')}) : webMessage('web.ReviewAuthSettingsSection.f05584d63708') : view.text}</div>
       {loginError ? <p role="alert" className="text-[11px] text-red-600">{loginError}</p> : null}
-      {isAuthenticated && session.roles?.length ? <div className="text-[11px] text-gray-500">最高权限：{highestRole(session.roles) ?? session.roles.join('、')}</div> : null}
+      {isAuthenticated && session.roles?.length ? <div className="text-[11px] text-gray-500">{webMessage('web.ReviewAuthSettingsSection.e17a1ff8e667')}{highestRole(session.roles) ?? session.roles.join('、')}</div> : null}
       <div className="flex gap-2">
         {isAuthenticated ? (
           <AppButton
@@ -94,12 +95,10 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
               setLoginError('');
               setBusy(true);
               try { await auth.logout(); await refresh(); }
-              catch { setLoginError('退出登录失败，请稍后重试。'); setLoading(false); }
+              catch { setLoginError(webMessage('web.ReviewAuthSettingsSection.3c7ddca91ebe')); setLoading(false); }
               finally { setBusy(false); }
             }}
-          >
-            退出登录
-          </AppButton>
+          >{webMessage('web.ReviewAuthSettingsSection.3ab8cc15939f')}</AppButton>
         ) : (
           <AppButton
             className="rounded bg-blue-500 px-3 py-1.5 text-sm text-white transition-colors hover:bg-blue-600"
@@ -110,7 +109,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
               setBusy(true);
               void auth.beginLogin({signal:loginRequest.current.signal})
                 .then(refresh)
-                .catch((error: unknown) => setLoginError(error instanceof Error ? error.message : '登录未完成。'))
+                .catch((error: unknown) => setLoginError(error instanceof Error ? error.message : webMessage('web.ReviewAuthSettingsSection.6662f1cb42b1')))
                 .finally(() => setBusy(false));
             }}
           >
@@ -121,9 +120,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
           className="rounded bg-gray-100 px-3 py-1.5 text-sm text-gray-700 transition-colors hover:bg-gray-200"
           disabled={busy || loading}
           onClick={() => void refresh()}
-        >
-          刷新状态
-        </AppButton>
+        >{webMessage('web.ReviewAuthSettingsSection.802a407c7743')}</AppButton>
       </div>
     </div>
   );

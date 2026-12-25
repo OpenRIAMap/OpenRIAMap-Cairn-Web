@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/BuildingWorkflow.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -93,9 +94,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.BuildingWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -105,9 +104,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.BuildingWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -362,11 +359,11 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
   if (step === 'creator') {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
-        <TopNav title="建筑：填写者信息" showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
+        <TopNav title={coreMessage('core.BuildingWorkflow.b8ff9b29e178')} showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
 
         <div className="space-y-2">
-          <LabeledInput label="填写者ID（CreateBy）" value={creatorId} placeholder="例如：YZ1825" onChange={(v) => setCreatorId(v)} />
-          <div className="text-xs text-gray-600">该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。</div>
+          <LabeledInput label={coreMessage('core.BuildingWorkflow.90906ba337e6')} value={creatorId} placeholder={coreMessage('core.BuildingWorkflow.599de8d03541')} onChange={(v) => setCreatorId(v)} />
+          <div className="text-xs text-gray-600">{coreMessage('core.BuildingWorkflow.8f5d3198db69')}</div>
         </div>
       </div>
     );
@@ -376,7 +373,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="建筑：信息填写"
+          title={coreMessage('core.BuildingWorkflow.3241632fe72d')}
           showPrev
           showNext
           prevDisabled={false}
@@ -396,7 +393,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
               onPointerDownCapture={(e) => e.stopPropagation()}
               onTouchStartCapture={(e) => e.stopPropagation()}
             >
-              <option value="">请选择...</option>
+              <option value="">{coreMessage('core.BuildingWorkflow.b084edb35ac1')}</option>
               {typeOptions.map((o) => (
                 <option key={`${o.kind}|${o.skind}`} value={`${o.kind}|${o.skind}`}>
                   {o.label}
@@ -405,53 +402,51 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
             </select>
           </label>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：主岛码头" onChange={(v) => setInfo((p) => ({ ...p, name: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'catAbbr')} value={info.catAbbr} placeholder="例如：HH" onChange={(v) => setInfo((p) => ({ ...p, catAbbr: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder="例如：ZDMT" onChange={(v) => setInfo((p) => ({ ...p, abbr: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'nomenclator')} value={info.nomenclator} placeholder="例如：Codusk" onChange={(v) => setInfo((p) => ({ ...p, nomenclator: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.BuildingWorkflow.e9b0e8c9a9cd')} onChange={(v) => setInfo((p) => ({ ...p, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'catAbbr')} value={info.catAbbr} placeholder={coreMessage('core.BuildingWorkflow.d72efd7cd3c3')} onChange={(v) => setInfo((p) => ({ ...p, catAbbr: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder={coreMessage('core.BuildingWorkflow.54e66c9efda9')} onChange={(v) => setInfo((p) => ({ ...p, abbr: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'nomenclator')} value={info.nomenclator} placeholder={coreMessage('core.BuildingWorkflow.29ade9bd8460')} onChange={(v) => setInfo((p) => ({ ...p, nomenclator: v }))} />
 
           <div className="grid grid-cols-2 gap-2">
             <WorkflowFeatureSearchSelect
               bridge={bridge}
               label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
               value={String(info.land ?? '')}
-              placeholder="输入关键词检索：可匹配 Name / ID"
+              placeholder={coreMessage('core.BuildingWorkflow.fa6762e13eee')}
               config={landUnitSearchCfg}
               onChange={(v) => setInfo((p) => ({ ...p, land: v }))}
             />
             <LabeledInput
               label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Adm')}
               value={String(info.admLevel1 ?? '')}
-              placeholder="例如：鳕鱼鱼"
+              placeholder={coreMessage('core.BuildingWorkflow.1ea8a55203b1')}
               onChange={(v) => setInfo((p) => ({ ...p, admLevel1: v }))}
             />
             <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Pop')} value={info.pop ?? ''} onChange={(v) => setInfo((p) => ({ ...p, pop: v }))} />
           </div>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={info.wiki ?? ''} placeholder="例如：wiki.ria.red/xxx" onChange={(v) => setInfo((p) => ({ ...p, wiki: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={info.wiki ?? ''} placeholder={coreMessage('core.BuildingWorkflow.c60d167b3367')} onChange={(v) => setInfo((p) => ({ ...p, wiki: v }))} />
 
 
 
           <LabeledBriefInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'brief')}
             value={info.brief ?? ''}
-            placeholder="支持长文本输入（不支持换行）"
+            placeholder={coreMessage('core.BuildingWorkflow.e7ccc8d59f80')}
             onChange={(v) => setInfo((prev) => ({ ...prev, brief: v }))}
           />
           <div className="pt-2 border-t">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold">extensions（可选）</div>
-              <AppButton type="button" className="px-2 py-1 text-xs border rounded hover:bg-gray-50" onClick={addExtensionRow}>
-                + 添加
-              </AppButton>
+              <div className="text-sm font-semibold">{coreMessage('core.BuildingWorkflow.f9531b3f1fc9')}</div>
+              <AppButton type="button" className="px-2 py-1 text-xs border rounded hover:bg-gray-50" onClick={addExtensionRow}>{coreMessage('core.BuildingWorkflow.42bb5c118d25')}</AppButton>
             </div>
             <div className="mt-2 space-y-2">
-              {extItems.length === 0 ? <div className="text-xs text-gray-500">（无）</div> : null}
+              {extItems.length === 0 ? <div className="text-xs text-gray-500">{coreMessage('core.BuildingWorkflow.c7bcc6d27f3a')}</div> : null}
               {extItems.map((it, idx) => (
                 <div key={idx} className="grid grid-cols-12 gap-2 items-center">
                   <input
                     className="col-span-3 border p-1 rounded text-xs"
-                    placeholder="group"
+                    placeholder={coreMessage('core.BuildingWorkflow.ad936fcbed63')}
                     value={it.extGroup}
                     onChange={(e) => updateExtensionRow(idx, { extGroup: e.target.value })}
                     onMouseDownCapture={(e) => e.stopPropagation()}
@@ -460,7 +455,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
                   />
                   <input
                     className="col-span-3 border p-1 rounded text-xs"
-                    placeholder="key"
+                    placeholder={coreMessage('core.BuildingWorkflow.2c70e12b7a06')}
                     value={it.extKey}
                     onChange={(e) => updateExtensionRow(idx, { extKey: e.target.value })}
                     onMouseDownCapture={(e) => e.stopPropagation()}
@@ -483,7 +478,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
                   </select>
                   <input
                     className="col-span-2 border p-1 rounded text-xs"
-                    placeholder="value"
+                    placeholder={coreMessage('core.BuildingWorkflow.cd42404d52ad')}
                     value={it.extValue}
                     onChange={(e) => updateExtensionRow(idx, { extValue: e.target.value })}
                     onMouseDownCapture={(e) => e.stopPropagation()}
@@ -494,7 +489,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
                     type="button"
                     className="col-span-1 px-2 py-1 text-xs border rounded hover:bg-gray-50"
                     onClick={() => removeExtensionRow(idx)}
-                    title="删除"
+                    title={coreMessage('core.BuildingWorkflow.2f9daa828907')}
                   >
                     ×
                   </AppButton>
@@ -502,7 +497,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
               ))}
             </div>
 
-            <div className="mt-2 text-xs text-gray-600">提示：wiki 链接会自动写入 extensions.link.wiki；如需更多字段可在此添加。</div>
+            <div className="mt-2 text-xs text-gray-600">{coreMessage('core.BuildingWorkflow.d6ee62628570')}</div>
           </div>
         </div>
       </div>
@@ -512,14 +507,11 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
   // draw
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
-      <TopNav title="建筑：绘制（面）" showPrev prevDisabled={false} onPrev={() => setStep('info')} />
+      <TopNav title={coreMessage('core.BuildingWorkflow.e6de7b232938')} showPrev prevDisabled={false} onPrev={() => setStep('info')} />
 
-      <div className="text-xs text-gray-700 mb-2">
-        请在地图上绘制面要素（至少 3 个点）。完成后点击“保存”。
-      </div>
+      <div className="text-xs text-gray-700 mb-2">{coreMessage('core.BuildingWorkflow.94cbfdb2dc94')}</div>
 
-      <div className="text-xs text-gray-600 mb-2">
-        当前点数：<span className="font-mono">{draftPolygon.length}</span>
+      <div className="text-xs text-gray-600 mb-2">{coreMessage('core.BuildingWorkflow.9712a0b450ac')}<span className="font-mono">{draftPolygon.length}</span>
       </div>
 
       {saveError ? <div className="text-xs text-red-600 mb-2">{saveError}</div> : null}
@@ -531,7 +523,7 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
           disabled={!canCommit}
           onClick={commit}
         >
-          {saving ? '保存中...' : '保存'}
+          {saving ? coreMessage('core.BuildingWorkflow.917b1c1f18d0') : coreMessage('core.BuildingWorkflow.a3030bf8f16d')}
         </AppButton>
         <AppButton
           type="button"
@@ -539,20 +531,15 @@ export default function BuildingWorkflow(props: WorkflowComponentProps) {
           onClick={() => {
             bridgeRef.current.clearTempPoints();
           }}
-        >
-          清空草稿
-        </AppButton>
+        >{coreMessage('core.BuildingWorkflow.b5c4f91f1ee4')}</AppButton>
         <AppButton
           type="button"
           className="ml-auto px-3 py-1.5 rounded text-sm border hover:bg-gray-50"
           onClick={() => bridgeRef.current.exitWorkflowToSelector()}
-        >
-          返回
-        </AppButton>
+        >{coreMessage('core.BuildingWorkflow.572cf45ba436')}</AppButton>
       </div>
 
-      <div className="mt-3 text-xs text-gray-600">
-        将写入：ID = {worldPrefix}BUD{info.catAbbr ? `_${normalizeAbbr(info.catAbbr)}` : ''}_{abbrNormalized}
+      <div className="mt-3 text-xs text-gray-600">{coreMessage('core.BuildingWorkflow.dc16b258019e')}{worldPrefix}{coreMessage('core.BuildingWorkflow.9fff604da448')}{info.catAbbr ? `_${normalizeAbbr(info.catAbbr)}` : ''}_{abbrNormalized}
       </div>
     </div>
   );
