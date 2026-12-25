@@ -19,7 +19,7 @@ type Props = {
   validate: (points: InputPoint[], token: string) => string | undefined;
   commit: (points: InputPoint[], token: string) => boolean;
 };
-const names: Record<ShapeKind, string> = { circle: webMessage('web.ShapeInputT.82d06faea185'), ellipse: webMessage('web.ShapeInputT.7cd7a8146fca'), square: webMessage('web.ShapeInputT.3379dba0f10b'), rectangle: webMessage('web.ShapeInputT.88b75a101595'), polygon: webMessage('web.ShapeInputT.25105782f394') };
+const names: Record<ShapeKind, string> = { get circle(){return webMessage('web.ShapeInputT.82d06faea185');}, get ellipse(){return webMessage('web.ShapeInputT.7cd7a8146fca');}, get square(){return webMessage('web.ShapeInputT.3379dba0f10b');}, get rectangle(){return webMessage('web.ShapeInputT.88b75a101595');}, get polygon(){return webMessage('web.ShapeInputT.25105782f394');} };
 export default forwardRef<ShapeInputHandle, Props>(function ShapeInputT(props, ref) {
   const sidebar = useContext(WorkspaceSidebarContext);
   const latest = useRef(props); latest.current = props;

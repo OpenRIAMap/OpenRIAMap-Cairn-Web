@@ -10,7 +10,7 @@ import {FeatureSearchInput} from '@/configStudio/FeatureSearchInput';
 import {readMultipartGeometry} from '@/core/geometry/multipartGeometry';
 
 type RailwayTask='separate'|'unified'|'running'|'display';
-const taskLabels:Record<RailwayTask,string>={separate:coreMessage('core.IntegratedRailWorkflowV2.3badcaef3337'),unified:coreMessage('core.IntegratedRailWorkflowV2.7974bf7e8d06'),running:coreMessage('core.IntegratedRailWorkflowV2.54e5bed7d177'),display:coreMessage('core.IntegratedRailWorkflowV2.6b6a46fc1a84')};
+const taskLabels:Record<RailwayTask,string>={get separate(){return coreMessage('core.IntegratedRailWorkflowV2.3badcaef3337');},get unified(){return coreMessage('core.IntegratedRailWorkflowV2.7974bf7e8d06');},get running(){return coreMessage('core.IntegratedRailWorkflowV2.54e5bed7d177');},get display(){return coreMessage('core.IntegratedRailWorkflowV2.6b6a46fc1a84');}};
 export function IntegratedRailWorkflowV2({config,workflow,bridge,onExit}:{config:ConfigPackageV3;workflow:WorkflowDefinition;bridge:WorkflowBridge;onExit:()=>void}){
   const station=workflow.external?.componentKey==='stationWorkflow',model=railwayModel(config)!;
   const [pages,setPages]=useState<Record<string,PrivateRailPageDraft>>({});

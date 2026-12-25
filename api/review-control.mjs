@@ -92,7 +92,9 @@ export function normalizeReviewControlRequest(input, actor) {
   if (!operations.has(operation)) throw new Error('invalid-review-control-operation');
   if(operation==='maintenance'){
     const request=input.request;
-    const fields={inspect:['action'],set:['action','requestId','closed','expectedVersion','reason'],reconcile:['action','requestId','expectedVersion','reason','permitId']};
+    const fields={inspect:['action','requestId'],set:['action','requestId','closed','expectedVersion','reason'],reconcile:['action','requestId','expectedVersion','reason','permitId']};
+    if(request?.action==='inspect' && request.requestId!==undefined &&
+      (typeof request.requestId!=='string'||!/^[a-zA-Z0-9_-]{8,90}$/.test(request.requestId)))throw Error('invalid-maintenance-request');
     if(!request||!Object.hasOwn(fields,request.action)||Object.keys(request).some(k=>!fields[request.action].includes(k))||
       JSON.stringify(request).length>1400)throw Error('invalid-maintenance-request');
     return {operation,actor,request};

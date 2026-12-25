@@ -3562,22 +3562,27 @@
         "scripts/config-tools/test-workflow-feedback-tpt.ts",
         "src/i18n/",
         "src/feedback/network.ts",
-        "src/feedback/performance.ts"
+        "src/feedback/performance.ts",
+        "scripts/locale-bundles.mjs",
+        "src/i18n/web.ts",
+        "src/i18n/core.ts"
       ],
       "modules": [
         "capture",
-        "studio"
+        "studio",
+        "build",
+        "review"
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 2,
+      "expectedSeconds": 5,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Stage A full run 47547737285: 1.308s; budget includes 25% estimation margin. Timeout unchanged.",
+      "timingEvidence": "Estimate including all-source locale bundle coverage and transport diagnostics. Previous Stage A 1.308s.",
       "workingDirectory": ".",
       "fullRequired": true
     },

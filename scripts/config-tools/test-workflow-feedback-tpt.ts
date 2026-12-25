@@ -107,3 +107,32 @@ import {currentDiagnostics,diagnosticError,measuredFetch,readJsonResponse} from 
  assert.doesNotMatch(JSON.stringify(currentDiagnostics()),/secret-test/);
 }
 console.log('Language ownership, parameters, compatibility, cancellation, bounded local diagnostics passed.');
+
+{
+ const {localeBundles}=await import('../locale-bundles.mjs');
+ const plugin=localeBundles() as any;
+ plugin.configResolved({root:process.cwd()});
+ let seen=0;
+ for(const side of ['Web','Core']){
+   const startup=JSON.parse(plugin.load(process.cwd()+'/src/i18n/CairnMap.'+side+'.lang.json'));
+   assert(!Object.keys(startup.messages).some(k=>/\.[a-f0-9]{12}$/.test(k)));
+ }
+ for(const name of fs.readdirSync('src',{recursive:true}) as string[]){
+   if(!/\.tsx?$/.test(name))continue;
+   const code=fs.readFileSync('src/'+name,'utf8');
+   const built=plugin.transform(code,'/src/'+name)?.code??code;
+   const keys=[...code.matchAll(/(?:webMessage|coreMessage)\('([^']+\.[a-f0-9]{12})'/g)];
+   for(const [,k] of keys)assert(!built.includes("'"+k+"'"),k);
+   seen+=keys.length;
+ }
+ assert(seen>6600);
+ setInterfaceLocale('fr','en');
+ assert.match(interfaceText('diag.timeout'),/[a-z]/i);
+ setInterfaceLocale('zh');
+ for(const [code,status] of [['review-revision-conflict',409],['data-sync-admission-paused',409],['data-sync-queue-capacity',429]] as const){
+   await assert.rejects(readJsonResponse(Response.json({error:code},{status}),'upload',true),
+     (error:any)=>error.code===code&&error.status===status&&!error.uncertain);
+ }
+ const bad=diagnosticError('upload',new Response('{}'),{error:'https://local.invalid/?signature=PRIVATE_SAMPLE'},false,'verification');
+ assert(!bad.message.includes('PRIVATE_SAMPLE'));
+}

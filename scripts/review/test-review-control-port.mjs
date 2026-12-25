@@ -98,3 +98,9 @@ try {
   assert.ok(!logs.join('').includes('do-not-copy'));
 } finally {console.error=prior;}
 console.log('Network stages, transport causes, HTTP codes, JSON safety and log correlation passed.');
+
+{
+ const inspect=requestId=>normalizeReviewControlRequest({operation:'maintenance',request:{action:'inspect',requestId}},{principalId:'maintainer-one'});
+ assert.equal(inspect('request-001').request.requestId,'request-001');
+ for(const id of ['bad','no spaces in request','a'.repeat(91),{},null])assert.throws(()=>inspect(id),/invalid-maintenance/);
+}

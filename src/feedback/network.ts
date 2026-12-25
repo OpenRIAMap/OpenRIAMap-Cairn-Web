@@ -1,9 +1,15 @@
-import {text} from '../i18n/web';
+import {text,serviceMessage} from '../i18n/web';
 
 type Stage='review'|'sync'|'gallery'|'upload'|'identity'|'config'|'lock'|'progress';
 export type Diagnostic={id:string;stage:Stage;phase:string;status?:number;elapsedMs:number;at:string;server:boolean;write:boolean;cause?:string;upstream?:number;proxyMs?:number;headersMs?:number;bodyMs?:number};
 const history:Diagnostic[]=[];
 const attempts=new WeakMap<Response,{at:number;id:string}>();
+const domainMessages=new Map([
+  ['data-sync-admission-paused','sync.paused'],['data-sync-not-enabled','sync.disabled'],
+  ['data-sync-queue-capacity','sync.capacity'],['data-sync-task-not-found','sync.noTask'],
+  ['data-sync-retry-unavailable','sync.noRetry'],['review-upload-verification-failed','upload.failed'],
+  ['review-upload-reconciliation-pending','upload.pending']
+]);
 const readOnly=new Set(['list','detail','status','status-board','report','identity','release-feed','release-gate','release-progress',
   'release-detail','revision-upload-progress','public-release-feed','public-release-detail']);
 export const isReviewWrite=(operation:unknown)=>!readOnly.has(String(operation));
@@ -17,6 +23,8 @@ export function diagnosticError(stage:Stage,response?:Response,body?:unknown,wri
   const code=String(value.error??'');
   const status=response?.status;
   const known=/^maintenance-(active|draining|stale-grant|version-conflict|state-unavailable|request-conflict|capacity)$/.test(code);
+  const label=domainMessages.get(code);
+  const domain=label?text(label):serviceMessage(code);
   const received=value.network?.stage;
   if(received&&['parse','forward','identity','http','body'].includes(received))phase=received;
   if(value.network?.category==='timeout')phase='timeout';
@@ -31,13 +39,13 @@ export function diagnosticError(stage:Stage,response?:Response,body?:unknown,wri
     }
   }
   history.push(row);if(history.length>32)history.shift();
-  const uncertain=write&&(!status||status>=500||status<400);
+  const uncertain=write&&!label&&!known&&(!status||status>=500||status<400);
   const cause=row.cause&&['dns','tls','connection'].includes(row.cause)?row.cause:phase;
-  const reason=known?text(code):text('diag.'+([401,403,409,423,429].includes(status??0)?status:cause));
-  const help=known||[401,403,409,423,429].includes(status??0)?'':uncertain?text('lock.review'):write?'':text('diag.read');
+  const reason=domain??text('diag.'+([401,403,409,423,429].includes(status??0)?status:cause));
+  const help=label||known||[401,403,409,423,429].includes(status??0)?'':uncertain?text('lock.review'):write?'':text('diag.read');
   const summary=[text('stage.'+stage),reason,status?'HTTP '+status:'',row.elapsedMs+' ms',
     text(server?'diag.server':'diag.local')+' '+row.id,help].filter(Boolean).join(' · ');
-  return Object.assign(Error(summary),{status,diagnostic:row,code:known?code:'network-'+phase,uncertain});
+  return Object.assign(Error(summary),{status,diagnostic:row,code:known||domain?code:'network-'+phase,uncertain});
 }
 export async function measuredFetch(stage:Stage,send:()=>Promise<Response>,write=false,signal?:AbortSignal){
   const attempt={at:performance.now(),id:id()};

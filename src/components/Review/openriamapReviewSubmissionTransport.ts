@@ -36,12 +36,6 @@ async function uploadProgress(request: ReviewRevisionUploadRequest): Promise<Bro
   return { response, body };
 }
 
-function errorMessage(body: unknown, fallback: string): string {
-  return body && typeof body === 'object' && typeof (body as Record<string, unknown>).error === 'string'
-    ? String((body as Record<string, unknown>).error)
-    : fallback;
-}
-
 function requireObject(value: unknown, error: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(error);
   return value as Record<string, unknown>;
@@ -108,10 +102,12 @@ async function waitForVerification(request: ReviewRevisionUploadRequest): Promis
   while (Date.now() < deadline) {
     await new Promise<void>((resolve) => window.setTimeout(resolve, 1_000));
     const { response, body } = await uploadProgress(request);
-    if (!response.ok) throw new Error(errorMessage(body, `review-upload-progress-failed:${response.status}`));
     const progress = requireObject(body, 'review-upload-progress-invalid');
     if (progress.state === 'maintenance-blocked') throw diagnosticError('upload',response,{error:progress.error??'maintenance-active'});
-    if (progress.state === 'verification-failed') throw new Error(typeof progress.error === 'string' ? progress.error : 'review-upload-verification-failed');
+    if (progress.state === 'verification-failed' || progress.state === 'reconciliation-pending') {
+      const fallback=progress.state==='reconciliation-pending'?'review-upload-reconciliation-pending':'review-upload-verification-failed';
+      throw diagnosticError('upload',response,{error:typeof progress.error==='string'?progress.error:fallback},false,'verification');
+    }
     if (progress.state === 'submitted') {
       const result = requireObject(progress.result, 'review-upload-progress-invalid');
       if (typeof result.accepted !== 'boolean' || !('submission' in result)) throw new Error('review-upload-progress-invalid');
@@ -128,8 +124,7 @@ async function waitForVerification(request: ReviewRevisionUploadRequest): Promis
 export const openriamapReviewSubmissionTransport: ReviewSubmissionTransport = {
   async requestRevisionUpload(request): Promise<ReviewRevisionUploadGrant> {
     await requireBusinessConfiguration();
-    const { response, body } = await broker('revision-upload-request', request);
-    if (!response.ok) throw new Error(errorMessage(body, `review-upload-request-failed:${response.status}`));
+    const { body } = await broker('revision-upload-request', request);
     return normalizeGrant(body);
   },
   async uploadRevision(grant, artifact): Promise<void> {
@@ -153,8 +148,7 @@ export const openriamapReviewSubmissionTransport: ReviewSubmissionTransport = {
     if (!response.ok) throw diagnosticError('upload',response,null,true,'put');
   },
   async completeRevisionUpload(request): Promise<ReviewRevisionUploadResult> {
-    const { response, body } = await broker('revision-upload-complete', request);
-    if (!response.ok) throw new Error(errorMessage(body, `review-upload-complete-failed:${response.status}`));
+    const { body } = await broker('revision-upload-complete', request);
     const result = requireObject(body, 'review-upload-completion-invalid');
     if (result.state === 'verification-queued') return waitForVerification(request);
     if (typeof result.accepted !== 'boolean' || !('submission' in result)) throw new Error('review-upload-completion-invalid');

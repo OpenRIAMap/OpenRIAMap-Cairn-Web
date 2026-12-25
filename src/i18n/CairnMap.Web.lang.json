@@ -20475,6 +20475,70 @@
     "web.FeatureInteractionCard.4aa983bb4994": {
       "zh": "正在刷新测绘图层",
       "en": ""
+    },
+    "lock.superseded": {
+      "zh": "原操作已回读确认，此后状态又发生变化。请以当前状态为准。",
+      "en": "The original operation was confirmed. Check the newer state shown here."
+    },
+    "lock.unconfirmed": {
+      "zh": "原请求尚未确认，请先核对维护记录，勿重复操作。",
+      "en": "The original request is unconfirmed. Check the maintenance record before acting again."
+    },
+    "sync.capacity": {
+      "zh": "镜像队列已满，请稍后查看队列。",
+      "en": "The mirror queue is full. Check the queue again later."
+    },
+    "sync.paused": {
+      "zh": "镜像已暂停接收新任务，请等待恢复。",
+      "en": "Mirror admission is paused. Wait until it resumes."
+    },
+    "sync.disabled": {
+      "zh": "镜像同步尚未启用。",
+      "en": "Mirror sync is not enabled."
+    },
+    "sync.noTask": {
+      "zh": "未找到该镜像任务，请刷新队列。",
+      "en": "Mirror job not found. Refresh the queue."
+    },
+    "sync.noRetry": {
+      "zh": "该任务当前不可重试，请先核对进度。",
+      "en": "Check the job status before retrying."
+    },
+    "sync.backlog": {
+      "zh": "延后日期 {first} 至 {last}",
+      "en": "Deferred dates from {first} to {last}"
+    },
+    "upload.failed": {
+      "zh": "测绘包核验未通过，请核对原审核单及上传进度。",
+      "en": "Verification failed. Check the original submission and upload progress."
+    },
+    "upload.pending": {
+      "zh": "提交已记录，仍需确认索引和回执。请勿重复提交。",
+      "en": "Submission recorded. Check the index and receipt before resubmitting."
+    },
+    "web.businessConfiguration.ee0aa904dd71": {
+      "zh": "配置一致性检查未通过",
+      "en": ""
+    },
+    "web.businessConfiguration.bf48f15494cf": {
+      "zh": "未获得可验证身份",
+      "en": ""
+    },
+    "web.businessConfiguration.36bf58a0bf3d": {
+      "zh": "{projectId} / {packageId}\n配置 r{revision} · 契约 c{contractRevision}\n发布：{releaseId}\nSHA-256：{configSha256}",
+      "en": ""
+    },
+    "web.GitHubDataSyncSettings.37beb7aefa2b": {
+      "zh": "内容已匹配",
+      "en": ""
+    },
+    "web.GitHubDataSyncSettings.0c3abdcfbfc4": {
+      "zh": "尚无记录",
+      "en": ""
+    },
+    "web.GitHubDataSyncSettings.ccf9206892f8": {
+      "zh": "待核实",
+      "en": ""
     }
   },
   "feedback": {

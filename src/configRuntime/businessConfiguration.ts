@@ -6,7 +6,7 @@ import { requestReviewConfirmation } from '../components/Review/ReviewConfirmati
 
 const identityKeys = ['projectId', 'packageId', 'contractRevision', 'revision', 'configSha256', 'manifestSha256', 'releaseId'] as const;
 export function businessIdentitiesMatch(web: ConfigurationIdentity, active: ConfigurationIdentity) { return identityKeys.every(key => web[key] === active[key]); }
-function describe(value?: ConfigurationIdentity) { return value ? `${value.projectId} / ${value.packageId}\n配置 r${value.revision} · 契约 c${value.contractRevision}\n发布：${value.releaseId}\nSHA-256：${value.configSha256}` : '未获得可验证身份'; }
+function describe(value?: ConfigurationIdentity) { return value ? webMessage('web.businessConfiguration.36bf58a0bf3d',{projectId:value.projectId,packageId:value.packageId,revision:value.revision,contractRevision:value.contractRevision,releaseId:value.releaseId,configSha256:value.configSha256}) : webMessage('web.businessConfiguration.bf48f15494cf'); }
 /** Called only at review admission / relay upload. No pass cache, timer, startup or capture-revision gate. */
 export async function checkBusinessConfiguration(fetcher: typeof fetch = fetch, web: ConfigurationIdentity | undefined = getFormalConfiguration()?.identity): Promise<void> {
   assertOnlineOperation('remote-business');
@@ -30,5 +30,5 @@ export async function checkBusinessConfiguration(fetcher: typeof fetch = fetch, 
 }
 export async function requireBusinessConfiguration(): Promise<void> {
   try { await checkBusinessConfiguration(); }
-  catch (error) { await requestReviewConfirmation({ title: '配置一致性检查未通过', message: error instanceof Error ? error.message : String(error), confirmLabel: webMessage('web.businessConfiguration.3fd47edce45b'), cancelLabel: webMessage('web.businessConfiguration.572cf45ba436'), tone: 'rose' }); throw error; }
+  catch (error) { await requestReviewConfirmation({ title: webMessage('web.businessConfiguration.ee0aa904dd71'), message: error instanceof Error ? error.message : String(error), confirmLabel: webMessage('web.businessConfiguration.3fd47edce45b'), cancelLabel: webMessage('web.businessConfiguration.572cf45ba436'), tone: 'rose' }); throw error; }
 }

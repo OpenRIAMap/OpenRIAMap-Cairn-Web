@@ -6,7 +6,7 @@ import {measuredFetch,readJsonResponse} from '../../feedback/network';
 import {text} from '../../i18n/web';
 
 type Status={state:'open'|'locked'|'draining'|'uninitialized';version:number;epoch:number;reason:string;
-  changedAt?:string;changedBy?:string;lastRequestId?:string;remainingMs:number;
+  changedAt?:string;changedBy?:string;lastRequestId?:string;confirmedVersion?:number|null;remainingMs:number;
   pending:{id:string;stage:string;reference:string;since:number}[]};
 type Proposal={version:number;closed:boolean;permitId?:string;reason:string};
 export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}){
@@ -15,6 +15,7 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
   const [checked,setChecked]=useState('');
   const confirming=useRef(false);confirming.current=!!proposal;
   const current=useRef<AbortController|null>(null),mutating=useRef(false);
+  const pendingId=useRef<string|null>(null);
   const denied=useRef(onDenied);denied.current=onDenied;
   async function request(next?:Proposal){
     if(mutating.current)return;
@@ -23,7 +24,7 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
     const signal=controller.signal;
     mutating.current=!!next;
     if(next)setBusy(true);
-    const requestId=crypto.randomUUID();
+    const requestId=next?crypto.randomUUID():pendingId.current;
     async function send(data:object,write=false){
       assertOnlineOperation('data-snapshot-sync');
       const response=await measuredFetch('lock',()=>fetch(reviewEndpoint('control',worldId),{
@@ -40,17 +41,27 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
     try{
       let problem='';
       if(next){
+        pendingId.current=requestId;
         try{
           await send({requestId,expectedVersion:next.version,reason:next.reason,
             ...(next.permitId?{action:'reconcile',permitId:next.permitId}:{action:'set',closed:next.closed})},true);
-        }catch(error){problem=(error as Error).message;}
+        }catch(error){
+          const status=(error as {status?:number}).status;
+          if(status===401||status===403)throw error;
+          if(status && status>=400 && status<500)pendingId.current=null;
+          problem=(error as Error).message;
+        }
       }
       if(signal.aborted)return;
-      const state=await send({action:'inspect'});
+      const state=await send(requestId?{action:'inspect',requestId}:{action:'inspect'});
       if(signal.aborted)return;
       update(state);setChecked(new Date().toLocaleTimeString());
-      if(next){
-        notify(state.lastRequestId===requestId?text('lock.success'):problem||text('lock.refresh'));
+      if(requestId){
+        const version=state.confirmedVersion??(state.lastRequestId===requestId?state.version:null);
+        if(Number.isSafeInteger(version)){
+          pendingId.current=null;
+          notify(text(version===state.version?'lock.success':'lock.superseded'));
+        }else notify([problem,pendingId.current?text('lock.unconfirmed'):''].filter(Boolean).join(' · '));
         setReason('');
       }else if(state.version!==status?.version)notify('');
     }catch(error){
@@ -79,9 +90,9 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
         {(closing||status.pending.length>0)?<input className="w-full rounded border p-2" maxLength={160} value={reason}
           placeholder={text('lock.reason')} aria-label={text('lock.reason')} disabled={busy||!!proposal} onChange={e=>setReason(e.target.value)}/>:null}
         {status.pending.map(p=><div className="break-all" key={p.id}>{p.stage} · {p.reference} · {new Date(p.since).toLocaleString()}
-          {status.state==='draining'&&Date.now()-p.since>=3600000?<button className={style} disabled={busy||!!proposal||!reason.trim()}
+          {status.state==='draining'&&Date.now()-p.since>=3600000?<button className={style} disabled={busy||!!pendingId.current||!!proposal||!reason.trim()}
             onClick={()=>propose({version:status.version,closed:true,permitId:p.id,reason})}>{text('lock.resolve')}</button>:null}</div>)}
-        {!proposal?<button type="button" className={style} disabled={busy||status.state==='draining'}
+        {!proposal?<button type="button" className={style} disabled={busy||!!pendingId.current||status.state==='draining'}
           onClick={()=>propose({version:status.version,closed:closing,reason})}>{text(closing?'lock.close':'lock.release')}</button>:null}
       </>:null}
       {proposal?<div role="alert" className="space-y-2 rounded-lg bg-amber-50 p-3">

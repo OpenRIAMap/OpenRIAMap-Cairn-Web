@@ -6,6 +6,6 @@ export function format(row:Entry|undefined,locale:string,params:Values={},fallba
   return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g,(token,name:string)=>
     Object.prototype.hasOwnProperty.call(params,name)?String(params[name]):token);
 }
-export function coreText(code:string,locale:string,params?:Values){
-  return format((core.messages as Record<string,Entry>)[code],locale,params);
+export function coreText(code:string,locale:string,params?:Values,fallback="zh"){
+  return format((core.messages as Record<string,Entry>)[code],locale,params,fallback);
 }

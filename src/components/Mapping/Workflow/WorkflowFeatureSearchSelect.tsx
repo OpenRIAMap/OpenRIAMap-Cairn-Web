@@ -10,7 +10,7 @@ export { buildWorkflowSearchOptionsFromFeatures, filterWorkflowSearchOptions } f
 export type { SearchSelectConfig, SearchPoolOption } from './workflowSearchPool';
 
 type Props = { required?:boolean; bridge: WorkflowBridge; label: string; value: string; onChange: (value: string) => void; placeholder?: string; config: SearchSelectConfig; disabled?: boolean };
-const stageLabels: Record<string,string> = { 'world-version':coreMessage('core.WorkflowFeatureSearchSelect.0a91dd58e61c'), 'world-cache-check':coreMessage('core.WorkflowFeatureSearchSelect.a891a581ecf1'), 'world-index-scan':coreMessage('core.WorkflowFeatureSearchSelect.cd5f2ab3793c'), 'world-chunk-load':coreMessage('core.WorkflowFeatureSearchSelect.74ef0482c2f8'), 'world-cache-write':coreMessage('core.WorkflowFeatureSearchSelect.950ec2db83e6'), 'world-ready':coreMessage('core.WorkflowFeatureSearchSelect.d6a867bc1914') };
+const stageLabels: Record<string,string> = { get 'world-version'(){return coreMessage('core.WorkflowFeatureSearchSelect.0a91dd58e61c');}, get 'world-cache-check'(){return coreMessage('core.WorkflowFeatureSearchSelect.a891a581ecf1');}, get 'world-index-scan'(){return coreMessage('core.WorkflowFeatureSearchSelect.cd5f2ab3793c');}, get 'world-chunk-load'(){return coreMessage('core.WorkflowFeatureSearchSelect.74ef0482c2f8');}, get 'world-cache-write'(){return coreMessage('core.WorkflowFeatureSearchSelect.950ec2db83e6');}, get 'world-ready'(){return coreMessage('core.WorkflowFeatureSearchSelect.d6a867bc1914');} };
 
 export default function WorkflowFeatureSearchSelect({ bridge, label, value, onChange, placeholder, config, disabled, required=false }: Props) {
   const worldId = normalizeRuleSourceWorldId(bridge.getCurrentWorldId());

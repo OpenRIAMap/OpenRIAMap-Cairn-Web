@@ -26,6 +26,14 @@ b.wait("document.body.innerText.includes('开启上传锁') && document.body.inn
 assert not b.errors,b.errors
 checks.append({'scenario':'lock','lostResponseReconciled':True})
 b.call('Page.close');b.ws.close()
+b=page('scenario=lock-later')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('开启上传锁')")
+b.click('开启上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('此后状态又发生变化') && document.body.innerText.includes('状态版本 3')")
+assert not b.errors,b.errors
+checks.append({'scenario':'lock-later','confirmedEarlierVersion':True})
+b.call('Page.close');b.ws.close()
 for scenario in ['maintainer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")

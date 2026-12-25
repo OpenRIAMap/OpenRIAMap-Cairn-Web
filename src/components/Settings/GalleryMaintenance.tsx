@@ -23,7 +23,7 @@ type Job = {
         headers?: Record<string, string>;
     }>;
 };
-const labels: Record<string, string> = { uploading: webMessage('web.GalleryMaintenance.09c31e898e5f'), checking: webMessage('web.GalleryMaintenance.2a45c01fdaaa'), validated: webMessage('web.GalleryMaintenance.21ca10056b70'), publishing: webMessage('web.GalleryMaintenance.b7a0e0aad12a'), published: webMessage('web.GalleryMaintenance.8d544e154955'), failed: webMessage('web.GalleryMaintenance.ae173945fb80') };
+const labels: Record<string, string> = { get uploading(){return webMessage('web.GalleryMaintenance.09c31e898e5f');}, get checking(){return webMessage('web.GalleryMaintenance.2a45c01fdaaa');}, get validated(){return webMessage('web.GalleryMaintenance.21ca10056b70');}, get publishing(){return webMessage('web.GalleryMaintenance.b7a0e0aad12a');}, get published(){return webMessage('web.GalleryMaintenance.8d544e154955');}, get failed(){return webMessage('web.GalleryMaintenance.ae173945fb80');} };
 export function GalleryMaintenance({ worldId }: {
     worldId: string;
 }) {
