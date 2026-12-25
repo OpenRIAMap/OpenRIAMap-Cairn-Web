@@ -15,11 +15,13 @@ process.env.CAIRN_CONTROL_API_BASE = 'https://dispatcher.example';
 process.env.CAIRN_SESSION_SIGNING_SECRET = 'session-test-secret';
 process.env.CAIRN_BROKER_TO_DISPATCHER_SECRET = 'dispatcher-test-secret';
 const originalFetch = globalThis.fetch;
-let forwarded = null;
-globalThis.fetch = async (_url, init) => { forwarded = JSON.parse(init.body); return { status: 200, json: async () => ({ accepted: true }) }; };
+let forwarded = null, sentHeaders;
+globalThis.fetch = async (_url, init) => { forwarded = JSON.parse(init.body); sentHeaders = init.headers; return { status: 200, json: async () => ({ accepted: true }) }; };
 const response = {
   statusCode: null,
   payload: null,
+  headers: {},
+  setHeader(name, value) { this.headers[name] = value; },
   status(value) { this.statusCode = value; return this; },
   json(value) { this.payload = value; return this; },
 };
@@ -34,6 +36,9 @@ try {
     },
   }, response);
   assert.equal(response.statusCode, 200);
+  assert.match(response.headers['X-Cairn-Diagnostic-Id'], /^[a-f0-9-]{36}$/);
+  assert.equal(sentHeaders['x-cairn-diagnostic'], response.headers['X-Cairn-Diagnostic-Id']);
+  assert.equal(sentHeaders['x-cairn-attempt'], '1');
   assert.equal(forwarded.actor.principalId, 'alice');
   assert.equal(forwarded.request.actor.principalId, 'alice');
   console.log('Review workflow Broker actor override: PASS');

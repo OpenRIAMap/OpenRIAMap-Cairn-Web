@@ -110,3 +110,42 @@ console.log('Network stages, transport causes, HTTP codes, JSON safety and log c
  assert.equal(inspect('request-001').request.requestId,'request-001');
  for(const id of ['bad','no spaces in request','a'.repeat(91),{},null])assert.throws(()=>inspect(id),/invalid-maintenance/);
 }
+
+{
+  const priorError=console.error, priorInfo=console.info;
+  const traces=[];
+  console.error=console.info=row=>traces.push(row);
+  try {
+    const check=async (operation,action,send,expected)=>{
+      let calls=0;
+      const result=await diagnosedJson(operation,(_id,_attempt,signal)=>{
+        calls++;
+        if(expected===2)assert.ok(signal);
+        return send(calls);
+      },undefined,false,{action});
+      assert.equal(calls,expected,operation+' '+action);
+      return result;
+    };
+    const unavailable=()=>new Response('gateway unavailable',{status:502});
+    for (const [op,action] of [
+      ['list'],['approve'],['revision-upload-request'],['relay-upload-complete'],['archive'],
+      ['configuration-publication','publish'],['project-gallery','save'],['public-release-package-download-request'],
+      ['maintenance','set'],['maintenance','reconcile'],['data-snapshot-sync','enqueue'],['unknown','inspect'],
+    ]) {
+      await check(op,action,unavailable,1);
+      await check(op,action,()=>{throw Object.assign(Error(),{code:'ECONNRESET'});},1);
+    }
+    for (const [op,action] of [['configuration-active-read'],['public-release-feed'],['public-release-detail'],['maintenance','inspect']]) {
+      const result=await check(op,action,n=>n===1?unavailable():Response.json({ok:true}),2);
+      assert.equal(result.payload.ok,true);
+    }
+    for(const status of [400,401,403,404,409,423,429,500])await check('identity',null,()=>Response.json({}, {status}),1);
+    await check('identity',null,()=>new Response('bad json',{status:200}),1);
+    await check('identity',null,()=>Response.json({error:'maintenance-state-unavailable'},{status:503}),1);
+    await check('identity',null,()=>Response.json({},{status:503,headers:{'retry-after':'10'}}),1);
+    await check('identity',null,()=>{throw Object.assign(Error(),{code:'CERT_HAS_EXPIRED'});},1);
+    await check('identity',null,()=>{throw Object.assign(Error(),{name:'AbortError',code:'ECONNRESET'});},1);
+    await check('identity',null,()=>({status:200,text:async()=>{throw Object.assign(Error(),{code:'UND_ERR_BODY_TIMEOUT'});}}),2);
+    assert.ok(traces.some(row=>JSON.parse(row).retry));
+  } finally {console.error=priorError;console.info=priorInfo;}
+}

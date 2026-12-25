@@ -1,4 +1,4 @@
-import {diagnosedJson} from './_networkDiagnostic.mjs';
+import { diagnosticIdFor, forwardDispatcher } from './_networkDiagnostic.mjs';
 import {normalizeAuditSelection} from '../src/core/audit/contributionContract.mjs';
 import { requireReviewAutomation } from './_reviewAutomation.mjs';
 import { signDispatcherRequest, verifySession } from './review-relay-transfer.mjs';
@@ -237,16 +237,11 @@ export function normalizeReviewControlRequest(input, actor) {
   return { operation, request: requireRequest(input.request, { versioned: versionedOperations.has(operation) }), actor };
 }
 
-export async function forwardReviewControl({ input, session, environment = process.env, fetcher = fetch }) {
+export async function forwardReviewControl({ input, session, diagnosticId, environment = process.env, fetcher = fetch }) {
   const runtime = runtimeConfig(environment);
   if (!runtime.base || !runtime.sessionSecret || !runtime.dispatcherSecret) throw new Error('workflow-broker-not-configured');
   const body = normalizeReviewControlRequest(input, { principalId: session.login });
-  const signed = signDispatcherRequest(body, runtime.dispatcherSecret);
-  return diagnosedJson(body.operation,diagnosticId=>fetcher(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, {
-    method: 'POST',
-    headers: { 'x-cairn-diagnostic':diagnosticId,'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature },
-    body: JSON.stringify(body),
-  }));
+  return forwardDispatcher(body, runtime.base, runtime.dispatcherSecret, signDispatcherRequest, fetcher, { diagnosticId });
 }
 
 export default async function handler(req, res) {
@@ -258,7 +253,9 @@ export default async function handler(req, res) {
   const session = verifySession(parseCookies(req.headers.cookie).cairn_review_session, runtime.sessionSecret);
   if (!session) return res.status(401).json({ error: 'authentication-required' });
   try {
-    const result = await forwardReviewControl({ input: req.body, session });
+    const diagnosticId = diagnosticIdFor();
+    res.setHeader('X-Cairn-Diagnostic-Id', diagnosticId);
+    const result = await forwardReviewControl({ input: req.body, session, diagnosticId });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(result.status).json(result.payload);
   } catch (error) {

@@ -145,7 +145,8 @@
         "sync-takeover-confirmation-and-session-binding",
         "api/_networkDiagnostic.mjs",
         "api/configuration.mjs",
-        "api/review-control.mjs"
+        "api/review-control.mjs",
+        "bounded-read-retry-no-write-replay"
       ],
       "modules": [
         "review"
@@ -153,13 +154,13 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 1,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Stage A full run 47547737285: 0.034s; budget includes 25% estimation margin. Timeout unchanged.",
+      "timingEvidence": "2026-12-25 local Node 24 focused run 1.2s including bounded retry delays. Budget allows jitter. Timeout unchanged.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -1579,7 +1580,9 @@
       "sourcePath": "scripts/config-tools/test-application-settings.ts",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/test-application-settings.ts"
+        "scripts/config-tools/test-application-settings.ts",
+        "src/components/Review/openriamapReviewAuth.ts",
+        "pending-session-boundaries"
       ],
       "modules": [
         "render",
@@ -2506,7 +2509,9 @@
       "sourcePath": "scripts/config-tools/test-configuration-publication-api.mjs",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/test-configuration-publication-api.mjs"
+        "scripts/config-tools/test-configuration-publication-api.mjs",
+        "api/configuration.mjs",
+        "static-configuration-read-retry"
       ],
       "modules": [
         "studio"
@@ -4459,7 +4464,9 @@
         "api/_oauthFeedback.mjs",
         "api/auth/github/start.mjs",
         "api/auth/github/callback.mjs",
-        "api/auth/github/session.mjs"
+        "api/auth/github/session.mjs",
+        "api/_networkDiagnostic.mjs",
+        "identity-attempt-signing-and-redaction"
       ],
       "modules": [
         "review"
@@ -4467,13 +4474,13 @@
       "shard": "baseline",
       "baseline": true,
       "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 1,
+      "expectedSeconds": 2,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Stage A full run 47547737285: 0.032s; budget includes 25% estimation margin. Timeout unchanged.",
+      "timingEvidence": "2026-12-25 local Node 24 focused run 0.8s including bounded retry delays. Budget allows jitter. Timeout unchanged.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -4626,7 +4633,10 @@
       "sourcePath": "scripts/review/test-review-workflow-broker-actor.mjs",
       "owner": "Web capture",
       "covers": [
-        "scripts/review/test-review-workflow-broker-actor.mjs"
+        "scripts/review/test-review-workflow-broker-actor.mjs",
+        "api/review-workflow.mjs",
+        "api/_networkDiagnostic.mjs",
+        "workflow-proxy-actor-and-trace"
       ],
       "modules": [
         "capture"
@@ -6897,7 +6907,9 @@
         "src/components/Settings/ReviewAuthSettingsSection.tsx",
         "src/components/Search/SearchBar.tsx",
         "src/styles/colorScheme.css",
-        "scripts/browser/fixtures/rich-text-integration.tsx"
+        "scripts/browser/fixtures/rich-text-integration.tsx",
+        "src/feedback/network.ts",
+        "single-read-login-and-diagnostic-details"
       ],
       "modules": [
         "studio",
@@ -6938,7 +6950,9 @@
         "src/components/Settings/ReviewAuthSettingsSection.tsx",
         "src/components/Search/SearchBar.tsx",
         "src/styles/colorScheme.css",
-        "scripts/browser/fixtures/rich-text-integration.tsx"
+        "scripts/browser/fixtures/rich-text-integration.tsx",
+        "src/feedback/network.ts",
+        "single-read-login-and-diagnostic-details"
       ],
       "modules": [
         "studio",

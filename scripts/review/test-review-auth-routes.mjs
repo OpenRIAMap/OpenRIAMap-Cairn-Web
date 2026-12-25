@@ -70,6 +70,57 @@ try {
   const network=response();
   await sessionHandler({method:'GET',headers:{cookie:`cairn_review_session=${encodeURIComponent(cookie)}`}},network);
   assert.equal(network.payload.authorization,'failed');
+  const trace = crypto.randomUUID();
+  const entries = [], oldInfo = console.info, oldError = console.error;
+  console.info = console.error = row => entries.push(row);
+  try {
+    const read = async (simulate, expected, count) => {
+      const attempts = [];
+      globalThis.fetch = async (_url, request) => {
+        attempts.push(request);
+        assert.equal(request.headers['x-cairn-diagnostic'],trace);
+        assert.equal(request.headers['x-cairn-attempt'],String(attempts.length));
+        assert.ok(request.signal);
+        const timestamp = request.headers['x-cairn-timestamp'];
+        assert.equal(request.headers['x-cairn-signature'],crypto.createHmac('sha256',environment.CAIRN_BROKER_TO_DISPATCHER_SECRET)
+          .update(timestamp+'.'+request.body).digest('base64url'));
+        return simulate(attempts.length);
+      };
+      const result = response();
+      await sessionHandler({method:'GET',headers:{cookie:'cairn_review_session='+cookie,'x-cairn-diagnostic':trace}},result);
+      assert.equal(result.statusCode,200);
+      assert.equal(result.headers['X-Cairn-Diagnostic-Id'],trace);
+      assert.equal(result.payload.authorization,expected);
+      assert.equal(attempts.length,count);
+      if (count===2) assert.notEqual(attempts[0].headers['x-cairn-signature'],attempts[1].headers['x-cairn-signature']);
+      if (expected==='failed') {
+        assert.deepEqual(result.payload.roles,[]);
+        assert.equal(result.payload.network.attempt,count);
+        assert.equal(result.payload.network.diagnosticId,trace);
+        assert.ok(result.payload.network.elapsedMs>=0);
+        assert.doesNotMatch(JSON.stringify(result.payload),/private-test/);
+      }
+      return result.payload.network;
+    };
+    const fail = () => { throw new TypeError('private-test',{cause:Object.assign(Error('private-test'),{code:'UND_ERR_CONNECT_TIMEOUT'})}); };
+    await read(n=>n===1?fail():Response.json({principalId:'alice',roles:['maintainer']}),'granted',2);
+    const exhausted=await read(fail,'failed',2);
+    assert.equal(exhausted.code,'UND_ERR_CONNECT_TIMEOUT');
+    assert.equal(exhausted.category,'timeout');
+    await read(()=>Response.json({principalId:'bob',roles:['maintainer']}),'failed',1);
+    const provider = (attempt, overrides={}) => Response.json({error:'dispatcher-failed',network:{
+      diagnosticId:trace,attempt,stage:'github-team',category:'http',providerStatus:503,detail:'private-test',...overrides,
+    }},{status:500});
+    const terminal=await read(n=>provider(n),'failed',2);
+    assert.equal(terminal.providerStage,'github-team');
+    assert.equal(terminal.providerStatus,503);
+    await read(n=>provider(n,{retryAfter:true}),'failed',1);
+    await read(n=>provider(n,{providerStatus:403}),'failed',1);
+    await read(n=>provider(n,{diagnosticId:crypto.randomUUID()}),'failed',1);
+    await read(n=>provider(n,{stage:'github-token',category:'tls',providerStatus:null}),'failed',1);
+    assert.ok(entries.map(row=>JSON.parse(row)).some(x=>x.attempt===2&&x.event==='cairn-forward-completed'));
+    assert.doesNotMatch(entries.join(''),/private-test|alice|secret|signature|cookie|dispatcher\.example/);
+  } finally { console.info=oldInfo; console.error=oldError; }
   globalThis.fetch=savedFetch;
   const anonymous = response();
   await sessionHandler({ method: 'GET', headers: {} }, anonymous);

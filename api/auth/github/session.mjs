@@ -1,3 +1,4 @@
+import { diagnosticIdFor, forwardDispatcher } from '../../_networkDiagnostic.mjs';
 import { signDispatcherRequest, verifySession } from '../../review-relay-transfer.mjs';
 import { requireReviewAutomation } from '../../_reviewAutomation.mjs';
 
@@ -21,21 +22,27 @@ export default async function handler(req, res) {
     }
     const base = process.env.CAIRN_CONTROL_API_BASE;
     const dispatcherSecret = process.env.CAIRN_BROKER_TO_DISPATCHER_SECRET;
-    const failed = () => res.status(200).json({ status: 'authenticated', principalId: session.login, roles: [], authorization: 'failed', message: '项目权限查询失败，暂无法确认操作权限，请刷新重试。' });
-    if (!base || !dispatcherSecret) return failed();
-    try {
-      const body = { operation: 'identity', actor: { principalId: session.login } };
-      const signed = signDispatcherRequest(body, dispatcherSecret);
-      const response = await fetch(`${base.replace(/\/$/, '')}/v1/review-intents`, {
-        method: 'POST', headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature }, body: JSON.stringify(body),
-      });
-      const identity = await response.json();
-      if (!response.ok || !Array.isArray(identity?.roles) || !identity.roles.every((role) => ['maintainer', 'reviewer', 'contributor'].includes(role))) return failed();
-      const roles = identity.roles;
-      return res.status(200).json({ status: 'authenticated', principalId: session.login, roles, authorization: roles.length ? 'granted' : 'none' });
-    } catch {
-      return failed();
+    const diagnosticId = diagnosticIdFor(req.headers['x-cairn-diagnostic']);
+    res.setHeader('X-Cairn-Diagnostic-Id', diagnosticId);
+    const failed = network => res.status(200).json({
+      status: 'authenticated', principalId: session.login, roles: [], authorization: 'failed',
+      message: '项目权限查询失败，暂无法确认操作权限，请刷新重试。', diagnosticId, network,
+    });
+    if (!base || !dispatcherSecret) {
+      const network = { diagnosticId, stage: 'binding', category: 'unavailable', attempt: 0, elapsedMs: 0 };
+      console.error(JSON.stringify({event:'cairn-forward-failed',operation:'identity',...network}));
+      return failed(network);
     }
+    const body = { operation: 'identity', actor: { principalId: session.login } };
+    const {status, payload} = await forwardDispatcher(body, base, dispatcherSecret, signDispatcherRequest, fetch, {
+      diagnosticId,
+      validate: value => Array.isArray(value?.roles) &&
+        (value.principalId === undefined || value.principalId === session.login) &&
+        value.roles.every(role => ['maintainer','reviewer','contributor'].includes(role)),
+    });
+    if (status >= 400) return failed(payload.network);
+    const roles = payload.roles;
+    return res.status(200).json({ status: 'authenticated', principalId: session.login, roles, authorization: roles.length ? 'granted' : 'none' });
   }
   return res.status(200).json({ status: cookie ? 'expired' : 'anonymous' });
 }

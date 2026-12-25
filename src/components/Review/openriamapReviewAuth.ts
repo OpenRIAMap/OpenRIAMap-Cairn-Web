@@ -1,3 +1,4 @@
+import {diagnosticError,measuredFetch} from '../../feedback/network';
 import {webMessage} from '../../i18n/web';
 import {isOfflineMode,assertOnlineOperation} from '../../offline/mode';
 import { reviewEndpoint } from '@/core/project/applicationRuntime';
@@ -29,10 +30,21 @@ const AUTH_MESSAGE = 'cairn-review-auth-complete';
 export async function readReviewSessionResponse(response:Response,localPreview=false):Promise<ReviewAuthSessionState>{
   if(response.status===401)return {status:'expired',message:'GitHub 登录会话已过期，请重新登录。'};
   const json=/\bapplication\/(?:[a-z0-9.-]+\+)?json\b/i.test(response.headers.get('content-type')??'');
-  if(!json)return {status:'unavailable',message:localPreview?'本地预览未接入审核服务，会话接口没有返回JSON。部署或接入本地后端后，可刷新状态重试。':'登录服务接口返回异常，未取得会话JSON。请检查API部署后刷新状态。'};
-  let body:unknown;try{body=await response.json();}catch{return {status:'unavailable',message:'登录服务返回的JSON无效，请刷新状态重试。'};}
-  if(!response.ok)return {status:'unavailable',message:message(body,`无法读取 GitHub 登录状态（HTTP ${response.status}）。`)};
-  return normalizeReviewAuthSession(body);
+  const unavailable=(message:string,phase:string):ReviewAuthSessionState=>({
+    status:'unavailable',message,diagnosticSummary:diagnosticError('auth',response,null,false,phase).message,
+  });
+  if(!json)return unavailable(localPreview?'本地预览未接入审核服务，会话接口没有返回JSON。部署或接入本地后端后，可刷新状态重试。':'登录服务接口返回异常，未取得会话JSON。请检查API部署后刷新状态。','parse');
+  let body:unknown;
+  try{body=await response.json();}catch(error){
+    const phase=(error as Error)?.name==='TimeoutError'?'timeout':error instanceof SyntaxError?'parse':'body';
+    return unavailable('登录服务返回的JSON无效，请刷新状态重试。',phase);
+  }
+  if(!response.ok)return unavailable(`无法读取 GitHub 登录状态（HTTP ${response.status}）。`,'http');
+  const session=normalizeReviewAuthSession(body);
+  if(session.authorization==='failed'||session.status==='unavailable'){
+    session.diagnosticSummary=diagnosticError('auth',response,body,false,session.authorization==='failed'?'http':'identity').message;
+  }
+  return session;
 }
 
 function popupNonce(): string {
@@ -81,26 +93,56 @@ async function beginPopupLogin(options: {signal?:AbortSignal} = {}): Promise<voi
     options.signal?.addEventListener('abort', onAbort, {once:true});
     if (options.signal?.aborted) onAbort();
   });
+  invalidateSessions();
   window.dispatchEvent(new CustomEvent('ria:review-auth-changed'));
+}
+
+// Share only unresolved reads on this page. The fast launcher never supplies
+// roles. Crossing a login/logout boundary invalidates even late completions.
+const pending=new Map<string,Promise<ReviewAuthSessionState>>();
+let generation=0;
+function invalidateSessions(){
+  generation++;
+  pending.clear();
+}
+
+async function readSession(path:string,epoch:number):Promise<ReviewAuthSessionState>{
+  const id=globalThis.crypto?.randomUUID?.();
+  const timeout=AbortSignal.timeout(30000);
+  try {
+    const response=await measuredFetch('auth',()=>fetch(path,{
+      credentials:'same-origin',cache:'no-store',signal:timeout,
+      headers:id?{'x-cairn-diagnostic':id}:undefined,
+    }),false,timeout,id);
+    const session=await readReviewSessionResponse(response,typeof window!=='undefined'&&['localhost','127.0.0.1'].includes(window.location.hostname));
+    return epoch===generation ? session : {status:'anonymous'};
+  } catch(error) {
+    if(epoch!==generation)return {status:'anonymous'};
+    const summary=(error as {diagnostic?:unknown})?.diagnostic ? (error as Error).message : undefined;
+    return {status:'unavailable',message:'无法连接 GitHub 登录状态服务。',diagnosticSummary:summary};
+  }
 }
 
 /** RIA-owned bridge for the provider-neutral settings component. */
 export const openriamapGithubReviewAuth: ReviewAuthPort = {
   async getSession(options: ReviewAuthSessionOptions = {}): Promise<ReviewAuthSessionState> {
     if(isOfflineMode())return {status:'unavailable',message:'离线模式不读取审核身份。'};
-    try {
-      const path = options.includeRoles === false
-        ? reviewEndpoint('session')+'?includeRoles=0'
-        : reviewEndpoint('session');
-      const response=await fetch(path,{credentials:'same-origin',cache:'no-store'});
-      return readReviewSessionResponse(response,['localhost','127.0.0.1','[::1]'].includes(window.location.hostname));
-    } catch {
-      return { status: 'unavailable', message: '无法连接 GitHub 登录状态服务。' };
-    }
+    let path:string;
+    try { path=reviewEndpoint('session')+(options.includeRoles===false?'?includeRoles=0':''); }
+    catch { return {status:'unavailable',message:'无法连接 GitHub 登录状态服务。'}; }
+    const previous=pending.get(path);
+    if(previous)return previous;
+    const task=readSession(path,generation).finally(()=>{
+      if(pending.get(path)===task)pending.delete(path);
+    });
+    pending.set(path,task);
+    return task;
   },
   beginLogin: beginPopupLogin,
   async logout(): Promise<void> {
+    invalidateSessions();
     const { response, body } = await jsonRequest(reviewEndpoint('logout'), { method: 'POST' });
+    invalidateSessions();
     if (!response.ok) throw new Error(message(body, 'GitHub 登录退出失败。'));
   },
 };

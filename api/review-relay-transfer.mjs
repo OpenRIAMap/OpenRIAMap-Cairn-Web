@@ -1,3 +1,4 @@
+import { diagnosticIdFor, forwardDispatcher } from './_networkDiagnostic.mjs';
 import crypto from 'node:crypto';
 import { requireReviewAutomation } from './_reviewAutomation.mjs';
 
@@ -50,18 +51,11 @@ export function normalizeRelayTransferRequest(input, actor) {
   return { operation, packageId: input.packageId, actor };
 }
 
-export async function forwardRelayTransfer({ input, session, environment = process.env, fetcher = fetch }) {
+export async function forwardRelayTransfer({ input, session, diagnosticId, environment = process.env, fetcher = fetch }) {
   const runtime = config(environment);
   if (!runtime.base || !runtime.sessionSecret || !runtime.dispatcherSecret) throw new Error('workflow-broker-not-configured');
   const body = normalizeRelayTransferRequest(input, { principalId: session.login });
-  const signed = signDispatcherRequest(body, runtime.dispatcherSecret);
-  const response = await fetcher(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature },
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json();
-  return { status: response.status, payload };
+  return forwardDispatcher(body, runtime.base, runtime.dispatcherSecret, signDispatcherRequest, fetcher, { diagnosticId });
 }
 
 export default async function handler(req, res) {
@@ -72,7 +66,9 @@ export default async function handler(req, res) {
   const session = verifySession(parseCookies(req.headers.cookie).cairn_review_session, runtime.sessionSecret);
   if (!session) return res.status(401).json({ error: 'authentication-required' });
   try {
-    const result = await forwardRelayTransfer({ input: req.body, session });
+    const diagnosticId = diagnosticIdFor();
+    res.setHeader('X-Cairn-Diagnostic-Id', diagnosticId);
+    const result = await forwardRelayTransfer({ input: req.body, session, diagnosticId });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(result.status).json(result.payload);
   } catch (error) {
