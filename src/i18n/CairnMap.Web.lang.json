@@ -1,5 +1,33 @@
 {
   "messages": {
+    "stage.auth": {
+      "zh": "项目权限查询",
+      "en": "Project permission lookup"
+    },
+    "diag.binding": {
+      "zh": "身份服务连接配置不完整",
+      "en": "Incomplete identity service configuration"
+    },
+    "diag.auth-invalid": {
+      "zh": "权限响应格式无效",
+      "en": "Invalid authorization response"
+    },
+    "diag.github-team": {
+      "zh": "GitHub 团队权限读取失败",
+      "en": "GitHub team lookup failed"
+    },
+    "diag.github-token": {
+      "zh": "GitHub 应用授权失败",
+      "en": "GitHub App authorization failed"
+    },
+    "diag.upstream": {
+      "zh": "上游 HTTP {status}",
+      "en": "Upstream HTTP {status}"
+    },
+    "diag.auth-attempt": {
+      "zh": "已尝试 {count} 次",
+      "en": "Attempts: {count}"
+    },
     "lock.title": {
       "zh": "上传锁",
       "en": "Upload lock"

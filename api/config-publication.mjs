@@ -18,7 +18,7 @@ export default async function handler(req,res){
     if(typeof req.body==='string'){
       try{input=JSON.parse(req.body);}catch{throw Error('invalid-configuration-json');}
     }else input=req.body;
-    const result=await forwardPublication(input,session);
+    const result=await forwardPublication(input,session,process.env,fetch,diagnosticId);
     return res.status(result.status).json(result.payload);
   }catch(error){
     const failure=publicationFailure(error,diagnosticId);

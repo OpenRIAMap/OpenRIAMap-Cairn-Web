@@ -30,4 +30,33 @@ const scope={sourceId:'legacy-github',transportId:'direct:old',worldId:'zth',rel
 const perWorld=structuredClone(defaults);perWorld.worlds[0].dataSourceId='formal-github';applyApplicationSettings(perWorld);assert.equal(getRuleDataSourceSnapshot('zth').sourceId,'formal-github');assert.equal(getRuleDataSourceSnapshot('eden').sourceId,'formal-cos');assert(getOpenRIAMapFormalDataSourceRuntimeConfig().bindings.every(binding=>binding.readerKind==='formal-release-v2'));
 const worlds=structuredClone(defaults);worlds.worlds.push({...structuredClone(worlds.worlds[0]),id:'custom',numericCode:22,prefix:'X',default:false});worlds.worlds[0].enabled=false;worlds.worlds[1].default=true;applyApplicationSettings(worlds);assert.equal(enabledApplicationWorldId('zth'),worlds.worlds[1].id);assert.equal(applicationWorldCodeMap().custom,22);assert.equal(applicationWorldCodeMap().X,22);assert.equal(applicationWorldPrefixMap()[22],'X');
 applyApplicationSettings(defaults);const config=migrateConfigToR10(JSON.parse(fs.readFileSync('src/configStudio/defaults/r9-r5.config.json','utf8'))).config,blob=await buildConfigPackageArchive(config,validateConfigPackage(config));assert.deepEqual((await readConfigPackage(blob)).application,config.application);
+
+{
+  const originalFetch=globalThis.fetch;
+  const calls:string[]=[];
+  const auth=openriamapGithubReviewAuth;
+  const reply=()=>Response.json({status:'authenticated',principalId:'fixture',authorization:'granted',roles:['maintainer']});
+  try {
+    globalThis.fetch=async input=>{
+      const path=String(input);
+      calls.push(path);
+      return path.includes('includeRoles=0')?Response.json({status:'authenticated',authorization:'not-checked',roles:[]}):reply();
+    };
+    const [a,b,fast]=await Promise.all([auth.getSession(),auth.getSession({includeRoles:true}),auth.getSession({includeRoles:false})]);
+    assert.equal(a.authorization,'granted');
+    assert.deepEqual(a,b);
+    assert.equal(fast.authorization,'not-checked');
+    assert.equal(calls.length,2);
+    await auth.getSession();
+    assert.equal(calls.length,3,'settled identities must never be reused');
+    let release!:(response:Response)=>void;
+    globalThis.fetch=async (_url,options)=>options?.method==='POST'?Response.json({}):new Promise<Response>(resolve=>{release=resolve;});
+    const stale=auth.getSession();
+    await auth.logout();
+    release(reply());
+    assert.equal((await stale).status,'anonymous');
+    globalThis.fetch=async()=>Response.json({status:'authenticated',authorization:'failed',roles:['maintainer']});
+    assert.deepEqual((await auth.getSession()).roles,[]);
+  } finally { globalThis.fetch=originalFetch; }
+}
 console.log('application-settings: six typed modules, actual adapters/Zoom/world source routing, shared button policy, isolated save/conflicts/impact, rejected active draft, retired source/cache blocking, disabled auth/workflow/public endpoints produce zero requests, full application ZIP roundtrip passed');

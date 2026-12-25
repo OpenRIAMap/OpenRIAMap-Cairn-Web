@@ -1,3 +1,4 @@
+import { diagnosticIdFor, forwardDispatcher } from './_networkDiagnostic.mjs';
 import { signDispatcherRequest } from './review-relay-transfer.mjs';
 
 function runtimeConfig(environment = process.env) {
@@ -18,17 +19,10 @@ function releaseId(value) {
   return parsed;
 }
 
-async function dispatch(body, environment = process.env, fetcher = fetch) {
+async function dispatch(body, diagnosticId, environment = process.env, fetcher = fetch) {
   const runtime = runtimeConfig(environment);
   if (!runtime.base || !runtime.dispatcherSecret) throw new Error('public-release-broker-not-configured');
-  const signed = signDispatcherRequest(body, runtime.dispatcherSecret);
-  const response = await fetcher(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature },
-    body: JSON.stringify(body),
-  });
-  const payload = await response.json();
-  return { status: response.status, payload };
+  return forwardDispatcher(body, runtime.base, runtime.dispatcherSecret, signDispatcherRequest, fetcher, { diagnosticId });
 }
 
 /**
@@ -53,8 +47,10 @@ export default async function handler(req, res) {
         revisionId: text(req.body.revisionId, 'invalid-public-review-release-download'),
       };
     } else return res.status(405).json({ error: 'method-not-allowed' });
-    const result = await dispatch(body);
-    res.setHeader('Cache-Control', req.method === 'GET' ? 'public, max-age=30, stale-while-revalidate=60' : 'no-store');
+    const diagnosticId = diagnosticIdFor();
+    res.setHeader('X-Cairn-Diagnostic-Id', diagnosticId);
+    const result = await dispatch(body, diagnosticId);
+    res.setHeader('Cache-Control', req.method === 'GET' && result.status===200 ? 'public, max-age=30, stale-while-revalidate=60' : 'no-store');
     return res.status(result.status).json(result.payload);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'public-review-release-failed';

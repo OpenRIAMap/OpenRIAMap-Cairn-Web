@@ -1,3 +1,4 @@
+import {DiagnosticDetails} from '../../feedback/DiagnosticDetails';
 import {webMessage} from '../../i18n/web';
 import {isOfflineMode} from '../../offline/mode';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -46,6 +47,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
   const [busy, setBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
   const serial = useRef(0);
+  const authChanges = useRef(0);
   const loginRequest = useRef<AbortController>();
   const sectionRef = useRef<HTMLDivElement | null>(null);
   const refresh = useCallback(async () => {
@@ -53,6 +55,8 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
     setLoginError('');
     if(isOfflineMode()){setSession({status:'unavailable',message:webMessage('web.ReviewAuthSettingsSection.92802eb89fa4')});setLoading(false);return;}
     setLoading(true);
+    setSession(previous=>previous.status==='authenticated'
+      ? {status:'authenticated',principalId:previous.principalId,roles:[],authorization:'not-checked'} : previous);
     try {
       const next = await auth.getSession();
       if (request === serial.current) setSession(next);
@@ -65,7 +69,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
   useEffect(() => () => { serial.current += 1; loginRequest.current?.abort(); }, []);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    const onAuthChanged = () => { void refresh(); };
+    const onAuthChanged = () => { authChanges.current++; setSession({status:'anonymous'}); void refresh(); };
     window.addEventListener('ria:review-auth-changed', onAuthChanged);
     return () => window.removeEventListener('ria:review-auth-changed', onAuthChanged);
   }, [refresh]);
@@ -83,6 +87,10 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
     <div ref={sectionRef} tabIndex={-1} className="rounded-lg border border-gray-200 bg-white px-3 py-3 space-y-2 outline-none">
       {hideTitle ? null : <div className="text-xs font-semibold text-gray-700">{title}</div>}
       <div className={`text-[11px] leading-relaxed ${view.tone}`}>{loading ? isAuthenticated ? webMessage('web.ReviewAuthSettingsSection.a0a6ea3af621',{value0:String(session.principalId ?? '已验证用户')}) : webMessage('web.ReviewAuthSettingsSection.f05584d63708') : view.text}</div>
+      {!loading && session.diagnosticSummary ? <>
+        <p className="break-words text-xs" role="status">{session.diagnosticSummary}</p>
+        <DiagnosticDetails message={session.diagnosticSummary}/>
+      </> : null}
       {loginError ? <p role="alert" className="text-[11px] text-red-600">{loginError}</p> : null}
       {isAuthenticated && session.roles?.length ? <div className="text-[11px] text-gray-500">{webMessage('web.ReviewAuthSettingsSection.e17a1ff8e667')}{highestRole(session.roles) ?? session.roles.join('、')}</div> : null}
       <div className="flex gap-2">
@@ -94,6 +102,7 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
               serial.current += 1;
               setLoginError('');
               setBusy(true);
+              setSession({status:'anonymous'});
               try { await auth.logout(); await refresh(); }
               catch { setLoginError(webMessage('web.ReviewAuthSettingsSection.3c7ddca91ebe')); setLoading(false); }
               finally { setBusy(false); }
@@ -107,8 +116,11 @@ export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTi
               setLoginError('');
               loginRequest.current = new AbortController();
               setBusy(true);
+              const observed = authChanges.current;
               void auth.beginLogin({signal:loginRequest.current.signal})
-                .then(refresh)
+                // The RIA adapter broadcasts before resolving. Providers without
+                // that event still need one explicit read after login.
+                .then(() => { if (observed === authChanges.current) return refresh(); })
                 .catch((error: unknown) => setLoginError(error instanceof Error ? error.message : webMessage('web.ReviewAuthSettingsSection.6662f1cb42b1')))
                 .finally(() => setBusy(false));
             }}

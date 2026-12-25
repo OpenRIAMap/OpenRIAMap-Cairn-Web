@@ -58,6 +58,20 @@ try{
   const active=response();await configuration({method:'GET'},active);assert.equal(active.statusCode,200);assert.equal(active.body.configSha256,snapshot);assert.equal(active.headers['Cache-Control'],'no-store');assert.equal(active.headers['X-Cairn-Configuration-Authority'],'scf');
   const business=response();await configuration({method:'GET',url:'/api/configuration?purpose=business'},business);assert.equal(business.statusCode,200);assert.equal(business.headers['X-Cairn-Configuration-Authority'],'scf');
   process.env.CAIRN_CONFIGURATION_RUNTIME_ENABLED='false';
+  process.env.CAIRN_CONFIGURATION_ACTIVE_URL='https://static.example.test/config';
+  let staticCalls=0;
+  globalThis.fetch=async(url,init)=>{
+    assert.equal(String(url),process.env.CAIRN_CONFIGURATION_ACTIVE_URL);
+    assert.ok(init.signal);
+    if(++staticCalls===1)return new Response('gateway',{status:504});
+    return Response.json({schemaVersion:'cairnmap.configuration-active.v1',identity:{configSha256:snapshot}});
+  };
+  const fallback=response();
+  await configuration({method:'GET'},fallback);
+  assert.equal(fallback.statusCode,200);
+  assert.equal(fallback.body.configSha256,snapshot);
+  assert.equal(staticCalls,2);
+  delete process.env.CAIRN_CONFIGURATION_ACTIVE_URL;
   globalThis.fetch=async()=>{throw Error('disabled business runtime must not fetch or use Web seed');};
   const disabled=response();await configuration({method:'GET',query:{purpose:'business'}},disabled);assert.equal(disabled.statusCode,503);assert.equal(disabled.headers['X-Cairn-Configuration-Authority'],undefined);
   process.env.CAIRN_CONFIGURATION_RUNTIME_ENABLED='true';

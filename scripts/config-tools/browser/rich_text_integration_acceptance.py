@@ -92,6 +92,26 @@ try:
         b.evaluate('integrationFixture.authorization='+json.dumps(status));button('刷新状态')
         b.wait('document.querySelector("#auth").innerText.includes('+json.dumps(phrase)+')')
         assert b.evaluate('document.querySelector("#auth").innerText.includes("fixture-user")')
+        if status=='failed':
+            detail=b.evaluate('document.querySelector("#auth details pre").textContent')
+            assert 'fedcba98' in detail and 'github-team' in detail and 'private-fixture' not in detail,detail
+        # The none message tells users to contact a maintainer. Check the actual
+        # assigned roles and highest-role display, independent of that sentence.
+        b.wait('integrationFixture.session.authorization==='+json.dumps(status))
+        expected=['contributor'] if status=='granted' else []
+        assert b.evaluate('integrationFixture.session.roles')==expected,status
+        assert b.evaluate('document.querySelector("#auth").innerText.includes("最高权限：")')==bool(expected)
+        assert not b.evaluate('document.querySelector("#auth").innerText.includes("最高权限：维护者")')
+    for broadcast in (True,False):
+        b.evaluate('integrationFixture.anonymous=true, integrationFixture.broadcast='+json.dumps(broadcast))
+        button('刷新状态')
+        b.wait('document.querySelector("#auth").innerText.includes("当前未登录")')
+        before=b.evaluate('integrationFixture.authReads')
+        button('登录')
+        b.wait('document.querySelector("#auth").innerText.includes("贡献者")')
+        time.sleep(.10)
+        assert b.evaluate('integrationFixture.authReads')==before+1,broadcast
+    checks.append('one role read on login with or without synchronous broadcast and sanitized provider failure')
     checks.append('authorization feedback states retain authenticated account')
     assert not b.errors,b.errors
     result={'checks':checks,'search':search,'browser':b.version,'errors':b.errors,'clipboard':'synthetic ClipboardEvent; Firefox constructor strips clipboard data, so test-only data property is supplied','realIME':'not tested; production/manual acceptance required','mobileDevice':'layout simulation only'}

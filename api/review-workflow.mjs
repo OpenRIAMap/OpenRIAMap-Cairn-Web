@@ -1,3 +1,4 @@
+import { diagnosticIdFor, forwardDispatcher } from './_networkDiagnostic.mjs';
 import crypto from 'node:crypto';
 import { requireReviewAutomation } from './_reviewAutomation.mjs';
 
@@ -53,8 +54,8 @@ export default async function handler(req, res) {
   // Browser-provided roles and Vercel environment username lists are never authority.
   const actor = { principalId: session.login };
   const body = operation === 'dispatch' ? { ...req.body, actor, request: { ...request, actor } } : { ...req.body, actor };
-  const signed = signDispatcherRequest(body, runtime.dispatcherSecret);
-  const response = await fetch(`${runtime.base.replace(/\/$/, '')}/v1/review-intents`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-cairn-timestamp': signed.timestamp, 'x-cairn-signature': signed.signature }, body: JSON.stringify(body) });
-  const payload = await response.json();
-  return res.status(response.status).json(payload);
+  const diagnosticId = diagnosticIdFor();
+  res.setHeader('X-Cairn-Diagnostic-Id', diagnosticId);
+  const { status, payload } = await forwardDispatcher(body, runtime.base, runtime.dispatcherSecret, signDispatcherRequest, fetch, { diagnosticId });
+  return res.status(status).json(payload);
 }

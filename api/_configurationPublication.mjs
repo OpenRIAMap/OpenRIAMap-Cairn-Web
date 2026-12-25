@@ -22,13 +22,21 @@ export function normalizePublicationCommand(input, session) {
   }
   return {operation:'configuration-publication',request,actor:{principalId:session.login},authentication:{purpose:session.purpose,nonce:session.nonce,snapshotSha256:session.snapshotSha256,baseSha256:session.baseSha256,baseIdentitySha256:session.baseIdentitySha256,expiresAt:session.expiresAt}};
 }
-export async function forwardPublication(input,session,env=process.env,fetcher=fetch){
+export async function forwardPublication(input,session,env=process.env,fetcher=fetch,diagnosticId){
   if(!env.CAIRN_CONTROL_API_BASE||!env.CAIRN_BROKER_TO_DISPATCHER_SECRET)throw Error('configuration-publisher-not-configured');
   const body=normalizePublicationCommand(input,session),signed=signDispatcherRequest(body,env.CAIRN_BROKER_TO_DISPATCHER_SECRET);
   let response;
+  const start=performance.now();
+  const trace=(event,status)=>console.info(JSON.stringify({event,operation:body.operation,diagnosticId,
+    attempt:1,elapsedMs:Math.round(performance.now()-start),upstreamStatus:status}));
+  trace('cairn-forward-started');
   try {
-    response=await fetcher(`${env.CAIRN_CONTROL_API_BASE.replace(/\/$/,'')}/v1/review-intents`,{method:'POST',headers:{'content-type':'application/json','x-cairn-timestamp':signed.timestamp,'x-cairn-signature':signed.signature},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
+    response=await fetcher(`${env.CAIRN_CONTROL_API_BASE.replace(/\/$/,'')}/v1/review-intents`,{method:'POST',redirect:'error',headers:{'x-cairn-diagnostic':diagnosticId,'x-cairn-attempt':'1','content-type':'application/json','x-cairn-timestamp':signed.timestamp,'x-cairn-signature':signed.signature},body:JSON.stringify(body),signal:AbortSignal.timeout(25000)});
   } catch (error) { throw new ConfigurationPublicationForwardError(error, 'request'); }
-  try { return {status:response.status,payload:await response.json()}; }
+  try {
+    const payload=await response.json();
+    trace('cairn-forward-completed',response.status);
+    return {status:response.status,payload};
+  }
   catch (error) { throw new ConfigurationPublicationForwardError(error, 'response', response.status); }
 }

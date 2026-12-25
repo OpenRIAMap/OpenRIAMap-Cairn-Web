@@ -1,7 +1,7 @@
 import {text,serviceMessage} from '../i18n/web';
 
-type Stage='review'|'sync'|'gallery'|'upload'|'identity'|'config'|'lock'|'progress';
-export type Diagnostic={id:string;stage:Stage;phase:string;status?:number;elapsedMs:number;at:string;server:boolean;write:boolean;cause?:string;upstream?:number;proxyMs?:number;headersMs?:number;bodyMs?:number};
+type Stage='auth'|'review'|'sync'|'gallery'|'upload'|'identity'|'config'|'lock'|'progress';
+export type Diagnostic={id:string;stage:Stage;phase:string;status?:number;elapsedMs:number;at:string;server:boolean;write:boolean;cause?:string;upstream?:number;attempt?:number;providerStage?:string;providerStatus?:number;providerCategory?:string;code?:string;providerCode?:string;proxyMs?:number;headersMs?:number;bodyMs?:number};
 const history:Diagnostic[]=[];
 const attempts=new WeakMap<Response,{at:number;id:string}>();
 const domainMessages=new Map([
@@ -18,7 +18,7 @@ export const isReviewWrite=(operation:unknown)=>!readOnly.has(String(operation))
 const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36);
 export const currentDiagnostics=()=>history.map(row=>({...row}));
 export function diagnosticError(stage:Stage,response?:Response,body?:unknown,write=false,phase='http',attempt?:{at:number;id:string}){
-  const value=(body??{}) as {diagnosticId?:string;error?:string;network?:{stage?:string;category?:string;upstreamStatus?:number;elapsedMs?:number;headersMs?:number;bodyMs?:number}};
+  const value=(body??{}) as {diagnosticId?:string;error?:string;network?:{attempt?:number;providerStage?:string;providerCategory?:string;code?:string;providerCode?:string;providerStatus?:number;stage?:string;category?:string;upstreamStatus?:number;elapsedMs?:number;headersMs?:number;bodyMs?:number}};
   const match=response&&attempts.get(response);
   const start=match??attempt;
   const server=typeof value.diagnosticId==='string'&&/^[a-f0-9-]{36}$/i.test(value.diagnosticId);
@@ -28,12 +28,23 @@ export function diagnosticError(stage:Stage,response?:Response,body?:unknown,wri
   const label=domainMessages.get(code);
   const domain=label?text(label):serviceMessage(code);
   const received=value.network?.stage;
-  if(received&&['parse','forward','identity','http','body'].includes(received))phase=received;
+  if(received&&['parse','forward','identity','http','body','binding'].includes(received))phase=received;
   if(value.network?.category==='timeout')phase='timeout';
   const row:Diagnostic={id:server?value.diagnosticId!:start?.id??id(),at:new Date().toISOString(),server,stage,phase,status,
     elapsedMs:Math.round(Math.max(0,performance.now()-(start?.at??performance.now()))),write};
   const upstream=value.network;
   if(server&&upstream){
+    const safeCode=/^(?:ETIMEDOUT|ESOCKETTIMEDOUT|UND_ERR_(?:CONNECT_TIMEOUT|HEADERS_TIMEOUT|BODY_TIMEOUT|SOCKET|ABORTED)|ECONNRESET|ECONNREFUSED|EPIPE|ENETUNREACH|EHOSTUNREACH|ENOTFOUND|EAI_AGAIN|CERT_HAS_EXPIRED|ERR_TLS_CERT_ALTNAME_INVALID|DEPTH_ZERO_SELF_SIGNED_CERT|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/;
+    for(const key of ['code','providerCode'] as const){
+      const code=upstream[key];
+      if(typeof code==='string'&&safeCode.test(code))row[key]=code;
+    }
+    if(typeof upstream.attempt==='number'&&[0,1,2].includes(upstream.attempt))row.attempt=upstream.attempt;
+    if(upstream.providerStage==='github-team'||upstream.providerStage==='github-token'){
+      row.providerStage=upstream.providerStage;
+      if(typeof upstream.providerCategory==='string'&&['http','dns','tls','timeout','connection','invalid-response','unavailable'].includes(upstream.providerCategory))row.providerCategory=upstream.providerCategory;
+      if(Number.isInteger(upstream.providerStatus)&&upstream.providerStatus!>=100&&upstream.providerStatus!<=599)row.providerStatus=upstream.providerStatus;
+    }
     if(['dns','tls','connection','timeout','identity','invalid-response','http','unavailable'].includes(upstream.category??''))row.cause=upstream.category;
     if(Number.isInteger(upstream.upstreamStatus)&&upstream.upstreamStatus!>=100&&upstream.upstreamStatus!<=599)row.upstream=upstream.upstreamStatus;
     for(const [key,v] of [['proxyMs',upstream.elapsedMs],['headersMs',upstream.headersMs],['bodyMs',upstream.bodyMs]] as const){
@@ -45,12 +56,18 @@ export function diagnosticError(stage:Stage,response?:Response,body?:unknown,wri
   const cause=row.cause&&['dns','tls','connection'].includes(row.cause)?row.cause:phase;
   const reason=domain??text('diag.'+([401,403,409,423,429].includes(status??0)?status:cause));
   const help=label||known||[401,403,409,423,429].includes(status??0)?'':uncertain?text('lock.review'):write?'':text('diag.read');
-  const summary=[text('stage.'+stage),reason,status?'HTTP '+status:'',row.elapsedMs+' ms',
+  const summary=[text('stage.'+stage),stage==='auth'&&phase==='identity'?text('diag.auth-invalid'):reason,
+    row.providerStage?text('diag.'+row.providerStage):'',
+    row.providerStatus?'GitHub HTTP '+row.providerStatus:
+      row.providerCategory&&['timeout','dns','tls','connection'].includes(row.providerCategory)?text('diag.'+row.providerCategory):'',
+    status&&status>=400?'HTTP '+status:'',
+    row.upstream&&row.upstream!==status?text('diag.upstream',{status:row.upstream}):'',
+    row.attempt===2?text('diag.auth-attempt',{count:row.attempt}):'',row.elapsedMs+' ms',
     text(server?'diag.server':'diag.local')+' '+row.id,help].filter(Boolean).join(' · ');
   return Object.assign(Error(summary),{status,diagnostic:row,code:known||domain?code:'network-'+phase,uncertain});
 }
-export async function measuredFetch(stage:Stage,send:()=>Promise<Response>,write=false,signal?:AbortSignal){
-  const attempt={at:performance.now(),id:id()};
+export async function measuredFetch(stage:Stage,send:()=>Promise<Response>,write=false,signal?:AbortSignal,requestId?:string){
+  const attempt={at:performance.now(),id:requestId??id()};
   try{
     const response=await send();
     attempts.set(response,attempt);

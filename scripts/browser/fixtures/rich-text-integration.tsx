@@ -14,7 +14,8 @@ import {flushConfigInputs} from '../../../src/configStudio/BufferedControl';
 import {readInputBuffers} from '../../../src/configStudio/inputBufferStore';
 import {SearchBar} from '../../../src/components/Search/SearchBar';
 import {ReviewAuthSettingsSection} from '../../../src/components/Settings/ReviewAuthSettingsSection';
-import {normalizeReviewAuthSession,type ReviewAuthSessionState} from '../../../src/components/Review/auth';
+import {readReviewSessionResponse} from '../../../src/components/Review/openriamapReviewAuth';
+import {type ReviewAuthSessionState} from '../../../src/components/Review/auth';
 import {layoutLabelsOnMap,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
 import {visiblePointIconBox} from '../../../src/components/Rules/rendering/labelPlacement';
 import {createCategoryArtifact,categoryArtifactBlob,readCategoryArtifact,prepareCategoryImport,categoryStableText} from '../../../src/configStudio/categoryArtifact';
@@ -23,12 +24,29 @@ import type {ConfigPackageV3} from '../../../src/configStudio/types';
 const assert=(ok:unknown,reason:string)=>{if(!ok)throw Error(reason);};
 const same=(a:unknown,b:unknown)=>categoryStableText(a)===categoryStableText(b);
 const preserved:RichTextDocument={paragraphs:[{runs:[{text:' A👩🏽‍💻\nB ',bold:false,italic:true,fontSize:18,color:'#123456',link:'https://example.test',underline:false},{text:''},{text:'C'}]},{runs:[]},{runs:[{text:'尾段',bold:true}]}]};
-const fixture={docs:{about:emptyRichText(),'notice-1':emptyRichText(),'notice-2':emptyRichText()} as Record<string,RichTextDocument>,changes:[] as string[],authorization:'none' as ReviewAuthSessionState['authorization'],readInputBuffers};
+const fixture={session:{status:'anonymous'} as ReviewAuthSessionState,authReads:0,anonymous:false,broadcast:true,docs:{about:emptyRichText(),'notice-1':emptyRichText(),'notice-2':emptyRichText()} as Record<string,RichTextDocument>,changes:[] as string[],authorization:'none' as ReviewAuthSessionState['authorization'],readInputBuffers};
 function App(){
  const [doc,setDoc]=useState('about'),[version,setVersion]=useState(0),[mobile,setMobile]=useState(false),[theme,setTheme]=useState('dark');
  void version;
- const auth={getSession:async()=>normalizeReviewAuthSession({status:'authenticated',principalId:'fixture-user',roles:fixture.authorization==='granted'?['contributor']:[],authorization:fixture.authorization}),beginLogin:async()=>{},logout:async()=>{}};
- return <main className="p-4 space-y-3"><h1>联合隔离验收</h1><div className="flex gap-2">{Object.keys(fixture.docs).map(id=><button data-doc={id} key={id} onClick={()=>setDoc(id)}>{id}</button>)}<button id="save" onClick={()=>{flushConfigInputs();}}>提交正文</button><button id="mobile" onClick={()=>setMobile(v=>!v)}>切换移动布局</button><button id="theme" onClick={()=>{const next=theme==='dark'?'light':'dark';document.documentElement.dataset.colorScheme=next;setTheme(next);}}>切换主题</button></div><RichTextEditor key={doc} documentId={`fixture:${doc}`} label="测试正文" value={fixture.docs[doc]} onChange={value=>{fixture.docs[doc]=value;fixture.changes.push(doc);setVersion(v=>v+1);}}/><div id="search" style={{maxWidth:mobile?350:600}}><SearchBar variant={mobile?'mobile':'desktop'} stations={[]} landmarks={[]} lines={[]} players={[]} worldId="zth" onSelect={()=>{}}/></div><div id="auth"><ReviewAuthSettingsSection auth={auth}/></div><pre id="saved">{JSON.stringify(fixture.docs[doc])}</pre></main>;
+ const auth={
+   getSession:async()=>{
+     fixture.authReads++;
+     if(fixture.anonymous)return {status:'anonymous' as const};
+     return readReviewSessionResponse(Response.json({
+       status:'authenticated',principalId:'fixture-user',roles:fixture.authorization==='granted'?['contributor']:['maintainer'],
+       authorization:fixture.authorization,diagnosticId:'fedcba98-1234-4321-abcd-123456789abc',
+       network:{stage:'http',category:'http',upstreamStatus:500,providerStage:'github-team',providerCategory:'timeout',
+         providerCode:'UND_ERR_CONNECT_TIMEOUT',attempt:2,secret:'private-fixture'},
+     }));
+   },
+   beginLogin:async()=>{
+     fixture.anonymous=false;
+     fixture.authorization='granted';
+     if(fixture.broadcast)window.dispatchEvent(new CustomEvent('ria:review-auth-changed'));
+   },
+   logout:async()=>{},
+ };
+ return <main className="p-4 space-y-3"><h1>联合隔离验收</h1><div className="flex gap-2">{Object.keys(fixture.docs).map(id=><button data-doc={id} key={id} onClick={()=>setDoc(id)}>{id}</button>)}<button id="save" onClick={()=>{flushConfigInputs();}}>提交正文</button><button id="mobile" onClick={()=>setMobile(v=>!v)}>切换移动布局</button><button id="theme" onClick={()=>{const next=theme==='dark'?'light':'dark';document.documentElement.dataset.colorScheme=next;setTheme(next);}}>切换主题</button></div><RichTextEditor key={doc} documentId={`fixture:${doc}`} label="测试正文" value={fixture.docs[doc]} onChange={value=>{fixture.docs[doc]=value;fixture.changes.push(doc);setVersion(v=>v+1);}}/><div id="search" style={{maxWidth:mobile?350:600}}><SearchBar variant={mobile?'mobile':'desktop'} stations={[]} landmarks={[]} lines={[]} players={[]} worldId="zth" onSelect={()=>{}}/></div><div id="auth"><ReviewAuthSettingsSection auth={auth} onSessionChange={session=>{fixture.session=session;}}/></div><pre id="saved">{JSON.stringify(fixture.docs[doc])}</pre></main>;
 }
 // This fixture uses no live world data; prevent SearchBar's legacy index read
 // from reaching the cloud. Local files and the native exporter remain real.
