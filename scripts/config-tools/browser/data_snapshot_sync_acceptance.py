@@ -70,10 +70,14 @@ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请�
 b.wait("document.body.innerText.includes('配置同步不会授权此任务')")
 b.click('配置同步');b.wait("document.body.innerText.includes('已入队 #2')")
 b.click('查看接管范围')
-b.wait("['fixture-reviewer','local-only/fake-data@main','local-only/fake-web@main','尚未冻结目标'].every(v=>document.body.innerText.includes(v))")
+b.wait("['fixture-reviewer','fixture-maintainer','local-only/fake-data@main','local-only/fake-web@main','尚未冻结目标'].every(v=>document.body.innerText.includes(v))")
 b.click('取消接管')
 assert b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action!=='inspect').map(c=>c.request.action)")==['enqueue-web']
 b.click('查看接管范围')
+assert b.evaluate("""(()=>{
+ const [cancel,accept]=['取消接管','确认接管此任务'].map(label=>[...document.querySelectorAll('button')].find(el=>el.textContent.trim()===label).getBoundingClientRect());
+ return cancel.height>=40 && accept.height>=40 && (accept.left-cancel.right>=8 || accept.top-cancel.bottom>=8);
+})()""")
 b.screenshot('data-sync-takeover.png')
 b.click('确认接管此任务')
 b.wait("document.body.innerText.includes('核对原接管请求')")
@@ -82,7 +86,7 @@ b.click(replay)
 b.wait("document.body.innerText.includes('已确认接管')")
 accepted=b.evaluate("window.dataSyncFixture.calls.filter(c=>c.request.action==='takeover').map(c=>c.request)")
 assert len(accepted)==2 and accepted[0]==accepted[1] and accepted[0]['confirmed'] is True,accepted
-assert accepted[0]['jobId']=='data-sync-'+'a'*31+'1' and accepted[0]['expectedOperator']=='fixture-reviewer' and accepted[0]['expectedVersion']>0
+assert accepted[0]['jobId']=='data-sync-'+'a'*31+'1' and accepted[0]['expectedOperator']=='fixture-maintainer' and accepted[0]['expectedVersion']>0
 b.click('最近任务')
 b.wait("document.body.innerText.includes('旧目标不能重试')")
 assert not b.evaluate("document.body.innerText.includes('重试本次同步')")

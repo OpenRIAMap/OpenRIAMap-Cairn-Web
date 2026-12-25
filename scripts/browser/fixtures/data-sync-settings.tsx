@@ -14,7 +14,7 @@ if(scenario==='unbound'){
 }
 const {useRuleDataStore}=await import('../../../src/store/ruleDataStore');
 useRuleDataStore.setState({dataSource:{...useRuleDataStore.getState().dataSource,worldId:'zth'}});
-let login=scenario==='anonymous'?null:'fixture-reviewer',role=['maintainer','takeover','config-lost','lost','disabled','unbound','lock','lock-later'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
+let login=scenario==='anonymous'?null:scenario==='takeover'?'fixture-maintainer':'fixture-reviewer',role=['maintainer','takeover','config-lost','lost','disabled','unbound','lock','lock-later'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
 const calls:Array<Record<string,any>>=[];let requests=0,lost=false;
 const job=(sequence:number)=>({jobId:'data-sync-'+String(sequence).padStart(32,'a'),sequence,trigger:sequence===1?'daily':'manual',actor:{principalId:'fixture-reviewer',role:'reviewer'},state:'queued',requestedAt:'2026-12-08T21:00:00Z',scheduledFor:null,executionStartedAt:null,snapshotCapturedAt:null,target:null,attempts:0,nextAttemptAt:null,errorCategory:null,error:null,progress:null,completedAt:null,mirrorConfirmedAt:null,githubCommit:null});
 const received=new Map<string,ReturnType<typeof job>>();

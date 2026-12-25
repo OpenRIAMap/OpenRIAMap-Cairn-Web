@@ -25,7 +25,7 @@ function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded b
  {job.progress&&typeof job.progress.files==='number'?<p>{text('sync.metrics',{files:job.progress.files,reused:job.progress.reused??'—',uploaded:job.progress.uploaded??'—',bytes:job.progress.readBytes??'—'})}</p>:null}
  {job.progress?.indexRepair?<p>{text('sync.repair')}</p>:null}
  {job.completedAt?<p>{webMessage('web.GitHubDataSyncSettings.57600358606f')}{time(job.completedAt)}</p>:null}
- {job.errorCategory||job.error?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?webMessage('web.GitHubDataSyncSettings.437a32b6d6f2'):job.errorCategory} · {job.error}</p>:null}
+ {!job.retryBlocked&&job.errorCategory!=='web-authorization'&&(job.errorCategory||job.error)?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?webMessage('web.GitHubDataSyncSettings.437a32b6d6f2'):job.errorCategory} · {job.error}</p>:null}
  </div>;}
 
 /** Mounted only for an authenticated maintainer in this service's source group.
@@ -160,20 +160,27 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
     <p className="text-sm">{webMessage('web.GitHubDataSyncSettings.a8384b6fb32c')}{status.current?1:0}{webMessage('web.GitHubDataSyncSettings.1c8fc5f65390')}{status.waiting.filter(j=>j.jobId!==status.current?.jobId).length}{webMessage('web.GitHubDataSyncSettings.2a1e6d42f942')}</p>
     {status.current?<Job job={status.current}/>:<p>{webMessage('web.GitHubDataSyncSettings.5e3b19ec84ef')}</p>}
     {waiting?<p role="status" className="text-amber-800">{text('sync.wait')}</p>:null}
-    {canConfigure&&confirmation?.sent?<AppButton disabled={busy||status.admissionPaused} onClick={()=>void accept()}>
-      {text('sync.replay')} · {confirmation.jobId}
-    </AppButton>:canConfigure&&confirmation?<div className="space-y-2 rounded border p-3 text-sm [overflow-wrap:anywhere]">
+    {canConfigure&&confirmation?.sent?<div className="space-y-2 text-sm [overflow-wrap:anywhere]">
+      <p>{confirmation.jobId}</p>
+      <AppButton className="min-h-10 rounded border px-4 py-2 disabled:opacity-50" disabled={busy||status.admissionPaused} onClick={()=>void accept()}>
+        {text('sync.replay')}
+      </AppButton>
+    </div>:canConfigure&&confirmation?<div className="space-y-2 rounded border p-3 text-sm [overflow-wrap:anywhere]">
       {matches&&current&&proposal?<><p>{text('sync.check',{job:current.jobId,actor:current.actor.principalId,
         operator:proposal.operator,version:confirmation.expectedVersion,targets:[
           current.syncTarget!=='web'&&status.scope.owner+'/'+status.scope.repository+'@'+status.scope.branch,
           proposal.webTarget
         ].filter(Boolean).join(' · ')})}</p>
         <p>{text(current.target?'sync.frozen':'sync.future')}</p>
-        <AppButton disabled={busy||status.admissionPaused||!status.enabled} onClick={()=>void accept()}>{text('sync.accept')}</AppButton>
       </>:<p role="status">{text('sync.changed')}</p>}
-      <AppButton disabled={busy} onClick={()=>setConfirmation(undefined)}>{text('sync.cancel')}</AppButton>
+      <div className="flex flex-wrap justify-end gap-3 pt-1">
+        <AppButton className="min-h-10 rounded border bg-white px-4 py-2 disabled:opacity-50"
+          disabled={busy} onClick={()=>setConfirmation(undefined)}>{text('sync.cancel')}</AppButton>
+        {matches?<AppButton className="min-h-10 rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+          disabled={busy||status.admissionPaused||!status.enabled} onClick={()=>void accept()}>{text('sync.accept')}</AppButton>:null}
+      </div>
     </div>:canConfigure&&waiting&&proposal&&proposal.jobId===current?.jobId?
-      <AppButton disabled={busy||status.admissionPaused||!status.enabled||Boolean(requestId.current)}
+      <AppButton className="min-h-10 rounded border px-4 py-2 text-sm disabled:opacity-50" disabled={busy||status.admissionPaused||!status.enabled||Boolean(requestId.current)}
        onClick={()=>setConfirmation({jobId:proposal.jobId,expectedVersion:status.stateVersion,
          expectedOperator:proposal.operator,requestId:'takeover-'+crypto.randomUUID(),sent:false})}>{text('sync.review')}</AppButton>:null}
     <div className="max-h-60 space-y-2 overflow-auto" aria-label={webMessage('web.GitHubDataSyncSettings.f5fca3c0bf31')}>{status.waiting.filter(j=>j.jobId!==status.current?.jobId).map(j=><Job key={j.jobId} job={j}/>)}</div>
