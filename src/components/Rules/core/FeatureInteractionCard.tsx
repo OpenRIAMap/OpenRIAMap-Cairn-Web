@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {featureJsonCacheContext,type FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
 import {useFeatureJsonView} from '@/components/Common/useFeatureJsonView';
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
@@ -407,7 +408,7 @@ export default function FeatureInteractionCard(props: Props) {
     if (importProgressTimerRef.current !== null) {
       window.clearTimeout(importProgressTimerRef.current);
     }
-    setImportProgressText('正在准备要素导入包');
+    setImportProgressText(webMessage('web.FeatureInteractionCard.a4706ed8d2d1'));
     setImportProgressOpen(false);
     importProgressTimerRef.current = window.setTimeout(() => {
       setImportProgressOpen(true);
@@ -416,12 +417,12 @@ export default function FeatureInteractionCard(props: Props) {
     try {
       const pkg = await buildMinimalFeatureEditPackage(feature);
       if (!pkg) return;
-      setImportProgressText('正在写入图层管理');
+      setImportProgressText(webMessage('web.FeatureInteractionCard.7011b072c9f2'));
       window.dispatchEvent(new CustomEvent('ria:importFeatureEditPackage', {
         detail: { ...pkg, __riaImportRequestId: requestId },
       }));
       await waitForImportDone(requestId);
-      setImportProgressText('正在刷新测绘图层');
+      setImportProgressText(webMessage('web.FeatureInteractionCard.4aa983bb4994'));
     } finally {
       if (importProgressTimerRef.current !== null) {
         window.clearTimeout(importProgressTimerRef.current);
@@ -480,26 +481,22 @@ export default function FeatureInteractionCard(props: Props) {
                 className="min-w-[44px] px-2 py-1 text-xs bg-transparent hover:bg-black/5"
                 onClick={() => { void handleImportLayer(); }}
                 type="button"
-                title="导入图层"
-              >
-                导入
-              </AppButton>
+                title={webMessage('web.FeatureInteractionCard.1f0eab053622')}
+              >{webMessage('web.FeatureInteractionCard.576d81bb0631')}</AppButton>
             ) : (
               <AppButton
                 className="min-w-[46px] px-2 py-1 text-xs bg-transparent hover:bg-black/5"
                 onClick={handleJsonOpen}
                 type="button"
-                title="当前要素 JSON"
-              >
-                JSON
-              </AppButton>
+                title={webMessage('web.FeatureInteractionCard.b99e5cc36af7')}
+              >{webMessage('web.FeatureInteractionCard.db1a21a0bc2e')}</AppButton>
             )}
             <AppButton
               className="h-7 w-7 p-1.5 text-gray-500 hover:text-blue-600 hover:bg-black/5 rounded"
               onClick={handleNavigateOpen}
               type="button"
-              aria-label="导航"
-              title="导航"
+              aria-label={webMessage('web.FeatureInteractionCard.e72622fe470d')}
+              title={webMessage('web.FeatureInteractionCard.e72622fe470d')}
             >
               <Navigation className="w-3.5 h-3.5" />
             </AppButton>
@@ -507,8 +504,8 @@ export default function FeatureInteractionCard(props: Props) {
               className="h-7 w-7 p-1.5 text-gray-500 hover:text-blue-600 hover:bg-black/5 rounded disabled:opacity-50"
               onClick={handleShareOpen}
               type="button"
-              aria-label="分享"
-              title={sharePayload ? '分享' : '当前要素缺少 ID，无法分享'}
+              aria-label={webMessage('web.FeatureInteractionCard.7e564575eb7d')}
+              title={sharePayload ? webMessage('web.FeatureInteractionCard.7e564575eb7d') : webMessage('web.FeatureInteractionCard.8c6c828e9554')}
               disabled={!sharePayload}
             >
               <Share2 className="w-3.5 h-3.5" />
@@ -519,8 +516,8 @@ export default function FeatureInteractionCard(props: Props) {
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-black/5 rounded"
                 onClick={onClose}
                 type="button"
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.FeatureInteractionCard.3fd47edce45b')}
+                title={webMessage('web.FeatureInteractionCard.3fd47edce45b')}
                 data-draggable-close
               >
                 <X className="w-4 h-4" />
@@ -711,7 +708,7 @@ export default function FeatureInteractionCard(props: Props) {
                 );
               })
             ) : midSection ? null : (
-              <div className="px-2 py-2 text-xs text-black/60">暂无可显示的信息。</div>
+              <div className="px-2 py-2 text-xs text-black/60">{webMessage('web.FeatureInteractionCard.f389737c8538')}</div>
             )}
 
             {otherRows.length > 0 && (
@@ -722,8 +719,8 @@ export default function FeatureInteractionCard(props: Props) {
                     className="w-full justify-between text-xs bg-transparent hover:bg-black/5"
                     onClick={() => setOtherOpen((v) => !v)}
                   >
-                    <span>其他信息</span>
-                    <span className="text-black/60">{otherOpen ? '收起' : '展开'}</span>
+                    <span>{webMessage('web.FeatureInteractionCard.73b126a0aabe')}</span>
+                    <span className="text-black/60">{otherOpen ? webMessage('web.FeatureInteractionCard.afd4b783536b') : webMessage('web.FeatureInteractionCard.00bd3960fea8')}</span>
                   </AppButton>
                 </div>
                 {otherOpen && (
@@ -859,7 +856,7 @@ export default function FeatureInteractionCard(props: Props) {
       {importProgressOpen && (
         <div className="fixed inset-0 z-[3000] flex items-center justify-center bg-black/20" onMouseDown={(e) => e.stopPropagation()}>
           <AppCard className="cm-modal-frame w-[320px] p-4 shadow-2xl">
-            <div className="text-sm font-semibold text-gray-800">正在导入要素</div>
+            <div className="text-sm font-semibold text-gray-800">{webMessage('web.FeatureInteractionCard.c7149615a533')}</div>
             <div className="cm-modal-body mt-2 text-xs text-gray-500">{importProgressText}</div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-100">
               <div className="h-full w-1/2 animate-pulse rounded-full bg-blue-500" />
@@ -869,10 +866,10 @@ export default function FeatureInteractionCard(props: Props) {
       )}
 
       {fullscreenPicture ? (
-        <div className="fixed inset-0 z-[30010] flex items-center justify-center bg-black/80 p-6" role="dialog" aria-modal="true" aria-label="图片全屏预览" onClick={() => setFullscreenPicture(null)}>
+        <div className="fixed inset-0 z-[30010] flex items-center justify-center bg-black/80 p-6" role="dialog" aria-modal="true" aria-label={webMessage('web.FeatureInteractionCard.0701618b1387')} onClick={() => setFullscreenPicture(null)}>
           <div className="relative flex h-full w-full items-center justify-center" onClick={(event) => event.stopPropagation()}>
-            <AppButton type="button" className="absolute right-2 top-2 rounded bg-white/90 px-3 py-1.5 text-sm text-slate-700 shadow" onClick={() => setFullscreenPicture(null)}>关闭</AppButton>
-            <RemoteCardImage src={fullscreenPicture} alt={title ? `${title}-全屏图片` : '全屏图片'} className="max-h-[92vh] max-w-[94vw] object-contain" onError={(event) => { event.currentTarget.src = '/pictures/normal.png'; }} />
+            <AppButton type="button" className="absolute right-2 top-2 rounded bg-white/90 px-3 py-1.5 text-sm text-slate-700 shadow" onClick={() => setFullscreenPicture(null)}>{webMessage('web.FeatureInteractionCard.3fd47edce45b')}</AppButton>
+            <RemoteCardImage src={fullscreenPicture} alt={title ? webMessage('web.FeatureInteractionCard.6bc0c19b5861',{value0:String(title)}) : webMessage('web.FeatureInteractionCard.469013c53aea')} className="max-h-[92vh] max-w-[94vw] object-contain" onError={(event) => { event.currentTarget.src = '/pictures/normal.png'; }} />
           </div>
         </div>
       ) : null}
@@ -897,13 +894,13 @@ export default function FeatureInteractionCard(props: Props) {
         >
           <AppCard className="w-[420px] max-h-[70vh] overflow-hidden" onWheel={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between px-3 py-2 border-b border-black/10">
-              <div className="text-sm font-semibold" data-draggable-title>当前要素 JSON</div>
+              <div className="text-sm font-semibold" data-draggable-title>{webMessage('web.FeatureInteractionCard.b99e5cc36af7')}</div>
               <AppButton
                 className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-black/5 rounded"
                 onClick={() => setJsonOpen(false)}
                 type="button"
-                aria-label="关闭"
-                title="关闭"
+                aria-label={webMessage('web.FeatureInteractionCard.3fd47edce45b')}
+                title={webMessage('web.FeatureInteractionCard.3fd47edce45b')}
                 data-draggable-close
               >
                 <X className="w-4 h-4" />
@@ -924,9 +921,7 @@ export default function FeatureInteractionCard(props: Props) {
                       // ignore
                     }
                   }}
-                >
-                  复制
-                </AppButton>
+                >{webMessage('web.FeatureInteractionCard.63d90d977348')}</AppButton>
                 <AppButton
                   type="button"
                   className="px-2 py-1 text-xs border border-gray-300 bg-white hover:bg-gray-50"
@@ -935,10 +930,8 @@ export default function FeatureInteractionCard(props: Props) {
                     if(jsonView.enabled)return;
                     downloadTextFile(featureJsonFilename, featureJsonText);
                   }}
-                >
-                  下载
-                </AppButton>
-                <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-2 py-1 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white hover:bg-gray-50'}`} onClick={jsonView.toggle}>查看缓存</AppButton>
+                >{webMessage('web.FeatureInteractionCard.4673a2306165')}</AppButton>
+                <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-2 py-1 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white hover:bg-gray-50'}`} onClick={jsonView.toggle}>{webMessage('web.FeatureInteractionCard.7442094a7246')}</AppButton>
                 <div className="text-[11px] text-gray-500" role="status">{jsonView.hint||'可复制/下载后在“导入数据”中重新导入编辑'}</div>
               </div>
               <textarea

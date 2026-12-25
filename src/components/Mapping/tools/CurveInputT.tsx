@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {
   forwardRef,
   useCallback,
@@ -502,8 +503,8 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
     };
 
     // endpoints
-    if (P0) mk(P0, { draggable: false, kind: 'end', title: '起点' });
-    if (P1) mk(P1, { draggable: false, kind: 'end', title: '终点' });
+    if (P0) mk(P0, { draggable: false, kind: 'end', title: webMessage('web.CurveInputT.5491701e1c3a') });
+    if (P1) mk(P1, { draggable: false, kind: 'end', title: webMessage('web.CurveInputT.129b7f6241e0') });
 
     if (mode === 'Arc') {
       // Arc handle: drag to adjust radius (沿弦法线投影)
@@ -514,7 +515,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
         mk(handlePos, {
           draggable: true,
           kind: 'handle',
-          title: '弧线柄：拖动调半径',
+          title: webMessage('web.CurveInputT.314f83793624'),
           onDragEnd: (ll) => {
             const w0 = latLngToWorld(ll);
             if (!w0 || !P0 || !P1) return;
@@ -561,7 +562,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
       mk(a, {
         draggable: !isEnd,
         kind,
-        title: isEnd ? (idx === 0 ? '起点锚点（锁定）' : '终点锚点（锁定）') : `锚点 #${idx}${isSel ? '（选中）' : ''}`,
+        title: isEnd ? (idx === 0 ? webMessage('web.CurveInputT.f1f4ad53809a') : webMessage('web.CurveInputT.c810bc750d76')) : webMessage('web.CurveInputT.6d744d155fb3',{value0:String(idx),value1:String(isSel ? '（选中）' : '')}),
         onClick: () => setSelectedAnchor(idx),
         onDrag: (ll) => {
           const w0 = latLngToWorld(ll);
@@ -678,7 +679,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
     const x = parseStepNumber(xRaw, 0.1);
     const z = parseStepNumber(zRaw, 0.1);
     if (typeof x !== 'number' || typeof z !== 'number' || !Number.isFinite(x) || !Number.isFinite(z)) {
-      window.alert('坐标非法：x/z 仅允许 0.1 步进。');
+      window.alert(webMessage('web.CurveInputT.454268c8878c'));
       return;
     }
     // 端点锁定：强制吸附到 0.5
@@ -691,7 +692,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
     if (disabled) return;
     if (mode === 'Spline') return;
     if (!P0 || !P1 || !arcSol.ok) {
-      window.alert('请先完成：起点、终点、半径、朝向（第三次点击选侧）。');
+      window.alert(webMessage('web.CurveInputT.b55894877dce'));
       return;
     }
     const sol = arcSol as ArcSolution;
@@ -724,11 +725,11 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
   const exportPoints = () => {
     if (disabled) return;
     if (!Number.isFinite(dotcnt) || dotcnt < 5) {
-      window.alert('打点数非法：最小为 5。');
+      window.alert(webMessage('web.CurveInputT.20cac618f3bf'));
       return;
     }
     if (!P0 || !P1) {
-      window.alert('请先设置起点与终点。');
+      window.alert(webMessage('web.CurveInputT.1dfabc7ab54f'));
       return;
     }
 
@@ -741,7 +742,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
       dense = sampleArcDense(arcSol as ArcSolution, radius, 220);
     } else {
       if (anchors.length < 2) {
-        window.alert('自由曲线锚点不足。');
+        window.alert(webMessage('web.CurveInputT.bc4f33b74225'));
         return;
       }
       dense = catmullRomCentripetalDense(anchors, 45);
@@ -762,14 +763,14 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
 
     pts = removeConsecutiveDuplicates(pts);
     if (pts.length < 2) {
-      window.alert('输出点序列过短（可能被量化去重）。请增大打点数或调整曲线。');
+      window.alert(webMessage('web.CurveInputT.4783b9636480'));
       return;
     }
 
     const validationError = props.validateInput?.(pts, inputTokenRef.current);
     if (validationError) { setOutputError(validationError); return; }
     if (onCommitPoints(pts, inputTokenRef.current) !== false) requestCloseAndClear();
-    else setOutputError('未写入，请检查测绘面板中的校验提示；本窗口参数已保留。');
+    else setOutputError(webMessage('web.CurveInputT.6d3089bdc890'));
   };
 
   // UI local state for manual endpoints
@@ -810,16 +811,14 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
           // 收起时立刻清理，避免残留
           if (!nextOpen) requestCloseAndClear();
         }}
-      >
-        曲线输入
-      </AppButton>
+      >{webMessage('web.CurveInputT.8019e8c099b3')}</AppButton>
 
       {open && (
         <DraggablePanel id="curve-input" inWorkspaceSidebar defaultPosition={{ x: 420, y: 140 }}>
           <div className="bg-white border rounded shadow-md w-[26rem]">
             <div className="flex items-center justify-between px-3 py-2 border-b">
-              <div className="text-sm font-semibold">曲线输入</div>
-              <AppButton type="button" className="p-1 rounded hover:bg-gray-100" onClick={requestCloseAndClear} title="关闭">
+              <div className="text-sm font-semibold">{webMessage('web.CurveInputT.8019e8c099b3')}</div>
+              <AppButton type="button" className="p-1 rounded hover:bg-gray-100" onClick={requestCloseAndClear} title={webMessage('web.CurveInputT.3fd47edce45b')}>
                 <X size={16} />
               </AppButton>
             </div>
@@ -827,13 +826,11 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
             <div className="p-3 space-y-3">
               {outputError && <p role="alert" className="text-sm text-rose-600">{outputError}</p>}
               <AppCard>
-                <div className="text-xs text-gray-600 mb-2">
-                  线/面模式可用。点选遵循网格吸附与辅助线；端点锁定为 0.5 网格。输出点序列量化到 0.1。
-                </div>
+                <div className="text-xs text-gray-600 mb-2">{webMessage('web.CurveInputT.ae0b8e074d31')}</div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs mb-1">起点</div>
+                    <div className="text-xs mb-1">{webMessage('web.CurveInputT.5491701e1c3a')}</div>
                     <div className="text-xs text-gray-700 mb-1">{fmt(P0)}</div>
                     <div className="flex gap-2">
                       <AppButton
@@ -842,10 +839,8 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                           pickState === 'pickStart' ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
                         }`}
                         onClick={() => setPickState((v) => (v === 'pickStart' ? 'none' : 'pickStart'))}
-                        title="点击地图选择起点"
-                      >
-                        点选
-                      </AppButton>
+                        title={webMessage('web.CurveInputT.511bf3081ed6')}
+                      >{webMessage('web.CurveInputT.9aeee277a8bb')}</AppButton>
                       <AppButton
                         type="button"
                         className={`flex-1 px-2 py-1 rounded text-sm border ${
@@ -856,10 +851,8 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                           setEndpointByManual('start', sx, sz);
                         }}
                         disabled={!canSetStart}
-                        title={canSetStart ? '使用下方输入框设置起点（端点会自动锁定到 0.5 网格）' : '请先在下方输入完整的 X / Z（0.1 步进）'}
-                      >
-                        设起点
-                      </AppButton>
+                        title={canSetStart ? webMessage('web.CurveInputT.1bfcfa781dff') : webMessage('web.CurveInputT.70579fc92d94')}
+                      >{webMessage('web.CurveInputT.dca1ee4409a5')}</AppButton>
                     </div>
 
                     <div className="mt-2 flex gap-2">
@@ -879,7 +872,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                   </div>
 
                   <div>
-                    <div className="text-xs mb-1">终点</div>
+                    <div className="text-xs mb-1">{webMessage('web.CurveInputT.129b7f6241e0')}</div>
                     <div className="text-xs text-gray-700 mb-1">{fmt(P1)}</div>
                     <div className="flex gap-2">
                       <AppButton
@@ -888,10 +881,8 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                           pickState === 'pickEnd' ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
                         }`}
                         onClick={() => setPickState((v) => (v === 'pickEnd' ? 'none' : 'pickEnd'))}
-                        title="点击地图选择终点"
-                      >
-                        点选
-                      </AppButton>
+                        title={webMessage('web.CurveInputT.1ae0a9b5bd4e')}
+                      >{webMessage('web.CurveInputT.9aeee277a8bb')}</AppButton>
                       <AppButton
                         type="button"
                         className={`flex-1 px-2 py-1 rounded text-sm border ${
@@ -902,10 +893,8 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                           setEndpointByManual('end', ex, ez);
                         }}
                         disabled={!canSetEnd}
-                        title={canSetEnd ? '使用下方输入框设置终点（端点会自动锁定到 0.5 网格）' : '请先在下方输入完整的 X / Z（0.1 步进）'}
-                      >
-                        设终点
-                      </AppButton>
+                        title={canSetEnd ? webMessage('web.CurveInputT.66f9dc4cdbb1') : webMessage('web.CurveInputT.70579fc92d94')}
+                      >{webMessage('web.CurveInputT.fa685c4c48d3')}</AppButton>
                     </div>
 
                     <div className="mt-2 flex gap-2">
@@ -929,16 +918,16 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
               <AppCard>
                 <div className="grid grid-cols-2 gap-2 items-end">
                   <div>
-                    <div className="text-xs mb-1">半径 R</div>
+                    <div className="text-xs mb-1">{webMessage('web.CurveInputT.c1fefa87fab2')}</div>
                     <input
                       value={radiusRaw}
                       onChange={(e) => setRadiusRaw(e.target.value)}
                       className="w-full px-2 py-1 border rounded text-sm"
-                      placeholder="例如 12"
+                      placeholder={webMessage('web.CurveInputT.2d1f10bf93cf')}
                     />
                   </div>
                   <div>
-                    <div className="text-xs mb-1">朝向（第三次点击选侧）</div>
+                    <div className="text-xs mb-1">{webMessage('web.CurveInputT.3da8f70f6212')}</div>
                     <AppButton
                       type="button"
                       className={`w-full px-2 py-1 rounded text-sm border ${
@@ -952,16 +941,15 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                         if (side) return;
                         setPickState((v) => (v === 'pickSide' ? 'none' : 'pickSide'));
                       }}
-                      title={side ? '已确定弧线朝向（可用翻转或拖动弧线柄跨过中线自动反转）' : '点击地图任意位置确定弧线向左/向右弯'}
+                      title={side ? webMessage('web.CurveInputT.61fdc5792ec4') : webMessage('web.CurveInputT.46e668a246e6')}
                       disabled={!P0 || !P1 || !Number.isFinite(radius) || Boolean(side)}
                     >
-                      {side ? (side === 'left' ? '当前：左侧' : '当前：右侧') : '点选朝向'}
+                      {side ? (side === 'left' ? webMessage('web.CurveInputT.5180e6d487ee') : webMessage('web.CurveInputT.0455a6f5176c')) : webMessage('web.CurveInputT.76ae27984fbf')}
                     </AppButton>
                   </div>
                 </div>
 
-                <div className="mt-1 text-xs text-gray-600">
-                  起终点距离：{P0 && P1 ? snapToTenth(dist(P0, P1)).toFixed(1) : '--'}
+                <div className="mt-1 text-xs text-gray-600">{webMessage('web.CurveInputT.bdd0da238020')}{P0 && P1 ? snapToTenth(dist(P0, P1)).toFixed(1) : '--'}
                 </div>
 
                 <div className="mt-2 flex gap-2">
@@ -972,9 +960,7 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                     }`}
                     onClick={() => setMode('Arc')}
                     disabled={mode === 'Arc'}
-                  >
-                    基础弧线
-                  </AppButton>
+                  >{webMessage('web.CurveInputT.f8401c3bc253')}</AppButton>
                   <AppButton
                     type="button"
                     className={`px-2 py-1 rounded text-sm border flex-1 ${
@@ -984,11 +970,9 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                       // Arc → Spline 的入口必须通过 enterFreeMode
                       if (mode !== 'Spline') enterFreeMode();
                     }}
-                    title="添加曲柄并进入自由曲线模式（B1：过点锚点）"
+                    title={webMessage('web.CurveInputT.2889dda9f3d1')}
                     disabled={mode === 'Spline'}
-                  >
-                    添加曲柄-进入自由曲线模式
-                  </AppButton>
+                  >{webMessage('web.CurveInputT.5e0584ce98d2')}</AppButton>
                 </div>
 
                 {mode === 'Arc' && (
@@ -1000,14 +984,13 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                       }`}
                       onClick={flipSide}
                       disabled={!side}
-                      title="翻转弧线朝向"
+                      title={webMessage('web.CurveInputT.242e6685edb6')}
                     >
                       <span className="inline-flex items-center gap-1">
-                        <ArrowLeftRight size={14} /> 翻转
-                      </span>
+                        <ArrowLeftRight size={14} />{webMessage('web.CurveInputT.458a0c1957fa')}</span>
                     </AppButton>
                     <div className="flex-1 text-xs text-gray-600 self-center">
-                      {arcSol.ok ? '弧线柄可拖动调半径' : side ? (arcSol as any)?.reason : '请先设置起终点、半径与朝向'}
+                      {arcSol.ok ? webMessage('web.CurveInputT.a91a8eb57c35') : side ? (arcSol as any)?.reason : webMessage('web.CurveInputT.697322850246')}
                     </div>
                   </div>
                 )}
@@ -1021,11 +1004,10 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                           pickState === 'addAnchor' ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'
                         }`}
                         onClick={() => setPickState((v) => (v === 'addAnchor' ? 'none' : 'addAnchor'))}
-                        title="点击地图添加锚点（按曲线位置插入）"
+                        title={webMessage('web.CurveInputT.3cfb85f602b5')}
                       >
                         <span className="inline-flex items-center gap-1">
-                          <Plus size={14} /> 添加锚点
-                        </span>
+                          <Plus size={14} />{webMessage('web.CurveInputT.47d641cf244b')}</span>
                       </AppButton>
                       <AppButton
                         type="button"
@@ -1034,16 +1016,13 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                         }`}
                         onClick={removeSelectedAnchor}
                         disabled={selectedAnchor === null || selectedAnchor === 0 || selectedAnchor === anchors.length - 1}
-                        title="删除选中锚点（端点不可删）"
+                        title={webMessage('web.CurveInputT.20657638e215')}
                       >
                         <span className="inline-flex items-center gap-1">
-                          <Trash2 size={14} /> 删除锚点
-                        </span>
+                          <Trash2 size={14} />{webMessage('web.CurveInputT.9310cbb006b8')}</span>
                       </AppButton>
                     </div>
-                    <div className="text-xs text-gray-600">
-                      拖动蓝色锚点可调整曲线（端点锁定）。点击锚点可选中后删除。
-                    </div>
+                    <div className="text-xs text-gray-600">{webMessage('web.CurveInputT.211c4335acf1')}</div>
                   </div>
                 )}
               </AppCard>
@@ -1051,12 +1030,12 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
               <AppCard>
                 <div className="grid grid-cols-2 gap-2 items-end">
                   <div>
-                    <div className="text-xs mb-1">打点数 dotcnt（≥5）</div>
+                    <div className="text-xs mb-1">{webMessage('web.CurveInputT.fb4ef05a0c88')}</div>
                     <input
                       value={dotcntRaw}
                       onChange={(e) => setDotcntRaw(e.target.value)}
                       className="w-full px-2 py-1 border rounded text-sm"
-                      placeholder="例如 7 / 9"
+                      placeholder={webMessage('web.CurveInputT.83c3afdcc5c1')}
                     />
                   </div>
                   <div>
@@ -1065,15 +1044,11 @@ export default forwardRef<CurveInputTHandle, CurveInputTProps>(function CurveInp
                       className="w-full bg-green-500 text-white px-3 py-1 rounded"
                       onClick={exportPoints}
                       disabled={!P0 || !P1}
-                      title="将生成的点序列写入当前绘图输入位置"
-                    >
-                      输出
-                    </AppButton>
+                      title={webMessage('web.CurveInputT.a174c84fc50a')}
+                    >{webMessage('web.CurveInputT.fb04addb4c26')}</AppButton>
                   </div>
                 </div>
-                <div className="mt-2 text-xs text-gray-600">
-                  输出精度：0.1；端点锁定：0.5。输出后按起点→终点顺序写入当前输入位置；插入启用时接在插入游标后。
-                </div>
+                <div className="mt-2 text-xs text-gray-600">{webMessage('web.CurveInputT.867aa3c8019c')}</div>
               </AppCard>
             </div>
           </div>

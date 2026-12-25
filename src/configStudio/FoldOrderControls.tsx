@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {useEffect,useRef,useState} from 'react';
 import {flushConfigInputs} from './BufferedControl';
 import type {LayoutMove} from './workflowLayout';
@@ -33,15 +34,15 @@ export function FoldOrderControls({scope,container,id,index,count,onMove,onStep,
  },[scope,container,id,disabled,rowSelector,section,sectionContainer,layoutMode]);
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='Escape')finish();};window.addEventListener('blur',finish);window.addEventListener('keydown',key);return()=>{window.removeEventListener('blur',finish);window.removeEventListener('keydown',key);};},[]);
  return <span data-order-controls ref={ref} className="ml-auto inline-flex items-center gap-1" onClick={event=>event.stopPropagation()}>
-  <button type="button" draggable={!disabled&&(layoutMode||!expanded)} disabled={disabled||!layoutMode&&expanded} aria-label={`拖动${label}`} title={layoutMode?'拖动到插入线或分栏内部':expanded?'收起后才可拖动':'拖动到插入线位置'} className="cursor-grab rounded border px-1 text-slate-500 disabled:opacity-30" onDragStart={event=>{
+  <button type="button" draggable={!disabled&&(layoutMode||!expanded)} disabled={disabled||!layoutMode&&expanded} aria-label={webMessage('web.FoldOrderControls.3c7276e73bbe',{value0:String(label)})} title={layoutMode?webMessage('web.FoldOrderControls.9b70589d6da9'):expanded?webMessage('web.FoldOrderControls.9a0bee3cb95f'):webMessage('web.FoldOrderControls.ee1817894b1a')} className="cursor-grab rounded border px-1 text-slate-500 disabled:opacity-30" onDragStart={event=>{
     const node=ref.current?.closest<HTMLElement>(rowSelector);if(!node||disabled||!layoutMode&&node instanceof HTMLDetailsElement&&node.open||!flushConfigInputs()){event.preventDefault();return;}
     active={scope,container,id,section,topLevelOnly};event.dataTransfer.setData(format,JSON.stringify(active));event.dataTransfer.effectAllowed='move';
     restore=Array.from(document.querySelectorAll<HTMLElement>('[data-order-scope]')).filter(item=>item.dataset.orderScope===scope).map(item=>[item,item instanceof HTMLDetailsElement?item.open:undefined]);
     for(const [item] of restore)if(item instanceof HTMLDetailsElement&&(!layoutMode||!item.dataset.orderSection||item===node))item.open=false;
     node.style.opacity='.35';event.stopPropagation();
   }} onDragEnd={finish}>⠿</button>
-  <button type="button" aria-label={`${label} 上移`} disabled={disabled||index<=0} className="rounded border px-1 disabled:opacity-30" onClick={()=>onStep(-1)}>↑</button>
-  <button type="button" aria-label={`${label} 下移`} disabled={disabled||index>=count-1} className="rounded border px-1 disabled:opacity-30" onClick={()=>onStep(1)}>↓</button>
+  <button type="button" aria-label={webMessage('web.FoldOrderControls.6487b16e513d',{value0:String(label)})} disabled={disabled||index<=0} className="rounded border px-1 disabled:opacity-30" onClick={()=>onStep(-1)}>↑</button>
+  <button type="button" aria-label={webMessage('web.FoldOrderControls.afe2a2a2c305',{value0:String(label)})} disabled={disabled||index>=count-1} className="rounded border px-1 disabled:opacity-30" onClick={()=>onStep(1)}>↓</button>
  </span>;
 }
 export function FoldDropArea({scope,container,onMove,children,sectionContainer=false}:{scope:string;container:string;onMove:(move:FoldMove)=>void;children:React.ReactNode;sectionContainer?:boolean}){

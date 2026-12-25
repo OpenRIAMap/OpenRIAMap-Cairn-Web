@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AppCard from '@/components/ui/AppCard';
@@ -56,7 +57,7 @@ export default function FeaturePictureBindingPanel(props: {
   const ACCEPTED_EXTENSIONS = ['jpg','jpeg','png','webp','bmp','gif','tif','tiff'];
 
   const addFiles = (files: FileList | null) => {
-    if (!policy.allowUpload){setExternalError('当前配置已关闭新增上传图片。');return;}
+    if (!policy.allowUpload){setExternalError(webMessage('web.FeaturePictureBindingPanel.64069df48e68'));return;}
     if (!files || files.length === 0) return;
     const next = [...draft];
     for (const file of Array.from(files)) {
@@ -114,24 +115,24 @@ export default function FeaturePictureBindingPanel(props: {
   });
 
   const addExternalUrl = async () => {
-    if(!policy.allowExternalLink){setExternalError('当前配置已关闭新增图片链接。');return;}
+    if(!policy.allowExternalLink){setExternalError(webMessage('web.FeaturePictureBindingPanel.a6958fc98966'));return;}
     const url = externalUrl.trim();
     setExternalError('');
     if (!isAllowedExternalUrl(url)) {
-      setExternalError('请输入不含账号、片段的 HTTPS 图片链接。');
+      setExternalError(webMessage('web.FeaturePictureBindingPanel.14dcd97357ed'));
       return;
     }
     if (draft.some((picture) => !picture.deleted && picture.source === 'external' && picture.externalUrl === url)) {
-      setExternalError('该外部链接已绑定。');
+      setExternalError(webMessage('web.FeaturePictureBindingPanel.53674c5706a7'));
       return;
     }
     setExternalChecking(true);
     try {
       if (!(await probeExternalImage(url))) {
-        setExternalError('无法读取该图片链接，未添加绑定。请检查链接是否公开可访问。');
+        setExternalError(webMessage('web.FeaturePictureBindingPanel.ba0d93f88090'));
         return;
       }
-      if(getApplicationSettings().preferences.pictureControls?.allowExternalLink===false){setExternalError('当前配置已关闭新增图片链接。');return;}
+      if(getApplicationSettings().preferences.pictureControls?.allowExternalLink===false){setExternalError(webMessage('web.FeaturePictureBindingPanel.a6958fc98966'));return;}
       setDraft((previous) => renumber([...previous, {
         uid: `external-${Date.now()}-${Math.random().toString(36).slice(2)}`,
         originalName: externalName(url),
@@ -172,8 +173,8 @@ export default function FeaturePictureBindingPanel(props: {
         </div>
         <div className="cm-modal-body p-4 text-sm text-gray-700 space-y-4">
           <div className="flex rounded-lg border bg-gray-50 p-1 gap-1">
-            <AppButton type="button" disabled={!policy.allowUpload} onClick={() => { setSourceMode(policy.allowUpload?'upload':'external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'upload' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Upload className="w-4 h-4 inline mr-1" />本地上传</AppButton>
-            <AppButton type="button" disabled={!policy.allowExternalLink} onClick={() => { setSourceMode('external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'external' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Link2 className="w-4 h-4 inline mr-1" />输入外部链接</AppButton>
+            <AppButton type="button" disabled={!policy.allowUpload} onClick={() => { setSourceMode(policy.allowUpload?'upload':'external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'upload' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Upload className="w-4 h-4 inline mr-1" />{webMessage('web.FeaturePictureBindingPanel.02413a69d5ca')}</AppButton>
+            <AppButton type="button" disabled={!policy.allowExternalLink} onClick={() => { setSourceMode('external'); setExternalError(''); }} className={`flex-1 px-3 py-2 text-sm rounded ${sourceMode === 'external' ? 'bg-white text-blue-700 shadow-sm' : 'text-gray-600'}`}><Link2 className="w-4 h-4 inline mr-1" />{webMessage('web.FeaturePictureBindingPanel.3138250677c8')}</AppButton>
           </div>
 
           {sourceMode === 'upload' ? <div
@@ -182,8 +183,8 @@ export default function FeaturePictureBindingPanel(props: {
             onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}
             onClick={() => fileRef.current?.click()}
           >
-            <div className="flex items-center justify-center gap-2 mb-2"><ImagePlus className="w-4 h-4" /><span>拖拽进入 / 点击上传图片</span></div>
-            <div className="text-xs text-gray-400">支持 jpg / jpeg / png / webp / bmp / gif / tif / tiff；确认后才会写回图层管理</div>
+            <div className="flex items-center justify-center gap-2 mb-2"><ImagePlus className="w-4 h-4" /><span>{webMessage('web.FeaturePictureBindingPanel.fecc74fe08dd')}</span></div>
+            <div className="text-xs text-gray-400">{webMessage('web.FeaturePictureBindingPanel.a88df221ccff')}</div>
             <input
               ref={fileRef}
               className="hidden"
@@ -194,32 +195,32 @@ export default function FeaturePictureBindingPanel(props: {
             />
           </div> : (
             <div className="rounded border border-dashed p-5 text-sm text-gray-700 space-y-3">
-              <div className="font-medium">外部图片链接</div>
-              <div className="text-xs text-gray-500">仅接受公开可读取的 HTTPS 图片。链接只写入图片索引，不会上传或镜像到 COS。</div>
+              <div className="font-medium">{webMessage('web.FeaturePictureBindingPanel.34afbfe3620b')}</div>
+              <div className="text-xs text-gray-500">{webMessage('web.FeaturePictureBindingPanel.17e01f31cb62')}</div>
               <div className="flex gap-2">
-                <input value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder="https://example.com/image.png" className="min-w-0 flex-1 rounded border px-3 py-2 outline-none focus:border-blue-500" />
-                <AppButton type="button" disabled={externalChecking || !externalUrl.trim()} onClick={() => void addExternalUrl()} className="shrink-0 rounded bg-blue-600 px-3 py-2 text-white disabled:opacity-50">{externalChecking ? '读取中…' : '确认添加'}</AppButton>
+                <input value={externalUrl} onChange={(event) => setExternalUrl(event.target.value)} placeholder={webMessage('web.FeaturePictureBindingPanel.99a19c215d3d')} className="min-w-0 flex-1 rounded border px-3 py-2 outline-none focus:border-blue-500" />
+                <AppButton type="button" disabled={externalChecking || !externalUrl.trim()} onClick={() => void addExternalUrl()} className="shrink-0 rounded bg-blue-600 px-3 py-2 text-white disabled:opacity-50">{externalChecking ? webMessage('web.FeaturePictureBindingPanel.346ff60e6c7c') : webMessage('web.FeaturePictureBindingPanel.72dde8dfef88')}</AppButton>
               </div>
               {externalError ? <div role="alert" className="text-sm text-rose-600">{externalError}</div> : null}
             </div>
           )}
 
           <div className="rounded border bg-gray-50 p-3">
-            <div className="font-bold mb-2">当前已绑定图片（有效 {activeCount}）</div>
+            <div className="font-bold mb-2">{webMessage('web.FeaturePictureBindingPanel.008625a114a0')}{activeCount}）</div>
             <div className="max-h-[42vh] overflow-y-auto space-y-2">
-              {draft.length === 0 ? <div className="text-gray-400">当前无已绑定图片</div> : draft.map((pic, idx) => (
+              {draft.length === 0 ? <div className="text-gray-400">{webMessage('web.FeaturePictureBindingPanel.a7d4866055e3')}</div> : draft.map((pic, idx) => (
                 <div key={pic.uid} className={`flex items-center gap-3 rounded border bg-white p-2 ${pic.deleted ? 'opacity-50' : ''}`}>
                   <button
                     type="button"
                     className="w-16 h-16 rounded bg-gray-100 overflow-hidden flex items-center justify-center text-xs text-gray-400 shrink-0 ring-offset-2 transition hover:ring-2 hover:ring-blue-300"
                     onClick={() => pic.previewUrl && setPreviewPic(pic)}
-                    title="点击查看原图"
+                    title={webMessage('web.FeaturePictureBindingPanel.3916d5783095')}
                   >
-                    {pic.previewUrl ? <img src={pic.previewUrl} alt={pic.originalName} className="w-full h-full object-cover" /> : '图片'}
+                    {pic.previewUrl ? <img src={pic.previewUrl} alt={pic.originalName} className="w-full h-full object-cover" /> : webMessage('web.FeaturePictureBindingPanel.d24c10d37db0')}
                   </button>
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{pic.originalName}</div>
-                    <div className="text-xs text-gray-500">顺序 {pic.order}{pic.source === 'external' ? '｜外部链接（不上传 COS）' : ''} {pic.deleted ? '｜已灰化删除' : ''}</div>
+                    <div className="text-xs text-gray-500">{webMessage('web.FeaturePictureBindingPanel.ae2f11ef48c5')}{pic.order}{pic.source === 'external' ? webMessage('web.FeaturePictureBindingPanel.894882e0454d') : ''} {pic.deleted ? webMessage('web.FeaturePictureBindingPanel.99b7532316e7') : ''}</div>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
                     <AppButton type="button" className="px-2 py-1 text-xs rounded border bg-white" onClick={() => move(idx, -1)} disabled={idx === 0}><ArrowUp className="w-3 h-3" /></AppButton>
@@ -237,8 +238,8 @@ export default function FeaturePictureBindingPanel(props: {
 
         </div>
           <div className="cm-modal-actions flex gap-2 border-t p-4">
-            <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button">取消</AppButton>
-            <AppButton className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg" onClick={() => {const current=getApplicationSettings().preferences.pictureControls;const invalid=draft.some(item=>!item.deleted&&!pictures.some(prior=>prior.uid===item.uid)&&(item.source==='external'?current?.allowExternalLink===false:current?.allowUpload===false));if(invalid){setExternalError('图片新增方式已关闭，请移除刚添加的图片后再确认。');return;}onConfirm(renumber(draft));}} type="button">确认</AppButton>
+            <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button">{webMessage('web.FeaturePictureBindingPanel.2cd0f3be8738')}</AppButton>
+            <AppButton className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg" onClick={() => {const current=getApplicationSettings().preferences.pictureControls;const invalid=draft.some(item=>!item.deleted&&!pictures.some(prior=>prior.uid===item.uid)&&(item.source==='external'?current?.allowExternalLink===false:current?.allowUpload===false));if(invalid){setExternalError(webMessage('web.FeaturePictureBindingPanel.4d414da09d2f'));return;}onConfirm(renumber(draft));}} type="button">{webMessage('web.FeaturePictureBindingPanel.36f33adaf094')}</AppButton>
           </div>
 
     </AppCard>
@@ -249,9 +250,7 @@ export default function FeaturePictureBindingPanel(props: {
             type="button"
             className="absolute right-3 top-3 rounded-full bg-white/90 px-3 py-1 text-sm text-slate-700 shadow"
             onClick={() => setPreviewPic(null)}
-          >
-            关闭
-          </button>
+          >{webMessage('web.FeaturePictureBindingPanel.3fd47edce45b')}</button>
           <img
             src={previewPic.previewUrl}
             alt={previewPic.originalName}

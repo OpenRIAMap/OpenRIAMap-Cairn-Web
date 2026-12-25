@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useEffect, useMemo, useState } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import {
@@ -58,12 +59,8 @@ export default function GridSnapModeSwitch() {
 
   return (
     <div className="flex gap-2" title={hint}>
-      <AppButton type="button" className={`${btnBase} ${centerOn ? onCls : offCls}`} onClick={toggleCenter}>
-        方块中心(.5)
-      </AppButton>
-      <AppButton type="button" className={`${btnBase} ${edgeOn ? onCls : offCls}`} onClick={toggleEdge}>
-        方块边缘(.0)
-      </AppButton>
+      <AppButton type="button" className={`${btnBase} ${centerOn ? onCls : offCls}`} onClick={toggleCenter}>{webMessage('web.GridSnapModeSwitch.eaeb09b18d9f')}</AppButton>
+      <AppButton type="button" className={`${btnBase} ${edgeOn ? onCls : offCls}`} onClick={toggleEdge}>{webMessage('web.GridSnapModeSwitch.eb493c97ad33')}</AppButton>
     </div>
   );
 }

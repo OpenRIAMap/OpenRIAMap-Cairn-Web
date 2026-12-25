@@ -1,3 +1,6 @@
+import {DiagnosticDetails} from '../../feedback/DiagnosticDetails';
+import {webMessage} from '../../i18n/web';
+import {text} from '../../i18n/web';
 import {useEffect,useRef,useState} from 'react';
 import {Github,Database,SlidersHorizontal} from 'lucide-react';
 import {SettingsDisclosure,SettingsSection} from './SettingsSection';
@@ -8,23 +11,25 @@ import {dataSyncCommand,dataSyncState,type DataSyncJob,type DataSyncStatus} from
 
 const time=(value:string|null|undefined)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'—';
 function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded bg-slate-50 p-3 text-xs [overflow-wrap:anywhere]">
- <p className="font-semibold">{job.syncTarget==='web'?'配置和图库':'项目数据'} · #{job.sequence} · {job.trigger==='daily'?'每日自动':'手动'} · {dataSyncState(job.state)}</p>
- <p>请求：{time(job.requestedAt)} · 操作者：{job.actor.principalId}</p>
- {job.scheduledFor?<p>原定时间：{time(job.scheduledFor)}</p>:null}
- {job.target?<><p>实际捕获：{time(job.snapshotCapturedAt)}（北京时间）</p><p>发布集：{job.target.releaseId} · 批次 {job.target.publicationVersion} · 绑定修订 {job.target.indexRevision}</p><p>{job.target.worlds.map(w=>`${w.worldId} v${w.worldVersion}`).join('；')}</p></>:<p>轮到执行时读取最新 COS 数据，当前尚未确定目标版本。</p>}
- {job.project?<p>配置 r{job.project.configuration.revision} · 图库 {job.project.gallerySha256.slice(0,12)}</p>:null}
- {job.web?<p>生产部署 {job.web.state==='production-verified'?'已核验':'等待核验'} · {job.web.commitSha??'内容已匹配'}</p>:null}
- {job.progress?<p>进度：{Object.entries(job.progress).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>:null}
- <p>执行轮次：{job.attempts}{job.nextAttemptAt?` · 下次尝试：${time(job.nextAttemptAt)}`:''}</p>
- {job.mirrorConfirmedAt?<p>镜像确认：{time(job.mirrorConfirmedAt)}</p>:null}
- {job.completedAt?<p>任务完成：{time(job.completedAt)}</p>:null}
- {job.errorCategory||job.error?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?'正常断点续跑':job.errorCategory} · {job.error}</p>:null}
+ <p className="font-semibold">{job.syncTarget==='web'?webMessage('web.GitHubDataSyncSettings.efd131f03b6b'):webMessage('web.GitHubDataSyncSettings.473888b3aa7b')} · #{job.sequence} · {job.trigger==='daily'?webMessage('web.GitHubDataSyncSettings.3f31cab186fd'):webMessage('web.GitHubDataSyncSettings.962f41ef825b')} · {dataSyncState(job.state)}</p>
+ <p>{webMessage('web.GitHubDataSyncSettings.a59ee283a941')}{time(job.requestedAt)}{webMessage('web.GitHubDataSyncSettings.d5b5e3f33661')}{job.actor.principalId}</p>
+ {job.scheduledFor?<p>{webMessage('web.GitHubDataSyncSettings.55ccad7f1585')}{time(job.scheduledFor)}</p>:null}
+ {job.target?<><p>{webMessage('web.GitHubDataSyncSettings.2659cd1502d6')}{time(job.snapshotCapturedAt)}{webMessage('web.GitHubDataSyncSettings.5eb76ad8840e')}</p><p>{webMessage('web.GitHubDataSyncSettings.4aa5b83b1986')}{job.target.releaseId}{webMessage('web.GitHubDataSyncSettings.5dec5b2f6c16')}{job.target.publicationVersion}{webMessage('web.GitHubDataSyncSettings.e017e20a481a')}{job.target.indexRevision}</p><p>{job.target.worlds.map(w=>`${w.worldId} v${w.worldVersion}`).join('；')}</p></>:<p>{webMessage('web.GitHubDataSyncSettings.712447315f51')}</p>}
+ {job.project?<p>{webMessage('web.GitHubDataSyncSettings.4b60aef76b56')}{job.project.configuration.revision}{webMessage('web.GitHubDataSyncSettings.ce9e541b5d6d')}{job.project.gallerySha256.slice(0,12)}</p>:null}
+ {job.web?<p>{webMessage('web.GitHubDataSyncSettings.8641bd44b015')}{job.web.state==='production-verified'?webMessage('web.GitHubDataSyncSettings.b340063020e8'):webMessage('web.GitHubDataSyncSettings.9f6f54082753')} · {job.web.commitSha??'内容已匹配'}</p>:null}
+ {job.progress?<p>{webMessage('web.GitHubDataSyncSettings.410e0558d5c9')}{Object.entries(job.progress).map(([k,v])=>`${k}: ${v}`).join(' · ')}</p>:null}
+ <p>{webMessage('web.GitHubDataSyncSettings.92e0dfb5b782')}{job.attempts}{job.nextAttemptAt?webMessage('web.GitHubDataSyncSettings.f1fc643197bf',{value0:String(time(job.nextAttemptAt))}):''}</p>
+ {job.mirrorConfirmedAt?<p>{webMessage('web.GitHubDataSyncSettings.d9c1b17fa9d4')}{time(job.mirrorConfirmedAt)}</p>:null}
+ {job.progress&&typeof job.progress.files==='number'?<p>{text('sync.metrics',{files:job.progress.files,reused:job.progress.reused??'—',uploaded:job.progress.uploaded??'—',bytes:job.progress.readBytes??'—'})}</p>:null}
+ {job.progress?.indexRepair?<p>{text('sync.repair')}</p>:null}
+ {job.completedAt?<p>{webMessage('web.GitHubDataSyncSettings.57600358606f')}{time(job.completedAt)}</p>:null}
+ {job.errorCategory||job.error?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?webMessage('web.GitHubDataSyncSettings.437a32b6d6f2'):job.errorCategory} · {job.error}</p>:null}
  </div>;}
 
-/** Mounted only for an authenticated reviewer in this service's source group.
+/** Mounted only for an authenticated maintainer in this service's source group.
  * The panel owns polling, never the server job. A lost enqueue response keeps
  * its request ID until an accepted response is received. */
-export function GitHubDataSyncSettings({worldId,canConfigure=false}:{worldId:string;canConfigure?:boolean}){
+export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{worldId:string;canConfigure?:boolean;onDenied?:()=>void}){
  const [open,setOpen]=useState(false),[minimized,setMinimized]=useState(false),[busy,setBusy]=useState(false),[denied,setDenied]=useState(false);
  const [status,setStatus]=useState<DataSyncStatus|null>(null),[message,setMessage]=useState('');
  type SyncAction = 'enqueue' | 'enqueue-web';
@@ -39,7 +44,7 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false}:{worldId:str
    const poll=async()=>{
     const controller=new AbortController();request.current=controller;
     try{const value=await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'},controller.signal);if(active)setStatus(value);}
-    catch(error){if(active&&!controller.signal.aborted){setMessage(error instanceof Error?error.message:String(error));if((error as {status?:number}).status===401||(error as {status?:number}).status===403){setDenied(true);close();}}}
+    catch(error){if(active&&!controller.signal.aborted){setMessage(error instanceof Error?error.message:String(error));if((error as {status?:number}).status===401||(error as {status?:number}).status===403){setDenied(true);close();onDenied?.();}}}
     finally{if(active)timer=setTimeout(poll,document.visibilityState==='visible'?5000:60000);}
    };
    void poll();return()=>{active=false;clearTimeout(timer);request.current?.abort();};
@@ -61,9 +66,9 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false}:{worldId:str
     const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:action.current,requestId:requestId.current});
     requestId.current=null;
     if(generation!==epoch.current)return;
-    setMessage(`已入队 #${result.job.sequence}。调度器将按队列顺序处理；关闭面板不取消任务。`);
+    setMessage(webMessage('web.GitHubDataSyncSettings.64702fd73075',{value0:String(result.job.sequence)}));
     setStatus(await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'}));
-   }catch(error){if(generation===epoch.current)setMessage(`${error instanceof Error?error.message:String(error)} 下次重试将使用同一请求身份。`);}
+   }catch(error){if(generation===epoch.current&&[401,403].includes((error as {status:number}).status))onDenied?.();if(generation===epoch.current)setMessage(webMessage('web.GitHubDataSyncSettings.e6e534437f41',{value0:String(error instanceof Error?error.message:String(error))}));}
    finally{enqueueLock.current=false;setSubmitting(undefined);setBusy(false);}
  };
  const retry=async(jobId:string)=>{setBusy(true);try{await dataSyncCommand(worldId,{action:'retry',jobId});setStatus(await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'}));}catch(error){setMessage(String(error));}finally{setBusy(false);}};
@@ -73,40 +78,42 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false}:{worldId:str
    const disabled = busy || !status?.enabled || status.admissionPaused || Boolean(requestId.current && !retrying);
    return <AppButton disabled={disabled} onClick={()=>void enqueue(target)}
      className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">
-     {submitting === target ? `正在提交${label}…` : retrying ? `重试${label}请求` : label}
+     {submitting === target ? webMessage('web.GitHubDataSyncSettings.c1b92f36eba3',{value0:String(label)}) : retrying ? webMessage('web.GitHubDataSyncSettings.b2c8de17bf99',{value0:String(label)}) : label}
    </AppButton>;
  };
- return <SettingsDisclosure title="GitHub 数据镜像" icon={Github} onToggle={event=>{if(!event.currentTarget.open)close();}}>
-  <SettingsSection title="GitHub 数据镜像" icon={Github}>
-   <p>按轮到执行时的最新 COS 数据创建快照，同步到 GitHub；不影响正常发布。</p>
-   <p>范围：当前服务的全部已发布世界。每日 05:00（北京时间）自动入队。</p>
-   <AppButton onClick={()=>{setMinimized(false);setOpen(true);}} className="rounded border px-3 py-2 text-sm">{minimized?'恢复镜像面板':'查看与请求同步'}</AppButton>
+ return <SettingsDisclosure title={webMessage('web.GitHubDataSyncSettings.85f51bd308c1')} icon={Github} onToggle={event=>{if(!event.currentTarget.open)close();}}>
+  <SettingsSection title={webMessage('web.GitHubDataSyncSettings.85f51bd308c1')} icon={Github}>
+   <p>{webMessage('web.GitHubDataSyncSettings.fa41f4f8da5a')}</p>
+   <p>{webMessage('web.GitHubDataSyncSettings.a2479fac935c')}</p>
+   <AppButton onClick={()=>{setMinimized(false);setOpen(true);}} className="rounded border px-3 py-2 text-sm">{minimized?webMessage('web.GitHubDataSyncSettings.47cd040cdbbb'):webMessage('web.GitHubDataSyncSettings.c41fb42fd7d8')}</AppButton>
   </SettingsSection>
-  <ConfigDialog open={open&&!minimized} title="GitHub 数据镜像" onClose={close} className="cm-settings-disclosures" footer={<>
+  <ConfigDialog open={open&&!minimized} title={webMessage('web.GitHubDataSyncSettings.85f51bd308c1')} onClose={close} className="cm-settings-disclosures" footer={<>
     <div className="flex flex-wrap gap-2">
-      {button('enqueue','数据同步')}
-      {status?.webSyncEnabled&&canConfigure?button('enqueue-web','配置同步'):null}
+      {button('enqueue',webMessage('web.GitHubDataSyncSettings.727036c7fc2a'))}
+      {status?.webSyncEnabled&&canConfigure?button('enqueue-web',webMessage('web.GitHubDataSyncSettings.7d2d3dcb1978')):null}
     </div>
-    <p className="mt-2 text-xs text-gray-500">只请求同步，不修改 COS 数据。关闭、缩小、退出登录均不取消已受理任务。</p>
+    <p className="mt-2 text-xs text-gray-500">{webMessage('web.GitHubDataSyncSettings.83cfc214f110')}</p>
   </>}>
-   <div className="flex items-center justify-between gap-3"><p className="text-sm">当前服务的全部已发布世界</p><AppButton onClick={()=>{request.current?.abort();setMinimized(true);}} className="rounded border px-3 py-1 text-sm">缩小</AppButton></div>
-   <p className="text-xs">每日 05:00（北京时间）自动入队；等待中的任务到队首后才捕获数据。</p>
+   <div className="flex items-center justify-between gap-3"><p className="text-sm">{webMessage('web.GitHubDataSyncSettings.05eeb584c372')}</p><AppButton onClick={()=>{request.current?.abort();setMinimized(true);}} className="rounded border px-3 py-1 text-sm">{webMessage('web.GitHubDataSyncSettings.290f68030501')}</AppButton></div>
+   <p className="text-xs">{webMessage('web.GitHubDataSyncSettings.eb87e75fb9eb')}</p>
    {status?<><p className="break-all text-xs">{status.scope.owner}/{status.scope.repository} · {status.scope.branch} · {status.scope.authorityGroupId}</p>
-    {!status.enabled?<p role="status" className="text-amber-800">服务端尚未切换到定时快照模式，暂不可请求新同步。</p>:null}
-    {status.admissionPaused?<p role="status" className="text-amber-800">同步新请求暂已暂停，当前队首仍可继续执行。</p>:null}
-    {status.dailyAdmissionDeferred?<p role="status" className="text-amber-800">队列容量已满，{status.dailyAdmissionDeferred.date} 的自动入队暂缓；已受理项继续按序执行。</p>:null}
-    <SettingsSection title="数据状态" icon={Database}><p>最近成功：{time(status.lastSuccess?.completedAt)}</p><p>已同步：批次 {status.lastSuccess?.source?.publicationVersion??'—'} · {status.lastSuccess?.source?.releaseId??'尚无记录'}</p><p>COS 当前：批次 {status.currentCos?.publicationVersion??'待核实'} · {status.currentCos?.releaseId??'—'}</p>{status.currentCosUnavailable?<p>暂未核实 COS 当前状态；不改变已完成同步的结果。</p>:status.lagging?<p>GitHub 尚未包含当前 COS 发布集，等待下次同步；正常发布不受影响。</p>:<p>GitHub 已与当前 COS 快照一致。</p>}</SettingsSection>
-    {status.webSyncEnabled?<SettingsSection title="配置状态" icon={SlidersHorizontal}>
-     <p>COS 配置 r{status.currentProject?.configuration.revision??'—'} · 图库 {status.currentProject?.gallerySha256.slice(0,12)??'—'}</p>
-     <p>最近生产核验 {time(status.lastWebSuccess?.completedAt)} · {status.lastWebSuccess?.web?.deploymentId??'—'}</p>
-     <p>Data 同步等待对应配置和图库在 Vercel 生产站点核验通过。</p>
+    {!status.enabled?<p role="status" className="text-amber-800">{webMessage('web.GitHubDataSyncSettings.58ec5e8532af')}</p>:null}
+    {status.maintenanceState&&status.maintenanceState!=='open'?<p role="status">{text('lock.pause')}</p>:status.admissionPaused?<p role="status" className="text-amber-800">{webMessage('web.GitHubDataSyncSettings.00780ab7ab19')}</p>:null}
+    <p className="text-xs text-slate-500">{text('sync.unverified')}</p>
+    {status.dailyAdmissionDeferred?<p role="status" className="text-amber-800">{webMessage('web.GitHubDataSyncSettings.72bbb74f10af')}{status.dailyAdmissionDeferred.date}{webMessage('web.GitHubDataSyncSettings.51cec4c22868')}</p>:null}
+    <SettingsSection title={webMessage('web.GitHubDataSyncSettings.bbd51f73e642')} icon={Database}><p>{webMessage('web.GitHubDataSyncSettings.24633e9158c4')}{time(status.lastSuccess?.completedAt)}</p><p>{webMessage('web.GitHubDataSyncSettings.8665c487dd07')}{status.lastSuccess?.source?.publicationVersion??'—'} · {status.lastSuccess?.source?.releaseId??'尚无记录'}</p><p>{webMessage('web.GitHubDataSyncSettings.9c6d3bd15338')}{status.currentCos?.publicationVersion??'待核实'} · {status.currentCos?.releaseId??'—'}</p>{status.currentCosUnavailable?<p>{webMessage('web.GitHubDataSyncSettings.9ba8b398a0b5')}</p>:status.lagging?<p>{webMessage('web.GitHubDataSyncSettings.06966ab653a9')}</p>:<p>{webMessage('web.GitHubDataSyncSettings.35228c9cfdac')}</p>}</SettingsSection>
+    {status.webSyncEnabled?<SettingsSection title={webMessage('web.GitHubDataSyncSettings.5c08da81dc7a')} icon={SlidersHorizontal}>
+     <p>{webMessage('web.GitHubDataSyncSettings.f67ec05c9e86')}{status.currentProject?.configuration.revision??'—'}{webMessage('web.GitHubDataSyncSettings.ce9e541b5d6d')}{status.currentProject?.gallerySha256.slice(0,12)??'—'}</p>
+     <p>{webMessage('web.GitHubDataSyncSettings.3028ee6a669e')}{time(status.lastWebSuccess?.completedAt)} · {status.lastWebSuccess?.web?.deploymentId??'—'}</p>
+     <p>{webMessage('web.GitHubDataSyncSettings.70fbdf34dbc8')}</p>
     </SettingsSection>:null}
-    <p className="text-sm">当前执行与排队：{status.current?1:0} 项执行头，{status.waiting.filter(j=>j.jobId!==status.current?.jobId).length} 项等待</p>
-    {status.current?<Job job={status.current}/>:<p>当前空闲。</p>}
-    <div className="max-h-60 space-y-2 overflow-auto" aria-label="镜像等待队列">{status.waiting.filter(j=>j.jobId!==status.current?.jobId).map(j=><Job key={j.jobId} job={j}/>)}</div>
-    <details><summary>最近任务</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><div key={j.jobId}><Job job={j}/>{canConfigure&&j.state==='failed'?<AppButton className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={()=>void retry(j.jobId)}>重试本次同步</AppButton>:null}</div>)}</div></details>
-   </>:<p>正在读取同步状态…</p>}
+    <p className="text-sm">{webMessage('web.GitHubDataSyncSettings.a8384b6fb32c')}{status.current?1:0}{webMessage('web.GitHubDataSyncSettings.1c8fc5f65390')}{status.waiting.filter(j=>j.jobId!==status.current?.jobId).length}{webMessage('web.GitHubDataSyncSettings.2a1e6d42f942')}</p>
+    {status.current?<Job job={status.current}/>:<p>{webMessage('web.GitHubDataSyncSettings.5e3b19ec84ef')}</p>}
+    <div className="max-h-60 space-y-2 overflow-auto" aria-label={webMessage('web.GitHubDataSyncSettings.f5fca3c0bf31')}>{status.waiting.filter(j=>j.jobId!==status.current?.jobId).map(j=><Job key={j.jobId} job={j}/>)}</div>
+    <details><summary>{webMessage('web.GitHubDataSyncSettings.e69968577d33')}</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><div key={j.jobId}><Job job={j}/>{canConfigure&&j.state==='failed'?<AppButton className="rounded border px-3 py-1 text-sm" disabled={busy} onClick={()=>void retry(j.jobId)}>{webMessage('web.GitHubDataSyncSettings.6f664599048e')}</AppButton>:null}</div>)}</div></details>
+   </>:<p>{webMessage('web.GitHubDataSyncSettings.007685244fd0')}</p>}
    {message?<p role="status" className="whitespace-pre-wrap text-sm text-amber-800 [overflow-wrap:anywhere]">{message}</p>:null}
+      {message?<DiagnosticDetails message={message}/>:null}
   </ConfigDialog>
  </SettingsDisclosure>;
 }

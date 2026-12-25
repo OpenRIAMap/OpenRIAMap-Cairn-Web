@@ -55,3 +55,55 @@ assert.throws(()=>validateIncomingBatch(c19,entrances,[],[],{checkAffectedStruct
  return true;
 });
 console.log(JSON.stringify({valid:report.valid,warnings:report.issues.length,designNotes:report.designNotes?.length,originalUnchanged:true}));
+
+import {format,coreText} from '../../src/i18n/core';
+import {text as interfaceText,setInterfaceLocale} from '../../src/i18n/web';
+import {currentDiagnostics,diagnosticError,measuredFetch,readJsonResponse} from '../../src/feedback/network';
+{
+ const keys=new Set<string>();
+ const placeholders=(value:string)=>[...value.matchAll(/\{([A-Za-z][\w]*)\}/g)].map(m=>m[1]).sort();
+ for(const side of ['Web','Core']){
+   const raw=fs.readFileSync('src/i18n/CairnMap.'+side+'.lang.json','utf8').replaceAll('\r\n','\n');
+   const parsed=JSON.parse(raw);
+   assert.equal(raw,JSON.stringify(parsed,null,2)+'\n','Catalog has duplicate keys or unstable formatting');
+   for(const [key,row] of Object.entries(parsed.messages) as [string,{zh:string,en:string}][]){
+     assert(!keys.has(key),key);keys.add(key);
+     assert(row.zh.trim() && typeof row.en==='string',key);
+     const legacy=key.match(/\.([a-f0-9]{12})$/);
+     if(!legacy)assert(row.en.trim(),key);
+     if(row.en)assert.deepEqual(placeholders(row.zh),placeholders(row.en),key);
+   }
+   if(side==='Web'){
+     assert.equal(Object.keys(parsed.feedback).length,244);
+     const original=Object.fromEntries(Object.entries(parsed.feedback).slice(0,234));
+     assert.equal(createHash('sha256').update(JSON.stringify(original,null,2)+'\n').digest('hex'),
+       'f15223fa8dabb96dfb0d0e3c6369e996627614f2e5e57597e36c2e8da4632da2');
+     for(const [code,row] of Object.entries(parsed.feedback).slice(234) as [string,any][]){
+       assert(!parsed.messages[code]&&row.zh.trim()&&row.en.trim(),code);
+     }
+     assert.equal(Object.values(parsed.feedback).filter((entry:any)=>!entry.en.trim()).length,134);
+     assert.deepEqual(parsed.feedback,JSON.parse(fs.readFileSync('src/feedback/remoteFeedbackCatalog.json','utf8')));
+   }
+ }
+ for(const file of fs.readdirSync('src',{recursive:true}) as string[]){
+   if(!/\.tsx?$/.test(file))continue;
+   const source=fs.readFileSync('src/'+file,'utf8');
+   for(const [,key] of source.matchAll(/(?:webMessage|coreMessage)\('([^']+)'/g))assert(keys.has(key),key);
+ }
+ assert.equal(coreText('validation.required','zh',{field:'{field}'}),'请填写「{field}」');
+ assert.equal(format({zh:'正文',en:''},'fr'),'正文');
+ assert.equal(format(undefined,'zh'),'—');
+ setInterfaceLocale('en');assert.match(interfaceText('diag.timeout'),/[a-z]/i);setInterfaceLocale('zh');
+ const count=currentDiagnostics().length;
+ await assert.rejects(measuredFetch('review',()=>Promise.reject(new DOMException('cancelled','AbortError'))),{name:'AbortError'});
+ assert.equal(currentDiagnostics().length,count);
+ await assert.rejects(readJsonResponse(new Response('<private>'),'review',true),(e:any)=>e.uncertain&&!e.message.includes('private'));
+ const bad=diagnosticError('upload',new Response('',{status:423}),{error:'maintenance-active',token:'secret-test'},true);
+ assert.match(bad.message,/维护/);assert.equal(bad.uncertain,false);
+ const lost=diagnosticError('lock',undefined,{detail:'secret-test'},true,'loading');
+ assert.ok(lost.uncertain);assert.equal(lost.diagnostic.server,false);
+ for(let i=0;i<35;i++)diagnosticError('sync',undefined,{detail:'secret-test'});
+ assert.equal(currentDiagnostics().length,32);
+ assert.doesNotMatch(JSON.stringify(currentDiagnostics()),/secret-test/);
+}
+console.log('Language ownership, parameters, compatibility, cancellation, bounded local diagnostics passed.');

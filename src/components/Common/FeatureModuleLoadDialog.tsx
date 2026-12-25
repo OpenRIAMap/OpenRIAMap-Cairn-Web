@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { useEffect } from 'react';
 import { Download, Loader2, PackageOpen, XCircle } from 'lucide-react';
 import AppButton from '@/components/ui/AppButton';
@@ -51,16 +52,14 @@ export default function FeatureModuleLoadDialog({onCancel}:{onCancel?:(moduleKey
             className="h-11 min-w-[92px] border border-slate-200 bg-white px-4 text-sm text-slate-700 hover:bg-slate-50"
             onClick={cancel}
             disabled={dialog.loading}
-          >
-            取消
-          </AppButton>
+          >{webMessage('web.FeatureModuleLoadDialog.2cd0f3be8738')}</AppButton>
           <AppButton
             className="h-11 min-w-[132px] bg-blue-600 px-4 text-sm text-white hover:bg-blue-700"
             onClick={() => void confirmDialogAndLoad()}
             disabled={dialog.loading}
           >
             {dialog.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            <span>{dialog.loading ? '加载中' : dialog.error ? '重新加载并重试' : '下载并启用'}</span>
+            <span>{dialog.loading ? webMessage('web.FeatureModuleLoadDialog.d04fcbda737f') : dialog.error ? webMessage('web.FeatureModuleLoadDialog.7ef3df173660') : webMessage('web.FeatureModuleLoadDialog.74096cb2762a')}</span>
           </AppButton>
         </div>
       </AppCard>

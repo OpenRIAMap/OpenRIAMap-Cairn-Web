@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {WorkflowToggleInput as ToggleInput} from './WorkflowToggleInput';
 import {NestedValueInput} from './NestedValueInput';
 import {FeatureSearchInput} from './FeatureSearchInput';
@@ -41,7 +42,7 @@ function fieldInput(field: WorkflowGroupField, value: unknown, onChange: (value:
   const common = { className: 'w-full rounded border px-2 py-1 text-sm', value: field.kind === 'json' && value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''), placeholder: field.placeholder, onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange(event.target.value) };
   if (field.kind === 'textarea' || field.kind === 'json') return <textarea {...common} rows={field.rows ?? (field.kind === 'json' ? 4 : 3)} />;
   if (field.kind === 'toggle') return <ToggleInput value={value} onChange={onChange} />;
-  if (field.kind === 'select') return <select {...common}><option value="">请选择</option>{(field.options ?? []).map((item) => <option key={item.value} value={item.value}>{optionLabel(item)}</option>)}</select>;
+  if (field.kind === 'select') return <select {...common}><option value="">{webMessage('web.V3WorkflowRunner.da590a8fe3ce')}</option>{(field.options ?? []).map((item) => <option key={item.value} value={item.value}>{optionLabel(item)}</option>)}</select>;
   if (field.kind === 'featureSearch' || field.kind === 'coarseSearch') return <FeatureSearchInput config={config} profile={field.search} records={records} value={value} onChange={onChange} placeholder={field.placeholder} world={world} sourceId={sourceId} />;
   return <input {...common} type={field.kind === 'number' ? 'number' : 'text'} />;
 }
@@ -49,7 +50,7 @@ function fieldInput(field: WorkflowGroupField, value: unknown, onChange: (value:
 function GroupControlInput({ config, control, value, onChange, records, world, sourceId }: { config:ConfigPackageV3; control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; records: MountedFeatureRecord[]; world?: string;sourceId?:string }) {
   const rowIds=useRef<string[]>([]);
   const group = control.group;
-  if (!group) return <div className="rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">此重复字段组缺少字段定义。</div>;
+  if (!group) return <div className="rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700">{webMessage('web.V3WorkflowRunner.c1642788c330')}</div>;
   const scalar = group.storage === 'scalar';
   const rows = Array.isArray(value) ? value.map((item) => scalar ? { '': item } : item).filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item)) : [];
   while(rowIds.current.length<rows.length)rowIds.current.push(crypto.randomUUID());
@@ -57,22 +58,22 @@ function GroupControlInput({ config, control, value, onChange, records, world, s
   const makeRow = () => Object.fromEntries(group.itemFields.map(field=>[field.key,field.defaultValue===undefined?field.kind==='toggle'?undefined:'':structuredClone(field.defaultValue)]));
   const serialize = (next: Array<Record<string, unknown>>) => scalar ? next.map((row) => row['']) : next;
   const updateRow = (index: number, key: string, nextValue: unknown) => onChange(serialize(rows.map((row, rowIndex) => rowIndex === index ? { ...row, [key]: nextValue } : row)));
-  return <div className="min-w-0 space-y-3 rounded border border-slate-200 bg-slate-50 p-2">{rows.map((row,index)=><fieldset key={rowIds.current[index]} className="min-w-0 rounded border bg-white p-3"><legend className="px-1 text-xs text-slate-500">第 {index+1} 项</legend><div className="cm-flex-grid">{group.itemFields.map(field=><label key={field.key} className="grid min-w-0 content-start items-start gap-1 self-start text-xs"><span>{field.label.zh}{field.required?' *':''}</span>{fieldInput(field,row[field.key],nextValue=>updateRow(index,field.key,nextValue),records,world,config,sourceId)}</label>)}</div><button type="button" className="mt-2 text-xs text-rose-700" onClick={()=>{rowIds.current.splice(index,1);onChange(serialize(rows.filter((_,i)=>i!==index)));}}>删除此项</button></fieldset>)}<button type="button" className="rounded border bg-white px-2 py-1 text-xs" onClick={()=>{rowIds.current.push(crypto.randomUUID());onChange(serialize([...rows,makeRow()]));}}>{group.addLabel?.zh??`添加${control.label.zh}`}</button></div>;
+  return <div className="min-w-0 space-y-3 rounded border border-slate-200 bg-slate-50 p-2">{rows.map((row,index)=><fieldset key={rowIds.current[index]} className="min-w-0 rounded border bg-white p-3"><legend className="px-1 text-xs text-slate-500">{webMessage('web.V3WorkflowRunner.9552fe3bd366')}{index+1}{webMessage('web.V3WorkflowRunner.f9d529eacdf3')}</legend><div className="cm-flex-grid">{group.itemFields.map(field=><label key={field.key} className="grid min-w-0 content-start items-start gap-1 self-start text-xs"><span>{field.label.zh}{field.required?' *':''}</span>{fieldInput(field,row[field.key],nextValue=>updateRow(index,field.key,nextValue),records,world,config,sourceId)}</label>)}</div><button type="button" className="mt-2 text-xs text-rose-700" onClick={()=>{rowIds.current.splice(index,1);onChange(serialize(rows.filter((_,i)=>i!==index)));}}>{webMessage('web.V3WorkflowRunner.63310bf627ab')}</button></fieldset>)}<button type="button" className="rounded border bg-white px-2 py-1 text-xs" onClick={()=>{rowIds.current.push(crypto.randomUUID());onChange(serialize([...rows,makeRow()]));}}>{group.addLabel?.zh??`添加${control.label.zh}`}</button></div>;
 }
 
 export function ControlInput({ control, value, onChange, config, records, world, fixedGeometry, output, classificationPaths, allowedClassificationPaths, sourceId }: { control: WorkflowControl; value: unknown; onChange: (value: unknown) => void; config: ConfigPackageV3; records: MountedFeatureRecord[]; world?: string; output?:import('./types').WorkflowOutput;classificationPaths?:ClassificationPath[];allowedClassificationPaths?:ClassificationPath[];fixedGeometry?: GeometryKind;sourceId?:string }) {
   if (control.kind === 'group') return <GroupControlInput config={config} control={control} value={value} onChange={onChange} records={records} world={world} sourceId={sourceId} />;
-  if(control.kind==='table')return control.table?<OrdinaryTableInput table={control.table} value={value} onChange={onChange}/>:<p role="alert">表格列配置缺失</p>;
-  if(control.kind==='dataset'){const options=datasetOptions(config,world??'',classificationPaths?.[0]);return <select aria-label="所属数据集" className="w-full rounded border px-2 py-1 text-sm" value={String(value??'')} onChange={e=>onChange(e.target.value||undefined)}><option value="">无</option>{value&&!options.some(o=>o.value===value)?<option value={String(value)}>历史引用：{String(value)}（请核对）</option>:null}{options.map(o=><option key={o.value} value={o.value}>{optionLabel(o)}</option>)}</select>;}
+  if(control.kind==='table')return control.table?<OrdinaryTableInput table={control.table} value={value} onChange={onChange}/>:<p role="alert">{webMessage('web.V3WorkflowRunner.64c6272e9d60')}</p>;
+  if(control.kind==='dataset'){const options=datasetOptions(config,world??'',classificationPaths?.[0]);return <select aria-label={webMessage('web.V3WorkflowRunner.7daec7b1e07d')} className="w-full rounded border px-2 py-1 text-sm" value={String(value??'')} onChange={e=>onChange(e.target.value||undefined)}><option value="">{webMessage('web.V3WorkflowRunner.484d55613910')}</option>{value&&!options.some(o=>o.value===value)?<option value={String(value)}>{webMessage('web.V3WorkflowRunner.097626962552')}{String(value)}{webMessage('web.V3WorkflowRunner.068af444b4d6')}</option>:null}{options.map(o=><option key={o.value} value={o.value}>{optionLabel(o)}</option>)}</select>;}
   if(control.structuredField){
     const field=config.nodes.find(n=>n.nodeId===control.structuredField!.nodeId)?.fields.find(f=>f.fieldId===control.structuredField!.fieldId);
-    if(!field?.valueSchema)return <p role="alert">嵌套体字段绑定失效，请在工作台修复。</p>;
+    if(!field?.valueSchema)return <p role="alert">{webMessage('web.V3WorkflowRunner.606d9102284b')}</p>;
     return <NestedValueInput config={config} schema={field.valueSchema} value={value} onChange={onChange} records={records} world={world} path={field.key} sourceId={sourceId}/>;
   }
   const common = { className: 'w-full rounded border px-2 py-1 text-sm', value: control.kind === 'json' && value && typeof value === 'object' ? JSON.stringify(value) : String(value ?? ''), placeholder: control.placeholder??(control.fieldFormat==='externalLink'?'https://…':control.fieldFormat==='date'?'YYYY-MM-DD':undefined), onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => onChange(event.target.value) };
   if (control.kind === 'textarea' || control.kind === 'json') return <textarea {...common} rows={control.rows ?? (control.kind === 'json' ? 4 : 3)} placeholder={control.kind === 'json' ? '{ }' : control.placeholder} />;
   if (control.kind === 'toggle') return <ToggleInput value={value} onChange={onChange} options={resolveWorkflowSelectOptions(config,control)} />;
-  if (control.kind === 'select') return <select {...common}><option value="">请选择</option>{resolveWorkflowSelectOptions(config, control).map((item) => <option key={item.value} value={item.value}>{optionLabel(item)}</option>)}</select>;
+  if (control.kind === 'select') return <select {...common}><option value="">{webMessage('web.V3WorkflowRunner.da590a8fe3ce')}</option>{resolveWorkflowSelectOptions(config, control).map((item) => <option key={item.value} value={item.value}>{optionLabel(item)}</option>)}</select>;
   if (control.kind === 'classificationPicker') {
     if(config.contractRevision>=15&&output)return <WorkflowGroupCategoryInput config={config} output={output} allowedPaths={allowedClassificationPaths} value={String(value??'')} onChange={onChange}/>;
     return <WorkflowCategoryInput config={config} scope={control.classificationScope??{class:''}} value={String(value??'')} onChange={onChange} geometry={fixedGeometry}/>;
@@ -133,7 +134,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   })),[config,workflow,classifications]);
   useEffect(() => {
     try{stepCallback.current?.(step,drawingTargets);}
-    catch(error){setInputIssues([{stepId:step?.id,message:error instanceof Error?error.message:'无法恢复完整绘制草稿。'}]);}
+    catch(error){setInputIssues([{stepId:step?.id,message:error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.ddf19c190eb2')}]);}
   }, [step?.id, page, drawingTargets, drawingRevision]);
   useEffect(() => { titleRef.current?.scrollIntoView({block:"start"}); }, [step?.id, page]);
   useEffect(()=>{liveCapture.current?.();},[drawingRevision,activeDrawingKey,drawingPaused,activeHeight,drawingTargets]);
@@ -144,8 +145,8 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
     catch (error) { return { outputs: [], error: error instanceof Error ? error.message : '输出表达式无效。' }; }
   }, [workflow, slots, classifications, activeWorld, config, coordinates, createdAt]);
   useEffect(()=>{if(!errorRevision)return;const frame=requestAnimationFrame(()=>{const root=titleRef.current?.closest('[data-workflow-step]');const invalid=root?.querySelector<HTMLElement>('[data-input-invalid="true"]');if(invalid?.getBoundingClientRect().height){invalid.scrollIntoView({block:'nearest'});invalid.querySelector<HTMLElement>('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)')?.focus();}});return()=>cancelAnimationFrame(frame);},[errorRevision]);
-  if (workflow.mode === 'external') return <section className="rounded border bg-violet-50 p-3"><strong>外部整体工作流：{workflow.label.zh}</strong><button type="button" disabled={!onRequestExternal} className="ml-2 rounded border px-2 py-1" onClick={() => onRequestExternal?.(workflow)}>打开已受控工作流</button></section>;
-  if (!step) return <p>工作流没有页面。</p>;
+  if (workflow.mode === 'external') return <section className="rounded border bg-violet-50 p-3"><strong>{webMessage('web.V3WorkflowRunner.00c3c3b94abe')}{workflow.label.zh}</strong><button type="button" disabled={!onRequestExternal} className="ml-2 rounded border px-2 py-1" onClick={() => onRequestExternal?.(workflow)}>{webMessage('web.V3WorkflowRunner.1018447f85ec')}</button></section>;
+  if (!step) return <p>{webMessage('web.V3WorkflowRunner.5df3e56054e9')}</p>;
   const currentIssues = inputIssues.filter(issue => !issue.stepId || issue.stepId === step.id);
   const collect=(capture:MultipartCoord[]|V3GeometryCapture):WorkflowDrawingCapture=>Array.isArray(capture)?{coordinates:capture}:capture;
   const rejectGeometry=(id:string,message:string)=>{
@@ -165,7 +166,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
     const geometry=value.geometry??multipartGeometryFromSinglePath(type as GeometryKind,value.coordinates);
     setLiveCounts(current=>({...current,[id]:{coordinates:flattenMultipartCoordinates(geometry).filter(point=>Number.isFinite(point.x)&&Number.isFinite(point.z)).length,parts:geometry.parts.length}}));
     const result=serializeDrawingCapture(task,value,slots);
-    if(result.geometry.parts.length>1&&!drawingAllowsParts(config,workflow,task,classifications))throw Error(task.geometry?.[0]==='Polygon'?'此绘制仅允许一个部件；面内洞仍通过“多部件和内洞设置”编辑。':'此绘制仅允许一个部件。');
+    if(result.geometry.parts.length>1&&!drawingAllowsParts(config,workflow,task,classifications))throw Error(task.geometry?.[0]==='Polygon'?webMessage('web.V3WorkflowRunner.83be143e4c39'):webMessage('web.V3WorkflowRunner.34a0d7c40bfa'));
     captures.current[id]={...value,geometry:result.geometry};onPreviewGeometry?.(id,result.geometry);
     setCoordinates(current=>({...current,[id]:result.geometry}));setGeometryInputs(current=>({...current,[id]:JSON.stringify(value.coordinates)}));setGeometryErrors(current=>({...current,[id]:''}));
     setSlots(current=>({...current,...captureDrawingSnapshot({...workflow,steps:[task]},coerceWorkflowValues(workflow,current),{[id]:value}).slots}));
@@ -178,7 +179,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
       const capture=onCaptureGeometry(activeDrawingKey,task.geometry![0]);
       acceptGeometry(activeDrawingKey,task.geometry![0],capture);
     } catch(error) {
-      const message=error instanceof Error?error.message:'几何无效。';
+      const message=error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.a9b455354a55');
       rejectGeometry(activeDrawingKey,message);
     }
   };
@@ -187,7 +188,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
     const final=captureDrawingSnapshot({...workflow,steps:tasks},coerceWorkflowValues(workflow,slots),captures.current,onCaptureGeometry?(id,type)=>collect(onCaptureGeometry(id,type)):undefined);
     for(const task of tasks.filter(item=>item.kind==='geometry'))if(enabledDrawing(task,workflow,final.slots)){
       const id=drawingKey(task),value=final.captures[id],result=serializeDrawingCapture(task,value,final.slots);
-      if(result.geometry.parts.length>1&&!drawingAllowsParts(config,workflow,task,classifications))throw Error(task.geometry?.[0]==='Polygon'?'此绘制仅允许一个部件；面内洞仍通过“多部件和内洞设置”编辑。':'此绘制仅允许一个部件。');
+      if(result.geometry.parts.length>1&&!drawingAllowsParts(config,workflow,task,classifications))throw Error(task.geometry?.[0]==='Polygon'?webMessage('web.V3WorkflowRunner.83be143e4c39'):webMessage('web.V3WorkflowRunner.34a0d7c40bfa'));
       captures.current[id]={...value,geometry:result.geometry};final.captures[id]=captures.current[id];onPreviewGeometry?.(id,result.geometry);
     }
     const coords=Object.fromEntries(workflow.steps.filter(task=>task.kind==='geometry'&&enabledDrawing(task,workflow,final.slots)&&final.captures[drawingKey(task)]).map(task=>{
@@ -199,38 +200,38 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   const next=()=>{try{
     const final=step.kind==='geometry'?snapshot([step]):{slots};
     const issues=validateV3WorkflowInputs(workflow,final.slots,[step],config);setInputIssues(issues);setErrorRevision(n=>n+1);if(!issues.length)setPage(value=>Math.min(steps.length-1,value+1));
-  }catch(error){setInputIssues([{stepId:step.id,message:error instanceof Error?error.message:'几何无效。'}]);}};
+  }catch(error){setInputIssues([{stepId:step.id,message:error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.a9b455354a55')}]);}};
   const submit=async()=>{
     if(savingRef.current||submitted)return;
     try{
       const final=snapshot(workflow.steps);
       const output=evaluateV3WorkflowOutputs(workflow,final.slots,{world:activeWorld,classifications,config,coordinates:final.coordinates,now:createdAt});
       const issues=[...validateV3WorkflowInputs(workflow,final.slots,steps,config),...validateV3WorkflowRecords(config,workflow,output)];
-      if(!output.length)issues.push({message:'必须至少启用一个实际输出。'});
+      if(!output.length)issues.push({message:webMessage('web.V3WorkflowRunner.45c920d523df')});
       setInputIssues(issues);setErrorRevision(n=>n+1);if(issues.length)return;
       savingRef.current=true;setSaving(true);try{await onSubmit?.(output);setSubmitted(output);}finally{savingRef.current=false;setSaving(false);}
-    }catch(error){setInputIssues([{message:error instanceof Error?error.message:'保存失败，请重试。'}]);savingRef.current=false;setSaving(false);}
+    }catch(error){setInputIssues([{message:error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.3461df8deb4d')}]);savingRef.current=false;setSaving(false);}
   };
   const geometryBlocked=step.kind==='geometry'&&Boolean(onCaptureGeometry)&&(drawingPaused||activeDrawingKey!==drawingKey(step)||!captures.current[drawingKey(step)]?.geometry||Boolean(geometryErrors[drawingKey(step)]));
-  const navigation=<div className="mt-3 flex justify-between"><button type="button" disabled={page === 0 || saving || step.kind === 'geometry' && step.drawing?.allowBack === false} className="rounded border px-3 py-1 disabled:opacity-40" onClick={() => {setInputIssues([]);if(step.kind==='geometry'&&step.drawing?.keepDrawingWhenBack===false){const key=drawingKey(step);delete captures.current[key];setCoordinates(current=>({...current,[key]:[]}));setGeometryInputs(current=>({...current,[key]:'[]'}));setGeometryErrors(current=>({...current,[key]:''}));setSlots(current=>{const next={...current};for(const slot of [step.drawing?.captureSlot,step.drawing?.pointSlot])if(slot)for(const token of [slot,`${slot}_RAW_POINT`,`${slot}_X`,`${slot}_Y`,`${slot}_Z`,`${slot}_HEIGHT`])delete next[token];return next;});}setPage(value=>Math.max(0,value-1));} }>上一页</button>
-      {page === steps.length - 1 ? <button type="button" disabled={saving || Boolean(submitted) || geometryBlocked} className="rounded bg-emerald-600 px-3 py-1 text-white disabled:opacity-40" onClick={() => void submit()}>{saving ? '保存中…' : onSubmit ? '确认保存输出' : '生成预览输出'}</button> : <button type="button" disabled={saving||geometryBlocked} className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-40" onClick={next}>下一页</button>}
+  const navigation=<div className="mt-3 flex justify-between"><button type="button" disabled={page === 0 || saving || step.kind === 'geometry' && step.drawing?.allowBack === false} className="rounded border px-3 py-1 disabled:opacity-40" onClick={() => {setInputIssues([]);if(step.kind==='geometry'&&step.drawing?.keepDrawingWhenBack===false){const key=drawingKey(step);delete captures.current[key];setCoordinates(current=>({...current,[key]:[]}));setGeometryInputs(current=>({...current,[key]:'[]'}));setGeometryErrors(current=>({...current,[key]:''}));setSlots(current=>{const next={...current};for(const slot of [step.drawing?.captureSlot,step.drawing?.pointSlot])if(slot)for(const token of [slot,`${slot}_RAW_POINT`,`${slot}_X`,`${slot}_Y`,`${slot}_Z`,`${slot}_HEIGHT`])delete next[token];return next;});}setPage(value=>Math.max(0,value-1));} }>{webMessage('web.V3WorkflowRunner.c9b9ae7a6144')}</button>
+      {page === steps.length - 1 ? <button type="button" disabled={saving || Boolean(submitted) || geometryBlocked} className="rounded bg-emerald-600 px-3 py-1 text-white disabled:opacity-40" onClick={() => void submit()}>{saving ? webMessage('web.V3WorkflowRunner.ff509c9ba052') : onSubmit ? webMessage('web.V3WorkflowRunner.c5a93db119a6') : webMessage('web.V3WorkflowRunner.e7d070cb0ddd')}</button> : <button type="button" disabled={saving||geometryBlocked} className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-40" onClick={next}>{webMessage('web.V3WorkflowRunner.8a8542f69648')}</button>}
     </div>;
   return <section data-workflow-step={step.id} className="cm-workflow-page rounded-lg border bg-white p-3">
-    {config.contractRevision>=15?Object.entries(classifications).filter(([id,path])=>path&&!workflow.outputs.some(output=>output.id===id&&outputAcceptsClassification(config,output,path))).map(([id])=><p role="alert" className="mb-2 text-sm text-rose-700" key={id}>原分类已不属于当前分类组，不能继续提交。<button type="button" className="ml-2 rounded border px-2 py-1" onClick={()=>{setClassifications(current=>({...current,[id]:undefined}));setSlots(current=>{const next={...current};for(const control of workflow.steps.flatMap(step=>step.controls??[]).filter(control=>['classificationPicker','tagsExtensions'].includes(control.kind)&&control.outputId===id))delete next[control.slot??control.id];return next;});}}>清除失效选择并重新选取</button></p>):null}
-    <div ref={titleRef} className="mb-3 flex flex-wrap justify-between gap-2"><strong>{step.label.zh}</strong><span className="text-xs">世界：{activeWorld} · 第 {page + 1} / {steps.length} 页</span></div>
+    {config.contractRevision>=15?Object.entries(classifications).filter(([id,path])=>path&&!workflow.outputs.some(output=>output.id===id&&outputAcceptsClassification(config,output,path))).map(([id])=><p role="alert" className="mb-2 text-sm text-rose-700" key={id}>{webMessage('web.V3WorkflowRunner.1650bbabf579')}<button type="button" className="ml-2 rounded border px-2 py-1" onClick={()=>{setClassifications(current=>({...current,[id]:undefined}));setSlots(current=>{const next={...current};for(const control of workflow.steps.flatMap(step=>step.controls??[]).filter(control=>['classificationPicker','tagsExtensions'].includes(control.kind)&&control.outputId===id))delete next[control.slot??control.id];return next;});}}>{webMessage('web.V3WorkflowRunner.5993bf56ae76')}</button></p>):null}
+    <div ref={titleRef} className="mb-3 flex flex-wrap justify-between gap-2"><strong>{step.label.zh}</strong><span className="text-xs">{webMessage('web.V3WorkflowRunner.329c6907bd8d')}{activeWorld}{webMessage('web.V3WorkflowRunner.567404228fdc')}{page + 1} / {steps.length}{webMessage('web.V3WorkflowRunner.85ca81cf6abd')}</span></div>
     {step.kind==='form'||step.kind==='actor'?<RequiredFieldsHint/>:null}{step.kind!=="actor"&&step.kind!=="geometry"?navigation:null}
-    {step.kind === 'actor' ? <label data-input-invalid={inputIssues.some(issue=>issue.stepId===step.id)||undefined} className="block text-sm"><span>填写人{workflow.actor?.required!==false?' *':''}</span><input aria-label="填写人" className="mt-1 w-full rounded border px-2 py-1" value={String(slots.actor ?? '')} onChange={event => {rememberSessionUser(event.target.value);setSlots(current => ({ ...current, actor: event.target.value }));}} /></label> : null}
-    {step.kind === 'tagsExtensions' ? <div className="cm-flex-grid gap-2">{(['tags', 'extensions'] as const).filter(key => step.tagsExtensions?.[key === 'tags' ? 'tagsEnabled' : 'extensionsEnabled'] !== false).map(key => <textarea key={key} className="rounded border p-2 text-sm" rows={3} placeholder={`${key} JSON（可选）`} value={typeof slots[key] === 'object' ? JSON.stringify(slots[key]) : String(slots[key] ?? '')} onChange={event => setSlots(current => ({ ...current, [key]: event.target.value }))} />)}</div> : null}
+    {step.kind === 'actor' ? <label data-input-invalid={inputIssues.some(issue=>issue.stepId===step.id)||undefined} className="block text-sm"><span>{webMessage('web.V3WorkflowRunner.e372d165aa7b')}{workflow.actor?.required!==false?' *':''}</span><input aria-label={webMessage('web.V3WorkflowRunner.e372d165aa7b')} className="mt-1 w-full rounded border px-2 py-1" value={String(slots.actor ?? '')} onChange={event => {rememberSessionUser(event.target.value);setSlots(current => ({ ...current, actor: event.target.value }));}} /></label> : null}
+    {step.kind === 'tagsExtensions' ? <div className="cm-flex-grid gap-2">{(['tags', 'extensions'] as const).filter(key => step.tagsExtensions?.[key === 'tags' ? 'tagsEnabled' : 'extensionsEnabled'] !== false).map(key => <textarea key={key} className="rounded border p-2 text-sm" rows={3} placeholder={webMessage('web.V3WorkflowRunner.450050b6a200',{value0:String(key)})} value={typeof slots[key] === 'object' ? JSON.stringify(slots[key]) : String(slots[key] ?? '')} onChange={event => setSlots(current => ({ ...current, [key]: event.target.value }))} />)}</div> : null}
     {step.kind === 'geometry' ? <div className="rounded border border-dashed p-3 text-sm">
-      <p>固定绘制类型：{step.geometry?.[0]} · 当前 {liveCounts[drawingKey(step)]?.coordinates??0} 个坐标{liveCounts[drawingKey(step)]?` · ${liveCounts[drawingKey(step)].parts} 个部件`:null}</p>
+      <p>{webMessage('web.V3WorkflowRunner.78e0617bd125')}{step.geometry?.[0]}{webMessage('web.V3WorkflowRunner.d6be1a3b8077')}{liveCounts[drawingKey(step)]?.coordinates??0}{webMessage('web.V3WorkflowRunner.138e0976141b')}{liveCounts[drawingKey(step)]?webMessage('web.V3WorkflowRunner.44a45dafe3a9',{value0:String(liveCounts[drawingKey(step)].parts)}):null}</p>
       {!onCaptureGeometry||drawingPaused||step.drawing?.enabledFromThisPage===false?<button type="button" className="mt-2 rounded border px-2 py-1" onClick={() => {
         const outputId = drawingKey(step); const geometry = step.geometry![0];
         if (onRequestGeometry) void Promise.resolve().then(()=>onRequestGeometry(outputId, geometry)).then(coords => { if (Array.isArray(coords)) acceptGeometry(outputId, geometry, coords); }).catch(error => rejectGeometry(outputId,error.message));
         else { const coords = geometry === 'Point' ? [{ x: 0, y: -64, z: 0 }] : geometry === 'LineString' ? [{ x: 0, y: -64, z: 0 }, { x: 20, y: -64, z: 10 }] : [{ x: 0, y: -64, z: 0 }, { x: 20, y: -64, z: 0 }, { x: 20, y: -64, z: 20 }, { x: 0, y: -64, z: 0 }]; acceptGeometry(outputId, geometry, coords); }
-      }}>{onRequestGeometry ? '恢复绘制' : '使用预览样例几何'}</button>:null}
-      {!onCaptureGeometry ? <label className="mt-2 grid gap-1 text-xs">预览坐标（x / y / z）<textarea className="w-full rounded border p-2 font-mono" rows={3} value={geometryInputs[drawingKey(step)] ?? '[]'} onChange={event => {
+      }}>{onRequestGeometry ? webMessage('web.V3WorkflowRunner.5464694922e0') : webMessage('web.V3WorkflowRunner.c84bbf303a17')}</button>:null}
+      {!onCaptureGeometry ? <label className="mt-2 grid gap-1 text-xs">{webMessage('web.V3WorkflowRunner.f2f33d616523')}<textarea className="w-full rounded border p-2 font-mono" rows={3} value={geometryInputs[drawingKey(step)] ?? '[]'} onChange={event => {
         const outputId = drawingKey(step); setGeometryInputs(current => ({ ...current, [outputId]: event.target.value }));
-        try { const coords = JSON.parse(event.target.value); if (!Array.isArray(coords)) throw new Error('坐标必须是数组。'); acceptGeometry(outputId, step.geometry![0], coords); }
+        try { const coords = JSON.parse(event.target.value); if (!Array.isArray(coords)) throw new Error(webMessage('web.V3WorkflowRunner.6d2c6a0fb08c')); acceptGeometry(outputId, step.geometry![0], coords); }
         catch (error) { rejectGeometry(outputId,error instanceof Error ? error.message : '几何无效。'); }
       }} /></label>:null}
       {geometryErrors[drawingKey(step)] ? <p role="alert" className="text-rose-700">{geometryErrors[drawingKey(step)]}</p> : null}
@@ -243,7 +244,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
     }</div>}/></div> : null}
     {currentIssues.length ? <ul role="alert" className="mt-3 rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800">{currentIssues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul> : null}
     {navigation}
-    {!onSubmit ? <details className="mt-3 rounded border p-2"><summary>最终 record 预览</summary>{previewState.error ? <p role="alert">{previewState.error}</p> : <pre className="max-h-64 overflow-auto text-xs">{JSON.stringify(previewState.outputs, null, 2)}</pre>}</details> : null}
+    {!onSubmit ? <details className="mt-3 rounded border p-2"><summary>{webMessage('web.V3WorkflowRunner.b9e94e252a5b')}</summary>{previewState.error ? <p role="alert">{previewState.error}</p> : <pre className="max-h-64 overflow-auto text-xs">{JSON.stringify(previewState.outputs, null, 2)}</pre>}</details> : null}
     {submitted && !onSubmit ? <pre className="mt-3 max-h-48 overflow-auto rounded bg-slate-950 p-2 text-xs text-emerald-100">{JSON.stringify(submitted, null, 2)}</pre> : null}
   </section>;
 }

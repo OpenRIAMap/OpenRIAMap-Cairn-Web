@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {SHELL_LIMITS,ShellTransferError,ShellPause,checkShellSignal,abortableShell,shellDeadline,shellWait,retrieveShell,sharedShellFile,foregroundShell,shellForegroundActive,shellCanRetry,shellRetryDelay} from './shellTransfer';
 export type ShellFile={url:string;sha256:string;byteLength:number};
 export type ShellManifest={schemaVersion:'cairnmap.offline-shell.v1';buildId:string;files:ShellFile[];coreFiles?:string[]};
@@ -10,7 +11,7 @@ function assertManifest(value:ShellManifest,buildId:string){
     ||new Set(value.files.map(row=>row.url)).size!==value.files.length||value.files.some(row=>!row.url.startsWith('/')||row.url.startsWith('//')||row.url.includes('..')
       ||/^\/(api|configuration|data|pictures|icons)\//.test(row.url)||!/^[a-f0-9]{64}$/.test(row.sha256)||!Number.isSafeInteger(row.byteLength)||row.byteLength<1||row.byteLength>20*1048576)
     ||value.coreFiles!==undefined&&(!Array.isArray(value.coreFiles)||!value.coreFiles.length||value.coreFiles.some(url=>!value.files.some(row=>row.url===url)))
-    ||value.files.reduce((n,row)=>n+row.byteLength,0)>64*1048576)throw Error('当前应用壳清单不完整或与页面版本不一致，请重新打开联网地图后缓存。');
+    ||value.files.reduce((n,row)=>n+row.byteLength,0)>64*1048576)throw Error(webMessage('web.appShell.7447cef31e9a'));
 }
 function contentTypeMatches(file:ShellFile,response:Response):boolean{
   const type=response.headers.get('content-type')?.toLowerCase()??'';
@@ -21,7 +22,7 @@ async function verified(file:ShellFile,response:Response|undefined){
   const bytes=await response.arrayBuffer();return bytes.byteLength===file.byteLength&&await digest(bytes)===file.sha256;
 }
 export async function readShellManifest(buildId=currentShellBuild(),signal?:AbortSignal):Promise<ShellManifest>{
-  if(!buildId)throw Error('当前为开发页面，离线应用需要构建后的正式应用壳。');
+  if(!buildId)throw Error(webMessage('web.appShell.185dde9c0f3d'));
   const budget=shellDeadline(SHELL_LIMITS.manifest,signal);
   try{
     const cache=await abortableShell(caches.open(SHELL_CACHE_PREFIX+buildId),budget.signal),stored=await abortableShell(cache.match(marker),budget.signal)??await abortableShell(cache.match(coreMarker),budget.signal);
@@ -29,7 +30,7 @@ export async function readShellManifest(buildId=currentShellBuild(),signal?:Abor
     const response=await abortableShell(fetch('/offline-shell-manifest.json',{cache:'no-store',signal:budget.signal}),budget.signal);
     if(!response.ok)throw new ShellTransferError('应用壳清单读取失败。',[408,429,500,502,503,504].includes(response.status));
     const value=await abortableShell(response.json(),budget.signal) as ShellManifest;assertManifest(value,buildId);return value;
-  }catch(error){if(signal?.aborted)throw signal.reason;if(error instanceof ShellTransferError)throw error;throw new ShellTransferError('应用壳清单读取失败：'+String(error),error instanceof TypeError||error instanceof DOMException&&error.name==='TimeoutError');}
+  }catch(error){if(signal?.aborted)throw signal.reason;if(error instanceof ShellTransferError)throw error;throw new ShellTransferError(webMessage('web.appShell.5724df663678')+String(error),error instanceof TypeError||error instanceof DOMException&&error.name==='TimeoutError');}
   finally{budget.close();}
 }
 export async function prepareApplicationShell(onProgress?:(done:number,total:number)=>void,mode:'core'|'full'='full',signal?:AbortSignal,options:{background?:boolean}={}):Promise<ShellManifest>{
@@ -57,7 +58,7 @@ export async function prepareApplicationShell(onProgress?:(done:number,total:num
           }
           if(!await verified(file,response.clone())){
             if(!attempt)continue; // One forced retrieval may repair a stale HTTP cache entry.
-            throw new ShellTransferError('应用代码或资源校验失败：'+file.url);
+            throw new ShellTransferError(webMessage('web.appShell.4969f100f9ca')+file.url);
           }
           checkShellSignal(fileSignal);await cache.put(file.url,response);return;
         }
@@ -79,13 +80,13 @@ export async function prepareApplicationShell(onProgress?:(done:number,total:num
 }
 export async function verifyApplicationShell(buildId=currentShellBuild(),coreOnly=false):Promise<void>{
   const cache=await caches.open(SHELL_CACHE_PREFIX+buildId),markerResponse=await cache.match(marker)??(coreOnly?await cache.match(coreMarker):undefined);
-  if(!markerResponse)throw Error('应用代码尚未完成离线缓存，请联网缓存一次。');
+  if(!markerResponse)throw Error(webMessage('web.appShell.74decd616029'));
   const manifest=await markerResponse.json() as ShellManifest;assertManifest(manifest,buildId);
   const files=coreOnly&&manifest.coreFiles?manifest.files.filter(row=>manifest.coreFiles!.includes(row.url)):manifest.files;
-  for(const file of files)if(!await verified(file,(await cache.match(file.url))?.clone()))throw Error('应用代码缓存不完整：'+file.url+'，请联网重新缓存。');
+  for(const file of files)if(!await verified(file,(await cache.match(file.url))?.clone()))throw Error(webMessage('web.appShell.79541f07b2e5')+file.url+webMessage('web.appShell.a65a20be1a46'));
 }
 export async function registerMapServiceWorker():Promise<ServiceWorkerRegistration>{
-  if(!('serviceWorker' in navigator))throw Error('此浏览器未提供 Service Worker，无法建立可关闭后重新打开的离线应用。');
+  if(!('serviceWorker' in navigator))throw Error(webMessage('web.appShell.d8b1165a51d0'));
   // Browser default waiting/activation rules protect open editors. No forced
   // activation, automatic reload, or deletion of previous build caches.
   return navigator.serviceWorker.register('/cairn-sw.js',{scope:'/',updateViaCache:'none'});

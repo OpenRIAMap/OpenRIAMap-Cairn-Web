@@ -1,3 +1,4 @@
+import {measuredFetch,readJsonResponse,diagnosticError} from '../../feedback/network';
 import {assertOnlineOperation} from '../../offline/mode';
 import { requireBusinessConfiguration } from '../../configRuntime/businessConfiguration';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
@@ -13,27 +14,25 @@ type BrokerResponse = { response: Response; body: unknown };
 async function broker(operation: 'revision-upload-request' | 'revision-upload-complete', request: ReviewRevisionUploadRequest): Promise<BrokerResponse> {
   assertOnlineOperation('review-upload');
   assertReviewWorldContext(request,true);
-  const response = await fetch(reviewEndpoint('control'), {
+  const response = await measuredFetch('upload',()=>fetch(reviewEndpoint('control'), {
     method: 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ operation, request }),
-  });
-  let body: unknown = null;
-  try { body = await response.json(); } catch {}
+  }),true);
+  const body=await readJsonResponse(response,'upload',true);
   return { response, body };
 }
 
 async function uploadProgress(request: ReviewRevisionUploadRequest): Promise<BrokerResponse> {
   assertOnlineOperation('review-upload');
   assertReviewWorldContext(request,true);
-  const response = await fetch(reviewEndpoint('control'), {
+  const response = await measuredFetch('upload',()=>fetch(reviewEndpoint('control'), {
     method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ operation: 'revision-upload-progress', submissionId: request.submissionId, revisionId: request.revisionId }),
-  });
-  let body: unknown = null;
-  try { body = await response.json(); } catch {}
+  }),false);
+  const body=await readJsonResponse(response,'progress');
   return { response, body };
 }
 
@@ -111,6 +110,7 @@ async function waitForVerification(request: ReviewRevisionUploadRequest): Promis
     const { response, body } = await uploadProgress(request);
     if (!response.ok) throw new Error(errorMessage(body, `review-upload-progress-failed:${response.status}`));
     const progress = requireObject(body, 'review-upload-progress-invalid');
+    if (progress.state === 'maintenance-blocked') throw diagnosticError('upload',response,{error:progress.error??'maintenance-active'});
     if (progress.state === 'verification-failed') throw new Error(typeof progress.error === 'string' ? progress.error : 'review-upload-verification-failed');
     if (progress.state === 'submitted') {
       const result = requireObject(progress.result, 'review-upload-progress-invalid');
@@ -140,8 +140,8 @@ export const openriamapReviewSubmissionTransport: ReviewSubmissionTransport = {
       for (const part of grant.parts) {
         if (completed.has(part.partNumber)) continue;
         const start = (part.partNumber - 1) * grant.session.partSize;
-        const response = await fetch(part.url, { method: 'PUT', headers: part.headers, body: artifact.slice(start, Math.min(artifact.size, start + grant.session.partSize)) });
-        if (!response.ok) throw new Error(`review-upload-part-failed:${part.partNumber}:${response.status}`);
+        const response = await measuredFetch('upload',()=>fetch(part.url, { method: 'PUT', headers: part.headers, body: artifact.slice(start, Math.min(artifact.size, start + grant.session.partSize)) }),true);
+        if (!response.ok) throw diagnosticError('upload',response,null,true,'part');
         const eTag = response.headers.get('etag');
         if (!eTag) throw new Error('review-upload-part-etag-missing');
         completed.set(part.partNumber, { partNumber: part.partNumber, index: part.index, byteLength: part.byteLength, sha256: part.sha256, eTag: eTag.replace(/^"|"$/g, '') });
@@ -149,8 +149,8 @@ export const openriamapReviewSubmissionTransport: ReviewSubmissionTransport = {
       grant.completedParts = grant.parts.map((part) => completed.get(part.partNumber)).filter((part): part is NonNullable<typeof grant.completedParts>[number] => Boolean(part));
       return;
     }
-    const response = await fetch(grant.url, { method: grant.method, headers: grant.headers, body: artifact });
-    if (!response.ok) throw new Error(`review-upload-put-failed:${response.status}`);
+    const response = await measuredFetch('upload',()=>fetch(grant.url, { method: grant.method, headers: grant.headers, body: artifact }),true);
+    if (!response.ok) throw diagnosticError('upload',response,null,true,'put');
   },
   async completeRevisionUpload(request): Promise<ReviewRevisionUploadResult> {
     const { response, body } = await broker('revision-upload-complete', request);

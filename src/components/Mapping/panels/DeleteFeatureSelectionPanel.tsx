@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {deleteIdentityKey,deletePanelIdentity} from '../core/relayDeleteIdentity';
 import { useEffect, useMemo, useState } from 'react';
 import { DraggablePanel } from '@/components/DraggablePanel/DraggablePanel';
@@ -76,21 +77,20 @@ export default function DeleteFeatureSelectionPanel(props: {
     <DraggablePanel id="delete-feature-selection-panel" defaultPosition={{ x: 340, y: 220 }} zIndex={1910}>
       <AppCard className="w-[760px] max-w-[94vw] overflow-hidden border">
         <div className="flex items-center justify-between px-4 py-3 border-b">
-          <h3 className="font-bold text-gray-800">选择待删除要素</h3>
-          <AppButton onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" type="button" data-draggable-close aria-label="关闭" title="关闭" > <X className="w-4 h-4" /> </AppButton>
+          <h3 className="font-bold text-gray-800">{webMessage('web.DeleteFeatureSelectionPanel.3efe662174a4')}</h3>
+          <AppButton onClick={onClose} className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded" type="button" data-draggable-close aria-label={webMessage('web.DeleteFeatureSelectionPanel.3fd47edce45b')} title={webMessage('web.DeleteFeatureSelectionPanel.3fd47edce45b')} > <X className="w-4 h-4" /> </AppButton>
         </div>
         <div className="grid grid-cols-2 gap-4 p-4 text-sm text-gray-700">
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="font-bold">可加入候选</div>
+              <div className="font-bold">{webMessage('web.DeleteFeatureSelectionPanel.68081b7b4fb9')}</div>
               {onOpenPickPanel && (
                 <AppButton
                   type="button"
                   className={`px-2 py-1 text-xs rounded border ${mapPickEnabled ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-700'}`}
                   onClick={onOpenPickPanel}
                 >
-                  <MapPinned className="w-3 h-3 mr-1 inline-block" />选择模式
-                </AppButton>
+                  <MapPinned className="w-3 h-3 mr-1 inline-block" />{webMessage('web.DeleteFeatureSelectionPanel.c3e9c3c60020')}</AppButton>
               )}
             </div>
             <div className="flex items-center gap-2 rounded border bg-white px-2 py-1.5">
@@ -98,12 +98,12 @@ export default function DeleteFeatureSelectionPanel(props: {
               <input
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
-                placeholder="搜索 Name / ID / Class"
+                placeholder={webMessage('web.DeleteFeatureSelectionPanel.3243dc425fa1')}
                 className="w-full bg-transparent outline-none text-sm"
               />
             </div>
             <div className="max-h-[52vh] overflow-y-auto rounded border bg-gray-50 p-2 space-y-2">
-              {candidateList.length === 0 ? <div className="text-gray-400">当前没有可加入的图层要素</div> : candidateList.map((it) => (
+              {candidateList.length === 0 ? <div className="text-gray-400">{webMessage('web.DeleteFeatureSelectionPanel.6ceebc33eafd')}</div> : candidateList.map((it) => (
                 <div key={deleteIdentityKey(it,currentWorldId)} className="flex items-center gap-2 rounded border bg-white p-2">
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{it.Name || it.ID} <span className="text-gray-500">({it.ID})</span></div>
@@ -115,14 +115,12 @@ export default function DeleteFeatureSelectionPanel(props: {
             </div>
           </div>
           <div className="space-y-2">
-            <div className="font-bold">待删除标记（{draft.length}）</div>
+            <div className="font-bold">{webMessage('web.DeleteFeatureSelectionPanel.432756250166')}{draft.length}）</div>
             {mapPickEnabled && (
-              <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">
-                选择模式已开启：请在地图上点击一个当前 Rules 要素（点 / 线 / 面），并在小面板中确认。
-              </div>
+              <div className="rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-700">{webMessage('web.DeleteFeatureSelectionPanel.cfa29df1323d')}</div>
             )}
             <div className="max-h-[52vh] overflow-y-auto rounded border bg-gray-50 p-2 space-y-2">
-              {draft.length === 0 ? <div className="text-gray-400">当前没有待删除标记</div> : draft.map((it) => (
+              {draft.length === 0 ? <div className="text-gray-400">{webMessage('web.DeleteFeatureSelectionPanel.c3c7804b89c4')}</div> : draft.map((it) => (
                 <div key={deleteIdentityKey(it,currentWorldId)} className="flex items-center gap-2 rounded border bg-white p-2">
                   <div className="min-w-0 flex-1 truncate">{it.Name ? `${it.Name} (${it.ID})` : it.ID}</div>
                   <AppButton type="button" className="px-2 py-1 text-xs rounded border bg-rose-50 text-rose-700" onClick={() => setDraft((prev) => prev.filter((x) => deleteIdentityKey(x,currentWorldId) !== deleteIdentityKey(it,currentWorldId)))}><Trash2 className="w-3 h-3" /></AppButton>
@@ -131,8 +129,8 @@ export default function DeleteFeatureSelectionPanel(props: {
             </div>
           </div>
           <div className="col-span-2 flex gap-2">
-            <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button">取消</AppButton>
-            <AppButton className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg" onClick={() => onConfirm(draft)} type="button">确认</AppButton>
+            <AppButton className="flex-1 bg-gray-200 text-gray-800 px-3 py-2 rounded-lg" onClick={onClose} type="button">{webMessage('web.DeleteFeatureSelectionPanel.2cd0f3be8738')}</AppButton>
+            <AppButton className="flex-1 bg-blue-600 text-white px-3 py-2 rounded-lg" onClick={() => onConfirm(draft)} type="button">{webMessage('web.DeleteFeatureSelectionPanel.36f33adaf094')}</AppButton>
           </div>
         </div>
       </AppCard>

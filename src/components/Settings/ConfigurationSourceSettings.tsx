@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {useEffect, useRef, useState} from 'react';
 import {applyProjectAssetSource, configurationSourceLabel, preferredConfigurationSource, type FormalConfiguration} from '@/configRuntime/formalConfiguration';
 import type {ProjectAssetSource} from '@/configRuntime/projectGallery';
@@ -7,7 +8,7 @@ import DataSourceSelectionSection from './DataSourceSelectionSection';
 
 const sources = [
   {id: 'cos', label: 'COS', readerKind: 'configuration'},
-  {id: 'web', label: 'Web 部署副本', readerKind: 'configuration'},
+  {id: 'web', label: webMessage('web.ConfigurationSourceSettings.361add30e03e'), readerKind: 'configuration'},
 ];
 const policy = {
   defaultSourceId: 'cos', selectionMode: 'user-select', requireExplicitApply: true, automaticFallback: false,
@@ -27,11 +28,11 @@ export function ConfigurationSourceSettings({formal, guardConfigurationChange}: 
     setStatus(undefined);
     try {
       const result = await applyProjectAssetSource(draft, message => requestReviewConfirmation({
-        title: '核验 Web 部署副本', message, confirmLabel: '使用 Web 部署副本', cancelLabel: '返回', tone: 'orange',
+        title: webMessage('web.ConfigurationSourceSettings.39c850cc2d84'), message, confirmLabel: webMessage('web.ConfigurationSourceSettings.99e7e3e0cdeb'), cancelLabel: webMessage('web.ConfigurationSourceSettings.572cf45ba436'), tone: 'orange',
       }), {signal: flight.signal, guard: guardConfigurationChange});
       if (!flight.signal.aborted) setStatus(result
-        ? {tone: 'success', text: `已使用 ${configurationSourceLabel(result.source)} r${result.identity.revision} / c${result.identity.contractRevision}。`}
-        : {tone: 'info', text: '本次来源选择未应用。'});
+        ? {tone: 'success', text: webMessage('web.ConfigurationSourceSettings.863cabc905a0',{value0:String(configurationSourceLabel(result.source)),value1:String(result.identity.revision),value2:String(result.identity.contractRevision)})}
+        : {tone: 'info', text: webMessage('web.ConfigurationSourceSettings.7d87490123f6')});
     } catch (error) {
       if (!flight.signal.aborted) setStatus({tone: 'error', text: error instanceof Error ? error.message : String(error)});
     } finally {
@@ -43,9 +44,9 @@ export function ConfigurationSourceSettings({formal, guardConfigurationChange}: 
     <DataSourceSelectionSection
       sources={sources} policy={policy} draftSourceId={draft} appliedSourceId={formal.source ?? configurationSourceLabel()}
       isApplying={busy} onDraftSourceIdChange={value => setDraft(value as ProjectAssetSource)} onApply={() => void apply()}
-      status={busy ? {tone: 'info', text: '正在核验配置、图库和世界数据…'} : status}
-      title="配置和图库读取来源" hideTitle applyLabel="应用" appliedLabel="当前已应用" defaultSuffix="（默认）"
-      hint="仅切换本机读取来源，服务端继续 COS 发布。"
+      status={busy ? {tone: 'info', text: webMessage('web.ConfigurationSourceSettings.8c73563ed3a6')} : status}
+      title={webMessage('web.ConfigurationSourceSettings.c3001beb0f69')} hideTitle applyLabel="应用" appliedLabel="当前已应用" defaultSuffix="（默认）"
+      hint={webMessage('web.ConfigurationSourceSettings.b19649abe71d')}
     />
   </fieldset>;
 }

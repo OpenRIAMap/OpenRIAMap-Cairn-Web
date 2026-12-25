@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useMemo } from 'react';
 
 import AppButton from '@/components/ui/AppButton';
@@ -100,34 +101,30 @@ export default function TRPTradeEditor(props: Props) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <div className="text-xs font-semibold">交易列表（Trade）</div>
+        <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.825f98bdec57')}</div>
         <AppButton
           type="button"
           className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
           onClick={addGroup}
-        >
-          添加交易
-        </AppButton>
+        >{webMessage('web.TRPTradeEditor.836c6f096f70')}</AppButton>
       </div>
 
       {groups.map((g, gi) => (
         <div key={gi} className="border border-gray-200 rounded p-2 bg-white space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold">交易条目 #{gi + 1}</div>
+            <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.dc253701e9ea')}{gi + 1}</div>
             {groups.length > 1 ? (
               <AppButton
                 type="button"
                 className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                 onClick={() => removeGroup(gi)}
-              >
-                删除交易
-              </AppButton>
+              >{webMessage('web.TRPTradeEditor.77fe925a0d90')}</AppButton>
             ) : null}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <div className="text-xs opacity-80 mb-1">交易列表中编号 (TradeNum，必填)</div>
+              <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.acb7375b18f1')}</div>
               <input
                 type="number"
                 className="w-full border p-1 rounded"
@@ -139,11 +136,11 @@ export default function TRPTradeEditor(props: Props) {
           </div>
 
           <div>
-            <div className="text-xs opacity-80 mb-1">备注 (Note，可选)</div>
+            <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.8dcefd75a699')}</div>
             <textarea
               className="w-full border p-1 rounded"
               rows={3}
-              placeholder="支持换行"
+              placeholder={webMessage('web.TRPTradeEditor.ae325b1340b4')}
               value={String(g.Note ?? '')}
               onChange={(e) => updateGroup(gi, { Note: e.target.value })}
             />
@@ -152,34 +149,30 @@ export default function TRPTradeEditor(props: Props) {
           {/* Offer */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-semibold">提供物品（OfferItems）</div>
+              <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.fd84dc99c63b')}</div>
               <AppButton
                 type="button"
                 className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                 onClick={() => addItem(gi, 'OfferItems')}
-              >
-                添加提供物品
-              </AppButton>
+              >{webMessage('web.TRPTradeEditor.2f757b3bfb8e')}</AppButton>
             </div>
 
             {(g.OfferItems ?? []).map((it, ii) => (
               <div key={ii} className="border border-gray-200 rounded p-2 bg-white space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold">提供物品 #{ii + 1}</div>
+                  <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.078140913171')}{ii + 1}</div>
                   {(g.OfferItems?.length ?? 0) > 1 ? (
                     <AppButton
                       type="button"
                       className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                       onClick={() => removeItem(gi, 'OfferItems', ii)}
-                    >
-                      删除
-                    </AppButton>
+                    >{webMessage('web.TRPTradeEditor.2f9daa828907')}</AppButton>
                   ) : null}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs opacity-80 mb-1">物品名称（必填）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.abde0291c402')}</div>
                     <input
                       type="text"
                       className="w-full border p-1 rounded"
@@ -188,7 +181,7 @@ export default function TRPTradeEditor(props: Props) {
                     />
                   </div>
                   <div>
-                    <div className="text-xs opacity-80 mb-1">数量（必填）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.1eefb8ff59d1')}</div>
                     <input
                       type="number"
                       className="w-full border p-1 rounded"
@@ -199,11 +192,11 @@ export default function TRPTradeEditor(props: Props) {
                 </div>
 
                 <div>
-                  <div className="text-xs opacity-80 mb-1">图像 (Img，可选，直接保存 URL/本地路径)</div>
+                  <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.648ddeceacdb')}</div>
                   <input
                     type="text"
                     className="w-full border p-1 rounded"
-                    placeholder="例如：https://... 或 /items/xxx.png"
+                    placeholder={webMessage('web.TRPTradeEditor.163aa61bcdf6')}
                     value={String(it?.Img ?? '')}
                     onChange={(e) => updateItem(gi, 'OfferItems', ii, { Img: e.target.value })}
                   />
@@ -211,7 +204,7 @@ export default function TRPTradeEditor(props: Props) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs opacity-80 mb-1">物品ID（可选）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.7318b436e4f0')}</div>
                     <input
                       type="text"
                       className="w-full border p-1 rounded"
@@ -222,7 +215,7 @@ export default function TRPTradeEditor(props: Props) {
                 </div>
 
                 <div>
-                  <div className="text-xs opacity-80 mb-1">简介（可选，可换行）</div>
+                  <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.31312ec9b021')}</div>
                   <textarea
                     className="w-full border p-1 rounded"
                     rows={4}
@@ -237,34 +230,30 @@ export default function TRPTradeEditor(props: Props) {
           {/* Receive */}
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="text-xs font-semibold">获得物品（ReceiveItems）</div>
+              <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.a465933de3f1')}</div>
               <AppButton
                 type="button"
                 className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                 onClick={() => addItem(gi, 'ReceiveItems')}
-              >
-                添加获得物品
-              </AppButton>
+              >{webMessage('web.TRPTradeEditor.df9aaf8d1131')}</AppButton>
             </div>
 
             {(g.ReceiveItems ?? []).map((it, ii) => (
               <div key={ii} className="border border-gray-200 rounded p-2 bg-white space-y-2">
                 <div className="flex items-center justify-between">
-                  <div className="text-xs font-semibold">获得物品 #{ii + 1}</div>
+                  <div className="text-xs font-semibold">{webMessage('web.TRPTradeEditor.0d290e922711')}{ii + 1}</div>
                   {(g.ReceiveItems?.length ?? 0) > 1 ? (
                     <AppButton
                       type="button"
                       className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                       onClick={() => removeItem(gi, 'ReceiveItems', ii)}
-                    >
-                      删除
-                    </AppButton>
+                    >{webMessage('web.TRPTradeEditor.2f9daa828907')}</AppButton>
                   ) : null}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs opacity-80 mb-1">物品名称（必填）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.abde0291c402')}</div>
                     <input
                       type="text"
                       className="w-full border p-1 rounded"
@@ -273,7 +262,7 @@ export default function TRPTradeEditor(props: Props) {
                     />
                   </div>
                   <div>
-                    <div className="text-xs opacity-80 mb-1">数量（必填）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.1eefb8ff59d1')}</div>
                     <input
                       type="number"
                       className="w-full border p-1 rounded"
@@ -284,11 +273,11 @@ export default function TRPTradeEditor(props: Props) {
                 </div>
 
                 <div>
-                  <div className="text-xs opacity-80 mb-1">图像 (Img，可选，直接保存 URL/本地路径)</div>
+                  <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.648ddeceacdb')}</div>
                   <input
                     type="text"
                     className="w-full border p-1 rounded"
-                    placeholder="例如：https://... 或 /items/xxx.png"
+                    placeholder={webMessage('web.TRPTradeEditor.163aa61bcdf6')}
                     value={String(it?.Img ?? '')}
                     onChange={(e) => updateItem(gi, 'ReceiveItems', ii, { Img: e.target.value })}
                   />
@@ -296,7 +285,7 @@ export default function TRPTradeEditor(props: Props) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <div className="text-xs opacity-80 mb-1">物品ID（可选）</div>
+                    <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.7318b436e4f0')}</div>
                     <input
                       type="text"
                       className="w-full border p-1 rounded"
@@ -307,7 +296,7 @@ export default function TRPTradeEditor(props: Props) {
                 </div>
 
                 <div>
-                  <div className="text-xs opacity-80 mb-1">简介（可选，可换行）</div>
+                  <div className="text-xs opacity-80 mb-1">{webMessage('web.TRPTradeEditor.31312ec9b021')}</div>
                   <textarea
                     className="w-full border p-1 rounded"
                     rows={4}

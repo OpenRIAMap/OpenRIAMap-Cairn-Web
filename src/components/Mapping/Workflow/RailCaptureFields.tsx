@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {railCaptureIdIssues} from '@/configStudio/railCaptureIdValidation';
 import {useMemo} from 'react';
 import type {ClassificationPath,ConfigPackageV3,MountedFeatureRecord,WorkflowDefinition,WorkflowControl} from '@/configStudio/types';
@@ -27,7 +28,7 @@ function SelectedReferences({config,control,value,records,world}:{config:ConfigP
       return values.length?id+' · '+values.join(' · '):'';
     }).filter(Boolean);
   }):[];
-  return rows.length?<div className="space-y-1 text-xs text-gray-600" aria-label="已选引用预览">{rows.map((row,index)=><p key={index} className="break-words">{row}</p>)}</div>:null;
+  return rows.length?<div className="space-y-1 text-xs text-gray-600" aria-label={coreMessage('core.RailCaptureFields.9aad3df6b3c7')}>{rows.map((row,index)=><p key={index} className="break-words">{row}</p>)}</div>:null;
 }
 
 /** Creation-only view. The ordinary editing renderer and its layout are not changed. */

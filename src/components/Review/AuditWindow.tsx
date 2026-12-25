@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import DraggablePanel from '../DraggablePanel/DraggablePanel';
@@ -33,5 +34,5 @@ export default function AuditWindow({collapsed,onToggle,onClose,configuration,fo
     restoreFrame.current=requestAnimationFrame(restore);
   },[host]);
   useEffect(()=>()=>cancelAnimationFrame(restoreFrame.current),[]);
-  return <>{desktop?<DraggablePanel id="contribution-audit" defaultPosition={{x:620,y:140}} constrainExpandedToViewport><div ref={attach}/></DraggablePanel>:<MobileBottomSheet open title="审计" collapsed={collapsed} onToggleCollapsed={onToggle} onClose={onClose}><div ref={attach}/></MobileBottomSheet>}{createPortal(<ContributionAuditPanel onClose={onClose} configuration={configuration} formal={formal}/>,host)}</>;
+  return <>{desktop?<DraggablePanel id="contribution-audit" defaultPosition={{x:620,y:140}} constrainExpandedToViewport><div ref={attach}/></DraggablePanel>:<MobileBottomSheet open title={webMessage('web.AuditWindow.e73d84773a07')} collapsed={collapsed} onToggleCollapsed={onToggle} onClose={onClose}><div ref={attach}/></MobileBottomSheet>}{createPortal(<ContributionAuditPanel onClose={onClose} configuration={configuration} formal={formal}/>,host)}</>;
 }

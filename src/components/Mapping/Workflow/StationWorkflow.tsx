@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {reportExternalMissing} from './externalFormFeedback';
 import {RequiredFieldsHint} from '@/configStudio/RequiredFieldsHint';
 import WorkflowFeatureSearchSelect from './WorkflowFeatureSearchSelect';
@@ -100,9 +101,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.StationWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -112,9 +111,7 @@ function TopNav(props: TopNavProps) {
             aria-disabled={!!nextDisabled}
             onClick={event=>{const root=event.currentTarget.closest<HTMLElement>('.p-3');if(root&&!reportExternalMissing(root))return;if(!nextDisabled)onNext?.();}}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.StationWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
       <RequiredFieldsHint/>
@@ -399,7 +396,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
     const abbr = String(stbAbbrA ?? '').trim();
     if (!abbr) {
-      alert('请填写“车站名字符简称”。');
+      alert(coreMessage('core.StationWorkflow.61c52eb9528a'));
       return;
     }
 
@@ -443,11 +440,11 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     if(error){alert(error);return;}
 
     if (!nonEmpty(base.bureau) || !nonEmpty(base.lineNo) || !nonEmpty(base.stationNo) || !nonEmpty(base.Name)) {
-      alert('基础信息不完整。');
+      alert(coreMessage('core.StationWorkflow.f5f1a96cd25d'));
       return;
     }
     if (!lineIdRef) {
-      alert('无法生成 ID（请检查路局代码/线路编号/区段代码）。');
+      alert(coreMessage('core.StationWorkflow.e659414c2bcf'));
       return;
     }
 
@@ -595,17 +592,17 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     if (pts.length < 1) return;
 
     if (!stationId) {
-      alert('基础信息不完整：无法生成 ID。');
+      alert(coreMessage('core.StationWorkflow.19c4a1af5ca9'));
       return;
     }
     if (!plfDownId || !plfUpId) {
-      alert('请先完成下行与上行站台绘制。');
+      alert(coreMessage('core.StationWorkflow.2ee2bd83b5cb'));
       return;
     }
 
     const building = stbSkipped ? String(stbIdManual ?? '').trim() : String(stbId ?? '').trim();
     if (!building) {
-      alert('车站建筑ID为空。');
+      alert(coreMessage('core.StationWorkflow.c1221a8d2582'));
       return;
     }
 
@@ -639,17 +636,17 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     const canNext = nonEmpty(creatorId);
     return (
       <div className="p-3">
-        <TopNav title="车站和站台：填写者" showNext nextDisabled={!canNext} onNext={goCreatorNext} />
+        <TopNav title={coreMessage('core.StationWorkflow.7540c7b5f2d1')} showNext nextDisabled={!canNext} onNext={goCreatorNext} />
 
         <div className="space-y-3">
           <LabeledInput
-            label="填写者ID（将写入所有输出图层的 CreateBy）"
+            label={coreMessage('core.StationWorkflow.4b4b63f3002e')}
             value={creatorId}
-            placeholder="例如：Ozstk639"
+            placeholder={coreMessage('core.StationWorkflow.fa0533e13255')}
             onChange={setCreatorId}
           />
 
-          <div className="text-xs opacity-70">此步骤不涉及坐标采集。完成后进入信息填写。</div>
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.a8c5a6249a6d')}</div>
         </div>
       </div>
     );
@@ -665,7 +662,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3">
         <TopNav
-          title="车站和站台：基础信息"
+          title={coreMessage('core.StationWorkflow.1f2409fd0c0a')}
           showPrev
           showNext
           prevDisabled={false}
@@ -676,33 +673,33 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <LabeledInput label="路局代码 (bureau)" value={base.bureau} onChange={(v) => setBase((p) => ({ ...p, bureau: v }))} />
-            <LabeledInput label="线路编号 (line)" value={base.lineNo} onChange={(v) => setBase((p) => ({ ...p, lineNo: v }))} />
+            <LabeledInput label={coreMessage('core.StationWorkflow.c6a656389746')} value={base.bureau} onChange={(v) => setBase((p) => ({ ...p, bureau: v }))} />
+            <LabeledInput label={coreMessage('core.StationWorkflow.6618c6f5651f')} value={base.lineNo} onChange={(v) => setBase((p) => ({ ...p, lineNo: v }))} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <LabeledInput
-              label="区段代码（可选）"
+              label={coreMessage('core.StationWorkflow.15d479ee6e4e')}
               value={base.sectionCode}
               onChange={(v) => setBase((p) => ({ ...p, sectionCode: v }))}
-              placeholder="例如：A"
+              placeholder={coreMessage('core.StationWorkflow.190581317da0')}
             />
             <LabeledInput
-              label="当前车站编号"
+              label={coreMessage('core.StationWorkflow.972b1bb14d7f')}
               value={base.stationNo}
               onChange={(v) => setBase((p) => ({ ...p, stationNo: v }))}
-              placeholder="例如：01"
+              placeholder={coreMessage('core.StationWorkflow.a384bad80a06')}
             />
           </div>
 
           <LabeledInput
-            label="车站名"
+            label={coreMessage('core.StationWorkflow.25e1b1046552')}
             value={base.Name}
             onChange={(v) => setBase((p) => ({ ...p, Name: v }))}
-            placeholder="例如：西直门"
+            placeholder={coreMessage('core.StationWorkflow.4b68e7ae035c')}
           />
 
-          <div className="text-xs opacity-70">World 前缀：{worldPrefix}</div>
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.6ed14f45c001')}{worldPrefix}</div>
         </div>
       </div>
     );
@@ -713,13 +710,13 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     const canNext = pts.length >= 3;
     const canSkip = pts.length === 0;
     const lockedHint = (
-      <div className="text-xs text-amber-600">返回此页时将清除本页及后续采集结果，需要重新填写。</div>
+      <div className="text-xs text-amber-600">{coreMessage('core.StationWorkflow.f6f6e209cd2c')}</div>
     );
 
     return (
       <div className="p-3">
         <TopNav
-          title="车站和站台：车站总建筑"
+          title={coreMessage('core.StationWorkflow.530de435aeb4')}
           showPrev
           showNext
           prevDisabled={false}
@@ -731,14 +728,14 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <LabeledInput
-              label="车站名字符简称（1）"
+              label={coreMessage('core.StationWorkflow.48dd85673316')}
               value={stbAbbrA}
               onChange={setStbAbbrA}
-              placeholder="例如：XZM"
+              placeholder={coreMessage('core.StationWorkflow.41f38084a6bb')}
             />
           </div>
 
-          <div className="text-xs opacity-70">请使用面要素绘制模式绘制车站总建筑（STB）。</div>
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.5cce0fd8e969')}</div>
           {lockedHint}
 
           <div className="flex gap-2">
@@ -749,10 +746,8 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
               type="button"
               disabled={!canSkip || stbFinalized}
               onClick={finalizeStbSkip}
-            >
-              跳过
-            </AppButton>
-            <div className="text-xs opacity-70 self-center">当绘制区为空时可跳过；绘制完成后请点击右上角“下一步”。</div>
+            >{coreMessage('core.StationWorkflow.fc50a99caae0')}</AppButton>
+            <div className="text-xs opacity-70 self-center">{coreMessage('core.StationWorkflow.29d94497a1a5')}</div>
           </div>
         </div>
       </div>
@@ -766,7 +761,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3">
         <TopNav
-          title="车站和站台：车站轮廓（仅单线）"
+          title={coreMessage('core.StationWorkflow.216a0a5e5283')}
           showPrev
           showNext
           prevDisabled={false}
@@ -776,19 +771,17 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
         />
 
         <div className="space-y-3">
-          <div className="text-xs opacity-70">请使用面要素绘制模式绘制车站轮廓（PFB）。</div>
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.c2ba9db078c0')}</div>
 
           {!stbSkipped && stbPolygon.length >= 3 ? (
             <AppButton
               className="px-3 py-2 rounded text-sm border border-gray-300 bg-white text-gray-900 hover:bg-gray-100"
               type="button"
               onClick={() => {if(stbGeometry&&bridgeRef.current.setDrawingGeometry)bridgeRef.current.setDrawingGeometry(stbGeometry);else bridgeRef.current.setTempPoints(stbPolygon);}}
-            >
-              从车站总建筑导入坐标
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.244f88315bb9')}</AppButton>
           ) : null}
 
-          <div className="text-xs opacity-70">保存后将输出到图层管理：ID={pfbId || '(自动生成)'}。</div>
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.bbf5220793bc')}{pfbId || '(自动生成)'}。</div>
         </div>
       </div>
     );
@@ -800,36 +793,34 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
     return (
       <div className="p-3">
-        <TopNav title="车站和站台：下行站台" showPrev onPrev={()=>setStep('pfb')} showNext nextDisabled={!canNext} onNext={finalizePlfDownNext} />
+        <TopNav title={coreMessage('core.StationWorkflow.6492bccc094f')} showPrev onPrev={()=>setStep('pfb')} showNext nextDisabled={!canNext} onNext={finalizePlfDownNext} />
 
         <div className="space-y-3">
-          <LabeledInput label="车站内站台编号" value={plfNoDown} onChange={setPlfNoDown} placeholder="例如：1" />
+          <LabeledInput label={coreMessage('core.StationWorkflow.72bfa9d19029')} value={plfNoDown} onChange={setPlfNoDown} placeholder={coreMessage('core.StationWorkflow.f2b493a4085d')} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Toggle label="站台是否启用 (Situation)" value={plfSituationDown} onChange={setPlfSituationDown} />
-            <Toggle label="外部连接功能 (Connect)" value={plfConnectDown} onChange={setPlfConnectDown} />
+            <Toggle label={coreMessage('core.StationWorkflow.fbc425aef3a1')} value={plfSituationDown} onChange={setPlfSituationDown} />
+            <Toggle label={coreMessage('core.StationWorkflow.cd311bc1fed8')} value={plfConnectDown} onChange={setPlfConnectDown} />
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-semibold">经行线路（lines）</div>
+            <div className="text-xs font-semibold">{coreMessage('core.StationWorkflow.c5e2c630a82d')}</div>
 
             {plfLinesDown.map((ln, idx) => (
               <div key={idx} className="border border-gray-200 rounded p-2 bg-white space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold">线路条目 #{idx + 1}</div>
+                  <div className="text-xs font-semibold">{coreMessage('core.StationWorkflow.22ffff705efd')}{idx + 1}</div>
                   {idx > 0 ? (
                     <AppButton
                       className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                       type="button"
                       onClick={() => setPlfLinesDown((p) => p.filter((_, i) => i !== idx))}
-                    >
-                      删除
-                    </AppButton>
+                    >{coreMessage('core.StationWorkflow.2f9daa828907')}</AppButton>
                   ) : null}
                 </div>
 
                 <WorkflowFeatureSearchSelect required bridge={bridgeRef.current} config={specializedReferenceSearch(bridgeRef.current,'line')}
-                  label="线路ID (ID)"
+                  label={coreMessage('core.StationWorkflow.1885374caba9')}
                   value={ln.ID}
                   onChange={(v) =>
                     setPlfLinesDown((p) => {
@@ -843,7 +834,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <LabeledInput
-                    label="站台编号 (stationCode，可选)"
+                    label={coreMessage('core.StationWorkflow.1a84c5cf6d2c')}
                     value={String(ln.stationCode ?? '')}
                     onChange={(v) =>
                       setPlfLinesDown((p) => {
@@ -855,7 +846,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     placeholder={String(base.stationNo ?? '')}
                   />
                   <LabeledInput
-                    label="线路距离 (stationDistance，可选)"
+                    label={coreMessage('core.StationWorkflow.d4af33e75107')}
                     type="number"
                     value={String(ln.stationDistance ?? '')}
                     onChange={(v) =>
@@ -865,13 +856,13 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                         return next;
                       })
                     }
-                    placeholder="可留空"
+                    placeholder={coreMessage('core.StationWorkflow.293b74110f45')}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Toggle
-                    label="可使用性 (Avaliable)"
+                    label={coreMessage('core.StationWorkflow.14664443dc53')}
                     value={ln.Avaliable}
                     onChange={(v) =>
                       setPlfLinesDown((p) => {
@@ -882,7 +873,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="越行 (Overtaking)"
+                    label={coreMessage('core.StationWorkflow.d2d0cad6ecd6')}
                     value={ln.Overtaking}
                     onChange={(v) =>
                       setPlfLinesDown((p) => {
@@ -893,7 +884,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="可上车 (getin)"
+                    label={coreMessage('core.StationWorkflow.677aa89eb85a')}
                     value={ln.getin}
                     onChange={(v) =>
                       setPlfLinesDown((p) => {
@@ -904,7 +895,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="可下车 (getout)"
+                    label={coreMessage('core.StationWorkflow.fd9f17e7a00a')}
                     value={ln.getout}
                     onChange={(v) =>
                       setPlfLinesDown((p) => {
@@ -934,9 +925,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                                 },
                 ])
               }
-            >
-              添加其他线路
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.c08bba25b96c')}</AppButton>
           </div>
         </div>
       </div>
@@ -949,11 +938,11 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
     return (
       <div className="p-3">
-        <TopNav title="车站和站台：上行站台" showPrev onPrev={()=>setStep('plfDown')} showNext nextDisabled={!canNext} onNext={finalizePlfUpNext} />
+        <TopNav title={coreMessage('core.StationWorkflow.73571a33559e')} showPrev onPrev={()=>setStep('plfDown')} showNext nextDisabled={!canNext} onNext={finalizePlfUpNext} />
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs opacity-70">可选：导入下行站台点坐标到当前工作区。</div>
+            <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.ef152fafb2cf')}</div>
             <AppButton
               className={`px-3 py-2 rounded text-sm border border-gray-300 bg-white text-gray-900 ${
                 plfDownPoint.length ? 'hover:bg-gray-100' : 'opacity-50 cursor-not-allowed'
@@ -961,37 +950,33 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
               type="button"
               disabled={!plfDownPoint.length}
               onClick={() => bridgeRef.current.setTempPoints(plfDownPoint)}
-            >
-              导入下行站台点
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.5280525411b1')}</AppButton>
           </div>
 
-          <LabeledInput label="车站内站台编号" value={plfNoUp} onChange={setPlfNoUp} placeholder="例如：1" />
+          <LabeledInput label={coreMessage('core.StationWorkflow.72bfa9d19029')} value={plfNoUp} onChange={setPlfNoUp} placeholder={coreMessage('core.StationWorkflow.f2b493a4085d')} />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Toggle label="站台是否启用 (Situation)" value={plfSituationUp} onChange={setPlfSituationUp} />
-            <Toggle label="外部连接功能 (Connect)" value={plfConnectUp} onChange={setPlfConnectUp} />
+            <Toggle label={coreMessage('core.StationWorkflow.fbc425aef3a1')} value={plfSituationUp} onChange={setPlfSituationUp} />
+            <Toggle label={coreMessage('core.StationWorkflow.cd311bc1fed8')} value={plfConnectUp} onChange={setPlfConnectUp} />
           </div>
 
           <div className="space-y-2">
-            <div className="text-xs font-semibold">经行线路（lines）</div>
+            <div className="text-xs font-semibold">{coreMessage('core.StationWorkflow.c5e2c630a82d')}</div>
             {plfLinesUp.map((ln, idx) => (
               <div key={idx} className="border border-gray-200 rounded p-2 bg-white space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold">线路条目 #{idx + 1}</div>
+                  <div className="text-xs font-semibold">{coreMessage('core.StationWorkflow.22ffff705efd')}{idx + 1}</div>
                   {idx > 0 ? (
                     <AppButton
                       className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
                       type="button"
                       onClick={() => setPlfLinesUp((p) => p.filter((_, i) => i !== idx))}
-                    >
-                      删除
-                    </AppButton>
+                    >{coreMessage('core.StationWorkflow.2f9daa828907')}</AppButton>
                   ) : null}
                 </div>
 
                 <WorkflowFeatureSearchSelect required bridge={bridgeRef.current} config={specializedReferenceSearch(bridgeRef.current,'line')}
-                  label="线路ID (ID)"
+                  label={coreMessage('core.StationWorkflow.1885374caba9')}
                   value={ln.ID}
                   onChange={(v) =>
                     setPlfLinesUp((p) => {
@@ -1005,7 +990,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <LabeledInput
-                    label="站台编号 (stationCode，可选)"
+                    label={coreMessage('core.StationWorkflow.1a84c5cf6d2c')}
                     value={String(ln.stationCode ?? '')}
                     onChange={(v) =>
                       setPlfLinesUp((p) => {
@@ -1017,7 +1002,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     placeholder={String(base.stationNo ?? '')}
                   />
                   <LabeledInput
-                    label="线路距离 (stationDistance，可选)"
+                    label={coreMessage('core.StationWorkflow.d4af33e75107')}
                     type="number"
                     value={String(ln.stationDistance ?? '')}
                     onChange={(v) =>
@@ -1027,13 +1012,13 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                         return next;
                       })
                     }
-                    placeholder="可留空"
+                    placeholder={coreMessage('core.StationWorkflow.293b74110f45')}
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <Toggle
-                    label="可使用性 (Avaliable)"
+                    label={coreMessage('core.StationWorkflow.14664443dc53')}
                     value={ln.Avaliable}
                     onChange={(v) =>
                       setPlfLinesUp((p) => {
@@ -1044,7 +1029,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="越行 (Overtaking)"
+                    label={coreMessage('core.StationWorkflow.d2d0cad6ecd6')}
                     value={ln.Overtaking}
                     onChange={(v) =>
                       setPlfLinesUp((p) => {
@@ -1055,7 +1040,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="可上车 (getin)"
+                    label={coreMessage('core.StationWorkflow.677aa89eb85a')}
                     value={ln.getin}
                     onChange={(v) =>
                       setPlfLinesUp((p) => {
@@ -1066,7 +1051,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                     }
                   />
                   <Toggle
-                    label="可下车 (getout)"
+                    label={coreMessage('core.StationWorkflow.fd9f17e7a00a')}
                     value={ln.getout}
                     onChange={(v) =>
                       setPlfLinesUp((p) => {
@@ -1096,9 +1081,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
                                 },
                 ])
               }
-            >
-              添加其他线路
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.c08bba25b96c')}</AppButton>
           </div>
         </div>
       </div>
@@ -1113,7 +1096,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
 
     return (
       <div className="p-3">
-        <TopNav title="车站和站台：站场" showPrev onPrev={()=>setStep('plfUp')} showNext nextDisabled={!canNext} onNext={finalizeStaNext} />
+        <TopNav title={coreMessage('core.StationWorkflow.42f4af12e473')} showPrev onPrev={()=>setStep('plfUp')} showNext nextDisabled={!canNext} onNext={finalizeStaNext} />
 
         <div className="space-y-3">
           <div className="flex flex-wrap gap-2">
@@ -1124,9 +1107,7 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
               type="button"
               disabled={!plfDownPoint.length}
               onClick={() => bridgeRef.current.setTempPoints(plfDownPoint)}
-            >
-              导入下行站台点
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.5280525411b1')}</AppButton>
             <AppButton
               className={`px-3 py-2 rounded text-sm border border-gray-300 bg-white text-gray-900 ${
                 plfUpPoint.length ? 'hover:bg-gray-100' : 'opacity-50 cursor-not-allowed'
@@ -1134,19 +1115,16 @@ export default function StationWorkflow(props: WorkflowComponentProps) {
               type="button"
               disabled={!plfUpPoint.length}
               onClick={() => bridgeRef.current.setTempPoints(plfUpPoint)}
-            >
-              导入上行站台点
-            </AppButton>
+            >{coreMessage('core.StationWorkflow.c9c6e1f87809')}</AppButton>
           </div>
 
           {stbSkipped ? (
-            <WorkflowFeatureSearchSelect label="车站建筑ID（第三页跳过时必填）" required bridge={bridgeRef.current} config={specializedReferenceSearch(bridgeRef.current,'stationBuilding')} value={stbIdManual} onChange={setStbIdManual} placeholder="搜索车站建筑 ID 或名称"/>
+            <WorkflowFeatureSearchSelect label={coreMessage('core.StationWorkflow.69fd332fd3d5')} required bridge={bridgeRef.current} config={specializedReferenceSearch(bridgeRef.current,'stationBuilding')} value={stbIdManual} onChange={setStbIdManual} placeholder={coreMessage('core.StationWorkflow.6a83f219b7ff')}/>
           ) : (
-            <div className="text-xs opacity-70">车站建筑ID：{stbId || '(未生成)'}（来自第三页）</div>
+            <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.e440605dd189')}{stbId || '(未生成)'}{coreMessage('core.StationWorkflow.113fda8806ed')}</div>
           )}
 
-          <div className="text-xs opacity-70">
-            ID：{stationId || '(自动生成)'}；platforms：{plfDownId || '(D未生成)'} / {plfUpId || '(U未生成)'}
+          <div className="text-xs opacity-70">{coreMessage('core.StationWorkflow.98c5414f30db')}{stationId || '(自动生成)'}{coreMessage('core.StationWorkflow.a07d56845710')}{plfDownId || '(D未生成)'} / {plfUpId || '(U未生成)'}
           </div>
         </div>
       </div>

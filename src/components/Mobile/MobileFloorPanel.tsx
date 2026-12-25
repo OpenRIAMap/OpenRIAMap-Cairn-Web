@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import AppButton from '@/components/ui/AppButton';
 import AppCard from '@/components/ui/AppCard';
 import { Building2, ChevronRight } from 'lucide-react';
@@ -30,7 +31,7 @@ export default function MobileFloorPanel({
       <AppButton
         onClick={onToggleCollapsed}
         className="h-[35px] w-[35px] rounded-[20px] border border-white/70 bg-white/92 text-gray-700 shadow-xl active:bg-gray-100 flex items-center justify-center"
-        title="展开楼层面板"
+        title={webMessage('web.MobileFloorPanel.53441d951be2')}
       >
         <Building2 className="w-4 h-4" />
       </AppButton>
@@ -47,7 +48,7 @@ export default function MobileFloorPanel({
     >
       <div className="flex items-start justify-between gap-2 mb-2">
         <div className="min-w-0">
-          <div className="text-xs font-semibold text-gray-800">楼层视角</div>
+          <div className="text-xs font-semibold text-gray-800">{webMessage('web.MobileFloorPanel.ff5dd1635b0a')}</div>
           <div className="text-[11px] text-gray-600 truncate mt-1" title={buildingName}>
             {buildingName || '（未命名建筑）'}
           </div>
@@ -55,7 +56,7 @@ export default function MobileFloorPanel({
         <AppButton
           onClick={onToggleCollapsed}
           className="h-7 w-7 shrink-0 rounded-full bg-transparent text-gray-500 active:bg-gray-100"
-          title="折叠楼层面板"
+          title={webMessage('web.MobileFloorPanel.c0746d8b33f7')}
         >
           <ChevronRight className="w-4 h-4" />
         </AppButton>

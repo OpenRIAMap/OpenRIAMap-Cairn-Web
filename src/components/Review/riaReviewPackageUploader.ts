@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import type { ReviewPackageUploadPort } from './contracts';
 import {
   createReviewRevisionUploadRequest,
@@ -60,7 +61,7 @@ export const openriamapReviewPackageUploader: ReviewPackageUploadPort = {
       if (await requestReviewConfirmation({
         title: '需要登录',
         message: '上传到审核序列需要 GitHub 组织身份。现在前往登录吗？登录后请再次点击“上传到审核序列”。',
-        confirmLabel: '前往登录',
+        confirmLabel: webMessage('web.riaReviewPackageUploader.99232cddba71'),
         tone: 'blue',
       })) {
         void openriamapGithubReviewAuth.beginLogin().catch(() => {});
@@ -70,7 +71,7 @@ export const openriamapReviewPackageUploader: ReviewPackageUploadPort = {
     if (!await requestReviewConfirmation({
       title: '确认上传审核包',
       message: `确认上传“${input.packageName}”到审核序列？上传完成后将作为新的待审核包，不会直接发布。`,
-      confirmLabel: '确认上传',
+      confirmLabel: webMessage('web.riaReviewPackageUploader.fb30daa8cf9f'),
       tone: 'blue',
     })) {
       throw new Error('review-upload-cancelled');
@@ -100,7 +101,7 @@ export async function uploadRiaReviewRevision(input: RiaReviewRevisionUploadInpu
     if (await requestReviewConfirmation({
       title: '需要登录',
       message: '保存审核修改需要 GitHub 组织身份。现在前往登录吗？登录后请重新执行保存。',
-      confirmLabel: '前往登录',
+      confirmLabel: webMessage('web.riaReviewPackageUploader.99232cddba71'),
       tone: 'blue',
     })) {
       void openriamapGithubReviewAuth.beginLogin().catch(() => {});
@@ -110,7 +111,7 @@ export async function uploadRiaReviewRevision(input: RiaReviewRevisionUploadInpu
   if (!await requestReviewConfirmation({
     title: '确认保存审核修订',
     message: `确认保存审核修改？这会为当前审核包创建第 ${input.revisionCount + 1} 个不可变版本，原版本会保留。`,
-    confirmLabel: '保存新版本',
+    confirmLabel: webMessage('web.riaReviewPackageUploader.b928371adab3'),
     tone: 'orange',
   })) {
     throw new Error('review-revision-save-cancelled');

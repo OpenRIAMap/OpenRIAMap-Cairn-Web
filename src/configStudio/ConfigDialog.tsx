@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import { useEffect, useRef, type ReactNode } from 'react';
 import BlockingFullscreenModal from '../components/Common/BlockingFullscreenModal';
 const inertLocks=new Map<HTMLElement,{count:number;original:boolean}>(),dialogStack:HTMLElement[]=[];
@@ -25,7 +26,7 @@ export function ConfigDialog({open,title,children,onClose,busy=false,footer,clas
   return <BlockingFullscreenModal open={open}><div ref={content} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} aria-busy={busy} className={`config-editor cm-editor-design cm-config-dialog flex min-h-0 w-[min(42rem,90vw)] flex-col overflow-hidden rounded-xl bg-white text-slate-800 shadow-xl ${className}`} style={{maxHeight:'min(90dvh, calc(100dvh - 2rem))'}}>
     <div className="cm-dialog-heading">
       <h3 className="min-w-0 break-words font-semibold">{title}</h3>
-      {onClose?<button type="button" aria-label={`关闭${title}`} disabled={busy} className="shrink-0 rounded border bg-white px-3 py-1 text-sm" onClick={onClose}>关闭</button>:null}
+      {onClose?<button type="button" aria-label={webMessage('web.ConfigDialog.115f2192f831',{value0:String(title)})} disabled={busy} className="shrink-0 rounded border bg-white px-3 py-1 text-sm" onClick={onClose}>{webMessage('web.ConfigDialog.3fd47edce45b')}</button>:null}
     </div>
     <div className="cm-dialog-body min-h-0 flex-1 space-y-3 overflow-auto overscroll-contain p-4">{children}</div>
     {footer ? <div className="cm-dialog-footer">{footer}</div> : null}

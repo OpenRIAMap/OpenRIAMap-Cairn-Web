@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/RoadWorkflow.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -144,9 +145,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.RoadWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -156,9 +155,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.RoadWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -378,7 +375,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
     try {
       const coords = bridgeRef.current.getTempPoints?.() ?? [];
       if (!Array.isArray(coords) || coords.length < 2) {
-        setSaveError('草稿点不足（至少 2 点）');
+        setSaveError(coreMessage('core.RoadWorkflow.714d87eb752b'));
         return;
       }
 
@@ -502,11 +499,11 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
   if (step === 'creator') {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
-        <TopNav title="道路：填写者信息" showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
+        <TopNav title={coreMessage('core.RoadWorkflow.7c692c495fac')} showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
 
         <div className="space-y-2">
-          <LabeledInput label="填写者ID（CreateBy）" value={creatorId} placeholder="例如：YZ1825" onChange={(v) => setCreatorId(v)} />
-          <div className="text-xs text-gray-600">该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。</div>
+          <LabeledInput label={coreMessage('core.RoadWorkflow.90906ba337e6')} value={creatorId} placeholder={coreMessage('core.RoadWorkflow.599de8d03541')} onChange={(v) => setCreatorId(v)} />
+          <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.8f5d3198db69')}</div>
         </div>
       </div>
     );
@@ -516,7 +513,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="道路：信息填写"
+          title={coreMessage('core.RoadWorkflow.bcb09d36ad04')}
           showPrev
           showNext
           prevDisabled={saving}
@@ -583,8 +580,8 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 onPointerDownCapture={(e) => e.stopPropagation()}
                 onTouchStartCapture={(e) => e.stopPropagation()}
               >
-                <option value="false">false</option>
-                <option value="true">true</option>
+                <option value="false">{coreMessage('core.RoadWorkflow.fcbcf165908d')}</option>
+                <option value="true">{coreMessage('core.RoadWorkflow.b5bea41b6c62')}</option>
               </select>
             </label>
 
@@ -598,8 +595,8 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 onPointerDownCapture={(e) => e.stopPropagation()}
                 onTouchStartCapture={(e) => e.stopPropagation()}
               >
-                <option value="true">true</option>
-                <option value="false">false</option>
+                <option value="true">{coreMessage('core.RoadWorkflow.b5bea41b6c62')}</option>
+                <option value="false">{coreMessage('core.RoadWorkflow.fcbcf165908d')}</option>
               </select>
             </label>
 
@@ -613,8 +610,8 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 onPointerDownCapture={(e) => e.stopPropagation()}
                 onTouchStartCapture={(e) => e.stopPropagation()}
               >
-                <option value="true">true</option>
-                <option value="false">false</option>
+                <option value="true">{coreMessage('core.RoadWorkflow.b5bea41b6c62')}</option>
+                <option value="false">{coreMessage('core.RoadWorkflow.fcbcf165908d')}</option>
               </select>
             </label>
 
@@ -628,18 +625,18 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 onPointerDownCapture={(e) => e.stopPropagation()}
                 onTouchStartCapture={(e) => e.stopPropagation()}
               >
-                <option value="false">false</option>
-                <option value="true">true</option>
+                <option value="false">{coreMessage('core.RoadWorkflow.fcbcf165908d')}</option>
+                <option value="true">{coreMessage('core.RoadWorkflow.b5bea41b6c62')}</option>
               </select>
             </label>
           </div>
 
           {/* 基本信息 */}
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：中央大道" onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.RoadWorkflow.6159e861e89c')} onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
           <LabeledInput
             label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'catAbbr')}
             value={info.catAbbr}
-            placeholder="例如：HHBE"
+            placeholder={coreMessage('core.RoadWorkflow.7871ff6f3264')}
             onChange={(v) => {
               const nv = normalizeAbbr(v);
               setInfo((prev) => ({ ...prev, catAbbr: nv }));
@@ -649,15 +646,13 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
           <LabeledInput
             label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')}
             value={info.abbr}
-            placeholder="例如：CDA"
+            placeholder={coreMessage('core.RoadWorkflow.ee142d19c712')}
             onChange={(v) => setInfo((prev) => ({ ...prev, abbr: v }))}
           />
-          <div className="text-xs text-gray-600">
-            ID 将写成：{worldPrefix}ROD{info.catAbbr ? `_${info.catAbbr}` : ''}_{abbrNormalized}（abbr/分类代号 仅允许字母数字与 _-）。
-          </div>
+          <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.001733c2be27')}{worldPrefix}{coreMessage('core.RoadWorkflow.9e5b0ee018f9')}{info.catAbbr ? `_${info.catAbbr}` : ''}_{abbrNormalized}{coreMessage('core.RoadWorkflow.a06b641cc098')}</div>
 
           {/* 显式连接关系（ConnectL，可选） */}
-          <p className="text-xs text-gray-600 dark:text-gray-300">ConnectL 非空时，仅按指定方式连接指定道路，停止自然连接并忽略本路的 Blacklist；为空时采用自然连接及 Blacklist。</p>
+          <p className="text-xs text-gray-600 dark:text-gray-300">{coreMessage('core.RoadWorkflow.384506b83fc0')}</p>
           <div className="border rounded p-2">
             <div className="flex items-center justify-between mb-2">
               <div className="text-sm font-semibold">{wfRegistry.getWorkflowGroupLabel(WF_KEY, 'ConnectL')}</div>
@@ -691,8 +686,8 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                       onPointerDownCapture={(e) => e.stopPropagation()}
                       onTouchStartCapture={(e) => e.stopPropagation()}
                     >
-                      <option value="endpoint">端点</option>
-                      <option value="middle">中段</option>
+                      <option value="endpoint">{coreMessage('core.RoadWorkflow.52fff1680de1')}</option>
+                      <option value="middle">{coreMessage('core.RoadWorkflow.74f20f4406a2')}</option>
                     </select>
 
                     <div className="flex-1">
@@ -700,7 +695,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                         bridge={bridge}
                         label=""
                         value={String(row.tgt ?? '')}
-                        placeholder="检索道路（Name/ID），选择后写入ID"
+                        placeholder={coreMessage('core.RoadWorkflow.1968fa29603b')}
                         config={rodSearchCfg}
                         onChange={(v) => {
                           setInfo((prev) => {
@@ -725,7 +720,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-gray-600">不填写则按自然规则连接。</div>
+              <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.57f2bf9c2d7b')}</div>
             )}
           </div>
 
@@ -753,7 +748,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                         bridge={bridge}
                         label=""
                         value={String(id ?? '')}
-                        placeholder="检索道路（Name/ID），选择后写入ID"
+                        placeholder={coreMessage('core.RoadWorkflow.1968fa29603b')}
                         config={rodSearchCfg}
                         onChange={(v) => {
                           setInfo((prev) => {
@@ -777,7 +772,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-gray-600">不填写则不启用黑名单。</div>
+              <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.d35b4711da1a')}</div>
             )}
           </div>
 
@@ -840,14 +835,14 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-gray-600">不填写则不限制出行方式（所有出行方式均可走）。</div>
+              <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.b68a8eebe42f')}</div>
             )}
           </div>
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Speed')}
             value={info.speed}
-            placeholder="例如：4.5（留空则使用默认出行方式速度）"
+            placeholder={coreMessage('core.RoadWorkflow.72c4b8b0e229')}
             onChange={(v) => setInfo((prev) => ({ ...prev, speed: v }))}
             type="number"
           />
@@ -855,7 +850,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'nomenclator')}
             value={info.nomenclator}
-            placeholder="例如：YZ1825"
+            placeholder={coreMessage('core.RoadWorkflow.599de8d03541')}
             onChange={(v) => setInfo((prev) => ({ ...prev, nomenclator: v }))}
           />
 
@@ -864,7 +859,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
             value={String(info.land ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.RoadWorkflow.fa6762e13eee')}
             config={landUnitSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, land: v }))}
           />
@@ -873,7 +868,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdm')}
             value={String(info.uadm ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.RoadWorkflow.fa6762e13eee')}
             config={uadmLandmarkSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, uadm: v }))}
           />
@@ -882,7 +877,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdmG')}
             value={String(info.uadmg ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.RoadWorkflow.fa6762e13eee')}
             config={uadmGSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, uadmg: v }))}
           />
@@ -890,21 +885,19 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')}
             value={info.wiki ?? ''}
-            placeholder="例如：https://..."
+            placeholder={coreMessage('core.RoadWorkflow.5730f4e2e5fc')}
             onChange={(v) => setInfo((prev) => ({ ...prev, wiki: v }))}
           />
 
           {/* extensions */}
           <div className="border-t pt-2">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-semibold">扩展字段（extensions，可选）</div>
+              <div className="text-sm font-semibold">{coreMessage('core.RoadWorkflow.84a4c3e2fe50')}</div>
               <AppButton
                 type="button"
                 className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
                 onClick={addExtensionRow}
-              >
-                添加一行
-              </AppButton>
+              >{coreMessage('core.RoadWorkflow.754ae9e27165')}</AppButton>
             </div>
 
             {extItems.length ? (
@@ -912,7 +905,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                 {extItems.map((it, idx) => (
                   <div key={idx} className="grid grid-cols-12 gap-2 items-end">
                     <label className="col-span-3 space-y-1">
-                      <div className="text-xs opacity-80">Group</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.RoadWorkflow.34ca0e766088')}</div>
                       <input
                         className="w-full border p-1 rounded text-sm"
                         value={it.extGroup}
@@ -923,7 +916,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                       />
                     </label>
                     <label className="col-span-3 space-y-1">
-                      <div className="text-xs opacity-80">Key</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.RoadWorkflow.99a52df3ff3d')}</div>
                       <input
                         className="w-full border p-1 rounded text-sm"
                         value={it.extKey}
@@ -934,7 +927,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                       />
                     </label>
                     <label className="col-span-3 space-y-1">
-                      <div className="text-xs opacity-80">Type</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.RoadWorkflow.baaddf70fb5d')}</div>
                       <select
                         className="w-full border p-1 rounded text-sm"
                         value={it.extType}
@@ -951,7 +944,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                       </select>
                     </label>
                     <label className="col-span-3 space-y-1">
-                      <div className="text-xs opacity-80">Value</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.RoadWorkflow.8e37953d23da')}</div>
                       <input
                         className="w-full border p-1 rounded text-sm"
                         value={it.extValue}
@@ -966,15 +959,13 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
                         type="button"
                         className="px-2 py-1 text-xs rounded border bg-white hover:bg-gray-50"
                         onClick={() => removeExtensionRow(idx)}
-                      >
-                        删除
-                      </AppButton>
+                      >{coreMessage('core.RoadWorkflow.2f9daa828907')}</AppButton>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-gray-500 mt-2">（未添加扩展字段）</div>
+              <div className="text-xs text-gray-500 mt-2">{coreMessage('core.RoadWorkflow.748a3fb93083')}</div>
             )}
           </div>
         </div>
@@ -986,7 +977,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
       <TopNav
-        title="绘制道路"
+        title={coreMessage('core.RoadWorkflow.f9b3c1b376c3')}
         showPrev
         prevDisabled={saving}
         onPrev={() => {
@@ -996,12 +987,8 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
       />
 
       <div className="space-y-2">
-        <div className="text-xs text-gray-600">
-          请在地图上绘制一条道路折线（至少 2 个点）。完成后点击“保存并退出”。
-        </div>
-        <div className="text-xs text-gray-600">
-          立交规则：不同 Level 的道路在空间相交时不会连通（导航构图使用）。
-        </div>
+        <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.08a4b1f7882b')}</div>
+        <div className="text-xs text-gray-600">{coreMessage('core.RoadWorkflow.63dce4bafa86')}</div>
 
         {saveError ? <div className="text-xs text-rose-600">{saveError}</div> : null}
 
@@ -1012,7 +999,7 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
             disabled={!canCommit}
             onClick={handleCommit}
           >
-            {saving ? '保存中…' : '保存并退出'}
+            {saving ? coreMessage('core.RoadWorkflow.ff509c9ba052') : coreMessage('core.RoadWorkflow.ed2c563efd0e')}
           </AppButton>
 
           <AppButton
@@ -1022,14 +1009,10 @@ export default function RoadWorkflow(props: WorkflowComponentProps) {
               bridgeRef.current.clearTempPoints();
               setSaveError('');
             }}
-          >
-            清空草稿
-          </AppButton>
+          >{coreMessage('core.RoadWorkflow.b5c4f91f1ee4')}</AppButton>
         </div>
 
-        <div className="text-xs text-gray-500">
-          草稿点数：{draftLine.length}（需要 ≥2）
-        </div>
+        <div className="text-xs text-gray-500">{coreMessage('core.RoadWorkflow.59b80d1598d3')}{draftLine.length}{coreMessage('core.RoadWorkflow.7ad47e85e3fc')}</div>
       </div>
     </div>
   );

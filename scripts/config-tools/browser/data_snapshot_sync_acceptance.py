@@ -9,12 +9,24 @@ def page(scenario):
  b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/data-sync-settings.html?'+scenario})
  b.wait('Boolean(window.dataSyncFixture)',45)
  return b
-for scenario in ['scenario=anonymous','scenario=contributor','scenario=unbound','mode=offline']:
+for scenario in ['scenario=reviewer','scenario=admin','scenario=anonymous','scenario=contributor','scenario=unbound','mode=offline']:
  b=page(scenario);time.sleep(.5)
- assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))"),scenario
+ assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('管理员设置'))"),scenario
  assert b.evaluate('window.dataSyncFixture.calls.length')==0,scenario
  checks.append({'scenario':scenario,'hidden':True,'remoteRequests':0});b.call('Page.close');b.ws.close()
-for scenario in ['reviewer','lost','disabled']:
+b=page('scenario=lock')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('开启上传锁')")
+b.click('开启上传锁');b.click('取消')
+b.click('开启上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('解除上传锁') && document.body.innerText.includes('已回读确认')")
+b.screenshot('upload-lock-confirmed.png')
+b.click('解除上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('开启上传锁') && document.body.innerText.includes('状态版本 3')")
+assert not b.errors,b.errors
+checks.append({'scenario':'lock','lostResponseReconciled':True})
+b.call('Page.close');b.ws.close()
+for scenario in ['maintainer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
  assert b.evaluate('window.dataSyncFixture.calls.length')==0
@@ -22,7 +34,7 @@ for scenario in ['reviewer','lost','disabled']:
  b.wait("document.body.innerText.includes('当前执行与排队')")
  assert b.evaluate("document.body.innerText.includes('当前尚未确定目标版本')")
  assert b.evaluate("document.body.innerText.includes('批次 49')")
- assert b.evaluate("![...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步')")
+ assert b.evaluate("[...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步')")
  if scenario=='disabled':
   assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='数据同步').disabled")
  else:

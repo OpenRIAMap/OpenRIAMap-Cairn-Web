@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import { Component, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ConfigDialog } from './ConfigDialog';
 import {configurationSourceLabel} from '../configRuntime/formalConfiguration';
@@ -20,7 +21,7 @@ const metadataText=(value:unknown,fallback='未知')=>typeof value==='string'||t
 
 class WorkspaceBoundary extends Component<{children:ReactNode;onReset:()=>void},{error:string}>{
   state={error:''};static getDerivedStateFromError(error:Error){return {error:error.message};}
-  render(){return this.state.error?<div role="alert" className="m-6 rounded border bg-white p-5">编辑工作区无法安全显示：{this.state.error}。本地检查点未被清除。<button className="ml-3 rounded border p-2" onClick={this.props.onReset}>恢复当前正式配置</button></div>:this.props.children;}
+  render(){return this.state.error?<div role="alert" className="m-6 rounded border bg-white p-5">{webMessage('web.WorkspaceHost.889849168e86')}{this.state.error}{webMessage('web.WorkspaceHost.45c7a4aa7cb5')}<button className="ml-3 rounded border p-2" onClick={this.props.onReset}>{webMessage('web.WorkspaceHost.18bcf5d8380e')}</button></div>:this.props.children;}
 }
 export function ConfigBootstrap({children,onClose}:{children:ReactNode;onClose:()=>void}){
   const [ready,setReady]=useState(false),[pending,setPending]=useState<WorkspaceCheckpoint>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[formal,setFormal]=useState<ConfigurationIdentity>();
@@ -47,15 +48,15 @@ export function ConfigBootstrap({children,onClose}:{children:ReactNode;onClose:(
   const navigate=(action:()=>void)=>{after.current=action;if(needsWorkspaceExitPrompt())setLeaving(true);else void finish(true);};
   const status=currentValidation(pending?.validation,pending?.generation??-1)?pending?.validation?.report.valid?'已核验，尚未发布':'全局核验未通过':pending?.validation?'核验已失效':'尚未核验／有未保存内容';
   if(!ready)return <div className="flex h-screen items-center justify-center bg-slate-100">
-    {pending?<ConfigDialog open title="检测到本机编辑缓存" onClose={onClose} busy={busy}>
-      <p>本机：{metadataText(pending.config?.packageId,'未知配置')} · 配置 r{metadataText(pending.config?.revision,'?')} · 契约 c{metadataText(pending.config?.contractRevision,'?')}{pending.baselineSource ? ` · 编辑基线 ${configurationSourceLabel(pending.baselineSource)}` : ''}</p>
-      <p>最后缓存：{metadataText(pending.updatedAt)} · {status}</p><p>权威正式配置：{formal?`配置 r${formal.revision} · 契约 c${formal.contractRevision}`:'暂未取得，可继续恢复本机稿。'}</p>
-      <p className="text-sm text-slate-600">选择前不会启用或改写缓存。恢复默认将清除这一工作区，并读取当前正式配置。</p>
-      <div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void choose(true)}>继续编辑</button><button disabled={busy} className="rounded border px-3 py-2" onClick={()=>void choose(false)}>恢复默认</button></div>{error?<p role="alert" className="break-words text-rose-700">{error}</p>:null}
-    </ConfigDialog>:<div role="status" className="rounded border bg-white p-5">{error||'正在加载当前正式配置…'}{error?<button className="ml-3 rounded border px-3 py-2" onClick={()=>location.reload()}>重新加载</button>:null}</div>}
+    {pending?<ConfigDialog open title={webMessage('web.WorkspaceHost.113a037f5300')} onClose={onClose} busy={busy}>
+      <p>{webMessage('web.WorkspaceHost.3cdda3c8b64c')}{metadataText(pending.config?.packageId,'未知配置')}{webMessage('web.WorkspaceHost.a665b7a74d12')}{metadataText(pending.config?.revision,'?')}{webMessage('web.WorkspaceHost.9c348ee2ed0b')}{metadataText(pending.config?.contractRevision,'?')}{pending.baselineSource ? webMessage('web.WorkspaceHost.ece0f01ec262',{value0:String(configurationSourceLabel(pending.baselineSource))}) : ''}</p>
+      <p>{webMessage('web.WorkspaceHost.2bdf401cc2d1')}{metadataText(pending.updatedAt)} · {status}</p><p>{webMessage('web.WorkspaceHost.843088520f6f')}{formal?webMessage('web.WorkspaceHost.56027b9bb14d',{value0:String(formal.revision),value1:String(formal.contractRevision)}):webMessage('web.WorkspaceHost.54abfef95965')}</p>
+      <p className="text-sm text-slate-600">{webMessage('web.WorkspaceHost.8a4e72ea3dac')}</p>
+      <div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void choose(true)}>{webMessage('web.WorkspaceHost.fd4b9e3b6c68')}</button><button disabled={busy} className="rounded border px-3 py-2" onClick={()=>void choose(false)}>{webMessage('web.WorkspaceHost.ba2e93e73037')}</button></div>{error?<p role="alert" className="break-words text-rose-700">{error}</p>:null}
+    </ConfigDialog>:<div role="status" className="rounded border bg-white p-5">{error||'正在加载当前正式配置…'}{error?<button className="ml-3 rounded border px-3 py-2" onClick={()=>location.reload()}>{webMessage('web.WorkspaceHost.7bdd5ce1e298')}</button>:null}</div>}
   </div>;
   return <Navigation.Provider value={navigate}>{error&&!leaving?<div role="alert" className="fixed left-2 top-2 z-[5100] rounded border bg-white p-3 text-rose-800">{error}</div>:null}<WorkspaceBoundary onReset={()=>void startDefaultWorkspace().then(()=>location.reload()).catch(reason=>setError(String(reason)))}>{children}</WorkspaceBoundary>
-    {workspace.writeError?<div role="alert" className="fixed bottom-2 left-2 z-[5100] max-w-lg rounded border border-rose-300 bg-white p-3 text-sm text-rose-800">本地缓存失败：{workspace.writeError}<button className="ml-2 rounded border p-1" onClick={()=>void flushWorkspace().catch(()=>undefined)}>重试缓存</button></div>:null}
-    <ConfigDialog open={leaving} title="退出配置编辑" onClose={()=>setLeaving(false)} busy={busy}><p>{workspace.validation&&currentValidation(workspace.validation,workspace.generation)?'当前全局核验未通过。':'当前编辑内容尚未完成有效的全局核验，或仍有未保存区域。'}是否缓存到本地？</p><p className="text-sm">确认后保留当前工作区；取消缓存将清除本机工作区，下次从当前正式配置开始。</p><div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void finish(true)}>确认，缓存并退出</button><button disabled={busy} className="rounded border px-3 py-2" onClick={()=>void finish(false)}>取消缓存，清除并退出</button></div>{error?<p role="alert" className="text-rose-700">{error}</p>:null}</ConfigDialog>
+    {workspace.writeError?<div role="alert" className="fixed bottom-2 left-2 z-[5100] max-w-lg rounded border border-rose-300 bg-white p-3 text-sm text-rose-800">{webMessage('web.WorkspaceHost.aecb4bb1c0a6')}{workspace.writeError}<button className="ml-2 rounded border p-1" onClick={()=>void flushWorkspace().catch(()=>undefined)}>{webMessage('web.WorkspaceHost.23666fef4ea4')}</button></div>:null}
+    <ConfigDialog open={leaving} title={webMessage('web.WorkspaceHost.2c4c0b34f1ee')} onClose={()=>setLeaving(false)} busy={busy}><p>{workspace.validation&&currentValidation(workspace.validation,workspace.generation)?webMessage('web.WorkspaceHost.b901737265fa'):webMessage('web.WorkspaceHost.202f9953bc6b')}{webMessage('web.WorkspaceHost.1d08b98fdc74')}</p><p className="text-sm">{webMessage('web.WorkspaceHost.c755bf76b53c')}</p><div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void finish(true)}>{webMessage('web.WorkspaceHost.c9cfc71577b0')}</button><button disabled={busy} className="rounded border px-3 py-2" onClick={()=>void finish(false)}>{webMessage('web.WorkspaceHost.7e896e9dedf3')}</button></div>{error?<p role="alert" className="text-rose-700">{error}</p>:null}</ConfigDialog>
   </Navigation.Provider>;
 }

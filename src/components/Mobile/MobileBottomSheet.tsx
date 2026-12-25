@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import AppButton from '@/components/ui/AppButton';
 import AppCard from '@/components/ui/AppCard';
 import { ChevronDown, ChevronUp, X } from 'lucide-react';
@@ -75,7 +76,7 @@ export default function MobileBottomSheet({
               <AppButton
                 onClick={onToggleCollapsed}
                 className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800 rounded-full px-1.5 py-1 shrink-0"
-                title={previewMode ? '展开面板' : '折叠面板'}
+                title={previewMode ? webMessage('web.MobileBottomSheet.41457ebc161b') : webMessage('web.MobileBottomSheet.24cc7160a77a')}
               >
                 <span className="block w-10 h-1 rounded-full bg-gray-300" />
                 {previewMode ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -85,7 +86,7 @@ export default function MobileBottomSheet({
             <AppButton
               onClick={onClose}
               className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-full shrink-0"
-              title="关闭"
+              title={webMessage('web.MobileBottomSheet.3fd47edce45b')}
             >
               <X className="w-4 h-4" />
             </AppButton>

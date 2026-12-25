@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import type {RuleDataSourceSnapshot} from '../components/Rules/data/formalDataSourceRuntime';
 import type { FormalCacheRecord } from '../configRuntime/formalCache';
 import type { RuleWorldDataset } from '../components/Rules/data/sourceTypes';
@@ -14,11 +15,11 @@ const textHash=(text:string)=>hash(new TextEncoder().encode(text));
 async function open():Promise<IDBDatabase>{
   return new Promise((resolve,reject)=>{
     const request=indexedDB.open(databaseName,1);let settled=false;
-    const timer=setTimeout(()=>{settled=true;reject(Error('离线快照存储读取超时。'));},3000);
+    const timer=setTimeout(()=>{settled=true;reject(Error(webMessage('web.snapshotStore.76b85dae5430')));},3000);
     request.onupgradeneeded=()=>{request.result.createObjectStore('snapshots',{keyPath:'id'});request.result.createObjectStore('pointers');};
     request.onsuccess=()=>{clearTimeout(timer);if(settled){request.result.close();return;}settled=true;request.result.onversionchange=()=>request.result.close();resolve(request.result);};
     request.onerror=()=>{clearTimeout(timer);settled=true;reject(request.error);};
-    request.onblocked=()=>{clearTimeout(timer);settled=true;reject(Error('离线快照存储被其他页面占用。'));};
+    request.onblocked=()=>{clearTimeout(timer);settled=true;reject(Error(webMessage('web.snapshotStore.3a8b57f86b97')));};
   });
 }
 const identity=(snapshot:Omit<OfflineSnapshot,'id'>)=>({buildId:snapshot.buildId,scope:snapshot.scope??'full',configuration:snapshot.configuration.identity,...(snapshot.configuration.gallery?{gallery:snapshot.configuration.gallery.sha256}:{}),
@@ -28,16 +29,16 @@ export async function createOfflineSnapshot(input:{buildId:string;scope?:'full'|
   if(!input.buildId||!input.enabledWorlds.length||new Set(input.worlds.map(row=>row.worldId)).size!==input.worlds.length
     ||input.enabledWorlds.some(id=>!input.worlds.some(row=>row.worldId===id))||input.worlds.length!==input.enabledWorlds.length
     ||((input.scope??'full')==='full'&&!input.symbols.length)||new Set(input.symbols.map(row=>row.key)).size!==input.symbols.length
-    ||input.symbols.some(row=>!row.key||!/^[a-f0-9]{64}$/.test(row.sha256)))throw Error('离线快照范围不完整。');
-  if(await hash(input.configuration.bytes)!==input.configuration.identity.configSha256)throw Error('离线配置内容校验失败。');
+    ||input.symbols.some(row=>!row.key||!/^[a-f0-9]{64}$/.test(row.sha256)))throw Error(webMessage('web.snapshotStore.9912baa07f08'));
+  if(await hash(input.configuration.bytes)!==input.configuration.identity.configSha256)throw Error(webMessage('web.snapshotStore.5509f4f1b547'));
   const worlds:SnapshotWorld[]=[];
   for(const inputDataset of input.worlds){
     const {cachePersistence:_runtimeStatus,localRecovery:_recovery,features,...metadata}=inputDataset;
     const dataset={...metadata,features};
-    if((!dataset.releaseId&&!dataset.unpublished)||!dataset.sourceId||!dataset.transportId||!Array.isArray(dataset.features))throw Error('离线世界来源或内容不完整：'+dataset.worldId);
+    if((!dataset.releaseId&&!dataset.unpublished)||!dataset.sourceId||!dataset.transportId||!Array.isArray(dataset.features))throw Error(webMessage('web.snapshotStore.8b287a6cea71')+dataset.worldId);
     const source=input.sources[dataset.worldId];
-    if(!source||source.sourceId!==dataset.sourceId||source.transportId!==dataset.transportId||source.readerSchemaVersion!==dataset.readerSchemaVersion)throw Error('离线世界来源身份不一致：'+dataset.worldId);
-    if(dataset.unpublished&&!await verifyUnpublishedWorld(dataset,source))throw Error('未发布世界的来源缺席证明无效：'+dataset.worldId);
+    if(!source||source.sourceId!==dataset.sourceId||source.transportId!==dataset.transportId||source.readerSchemaVersion!==dataset.readerSchemaVersion)throw Error(webMessage('web.snapshotStore.b9bfb7f84155')+dataset.worldId);
+    if(dataset.unpublished&&!await verifyUnpublishedWorld(dataset,source))throw Error(webMessage('web.snapshotStore.73828ce5f337')+dataset.worldId);
     worlds.push({worldId:dataset.worldId,sha256:await textHash(JSON.stringify({dataset,source})),dataset:structuredClone(dataset),source:structuredClone(source)});
   }
   const value={schemaVersion:'cairnmap.offline-snapshot.v1' as const,scope:input.scope??'full',buildId:input.buildId,configuration:structuredClone(input.configuration),
@@ -56,7 +57,7 @@ export async function commitOfflineSnapshot(snapshot:OfflineSnapshot,signal?:Abo
     const prior=priorId?await request<ReferenceSnapshot|undefined>(snapshots.get(priorId)):undefined;
     const latestId=await request<string|undefined>(pointers.get('latest'));
     const latest=latestId?await request<ReferenceSnapshot|undefined>(snapshots.get(latestId)):undefined;
-    if(prior&&(prior.createdAt>snapshot.createdAt||prior.scope!=='world-recovery'&&snapshot.scope==='world-recovery'))throw Error('已存在更新或更完整的离线快照。');
+    if(prior&&(prior.createdAt>snapshot.createdAt||prior.scope!=='world-recovery'&&snapshot.scope==='world-recovery'))throw Error(webMessage('web.snapshotStore.070014631090'));
     const keys=await request(pointers.getAllKeys());
     const historical=await Promise.all(keys.filter(candidate=>String(candidate).startsWith('build:')&&candidate!==key).map(async candidate=>{
       const id=await request<string|undefined>(pointers.get(candidate));
@@ -128,11 +129,11 @@ export async function verifyOfflineSnapshot(snapshot:OfflineSnapshot,buildId:str
   if(snapshot.schemaVersion!=='cairnmap.offline-snapshot.v1'||snapshot.buildId!==buildId||!snapshot.worlds.length||((snapshot.scope??'full')==='full'&&!snapshot.symbols.length)
     ||new Set(snapshot.symbols.map(row=>row.key)).size!==snapshot.symbols.length||snapshot.symbols.some(row=>!row.key||!/^[a-f0-9]{64}$/.test(row.sha256))
     ||snapshot.enabledWorlds.length!==snapshot.worlds.length||new Set(snapshot.worlds.map(row=>row.worldId)).size!==snapshot.worlds.length
-    ||snapshot.enabledWorlds.some(id=>!snapshot.worlds.some(row=>row.worldId===id)))throw Error('本地快照不完整或与当前应用版本不兼容，请联网完成缓存。');
+    ||snapshot.enabledWorlds.some(id=>!snapshot.worlds.some(row=>row.worldId===id)))throw Error(webMessage('web.snapshotStore.2771cffbe528'));
   if(await hash(snapshot.configuration.bytes)!==snapshot.configuration.identity.configSha256
-    ||await textHash(JSON.stringify(identity(snapshot)))!==snapshot.id)throw Error('本地快照身份或配置内容损坏，请联网重新缓存。');
+    ||await textHash(JSON.stringify(identity(snapshot)))!==snapshot.id)throw Error(webMessage('web.snapshotStore.a7ff223c4d26'));
   for(const world of snapshot.worlds){
     if(world.worldId!==world.dataset.worldId||await textHash(JSON.stringify({dataset:world.dataset,source:world.source}))!==world.sha256
-      ||world.dataset.unpublished&&!await verifyUnpublishedWorld(world.dataset,world.source))throw Error('本地世界缓存损坏：'+world.worldId+'，请联网重新缓存。');
+      ||world.dataset.unpublished&&!await verifyUnpublishedWorld(world.dataset,world.source))throw Error(webMessage('web.snapshotStore.67e3a46eda52')+world.worldId+webMessage('web.snapshotStore.a65a20be1a46'));
   }
 }

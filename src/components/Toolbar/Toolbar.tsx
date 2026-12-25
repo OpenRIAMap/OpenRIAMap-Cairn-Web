@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {RichTextView} from '@/configStudio/RichTextComponents';
 import type {RichTextDocument} from '@/configStudio/richText';
 import { moduleEnabled } from '@/core/project/applicationRuntime';
@@ -45,12 +46,10 @@ function ToolbarButtons({
       <AppButton
         disabled={!moduleEnabled('navigation')} onClick={onNavigationClick}
         className={`${buttonClass} hover:bg-blue-50 hover:text-blue-600`}
-        title="路径规划"
+        title={webMessage('web.Toolbar.a9f33c20dd02')}
       >
         <Navigation className="w-5 h-5" />
-        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-          路径规划
-        </span>
+        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.a9f33c20dd02')}</span>
       </AppButton>
 
       {!mobile && <div className="w-px h-6 bg-gray-200" />}
@@ -58,24 +57,20 @@ function ToolbarButtons({
       <AppButton
         onClick={onAttributeQueryClick}
         className={`${buttonClass} hover:bg-emerald-50 hover:text-emerald-600`}
-        title="按属性查询"
+        title={webMessage('web.Toolbar.e26cf63a956e')}
       >
         <Filter className="w-5 h-5" />
-        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-          按属性查询
-        </span>
+        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.e26cf63a956e')}</span>
       </AppButton>
 
 {LINES_FEATURE_ENABLED && (
       <AppButton
         onClick={onLinesClick}
         className={`${buttonClass} hover:bg-gray-100 hover:text-gray-800`}
-        title="线路列表"
+        title={webMessage('web.Toolbar.26a036948368')}
       >
         <List className="w-5 h-5" />
-        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-          线路列表
-        </span>
+        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.26a036948368')}</span>
       </AppButton>
 )}
 
@@ -83,35 +78,29 @@ function ToolbarButtons({
   <AppButton
     onClick={onPlayersClick}
     className={`${buttonClass} hover:bg-cyan-50 hover:text-cyan-600`}
-    title="在线玩家"
+    title={webMessage('web.Toolbar.d22b87455752')}
   >
     <Users className="w-5 h-5" />
-    <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-      在线玩家
-    </span>
+    <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.d22b87455752')}</span>
   </AppButton>
 )}
 
       <AppButton
         onClick={onHelpClick}
         className={`${buttonClass} hover:bg-gray-100 hover:text-gray-800`}
-        title="帮助"
+        title={webMessage('web.Toolbar.a57cfcb8428d')}
       >
         <HelpCircle className="w-5 h-5" />
-        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-          帮助
-        </span>
+        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.a57cfcb8428d')}</span>
       </AppButton>
 
       <AppButton
         disabled={!moduleEnabled('settings')} onClick={onSettingsClick}
         className={`${buttonClass} hover:bg-gray-100 hover:text-gray-800`}
-        title="设置"
+        title={webMessage('web.Toolbar.df3d58c7d84b')}
       >
         <Settings className="w-5 h-5" />
-        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>
-          设置
-        </span>
+        <span className={`absolute -bottom-8 left-1/2 -translate-x-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none ${mobile ? 'hidden' : ''}`}>{webMessage('web.Toolbar.df3d58c7d84b')}</span>
       </AppButton>
     </>
   );
@@ -137,9 +126,9 @@ const MAP_STYLE_OPTIONS: Array<{
   icon: React.ReactNode;
   description: string;
 }> = [
-  { value: 'default', label: '原版', icon: <Map className="w-5 h-5" />, description: '卫星原始渲染' },
-  { value: 'watercolor', label: '淡彩', icon: <Palette className="w-5 h-5" />, description: '柔和水彩风格' },
-  { value: 'sketch', label: '素描', icon: <Pencil className="w-5 h-5" />, description: '手绘地图风格' },
+  { value: 'default', label: webMessage('web.Toolbar.24308e2f6efc'), icon: <Map className="w-5 h-5" />, description: webMessage('web.Toolbar.a29a1bb0046d') },
+  { value: 'watercolor', label: webMessage('web.Toolbar.584c919897f1'), icon: <Palette className="w-5 h-5" />, description: webMessage('web.Toolbar.64f2e72ef1fd') },
+  { value: 'sketch', label: webMessage('web.Toolbar.dd90fca76346'), icon: <Pencil className="w-5 h-5" />, description: webMessage('web.Toolbar.d35adddfdde7') },
 ];
 
 interface MapStyleSelectorProps {
@@ -178,7 +167,7 @@ function MapStyleSelector({ mapStyle, onToggleMapStyle }: MapStyleSelectorProps)
             ? 'bg-amber-100 text-amber-600'
             : 'hover:bg-gray-100 text-gray-400'
         }`}
-        title="地图风格"
+        title={webMessage('web.Toolbar.d836c3267c04')}
       >
         {currentStyle.icon}
         <span className="absolute right-full mr-2 top-1/2 -translate-y-1/2 text-xs bg-gray-800 text-white px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none max-md:hidden">
@@ -222,42 +211,36 @@ export function AboutCard({ onClose,content }: AboutCardProps) {
   return (
     <AppCard className="bg-white/90">
       <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
-        <h3 className="font-bold text-gray-800">关于</h3>
+        <h3 className="font-bold text-gray-800">{webMessage('web.Toolbar.52d25a9e30ba')}</h3>
         <AppButton
           onClick={onClose}
           className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-          title="关闭"
+          title={webMessage('web.Toolbar.3fd47edce45b')}
         >
           <X className="w-4 h-4" />
         </AppButton>
       </div>
       {content?<div className="p-4 text-sm text-gray-600"><RichTextView value={content}/></div>:<>      <div className="p-4 text-xs text-gray-600 space-y-2">
-        <div className="bg-yellow-50 border border-yellow-200 rounded px-2 py-1 text-yellow-700">
-          该平台正在测试中
+        <div className="bg-yellow-50 border border-yellow-200 rounded px-2 py-1 text-yellow-700">{webMessage('web.Toolbar.c40924394ad7')}</div>
+        <div>
+          <span className="font-medium text-gray-800">{webMessage('web.Toolbar.2553e321b5bb')}</span>
+          <span>{webMessage('web.Toolbar.3741ad3ee770')}</span>
         </div>
         <div>
-          <span className="font-medium text-gray-800">开发：</span>
-          <span>Venti_Lynn</span>
+          <span className="font-medium text-gray-800">{webMessage('web.Toolbar.90542ca93078')}</span>
+          <span>{webMessage('web.Toolbar.e28fd19fb2b9')}</span>
         </div>
         <div>
-          <span className="font-medium text-gray-800">测绘/测量控件：</span>
-          <span>Ozstk639</span>
-        </div>
-        <div>
-          <span className="font-medium text-gray-800">数据来源：</span>
+          <span className="font-medium text-gray-800">{webMessage('web.Toolbar.3940f34240d7')}</span>
           <div className="mt-1 space-y-0.5 text-gray-600">
             <div>
-              <a href="https://satellite.ria.red/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                莉亚红一号卫星
-              </a>
+              <a href="https://satellite.ria.red/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{webMessage('web.Toolbar.20373fc83606')}</a>
             </div>
-            <div>秋月白</div>
-            <div>FY_杨</div>
-            <div>暗夜</div>
+            <div>{webMessage('web.Toolbar.f6dd6eef24c4')}</div>
+            <div>{webMessage('web.Toolbar.232ac311218e')}</div>
+            <div>{webMessage('web.Toolbar.5983aef15a0a')}</div>
             <div>
-              <a href="https://ria-data.vercel.app/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">
-                莉亚数据开放平台
-              </a>
+              <a href="https://ria-data.vercel.app/" target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline">{webMessage('web.Toolbar.11fb37f4d609')}</a>
             </div>
           </div>
         </div>
@@ -290,7 +273,7 @@ function LayerControlButtons({
       <div className="cm-layer-control-buttons flex flex-wrap items-center gap-1">
         {hasExtra ? <div className="cm-layer-control-extras flex flex-wrap items-center gap-1">{children}</div> : null}
         <ToolIconButton
-          label="淡化背景"
+          label={webMessage('web.Toolbar.7585a64df23a')}
           icon={<Moon className="w-5 h-5" />}
           active={dimBackground}
           tone="purple"

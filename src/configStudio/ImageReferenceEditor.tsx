@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {getProjectGallery, type ProjectGallery} from '../configRuntime/projectGallery';
 import {VerifiedGalleryImage} from '../configRuntime/VerifiedGalleryImage';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
@@ -32,23 +33,23 @@ export function ImageReferenceEditor({ value, contractRevision, onChange }: { va
     finally { if (mounted.current) setLoading(false); }
   };
   const sourceForm = contractRevision >= 17 ? value.sourceForm : 'url';
-  return <section className="space-y-2" aria-label="图片来源形式设置">
-    {contractRevision >= 17 ? <HelpLabel context="ImageReferenceEditor" className="text-xs">来源形式<select aria-label="来源形式" disabled={loading} className={symbolInput} value={sourceForm ?? ''} onChange={event => {
+  return <section className="space-y-2" aria-label={webMessage('web.ImageReferenceEditor.3409283f65b9')}>
+    {contractRevision >= 17 ? <HelpLabel context="ImageReferenceEditor" className="text-xs">{webMessage('web.ImageReferenceEditor.e82a32d3ddb6')}<select aria-label={webMessage('web.ImageReferenceEditor.e82a32d3ddb6')} disabled={loading} className={symbolInput} value={sourceForm ?? ''} onChange={event => {
       if (sourceForm === 'url' || sourceForm === 'library') drafts.current[sourceForm] = value.url;
       const next = event.target.value as ImageSourceForm;
       onChange({ ...value, sourceForm: next, url: drafts.current[next] ?? '' });
     }}>
-      {sourceForm !== 'url' && sourceForm !== 'library' ? <option value="">请选择来源形式（待核验）</option> : null}
-      <option value="url">URL</option><option value="library">图片库</option>
-    </select></HelpLabel> : <p className="text-xs text-slate-500">当前契约使用 URL；图片库选择需先迁移至 c17。</p>}
+      {sourceForm !== 'url' && sourceForm !== 'library' ? <option value="">{webMessage('web.ImageReferenceEditor.67cfe1d1cead')}</option> : null}
+      <option value="url">{webMessage('web.ImageReferenceEditor.e7a241debad5')}</option><option value="library">{webMessage('web.ImageReferenceEditor.92329a98bf7a')}</option>
+    </select></HelpLabel> : <p className="text-xs text-slate-500">{webMessage('web.ImageReferenceEditor.853a4ee3de93')}</p>}
     {sourceForm === 'library' ? <>
       <button type="button" disabled={loading} className="flex w-full items-center gap-2 rounded border border-violet-300 bg-violet-50 px-3 py-2 text-sm text-violet-800 disabled:opacity-40" onClick={choose}>
         {value.url && imageLibraryFilename(value.url) ? <VerifiedGalleryImage url={value.url} gallery={previewGallery} alt="" className="h-9 w-9 shrink-0 object-contain" onError={() => setResourceProblem('图片加载失败，原引用已保留；使用全局回退。')} /> : null}
-        <span className="min-w-0 break-all">{loading ? '正在打开图片库…' : value.url ? `图片选择：${imageLibraryFilename(value.url) ?? value.url}` : '从图片库选择'}</span>
+        <span className="min-w-0 break-all">{loading ? webMessage('web.ImageReferenceEditor.c1754445b4b1') : value.url ? webMessage('web.ImageReferenceEditor.0d8166584578',{value0:String(imageLibraryFilename(value.url) ?? value.url)}) : webMessage('web.ImageReferenceEditor.365de4623071')}</span>
       </button>
       {resourceProblem ? <p role="status" className="text-xs text-amber-800">{resourceProblem}</p> : null}
-    </> : sourceForm === 'url' ? <HelpLabel context="ImageReferenceEditor" className="text-xs">图片 URL<input aria-label="图片 URL" className={symbolInput} value={value.url} placeholder="https://… 或同站相对地址" onChange={event => onChange({ ...value, url: event.target.value })} /></HelpLabel> : <p role="alert" className="text-xs text-rose-700">缺少有效的来源形式，请明确选择；不会根据地址推断。</p>}
-    {loadProblem ? <p role="alert" className="text-xs text-rose-700">{loadProblem} <button type="button" className="rounded border px-2 py-1" onClick={choose}>重试打开图片库</button></p> : null}
+    </> : sourceForm === 'url' ? <HelpLabel context="ImageReferenceEditor" className="text-xs">{webMessage('web.ImageReferenceEditor.5146a7b2233c')}<input aria-label={webMessage('web.ImageReferenceEditor.5146a7b2233c')} className={symbolInput} value={value.url} placeholder={webMessage('web.ImageReferenceEditor.9ce9f7c96c88')} onChange={event => onChange({ ...value, url: event.target.value })} /></HelpLabel> : <p role="alert" className="text-xs text-rose-700">{webMessage('web.ImageReferenceEditor.4916e569328e')}</p>}
+    {loadProblem ? <p role="alert" className="text-xs text-rose-700">{loadProblem} <button type="button" className="rounded border px-2 py-1" onClick={choose}>{webMessage('web.ImageReferenceEditor.f7bbd105c203')}</button></p> : null}
     {open && Picker ? <Picker url={value.url} onClose={() => setOpen(false)} onConfirm={url => { onChange({ ...value, sourceForm: 'library', url }); setOpen(false); }} /> : null}
   </section>;
 }

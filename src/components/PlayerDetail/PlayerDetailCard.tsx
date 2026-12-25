@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 /**
  * 玩家详情卡片组件
  * 展示选中玩家的动态状态信息。
@@ -58,11 +59,9 @@ export function PlayerDetailCard({
           data-draggable-close
           onClick={onClose}
           className="sr-only"
-          aria-label="关闭"
-          title="关闭"
-        >
-          关闭
-        </button>
+          aria-label={webMessage('web.PlayerDetailCard.3fd47edce45b')}
+          title={webMessage('web.PlayerDetailCard.3fd47edce45b')}
+        >{webMessage('web.PlayerDetailCard.3fd47edce45b')}</button>
       ) : null}
 
       {/* 头部 */}
@@ -81,16 +80,16 @@ export function PlayerDetailCard({
           <AppButton
             onClick={() => onNavigate?.(player)}
             className="flex h-7 w-7 items-center justify-center rounded text-white/90 transition hover:bg-white/15 hover:text-white"
-            title="导航到玩家"
-            aria-label="导航到玩家"
+            title={webMessage('web.PlayerDetailCard.821e8cbb1a7e')}
+            aria-label={webMessage('web.PlayerDetailCard.821e8cbb1a7e')}
           >
             <Navigation className="h-4 w-4" />
           </AppButton>
           <AppButton
             onClick={handleShare}
             className="flex h-7 w-7 items-center justify-center rounded text-white/90 transition hover:bg-white/15 hover:text-white"
-            title={copied ? '已复制' : '分享玩家'}
-            aria-label={copied ? '已复制' : '分享玩家'}
+            title={copied ? webMessage('web.PlayerDetailCard.8f6f8d979c98') : webMessage('web.PlayerDetailCard.f8c4152f2618')}
+            aria-label={copied ? webMessage('web.PlayerDetailCard.8f6f8d979c98') : webMessage('web.PlayerDetailCard.f8c4152f2618')}
           >
             {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
           </AppButton>
@@ -98,8 +97,8 @@ export function PlayerDetailCard({
             <AppButton
               onClick={onClose}
               className="flex h-7 w-7 items-center justify-center rounded text-white/90 transition hover:bg-white/15 hover:text-white"
-              title="关闭"
-              aria-label="关闭"
+              title={webMessage('web.PlayerDetailCard.3fd47edce45b')}
+              aria-label={webMessage('web.PlayerDetailCard.3fd47edce45b')}
             >
               <X className="h-4 w-4" />
             </AppButton>
@@ -113,7 +112,7 @@ export function PlayerDetailCard({
         <div className="mb-4">
           <div className="mb-1 flex items-center gap-2 text-sm text-gray-600">
             <Heart className="h-4 w-4 text-red-500" />
-            <span>生命值</span>
+            <span>{webMessage('web.PlayerDetailCard.1a256e637621')}</span>
             <span className="ml-auto font-medium text-gray-800">
               {healthValue.toFixed(0)} / 20
             </span>
@@ -130,7 +129,7 @@ export function PlayerDetailCard({
         <div>
           <div className="mb-1 flex items-center gap-2 text-sm text-gray-600">
             <Shield className="h-4 w-4 text-blue-500" />
-            <span>护甲值</span>
+            <span>{webMessage('web.PlayerDetailCard.e289369cd8c8')}</span>
             <span className="ml-auto font-medium text-gray-800">
               {armorValue.toFixed(0)} / 20
             </span>

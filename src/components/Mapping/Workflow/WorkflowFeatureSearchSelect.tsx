@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeRuleSourceWorldId } from '@/core/project/worldIdentity';
 import type { WorkflowBridge } from './WorkflowHost';
@@ -9,7 +10,7 @@ export { buildWorkflowSearchOptionsFromFeatures, filterWorkflowSearchOptions } f
 export type { SearchSelectConfig, SearchPoolOption } from './workflowSearchPool';
 
 type Props = { required?:boolean; bridge: WorkflowBridge; label: string; value: string; onChange: (value: string) => void; placeholder?: string; config: SearchSelectConfig; disabled?: boolean };
-const stageLabels: Record<string,string> = { 'world-version':'正在确认数据发布', 'world-cache-check':'正在检查数据缓存', 'world-index-scan':'正在读取数据目录', 'world-chunk-load':'正在读取要素数据', 'world-cache-write':'正在更新数据缓存', 'world-ready':'正在生成搜索候选' };
+const stageLabels: Record<string,string> = { 'world-version':coreMessage('core.WorkflowFeatureSearchSelect.0a91dd58e61c'), 'world-cache-check':coreMessage('core.WorkflowFeatureSearchSelect.a891a581ecf1'), 'world-index-scan':coreMessage('core.WorkflowFeatureSearchSelect.cd5f2ab3793c'), 'world-chunk-load':coreMessage('core.WorkflowFeatureSearchSelect.74ef0482c2f8'), 'world-cache-write':coreMessage('core.WorkflowFeatureSearchSelect.950ec2db83e6'), 'world-ready':coreMessage('core.WorkflowFeatureSearchSelect.d6a867bc1914') };
 
 export default function WorkflowFeatureSearchSelect({ bridge, label, value, onChange, placeholder, config, disabled, required=false }: Props) {
   const worldId = normalizeRuleSourceWorldId(bridge.getCurrentWorldId());
@@ -38,19 +39,19 @@ export default function WorkflowFeatureSearchSelect({ bridge, label, value, onCh
     const snapshot=input.current;
     setPool([]); setStatus('loading'); setError(''); setVisible(false); setStage('正在准备搜索候选');
     const hint=setTimeout(()=>{if(active)setVisible(true);},1000);
-    const timeout=setTimeout(()=>abort.abort(Error('搜索准备超时，请重试。')),30000);
+    const timeout=setTimeout(()=>abort.abort(Error(coreMessage('core.WorkflowFeatureSearchSelect.ac6a5d5f2bda'))),30000);
     const progress=(text:string)=>{if(active)setStage(text);};
     void (async()=>{
       progress('正在读取已加载地图记录');
       const loaded = datasetMatchesSource(dataset,worldId,snapshot.source) ? dataset : await loadWorldRuleDataset(worldId,p=>progress(stageLabels[p.stage]??'正在读取当前数据源'),snapshot.source,{signal:abort.signal});
       abort.signal.throwIfAborted();
-      if (ruleDatasetSourceKey(worldId,getRuleDataSourceSnapshot(worldId))!==sourceKey) throw Error('数据来源已改变，请重试。');
+      if (ruleDatasetSourceKey(worldId,getRuleDataSourceSnapshot(worldId))!==sourceKey) throw Error(coreMessage('core.WorkflowFeatureSearchSelect.6eb6a5e497d6'));
       progress('正在合并图层管理要素和删除标记');
       const records=config.worldScope==='loadedWorlds'?[...Object.values(loadedDatasets).filter(item=>datasetMatchesSource(item,item.worldId,getRuleDataSourceSnapshot(item.worldId))).flatMap(item=>item.features),...loaded.features]:loaded.features;
       const list=mergeWorkflowSearchPool(records,snapshot.committed,snapshot.deleted,config,worldId);
       if(active){setPool(list);setStatus('ready');}
     })().catch(reason=>{if(active){setPool([]);setStatus('error');setError(reason instanceof Error?reason.message:String(reason));}}).finally(()=>{clearTimeout(hint);clearTimeout(timeout);if(active)setVisible(false);});
-    const cancel=()=>{active=false;clearTimeout(hint);clearTimeout(timeout);abort.abort(Error('已取消搜索等待。'));};
+    const cancel=()=>{active=false;clearTimeout(hint);clearTimeout(timeout);abort.abort(Error(coreMessage('core.WorkflowFeatureSearchSelect.8d5791882303')));};
     stop.current=cancel; return cancel;
   },[requested,disabled,worldId,sourceKey,dataset,loadedDatasets,overlayKey,config,retry]);
   const [query,setQuery]=useState(String(value??''));
@@ -66,10 +67,10 @@ export default function WorkflowFeatureSearchSelect({ bridge, label, value, onCh
       onFocus={()=>{clearTimeout(blurTimer.current);setRequested(true);setOpen(true);}} onBlur={()=>{blurTimer.current=setTimeout(()=>setOpen(false),120);}}
       onMouseDownCapture={event=>event.stopPropagation()} onPointerDownCapture={event=>event.stopPropagation()} onTouchStartCapture={event=>event.stopPropagation()}/>
     {status==='loading'?<div className="flex items-center gap-2 rounded border bg-slate-50 p-2 text-xs" role="status">
-      {visible?<><span aria-hidden="true" className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"/><span>{stage}（等待中）</span></>:<span>正在准备搜索候选</span>}
-      <button type="button" className="ml-auto shrink-0 rounded border px-2 py-1" onClick={cancel}>取消等待</button>
+      {visible?<><span aria-hidden="true" className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"/><span>{stage}{coreMessage('core.WorkflowFeatureSearchSelect.eaf4732ae3e9')}</span></>:<span>{coreMessage('core.WorkflowFeatureSearchSelect.717cbb943d75')}</span>}
+      <button type="button" className="ml-auto shrink-0 rounded border px-2 py-1" onClick={cancel}>{coreMessage('core.WorkflowFeatureSearchSelect.fdc423587f24')}</button>
     </div>:null}
-    {status==='error'||status==='cancelled'?<div className="text-xs text-rose-600" role={status==='error'?'alert':'status'}>{status==='error'?`检索池加载失败：${error}`:'已取消搜索等待，编辑内容保留。'} <button type="button" className="rounded border px-2 py-1" onClick={restart}>重试</button></div>:null}
-    {open&&status==='ready'?(suggestions.length?<div className="border rounded bg-white max-h-40 overflow-auto">{suggestions.map(option=><button key={option.id} type="button" className="w-full text-left px-2 py-1 text-sm hover:bg-gray-50" onMouseDown={event=>event.preventDefault()} onClick={()=>{onChange(option.id);setOpen(false);}}>{option.display}</button>)}</div>:<div className="text-xs text-slate-500">没有匹配的候选要素。</div>):null}
+    {status==='error'||status==='cancelled'?<div className="text-xs text-rose-600" role={status==='error'?'alert':'status'}>{status==='error'?coreMessage('core.WorkflowFeatureSearchSelect.7f7cbc870c8d',{value0:String(error)}):coreMessage('core.WorkflowFeatureSearchSelect.ed39fbe40504')} <button type="button" className="rounded border px-2 py-1" onClick={restart}>{coreMessage('core.WorkflowFeatureSearchSelect.b8784c8dd563')}</button></div>:null}
+    {open&&status==='ready'?(suggestions.length?<div className="border rounded bg-white max-h-40 overflow-auto">{suggestions.map(option=><button key={option.id} type="button" className="w-full text-left px-2 py-1 text-sm hover:bg-gray-50" onMouseDown={event=>event.preventDefault()} onClick={()=>{onChange(option.id);setOpen(false);}}>{option.display}</button>)}</div>:<div className="text-xs text-slate-500">{coreMessage('core.WorkflowFeatureSearchSelect.77e7d1633c2f')}</div>):null}
   </div>;
 }

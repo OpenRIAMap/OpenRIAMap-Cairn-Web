@@ -934,5 +934,45 @@
   "configuration-project-gallery-changed": {
     "zh": "图库正式版本在配置激活前发生变化，正在重新核验对应版本。",
     "en": "The active gallery changed before configuration activation. The publication will recheck the matching version."
+  },
+  "maintenance-active": {
+    "zh": "上传锁已启动，当前处于维护状态，暂时无法提交新的测绘包。请等待维护结束后再提交。",
+    "en": "New mapping submissions are paused for maintenance. Please try again later."
+  },
+  "maintenance-draining": {
+    "zh": "已停止接收新包，正在核对在途提交。",
+    "en": "New submissions are paused while pending uploads are checked."
+  },
+  "maintenance-version-conflict": {
+    "zh": "状态已更新，请刷新后再确认。",
+    "en": "State changed. Refresh before confirming."
+  },
+  "maintenance-request-conflict": {
+    "zh": "请求身份冲突，请先刷新状态。",
+    "en": "Request ID conflict. Check the current state."
+  },
+  "maintenance-state-unavailable": {
+    "zh": "无法确认上传锁状态，暂不接收新包。",
+    "en": "New submissions require a verified lock state."
+  },
+  "maintenance-stale-grant": {
+    "zh": "旧上传授权已失效，请核对原任务后重新申请。",
+    "en": "Upload grant expired. Check the previous task first."
+  },
+  "maintenance-capacity": {
+    "zh": "正在处理在途请求，请稍后检查状态。",
+    "en": "Check pending requests again shortly."
+  },
+  "role-not-authorized": {
+    "zh": "当前账户没有执行此操作的权限。",
+    "en": "Your account does not have permission to perform this action."
+  },
+  "invalid-maintenance-request": {
+    "zh": "上传锁请求无效，请刷新后检查当前状态。",
+    "en": "Invalid upload lock request. Refresh to check the current state."
+  },
+  "review-submission-conflict": {
+    "zh": "审核单已经变化，请回读原审核单后确认提交结果。",
+    "en": "The submission changed. Check the original submission before continuing."
   }
 }

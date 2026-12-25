@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
 import {resolveNodeFieldSettings} from '@/configStudio/nodeFieldSettings';
 import { resolveSymbolImage, symbolField, symbolRecordPath } from './symbolAssetSources';
@@ -561,7 +562,7 @@ function labelStyleKey(style: RenderLabelVisualStyle, record: FeatureRecord, sto
   if (style.family === 'rle-line-color') return { key: `rle-line-${style.size}`, color: resolveColor(record, style.color, '#2563eb', store) };
   if (style.family === 'rle-pill-color') return { key: `rle-pill-${style.size}`, color: resolveColor(record, style.color, '#2563eb', store) };
   if (style.family === 'custom_pill_1') {
-    if (!style.pill) throw Error('自定义胶囊缺少已核验设置。');
+    if (!style.pill) throw Error(webMessage('web.configPackageAdapter.224809a28583'));
     return { key: 'custom_pill_1', fontSize: style.size, customPill: {
       settings: style.pill, textColor: resolveColor(record, style.pill.textColor, '#ffffff', store),
       backgroundColor: resolveColor(record, style.pill.backgroundColor, '#2563eb', store),

@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {crossNetworkLabel} from '@/core/project/crossNetwork';
 import type {RailRideEndpoint} from './Navigation_RailNewIntegrated';
 import type {TurnoutOperation} from '@/core/project/railTurnouts';
@@ -85,10 +86,10 @@ async function loadNavigationLegacyBundle(): Promise<LegacyModuleBundle> {
 
 function formatTime(seconds: number): string {
   if (!Number.isFinite(seconds)) return '-';
-  if (seconds < 60) return `${Math.round(seconds)}秒`;
+  if (seconds < 60) return webMessage('web.NavigationPanel.9c8168f867b7',{value0:String(Math.round(seconds))});
   const mins = Math.floor(seconds / 60);
   const secs = Math.round(seconds % 60);
-  return secs > 0 ? `${mins}分${secs}秒` : `${mins}分钟`;
+  return secs > 0 ? webMessage('web.NavigationPanel.7ff2fd261238',{value0:String(mins),value1:String(secs)}) : webMessage('web.NavigationPanel.3acae5d3349e',{value0:String(mins)});
 }
 
 function formatArrivalTime(secondsFromNow: number): string {
@@ -339,10 +340,10 @@ export type RoutePathV2 = Array<{ coord: Coordinate }> & {
 // ---------------------------
 
 const TRAVEL_MODES: Array<{ mode: TravelModePanel; label: string; icon: typeof Train }> = [
-  { mode: 'rail_new', label: '铁路(新)', icon: Train },
-  { mode: 'teleport_new', label: '传送(新)', icon: Zap },
-  { mode: 'road', label: '道路', icon: Route },
-  { mode: 'walk', label: '步行', icon: Footprints },
+  { mode: 'rail_new', label: webMessage('web.NavigationPanel.3ca2eb06c3af'), icon: Train },
+  { mode: 'teleport_new', label: webMessage('web.NavigationPanel.b5378f8bc85c'), icon: Zap },
+  { mode: 'road', label: webMessage('web.NavigationPanel.a44c7ba21132'), icon: Route },
+  { mode: 'walk', label: webMessage('web.NavigationPanel.3a8b5cef5790'), icon: Footprints },
 ];
 
 // 新铁路：可调整参数（默认值可按你的需要随时改）
@@ -617,9 +618,7 @@ function PointSearchInput({ configRuntime, value, onChange, items, placeholder, 
       )}
 
       {isOpen && query.length > 0 && filteredItems.length === 0 && (
-        <AppCard className="absolute top-full left-0 right-0 mt-1 p-3 text-sm text-gray-500 z-50">
-          未找到匹配结果
-        </AppCard>
+        <AppCard className="absolute top-full left-0 right-0 mt-1 p-3 text-sm text-gray-500 z-50">{webMessage('web.NavigationPanel.f6c08da715b6')}</AppCard>
       )}
     </div>
   );
@@ -636,26 +635,26 @@ function PointSearchInput({ configRuntime, value, onChange, items, placeholder, 
 function transferTypeLabel(t: TransferType): string {
   switch (t) {
     case 'turnoutOperation':
-      return '道岔人工操作';
+      return webMessage('web.NavigationPanel.685b790c7791');
     case 'stationTransfer':
-      return '站内换乘';
+      return webMessage('web.NavigationPanel.51a0fa461bfc');
     case 'samePlatformTransfer':
-      return '同台换乘';
+      return webMessage('web.NavigationPanel.189ddbbf2ada');
     case 'throughRun':
-      return '直通运行';
+      return webMessage('web.NavigationPanel.0be1a717a466');
     case 'mergeMainline':
-      return '并入主线';
+      return webMessage('web.NavigationPanel.80974567083f');
     case 'leaveMainline':
-      return '并出主线';
+      return webMessage('web.NavigationPanel.1696964fda38');
     case 'enterConnector':
-      return '驶入联络线';
+      return webMessage('web.NavigationPanel.3c9b6383d52f');
     case 'interComponentFly':
-      return '跨网飞行';
+      return webMessage('web.NavigationPanel.64b42411b1d6');
     case 'interComponentRoadWalk': return crossNetworkLabel.roadWalk;
     case 'interComponentEstimatedWalk': return crossNetworkLabel.estimatedWalk;
     case 'interComponentEstimatedFly': return crossNetworkLabel.estimatedElytra;
     default:
-      return '换乘';
+      return webMessage('web.NavigationPanel.8d1e3c04c8c9');
   }
 }
 
@@ -676,7 +675,7 @@ function buildRouteHighlightFromIntegrated(raw: NavRailNewIntegratedPlan, startC
       coords: [startCoord, startB],
       dashed: true,
       color: '#22c55e',
-      tooltip: useElytra ? '鞘翅接驳' : '步行接驳',
+      tooltip: useElytra ? webMessage('web.NavigationPanel.a9fe13116e70') : webMessage('web.NavigationPanel.6970d5a51928'),
     });
   }
   if (endB && endD > 0.01) {
@@ -685,7 +684,7 @@ function buildRouteHighlightFromIntegrated(raw: NavRailNewIntegratedPlan, startC
       coords: [endB, endCoord],
       dashed: true,
       color: '#22c55e',
-      tooltip: useElytra ? '鞘翅接驳' : '步行接驳',
+      tooltip: useElytra ? webMessage('web.NavigationPanel.a9fe13116e70') : webMessage('web.NavigationPanel.6970d5a51928'),
     });
   }
 
@@ -701,8 +700,8 @@ function buildRouteHighlightFromIntegrated(raw: NavRailNewIntegratedPlan, startC
   }
 
   // markers（可选：起终点 + 站体点）
-  stationMarkers.push({ kind: 'start', coord: startCoord, label: '起点', color: '#2563eb', radius: 6 });
-  stationMarkers.push({ kind: 'end', coord: endCoord, label: '终点', color: '#ef4444', radius: 6 });
+  stationMarkers.push({ kind: 'start', coord: startCoord, label: webMessage('web.NavigationPanel.5491701e1c3a'), color: '#2563eb', radius: 6 });
+  stationMarkers.push({ kind: 'end', coord: endCoord, label: webMessage('web.NavigationPanel.129b7f6241e0'), color: '#ef4444', radius: 6 });
 
   if (raw.startResolvedBuilding?.point) {
     stationMarkers.push({
@@ -730,8 +729,8 @@ function buildRouteHighlightFromIntegrated(raw: NavRailNewIntegratedPlan, startC
     stationMarkers,
     startCoord,
     endCoord,
-    startLabel: '起点',
-    endLabel: '终点',
+    startLabel: webMessage('web.NavigationPanel.5491701e1c3a'),
+    endLabel: webMessage('web.NavigationPanel.129b7f6241e0'),
   };
 }
 
@@ -752,7 +751,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
   if (startB && startD > 0.01) {
     legs.push({
       kind: 'access',
-      label: useElytra ? '鞘翅接驳' : '步行接驳',
+      label: useElytra ? webMessage('web.NavigationPanel.a9fe13116e70') : webMessage('web.NavigationPanel.6970d5a51928'),
       from: startCoord,
       to: startB,
       distance: startD,
@@ -805,7 +804,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
   if (endB && endD > 0.01) {
     legs.push({
       kind: 'access',
-      label: useElytra ? '鞘翅接驳' : '步行接驳',
+      label: useElytra ? webMessage('web.NavigationPanel.a9fe13116e70') : webMessage('web.NavigationPanel.6970d5a51928'),
       from: endB,
       to: endCoord,
       distance: endD,
@@ -1126,11 +1125,11 @@ useEffect(() => {
     } catch (err) {
       if (!alive) return;
       if (err instanceof FormalReleaseReaderError && err.code === 'world-not-published') {
-        setRailSearchError('当前世界尚无已发布的导航数据。');
+        setRailSearchError(webMessage('web.NavigationPanel.89844d692be0'));
         return;
       }
       console.error('[rail_new] listRailNewStaBuildingsForSearch failed', err);
-      setRailSearchError(`车站搜索数据准备失败：${err instanceof Error ? err.message : String(err)}`);
+      setRailSearchError(webMessage('web.NavigationPanel.038392fb6a67',{value0:String(err instanceof Error ? err.message : String(err))}));
     }
 
   })();
@@ -1315,7 +1314,7 @@ useEffect(() => {
 
     setSearching(true);
     setSearchProgressOpen(false);
-    setSearchProgressText('正在计算最短路径');
+    setSearchProgressText(webMessage('web.NavigationPanel.a6916babc9d8'));
 
     const progressTimer = window.setTimeout(() => {
       if(current())setSearchProgressOpen(true);
@@ -1522,10 +1521,10 @@ if (travelMode === 'road') {
         const detail = error instanceof Error ? error.message : String(error);
         if (error instanceof FormalReleaseReaderError) {
           setNavigationError(error.code === 'world-not-published'
-            ? '当前世界尚无已发布的导航数据。'
-            : `导航数据读取失败：${detail}`);
+            ? webMessage('web.NavigationPanel.89844d692be0')
+            : webMessage('web.NavigationPanel.f121a921aa90',{value0:String(detail)}));
         } else {
-          setNavigationError(`路径规划失败：${detail}`);
+          setNavigationError(webMessage('web.NavigationPanel.a79b3bb01077',{value0:String(detail)}));
         }
       }
     } finally {
@@ -1546,7 +1545,7 @@ if (travelMode === 'road') {
       {searchProgressOpen && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/20">
           <AppCard className="p-4 w-[240px]">
-            <div className="text-sm text-gray-800 font-semibold mb-1">请稍候</div>
+            <div className="text-sm text-gray-800 font-semibold mb-1">{webMessage('web.NavigationPanel.20cfd1c3b4c8')}</div>
             <div className="text-xs text-gray-600">{searchProgressText}</div>
             <div className="mt-3 h-1 w-full bg-gray-200 rounded overflow-hidden">
               <div className="h-1 w-1/2 bg-blue-400 animate-pulse" />
@@ -1556,14 +1555,14 @@ if (travelMode === 'road') {
       )}
       {/* 标题 */}
       <div className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0">
-        <h3 className="font-bold text-gray-800">路径规划</h3>
+        <h3 className="font-bold text-gray-800">{webMessage('web.NavigationPanel.a9f33c20dd02')}</h3>
         <AppButton
           onClick={() => {
             closeAndResetPick();
             onClose();
           }}
           className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-          title="关闭"
+          title={webMessage('web.NavigationPanel.3fd47edce45b')}
         >
           <X className="w-4 h-4" />
         </AppButton>
@@ -1615,8 +1614,8 @@ if (travelMode === 'road') {
               items={searchItems}
               railIndex={railIndex}
               buildingNameIndex={buildingNameIndex}
-              placeholder="搜索起点（同主搜索栏范围）..."
-              label="起点"
+              placeholder={webMessage('web.NavigationPanel.694dbdbf79b7')}
+              label={webMessage('web.NavigationPanel.5491701e1c3a')}
               labelRight={
                 <AppButton
                   onClick={() => togglePick('start')}
@@ -1624,10 +1623,10 @@ if (travelMode === 'road') {
                   className={`px-2 py-0.5 text-xs rounded border flex items-center gap-1 ${
                     mapPickTarget === 'start' ? 'bg-blue-50 text-blue-700 border-blue-300' : 'bg-white text-gray-600 border-gray-200'
                   } ${blockMapPick ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-50'}`}
-                  title={blockMapPick ? '测量工具启用时不可图上选取；测绘启用时仅在未启用临时挂载时禁止' : '图上选取起点'}
+                  title={blockMapPick ? webMessage('web.NavigationPanel.0ce18846fd08') : webMessage('web.NavigationPanel.c8949960bc07')}
                 >
                   <MousePointerClick className="w-3.5 h-3.5" />
-                  <span>{mapPickTarget === 'start' ? '图选中' : '图上选取'}</span>
+                  <span>{mapPickTarget === 'start' ? webMessage('web.NavigationPanel.9526fcf7b9b3') : webMessage('web.NavigationPanel.18b46a5ef215')}</span>
                 </AppButton>
               }
             />
@@ -1635,7 +1634,7 @@ if (travelMode === 'road') {
           <AppButton
             onClick={handleSwap}
             className="mt-6 p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-            title="交换起终点"
+            title={webMessage('web.NavigationPanel.2ab987835456')}
           >
             <ArrowUpDown className="w-4 h-4" />
           </AppButton>
@@ -1655,8 +1654,8 @@ if (travelMode === 'road') {
             items={searchItems}
             railIndex={railIndex}
             buildingNameIndex={buildingNameIndex}
-            placeholder="搜索终点（同主搜索栏范围）..."
-            label="终点"
+            placeholder={webMessage('web.NavigationPanel.cf1f365b3782')}
+            label={webMessage('web.NavigationPanel.129b7f6241e0')}
             labelRight={
               <AppButton
                 onClick={() => togglePick('end')}
@@ -1664,25 +1663,23 @@ if (travelMode === 'road') {
                 className={`px-2 py-0.5 text-xs rounded border flex items-center gap-1 ${
                   mapPickTarget === 'end' ? 'bg-blue-50 text-blue-700 border-blue-300' : 'bg-white text-gray-600 border-gray-200'
                 } ${blockMapPick ? 'opacity-60 cursor-not-allowed' : 'hover:bg-gray-50'}`}
-                title={blockMapPick ? '测量工具启用时不可图上选取；测绘启用时仅在未启用临时挂载时禁止' : '图上选取终点'}
+                title={blockMapPick ? webMessage('web.NavigationPanel.0ce18846fd08') : webMessage('web.NavigationPanel.e698bf2446d2')}
               >
                 <MousePointerClick className="w-3.5 h-3.5" />
-                <span>{mapPickTarget === 'end' ? '图选中' : '图上选取'}</span>
+                <span>{mapPickTarget === 'end' ? webMessage('web.NavigationPanel.9526fcf7b9b3') : webMessage('web.NavigationPanel.18b46a5ef215')}</span>
               </AppButton>
             }
           />
         </div>
 
         {mapPickTarget && !blockMapPick && (
-          <div className="mb-2 text-xs text-blue-600">
-            开启图上选取功能：请点击地图以设置{mapPickTarget === 'start' ? '起点' : '终点'}坐标。
-          </div>
+          <div className="mb-2 text-xs text-blue-600">{webMessage('web.NavigationPanel.a79f3feaf9ba')}{mapPickTarget === 'start' ? webMessage('web.NavigationPanel.5491701e1c3a') : webMessage('web.NavigationPanel.129b7f6241e0')}{webMessage('web.NavigationPanel.7a0cbe106483')}</div>
         )}
 
         {/* 道路：出行方式（速度）选择 */}
         {travelMode === 'road' && (
           <div className="mb-2">
-            <div className="text-[11px] text-gray-500 mb-1">出行方式</div>
+            <div className="text-[11px] text-gray-500 mb-1">{webMessage('web.NavigationPanel.e9b0e57eec5b')}</div>
             <select
               className="w-full border rounded px-2 py-1 text-xs bg-white"
               value={roadProfileCode}
@@ -1693,8 +1690,7 @@ if (travelMode === 'road') {
             >
               {roadProfiles.map((p) => (
                 <option key={p.code} value={p.code}>
-                  {p.name}（{p.speed}格/秒）
-                </option>
+                  {p.name}（{p.speed}{webMessage('web.NavigationPanel.165e03bf1260')}</option>
               ))}
             </select>
           </div>
@@ -1716,7 +1712,7 @@ if (travelMode === 'road') {
                   }}
                   className="w-3 h-3"
                 />
-                <span className="text-gray-600">少换乘</span>
+                <span className="text-gray-600">{webMessage('web.NavigationPanel.9ccce01555a5')}</span>
               </label>
             )}
 
@@ -1733,19 +1729,19 @@ if (travelMode === 'road') {
                 }}
                 className="w-3 h-3"
               />
-              <span className="text-gray-600">鞘翅</span>
+              <span className="text-gray-600">{webMessage('web.NavigationPanel.09e4cdfa680b')}</span>
             </label>
 
             {travelMode==='rail_new'&&railwayModel(context.configuration)?(
               <label className="flex items-center gap-1.5 cursor-pointer text-xs">
                 <input type="checkbox" className="w-3 h-3" checked={allowManualTurnouts} onChange={e=>setAllowManualTurnouts(e.target.checked)}/>
-                <span className="text-gray-600">操控道岔</span>
+                <span className="text-gray-600">{webMessage('web.NavigationPanel.2df05599dadc')}</span>
               </label>
             ):null}
             {travelMode === 'road' && (
               <>
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs">
-                  <span className="text-gray-600">起点层数</span>
+                  <span className="text-gray-600">{webMessage('web.NavigationPanel.c592e9a05749')}</span>
                   <select
                     className="text-xs border rounded px-1.5 py-0.5 bg-white"
                     value={roadStartLevelPref}
@@ -1761,7 +1757,7 @@ if (travelMode === 'road') {
                 </label>
 
                 <label className="flex items-center gap-1.5 cursor-pointer text-xs">
-                  <span className="text-gray-600">终点层数</span>
+                  <span className="text-gray-600">{webMessage('web.NavigationPanel.1ca31a09c73a')}</span>
                   <select
                     className="text-xs border rounded px-1.5 py-0.5 bg-white"
                     value={roadEndLevelPref}
@@ -1784,7 +1780,7 @@ if (travelMode === 'road') {
             disabled={!startPoint || !endPoint || searching}
             className="px-4 py-1.5 bg-blue-500 text-white rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-xs font-medium"
           >
-            {searching ? '搜索中...' : '搜索'}
+            {searching ? webMessage('web.NavigationPanel.d2f4a2fda307') : webMessage('web.NavigationPanel.44ce7ae909bb')}
           </AppButton>
         </div>
 
@@ -1804,7 +1800,7 @@ if (travelMode === 'road') {
                 }}
                 className="w-3 h-3"
               />
-              <span className="text-gray-600">返回主城</span>
+              <span className="text-gray-600">{webMessage('web.NavigationPanel.5a57725f0fe9')}</span>
             </label>
 
             {returnToHubEnabled && (
@@ -1822,7 +1818,7 @@ if (travelMode === 'road') {
                   ))}
                 </select>
               ) : (
-                <span className="text-xs text-gray-500">（当前世界未配置回城点）</span>
+                <span className="text-xs text-gray-500">{webMessage('web.NavigationPanel.8c321d869b26')}</span>
               )
             )}
           </div>
@@ -1846,8 +1842,7 @@ if (travelMode === 'road') {
                   <div className="bg-gray-50 rounded-lg p-3 mb-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-gray-800">{navigationLabel(context,'rail')}</div>
-                      <div className="text-xs text-gray-500">
-                        到达时间 <span className="font-medium text-gray-800">{formatArrivalTime(resultRailNew.totalTimeSeconds)}</span>
+                      <div className="text-xs text-gray-500">{webMessage('web.NavigationPanel.a46104f94b55')}<span className="font-medium text-gray-800">{formatArrivalTime(resultRailNew.totalTimeSeconds)}</span>
                       </div>
                     </div>
 
@@ -1870,10 +1865,9 @@ if (travelMode === 'road') {
                         })}
                     </div>
 
-                    <div className="mt-2 text-xs text-gray-600">
-                      全程约 <span className="font-medium text-gray-800">{formatTime(resultRailNew.totalTimeSeconds)}</span>
+                    <div className="mt-2 text-xs text-gray-600">{webMessage('web.NavigationPanel.9c9163f15043')}<span className="font-medium text-gray-800">{formatTime(resultRailNew.totalTimeSeconds)}</span>
                       {resultRailNew.totalTransfers > 0 && (
-                        <span className="ml-3">换乘 <span className="font-medium text-blue-600">{resultRailNew.totalTransfers}</span> 次</span>
+                        <span className="ml-3">{webMessage('web.NavigationPanel.f7d7afcb138a')}<span className="font-medium text-blue-600">{resultRailNew.totalTransfers}</span>{webMessage('web.NavigationPanel.f81526efce19')}</span>
                       )}
                     </div>
                   </div>
@@ -1927,7 +1921,7 @@ if (travelMode === 'road') {
   <div className="text-xs text-gray-800 truncate">
     <span className="font-medium">{first}</span>
     {mid.length > 0 ? (
-      <span className="text-gray-400 mx-1">→ {mid.length}站 →</span>
+      <span className="text-gray-400 mx-1">→ {mid.length}{webMessage('web.NavigationPanel.4c12fb47a6ef')}</span>
     ) : (
       <span className="text-gray-400 mx-1">→</span>
     )}
@@ -1940,9 +1934,9 @@ if (travelMode === 'road') {
   <AppButton
     className="flex items-center gap-1 text-[10px] text-gray-600 hover:text-gray-800 flex-shrink-0"
     onClick={() => toggleRailLegExpand(k)}
-    title="展开/收起途经站"
+    title={webMessage('web.NavigationPanel.a3440d5daab5')}
   >
-    <span>途经</span>
+    <span>{webMessage('web.NavigationPanel.d1369c3c1862')}</span>
     {expanded ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
   </AppButton>
 )}
@@ -1986,16 +1980,16 @@ if (travelMode === 'road') {
 
                           <div className={`${bg} rounded p-2`}>
                             {leg.turnoutOperation ? (
-                              <div aria-label="道岔人工操作">
+                              <div aria-label={webMessage('web.NavigationPanel.685b790c7791')}>
                                 <AppButton
                                   className="flex w-full items-start gap-2 text-left text-gray-600 hover:text-gray-800"
                                   aria-expanded={!!expandedTurnouts[index]}
                                   aria-controls={`turnout-instruction-${index}`}
-                                  title="展开/收起道岔操作说明"
+                                  title={webMessage('web.NavigationPanel.72d0469230b8')}
                                   onClick={() => setExpandedTurnouts(previous => ({ ...previous, [index]: !previous[index] }))}
                                 >
                                   <span className="flex-1 min-w-0">
-                                    <span className="block text-[10px] font-medium mb-0.5 text-amber-600">操作道岔</span>
+                                    <span className="block text-[10px] font-medium mb-0.5 text-amber-600">{webMessage('web.NavigationPanel.565009416b98')}</span>
                                     <span className="block text-xs font-medium break-words">{leg.turnoutOperation.name||leg.turnoutOperation.id}</span>
                                   </span>
                                   {expandedTurnouts[index] ? <ChevronDown className="w-3 h-3 flex-shrink-0" /> : <ChevronRight className="w-3 h-3 flex-shrink-0" />}
@@ -2026,7 +2020,7 @@ if (travelMode === 'road') {
               ) : (
                 <div className="text-center text-gray-500 py-4 text-sm">
                   {startPoint?.coord.x === endPoint?.coord.x && startPoint?.coord.z === endPoint?.coord.z
-                    ? '起点和终点相同'
+                    ? webMessage('web.NavigationPanel.b432b701178c')
                     : resultRailNew.reason || '未找到可用铁路路线'}
                 </div>
               )}
@@ -2041,18 +2035,14 @@ if (travelMode === 'road') {
                   <div className="bg-gray-50 rounded-lg p-3 mb-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-gray-800">{navigationLabel(context,'teleport')}</div>
-                      <div className="text-xs text-gray-500">
-                        到达时间 <span className="font-medium text-gray-800">{formatArrivalTime(resultTeleportNew.totalTimeSeconds)}</span>
+                      <div className="text-xs text-gray-500">{webMessage('web.NavigationPanel.a46104f94b55')}<span className="font-medium text-gray-800">{formatArrivalTime(resultTeleportNew.totalTimeSeconds)}</span>
                       </div>
                     </div>
 
-                    <div className="mt-2 text-xs text-gray-600">
-                      全程约 <span className="font-medium text-gray-800">{formatTime(resultTeleportNew.totalTimeSeconds)}</span>
-                      <span className="ml-3">
-                        传送 <span className="font-medium text-purple-600">{resultTeleportNew.teleportCount}</span> 次
-                      </span>
+                    <div className="mt-2 text-xs text-gray-600">{webMessage('web.NavigationPanel.9c9163f15043')}<span className="font-medium text-gray-800">{formatTime(resultTeleportNew.totalTimeSeconds)}</span>
+                      <span className="ml-3">{webMessage('web.NavigationPanel.baf83ac2c566')}<span className="font-medium text-purple-600">{resultTeleportNew.teleportCount}</span>{webMessage('web.NavigationPanel.f81526efce19')}</span>
                       {resultTeleportNew.usedHub && (
-                        <span className="ml-3">hub <span className="font-medium text-gray-800">{resultTeleportNew.usedHub}</span></span>
+                        <span className="ml-3">{webMessage('web.NavigationPanel.6c59bf5c41a2')}<span className="font-medium text-gray-800">{resultTeleportNew.usedHub}</span></span>
                       )}
                     </div>
                   </div>
@@ -2071,7 +2061,7 @@ if (travelMode === 'road') {
                             </div>
                             <div className="bg-green-50 rounded p-2">
                               <div className="text-[10px] text-green-600 font-medium mb-0.5">
-                                {useElytra ? '鞘翅飞行' : '步行'} {Math.round(seg.distance)}m
+                                {useElytra ? webMessage('web.NavigationPanel.35fba159cbe6') : webMessage('web.NavigationPanel.3a8b5cef5790')} {Math.round(seg.distance)}m
                                 <span className="text-gray-400 ml-1">({formatTime(seg.timeSeconds)})</span>
                               </div>
                               <div className="text-xs text-gray-800">
@@ -2098,8 +2088,7 @@ if (travelMode === 'road') {
                               <Home className="w-2.5 h-2.5" />
                             </div>
                             <div className="bg-orange-50 rounded p-2">
-                              <div className="text-[10px] text-orange-600 font-medium mb-0.5">
-                                返回主城：{seg.returnPointName}
+                              <div className="text-[10px] text-orange-600 font-medium mb-0.5">{webMessage('web.NavigationPanel.b9467f372959')}{seg.returnPointName}
                                 <span className="text-gray-400 ml-1">({formatTime(seg.timeSeconds)})</span>
                               </div>
                               <div className="text-xs text-gray-800">
@@ -2122,8 +2111,7 @@ if (travelMode === 'road') {
                             <Zap className="w-2.5 h-2.5" />
                           </div>
                           <div className="bg-purple-50 rounded p-2">
-                            <div className="text-[10px] text-purple-600 font-medium mb-0.5">
-                              传送：{seg.tpName || '传送点'}
+                            <div className="text-[10px] text-purple-600 font-medium mb-0.5">{webMessage('web.NavigationPanel.6d8af32af26a')}{seg.tpName || '传送点'}
                               <span className="text-gray-400 ml-1">({formatTime(seg.timeSeconds)})</span>
                             </div>
                             <div className="text-xs text-gray-800">
@@ -2157,15 +2145,13 @@ if (travelMode === 'road') {
                   <div className="bg-gray-50 rounded-lg p-3 mb-3">
                     <div className="flex items-center justify-between">
                       <div className="text-sm font-semibold text-gray-800">{navigationLabel(context,'road')}</div>
-                      <div className="text-xs text-gray-500">
-                        到达时间 <span className="font-medium text-gray-800">{formatArrivalTime(resultRoad.totalTimeSeconds)}</span>
+                      <div className="text-xs text-gray-500">{webMessage('web.NavigationPanel.a46104f94b55')}<span className="font-medium text-gray-800">{formatArrivalTime(resultRoad.totalTimeSeconds)}</span>
                       </div>
                     </div>
-                    <div className="mt-2 text-xs text-gray-600">
-                      全程约 <span className="font-medium text-gray-800">{formatTime(resultRoad.totalTimeSeconds)}</span>
-                      <span className="ml-3">距离 <span className="font-medium">{Math.round(resultRoad.totalDistance)}m</span></span>
+                    <div className="mt-2 text-xs text-gray-600">{webMessage('web.NavigationPanel.9c9163f15043')}<span className="font-medium text-gray-800">{formatTime(resultRoad.totalTimeSeconds)}</span>
+                      <span className="ml-3">{webMessage('web.NavigationPanel.5195d1c081b7')}<span className="font-medium">{Math.round(resultRoad.totalDistance)}m</span></span>
                       {resultRoad.profileName ? (
-                        <span className="ml-3">方式 <span className="font-medium text-gray-800">{resultRoad.profileName}</span></span>
+                        <span className="ml-3">{webMessage('web.NavigationPanel.cf0a9a7d007d')}<span className="font-medium text-gray-800">{resultRoad.profileName}</span></span>
                       ) : null}
                     </div>
                   </div>
@@ -2182,15 +2168,13 @@ if (travelMode === 'road') {
                             <div className="text-xs text-gray-800">
                               <span className="font-medium">{p.title}</span>
                               <span className="text-gray-400 mx-1">·</span>
-                              <span className="text-gray-700">{p.seg.crossNetwork ? crossNetworkLabel[p.seg.crossNetwork as keyof typeof crossNetworkLabel] : p.seg.accessMode === 'elytra' ? '鞘翅接驳' : '步行接驳'}</span>
+                              <span className="text-gray-700">{p.seg.crossNetwork ? crossNetworkLabel[p.seg.crossNetwork as keyof typeof crossNetworkLabel] : p.seg.accessMode === 'elytra' ? webMessage('web.NavigationPanel.a9fe13116e70') : webMessage('web.NavigationPanel.6970d5a51928')}</span>
                             </div>
                             <div className="text-[10px] text-gray-500 mt-0.5">
                               {Math.round(p.seg?.distance ?? 0)}m · {formatTime(p.seg?.timeSeconds ?? 0)}
                             </div>
                           </div>
-                          <AppButton className="text-[10px] text-blue-600 hover:underline" onClick={() => onPointClick?.(p.seg?.to ?? p.seg?.from)}>
-                            定位
-                          </AppButton>
+                          <AppButton className="text-[10px] text-blue-600 hover:underline" onClick={() => onPointClick?.(p.seg?.to ?? p.seg?.from)}>{webMessage('web.NavigationPanel.49726f09c812')}</AppButton>
                         </div>
                       </div>
                     );
@@ -2199,12 +2183,12 @@ if (travelMode === 'road') {
                       <>
                         {startAcc ? (
                           <div className="mb-2">
-                            <AccessCard seg={startAcc} title="进入道路" border="border-l-green-500" />
+                            <AccessCard seg={startAcc} title={webMessage('web.NavigationPanel.7cfc39ec4543')} border="border-l-green-500" />
                           </div>
                         ) : null}
                         <div className="space-y-2">
                           {resultRoad.instructions.map((it, idx) => {
-                            if(it.transfer)return <AccessCard key={`road-transfer-${idx}`} seg={it.transfer} title="跨网接驳" border="border-l-gray-400"/>;
+                            if(it.transfer)return <AccessCard key={`road-transfer-${idx}`} seg={it.transfer} title={webMessage('web.NavigationPanel.893cbe2e65d0')} border="border-l-gray-400"/>;
                             const label = (() => {
                               switch (it.action) {
                                 case 'start':
@@ -2239,9 +2223,7 @@ if (travelMode === 'road') {
                                       {Math.round(it.distance)}m · {formatTime(it.timeSeconds)}
                                     </div>
                                   </div>
-                                  <AppButton className="text-[10px] text-blue-600 hover:underline" onClick={() => onPointClick?.(it.at)}>
-                                    定位
-                                  </AppButton>
+                                  <AppButton className="text-[10px] text-blue-600 hover:underline" onClick={() => onPointClick?.(it.at)}>{webMessage('web.NavigationPanel.49726f09c812')}</AppButton>
                                 </div>
                               </div>
                             );
@@ -2249,7 +2231,7 @@ if (travelMode === 'road') {
                         </div>
                         {endAcc ? (
                           <div className="mt-2">
-                            <AccessCard seg={endAcc} title="离开道路" border="border-l-red-500" />
+                            <AccessCard seg={endAcc} title={webMessage('web.NavigationPanel.3d2f0fb770a9')} border="border-l-red-500" />
                           </div>
                         ) : null}
                       </>
@@ -2271,28 +2253,28 @@ if (travelMode === 'road') {
                   <div className="flex items-center gap-3 mb-3 text-xs flex-wrap">
                     <div className="flex items-center gap-1">
                       <Clock className="w-3 h-3 text-gray-400" />
-                      <span className="text-gray-500">预计:</span>
+                      <span className="text-gray-500">{webMessage('web.NavigationPanel.9ab83a448e7e')}</span>
                       <span className="font-medium text-orange-600">{formatTime(context.native&&travelMode==='walk'?calculateWalkTime(resultLegacy.totalWalkDistance,useElytra):(legacyBundle?.calculateEstimatedTime?.(resultLegacy, useElytra) ?? 0))}</span>
                     </div>
                     {resultLegacy.totalTransfers > 0 && (
                       <div className="flex items-center gap-1">
-                        <span className="text-gray-500">换乘:</span>
-                        <span className="font-medium text-blue-600">{resultLegacy.totalTransfers}次</span>
+                        <span className="text-gray-500">{webMessage('web.NavigationPanel.e935f03b6cd7')}</span>
+                        <span className="font-medium text-blue-600">{resultLegacy.totalTransfers}{webMessage('web.NavigationPanel.172fb7e67b9b')}</span>
                       </div>
                     )}
                     {resultLegacy.teleportCount > 0 && (
                       <div className="flex items-center gap-1">
-                        <span className="text-gray-500">传送:</span>
-                        <span className="font-medium text-purple-600">{resultLegacy.teleportCount}次</span>
+                        <span className="text-gray-500">{webMessage('web.NavigationPanel.9cc8f4ea1d1a')}</span>
+                        <span className="font-medium text-purple-600">{resultLegacy.teleportCount}{webMessage('web.NavigationPanel.172fb7e67b9b')}</span>
                       </div>
                     )}
                     <div className="flex items-center gap-1">
-                      <span className="text-gray-500">{useElytra ? '飞行' : '步行'}:</span>
+                      <span className="text-gray-500">{useElytra ? webMessage('web.NavigationPanel.048f35b38382') : webMessage('web.NavigationPanel.3a8b5cef5790')}:</span>
                       <span className="font-medium">{Math.round(resultLegacy.totalWalkDistance)}m</span>
                     </div>
                     {resultLegacy.totalRailDistance > 0 && (
                       <div className="flex items-center gap-1">
-                        <span className="text-gray-500">铁路:</span>
+                        <span className="text-gray-500">{webMessage('web.NavigationPanel.3ae9270e46d2')}</span>
                         <span className="font-medium">{Math.round(resultLegacy.totalRailDistance)}m</span>
                       </div>
                     )}
@@ -2312,23 +2294,23 @@ if (travelMode === 'road') {
                       <div className="bg-amber-50 rounded p-2 mb-3 text-xs">
                         <div className="flex items-center gap-1 mb-1 text-amber-700 font-medium">
                           <Rocket className="w-3 h-3" />
-                          <span>鞘翅飞行消耗</span>
+                          <span>{webMessage('web.NavigationPanel.9d3d9b558dca')}</span>
                         </div>
                         <div className="flex items-center gap-3 flex-wrap text-gray-600">
                           <div className="flex items-center gap-1">
                             <Rocket className="w-3 h-3 text-red-500" />
-                            <span>烟花: </span>
-                            <span className="font-medium text-red-600">~{consumption.fireworksUsed}个</span>
+                            <span>{webMessage('web.NavigationPanel.c8a5f955e555')}</span>
+                            <span className="font-medium text-red-600">~{consumption.fireworksUsed}{webMessage('web.NavigationPanel.3a116815bc9d')}</span>
                           </div>
                           <div className="flex items-center gap-1">
                             <Shield className="w-3 h-3 text-cyan-500" />
-                            <span>耐久: </span>
+                            <span>{webMessage('web.NavigationPanel.6569e3324ddf')}</span>
                             <span className="font-medium text-cyan-600">{Math.round((consumption.durabilityUsed / 432) * 100)}%</span>
-                            <span className="text-gray-400">({Math.round((consumption.durabilityUsedUnbreaking / 432) * 100)}% 耐久III)</span>
+                            <span className="text-gray-400">({Math.round((consumption.durabilityUsedUnbreaking / 432) * 100)}{webMessage('web.NavigationPanel.1d3610ce76d7')}</span>
                           </div>
                         </div>
                         {consumption.elytraCount > 1 && (
-                          <div className="mt-1 text-amber-600">⚠️ 需要 {consumption.elytraCount} 个鞘翅（或 {consumption.elytraCountUnbreaking} 个耐久III鞘翅）</div>
+                          <div className="mt-1 text-amber-600">{webMessage('web.NavigationPanel.47884b5073aa')}{consumption.elytraCount}{webMessage('web.NavigationPanel.e85e44d4f7bd')}{consumption.elytraCountUnbreaking}{webMessage('web.NavigationPanel.ca9f5b193369')}</div>
                         )}
                       </div>
                     );
@@ -2348,7 +2330,7 @@ if (travelMode === 'road') {
                             </div>
                             <div className="bg-green-50 rounded p-2">
                               <div className="text-[10px] text-green-600 font-medium mb-0.5">
-                                {useElytra ? '飞行' : '步行'} {Math.round(segment.distance)}m
+                                {useElytra ? webMessage('web.NavigationPanel.048f35b38382') : webMessage('web.NavigationPanel.3a8b5cef5790')} {Math.round(segment.distance)}m
                                 <span className="text-gray-400 ml-1">({formatTime(walkTime)})</span>
                               </div>
                               <div className="text-xs text-gray-800">
@@ -2391,9 +2373,8 @@ if (travelMode === 'road') {
                               <Zap className="w-2.5 h-2.5" />
                             </div>
                             <div className="bg-purple-50 rounded p-2">
-                              <div className="text-[10px] text-purple-600 font-medium mb-0.5">
-                                传送 → {toName}
-                                {isReverseTP && <span className="text-gray-400 ml-1">(+30秒)</span>}
+                              <div className="text-[10px] text-purple-600 font-medium mb-0.5">{webMessage('web.NavigationPanel.98e7e2dffe59')}{toName}
+                                {isReverseTP && <span className="text-gray-400 ml-1">{webMessage('web.NavigationPanel.7de4be3af4cc')}</span>}
                               </div>
                               <div className="text-xs text-gray-800">
                                 <AppButton
@@ -2444,7 +2425,7 @@ if (travelMode === 'road') {
                                     {railSeg.stations[0]}
                                   </AppButton>
                                   {railSeg.stations.length > 2 && (
-                                    <span className="text-gray-400 mx-1">→ {railSeg.stations.length - 2}站 →</span>
+                                    <span className="text-gray-400 mx-1">→ {railSeg.stations.length - 2}{webMessage('web.NavigationPanel.4c12fb47a6ef')}</span>
                                   )}
                                   {railSeg.stations.length === 2 && <span className="text-gray-400 mx-1">→</span>}
                                   {railSeg.stations.length > 1 && (
@@ -2466,8 +2447,8 @@ if (travelMode === 'road') {
               ) : (
                 <div className="text-center text-gray-500 py-4 text-sm">
                   {startPoint?.coord.x === endPoint?.coord.x && startPoint?.coord.z === endPoint?.coord.z
-                    ? '起点和终点相同'
-                    : '未找到可用路线'}
+                    ? webMessage('web.NavigationPanel.b432b701178c')
+                    : webMessage('web.NavigationPanel.a7015ee0aaa8')}
                 </div>
               )}
             </>

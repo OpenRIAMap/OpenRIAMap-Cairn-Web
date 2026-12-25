@@ -1,3 +1,5 @@
+import {webMessage} from '../../i18n/web';
+import {measuredFetch,diagnosticError,isReviewWrite} from '../../feedback/network';
 import {assertOnlineOperation} from '../../offline/mode';
 import type { ReviewFailedRecoveryCandidate, ReviewFailedRecoveryReport, ReviewFailedRecoveryResult } from './contracts';
 import { assertReviewWorldContext, reviewEndpoint } from '@/core/project/applicationRuntime';
@@ -39,13 +41,13 @@ function operationError(payload: unknown, status: number): ReviewOperationError 
   const object = payload && typeof payload === 'object' ? payload as ControlErrorPayload : {};
   const code = asString(object.code) ?? asString(object.error) ?? `review-control-http-${status}`;
   const auditMessages:Record<string,string>={
-    'invalid-contribution-audit-date-range':'请选择有效的行为日期范围，起始日期不得晚于结束日期。',
-    'invalid-release-history-date-range':'请选择有效的发布时间范围，起始日期不得晚于结束日期。',
-    'invalid-contribution-audit-options':'计算开关或价格输入无效，请检查后重新计算。',
-    'review-audit-query-stale':'日志已更新，请重新计算以使用一致的版本。',
-    'review-release-history-query-stale':'发布记录已更新，请刷新后重新读取。',
-    'review-audit-file-integrity':'部分日志缺失或校验失败，本次计算未完成。',
-    'review-audit-expected-day-missing':'所选范围缺少应有的日志文件，本次计算未完成。',
+    'invalid-contribution-audit-date-range':webMessage('web.riaReviewSubmissionAdapter.07634e6d44ca'),
+    'invalid-release-history-date-range':webMessage('web.riaReviewSubmissionAdapter.fcc32172a1ba'),
+    'invalid-contribution-audit-options':webMessage('web.riaReviewSubmissionAdapter.8633d7c1fdbf'),
+    'review-audit-query-stale':webMessage('web.riaReviewSubmissionAdapter.ea41417a0839'),
+    'review-release-history-query-stale':webMessage('web.riaReviewSubmissionAdapter.c0c2a51007d7'),
+    'review-audit-file-integrity':webMessage('web.riaReviewSubmissionAdapter.7c4a1aca1e82'),
+    'review-audit-expected-day-missing':webMessage('web.riaReviewSubmissionAdapter.3b37b1721987'),
   };
   const message = asString(object.message) ?? auditMessages[code] ?? asString(object.error) ?? `审核服务请求失败（HTTP ${status}）。`;
   return new ReviewOperationError({
@@ -60,24 +62,33 @@ function operationError(payload: unknown, status: number): ReviewOperationError 
 async function requestControl<T>(fetcher: ReviewWorkflowFetch, body: Record<string, unknown>, signal?:AbortSignal,endpoint:Parameters<typeof reviewEndpoint>[0]='control',endpointPath?:string): Promise<T> {
   assertReviewWorldContext(body);
   assertOnlineOperation('review-control');
-  const response = await fetcher(endpointPath??reviewEndpoint(endpoint), {
+  const write=isReviewWrite(body.operation);
+  const response = await measuredFetch('review',()=>fetcher(endpointPath??reviewEndpoint(endpoint), {
     signal,
     method: 'POST',
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
-  });
+  }),write,signal);
   let payload: unknown;
   try {
     payload = await response.json();
-  } catch {
+  } catch (cause) {
+    if(signal?.aborted||(cause as Error)?.name==='AbortError')throw cause;
     throw new ReviewOperationError({
       code: 'review-control-invalid-response',
-      message: '审核服务返回了无法解析的响应。',
-      retryable: response.status >= 500,
+      message: diagnosticError('review',response,null,write,(cause as Error)?.name==='TimeoutError'?'timeout':(cause as Error)?.name==='SyntaxError'?'parse':'body').message,
+      retryable: !write && response.status >= 500,
     });
   }
-  if (!response.ok) throw operationError(payload, response.status);
+  if (!response.ok) {
+    const problem=operationError(payload,response.status);
+    const info=diagnosticError('review',response,payload,write);
+    if(response.status>=500||response.status===423||info.uncertain)problem.message=info.message;
+    else if((payload as {diagnosticId?:string})?.diagnosticId)problem.message+=' · '+info.message;
+    if(write)Object.assign(problem,{retryable:false});
+    throw problem;
+  }
   return payload as T;
 }
 
@@ -133,7 +144,7 @@ function normalizePackagePrecheck(value: RiaPrecheckResponse, request: ReviewSub
   if (!report || (decision !== 'ready' && decision !== 'warning-confirmation-required' && decision !== 'blocked')) {
     throw new ReviewOperationError({
       code: 'review-precheck-invalid-response',
-      message: '审核预检未返回可用的报告。',
+      message: webMessage('web.riaReviewSubmissionAdapter.fb0651221a6c'),
       correlationId: value.correlationId,
     });
   }

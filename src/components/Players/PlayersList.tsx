@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {isOfflineMode} from '../../offline/mode';
 /**
  * 玩家列表面板组件
@@ -61,8 +62,8 @@ export function PlayersList({
         type="button"
         onClick={onClose}
         data-draggable-close
-        aria-label="关闭"
-        title="关闭"
+        aria-label={webMessage('web.PlayersList.3fd47edce45b')}
+        title={webMessage('web.PlayersList.3fd47edce45b')}
         className="hidden"
         tabIndex={-1}
       />
@@ -70,9 +71,7 @@ export function PlayersList({
       <div className="flex items-center gap-3 border-b px-4 py-3 pr-28 flex-shrink-0">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Users className="h-5 w-5 shrink-0 text-cyan-500" />
-          <h3 className="truncate font-bold text-gray-800" data-draggable-title>
-            在线玩家
-          </h3>
+          <h3 className="truncate font-bold text-gray-800" data-draggable-title>{webMessage('web.PlayersList.d22b87455752')}</h3>
           <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-500">
             {players.length}
           </span>
@@ -83,7 +82,7 @@ export function PlayersList({
             onClick={loadPlayers}
             disabled={loading}
             className="rounded p-1.5 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-50"
-            title="刷新"
+            title={webMessage('web.PlayersList.aee887434131')}
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
           </AppButton>
@@ -93,10 +92,10 @@ export function PlayersList({
       {/* 玩家列表 */}
       <div className="flex-1 overflow-y-auto">
         {loading && players.length === 0 ? (
-          <div className="text-center py-6 text-sm text-gray-500">加载中...</div>
+          <div className="text-center py-6 text-sm text-gray-500">{webMessage('web.PlayersList.9dc0825fba54')}</div>
         ) : players.length === 0 ? (
           <div className="text-center py-6 text-sm text-gray-500">
-            {loadError ? `玩家信息读取失败：${loadError}` : '当前没有在线玩家'}
+            {loadError ? webMessage('web.PlayersList.313d13fa95b9',{value0:String(loadError)}) : webMessage('web.PlayersList.d04e1e3ef21f')}
           </div>
         ) : (
           <div className="divide-y">
@@ -175,7 +174,7 @@ function PlayerItem({ player, worldId, onSelect, onNavigate }: PlayerItemProps) 
         <AppButton
           onClick={() => onSelect?.(player)}
           className="rounded p-1.5 text-gray-400 hover:bg-gray-200 hover:text-cyan-600"
-          title="定位"
+          title={webMessage('web.PlayersList.49726f09c812')}
         >
           <MapPin className="w-4 h-4" />
         </AppButton>
@@ -183,7 +182,7 @@ function PlayerItem({ player, worldId, onSelect, onNavigate }: PlayerItemProps) 
           <AppButton
             onClick={() => onNavigate(player)}
             className="rounded p-1.5 text-gray-400 hover:bg-gray-200 hover:text-blue-600"
-            title="导航"
+            title={webMessage('web.PlayersList.e72622fe470d')}
           >
             <Navigation className="w-4 h-4" />
           </AppButton>

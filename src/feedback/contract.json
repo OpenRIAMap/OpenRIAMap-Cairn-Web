@@ -11,7 +11,8 @@
     "oid-review-plan.mjs",
     "review-batch-history.mjs",
     "review-batch-validation.mjs",
-    "review-failed-recovery.mjs"
+    "review-failed-recovery.mjs",
+    "maintenance.mjs"
   ],
-  "catalogSha256": "f15223fa8dabb96dfb0d0e3c6369e996627614f2e5e57597e36c2e8da4632da2"
+  "catalogSha256": "b628bc4dd53267189a04a5babd13204831d8fad0d390dc87dbf54554a584fa6e"
 }

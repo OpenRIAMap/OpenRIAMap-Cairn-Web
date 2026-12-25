@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useState } from 'react';
 import { X } from 'lucide-react';
 
@@ -26,15 +27,13 @@ export default function FeatureSharePanel({ payload, onClose, embedded = false }
     <>
       {!embedded ? (
         <div className="flex items-center justify-between px-3 py-2 border-b border-black/10">
-          <div className="min-w-0 truncate text-sm font-semibold" title={payload.title} data-draggable-title>
-            分享要素
-          </div>
+          <div className="min-w-0 truncate text-sm font-semibold" title={payload.title} data-draggable-title>{webMessage('web.FeatureSharePanel.ed7f70798ea2')}</div>
           <AppButton
             className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-black/5 rounded"
             onClick={onClose}
             type="button"
-            aria-label="关闭"
-            title="关闭"
+            aria-label={webMessage('web.FeatureSharePanel.3fd47edce45b')}
+            title={webMessage('web.FeatureSharePanel.3fd47edce45b')}
             data-draggable-close
           >
             <X className="w-4 h-4" />
@@ -48,18 +47,14 @@ export default function FeatureSharePanel({ payload, onClose, embedded = false }
             type="button"
             className="px-2 py-1 text-xs border border-gray-300 bg-white hover:bg-gray-50"
             onClick={() => { void copyAndMark('link', payload.url); }}
-          >
-            复制链接
-          </AppButton>
+          >{webMessage('web.FeatureSharePanel.8e86f9b1d54f')}</AppButton>
           <AppButton
             type="button"
             className="px-2 py-1 text-xs border border-gray-300 bg-white hover:bg-gray-50"
             onClick={() => { void copyAndMark('name', payload.featureName); }}
-          >
-            复制要素名
-          </AppButton>
+          >{webMessage('web.FeatureSharePanel.c74552562a13')}</AppButton>
           <div className="min-w-0 truncate text-[11px] text-gray-500">
-            {copied === 'link' ? '链接已复制' : copied === 'name' ? '要素名已复制' : payload.featureName || 'Name 字段为空'}
+            {copied === 'link' ? webMessage('web.FeatureSharePanel.6ce7dfa5ecf5') : copied === 'name' ? webMessage('web.FeatureSharePanel.41afb0675170') : payload.featureName || 'Name 字段为空'}
           </div>
         </div>
         <textarea
@@ -68,9 +63,7 @@ export default function FeatureSharePanel({ payload, onClose, embedded = false }
           readOnly
           onFocus={(e) => e.currentTarget.select()}
         />
-        <div className="text-[11px] text-gray-500">
-          其他用户打开该链接后，地图加载完成会自动跳转到该要素并打开信息卡。
-        </div>
+        <div className="text-[11px] text-gray-500">{webMessage('web.FeatureSharePanel.2fb332ffb909')}</div>
       </div>
     </>
   );

@@ -1,3 +1,4 @@
+import {webMessage} from './i18n/web';
 import {isOfflineMode,mapModeUrl} from './offline/mode';
 import {OfflineRecoveryHost} from './offline/OfflineRecoveryHost';
 import { lazy, Suspense, useEffect } from 'react';
@@ -20,8 +21,8 @@ function AdmittedWorkspace({ workspace, moduleKey }: { workspace: string; module
   const state = useFeatureModuleStore(state => state.modules[moduleKey]);
   useEffect(() => { if (hydrated) useFeatureModuleStore.getState().requestModuleActivation(moduleKey); }, [hydrated, moduleKey]);
   useEffect(() => { if (state.status === 'loaded' && moduleKey === 'legacy-v1') location.replace('/legacy-v1/runtime/index.html'); }, [state.status, moduleKey]);
-  if (state.status !== 'loaded' || moduleKey === 'legacy-v1') return <main className="flex h-screen items-center justify-center bg-slate-100"><div className="space-y-3 rounded border bg-white p-6"><p>此页面需要加载{moduleKey === 'configuration' ? '配置编辑分包' : 'V1 兼容分包'}。</p><button className="rounded border px-3 py-2" onClick={() => useFeatureModuleStore.getState().requestModuleActivation(moduleKey)}>加载分包</button><button className="ml-3 rounded border px-3 py-2" onClick={closeWorkspace}>返回主地图</button></div></main>;
-  return <Suspense fallback={<p role="status">正在打开配置编辑器…</p>}><ConfigurationEntry workspace={workspace} onClose={closeWorkspace} /></Suspense>;
+  if (state.status !== 'loaded' || moduleKey === 'legacy-v1') return <main className="flex h-screen items-center justify-center bg-slate-100"><div className="space-y-3 rounded border bg-white p-6"><p>{webMessage('web.App.a89f9ac90072')}{moduleKey === 'configuration' ? webMessage('web.App.71f611dcaf19') : webMessage('web.App.c666eaa613f2')}。</p><button className="rounded border px-3 py-2" onClick={() => useFeatureModuleStore.getState().requestModuleActivation(moduleKey)}>{webMessage('web.App.a51d6c948a0f')}</button><button className="ml-3 rounded border px-3 py-2" onClick={closeWorkspace}>{webMessage('web.App.944fcac5b760')}</button></div></main>;
+  return <Suspense fallback={<p role="status">{webMessage('web.App.d5f944e0aac4')}</p>}><ConfigurationEntry workspace={workspace} onClose={closeWorkspace} /></Suspense>;
 }
 
 function App() {
@@ -39,7 +40,7 @@ function App() {
   const isWorkflowStudio = workspace === 'config-workflow'
   const entryModule=legacy?'legacy-v1':isConfigStudio||isConfigLab||isWorkflowStudio?'configuration':undefined;
 
-  const workspaceContent = legacy&&isOfflineMode()?<main className="flex h-screen items-center justify-center"><div className="space-y-3 rounded border bg-white p-6"><p>旧版独立兼容页面需要联网模式。</p><a className="underline" href={mapModeUrl('online')}>进入联网模式</a></div></main>:legacy ? <AdmittedWorkspace workspace="legacy-v1" moduleKey="legacy-v1" /> : isConfigStudio || isConfigLab || isWorkflowStudio ? <AdmittedWorkspace workspace={workspace!} moduleKey="configuration" /> : <FormalConfigurationHost />;
+  const workspaceContent = legacy&&isOfflineMode()?<main className="flex h-screen items-center justify-center"><div className="space-y-3 rounded border bg-white p-6"><p>{webMessage('web.App.0f524a20cdec')}</p><a className="underline" href={mapModeUrl('online')}>{webMessage('web.App.d1c5377ad2bb')}</a></div></main>:legacy ? <AdmittedWorkspace workspace="legacy-v1" moduleKey="legacy-v1" /> : isConfigStudio || isConfigLab || isWorkflowStudio ? <AdmittedWorkspace workspace={workspace!} moduleKey="configuration" /> : <FormalConfigurationHost />;
 
   return (
     <div className="app-root h-screen w-screen">

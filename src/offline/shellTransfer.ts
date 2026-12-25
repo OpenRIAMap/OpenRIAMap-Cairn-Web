@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 /** Code-only deadlines. Configuration, world and symbol loaders keep their own policies. */
 export const SHELL_LIMITS={manifest:20000,headers:20000,idle:20000,attempt:60000,file:90000,soft:90000,background:180000,explicit:300000,cooldown:30000,maxRounds:3} as const;
 export class ShellTransferError extends Error {
@@ -42,13 +43,13 @@ export async function retrieveShell(url:string,cache:RequestCache,signal:AbortSi
     if(!response.ok)throw new ShellTransferError(`应用代码 HTTP ${response.status}：${url}`,[408,425,429,500,502,503,504].includes(response.status),retryAfter(response.headers.get('retry-after')));
     const parts:Uint8Array[]=[],limit=20*1048576;let length=0;
     reader=response.body?.getReader();
-    if(!reader)throw new ShellTransferError('应用代码响应没有正文：'+url,true);
+    if(!reader)throw new ShellTransferError(webMessage('web.shellTransfer.cf8a3e7c9080')+url,true);
     for(;;){
       checkShellSignal(attempt.signal);
       timer=setTimeout(()=>request.abort(new DOMException('应用代码正文长时间没有进展','TimeoutError')),SHELL_LIMITS.idle);
       const chunk=await abortableShell(reader.read(),combined);clearTimeout(timer);
       if(chunk.done)break;
-      length+=chunk.value.byteLength;if(length>limit)throw new ShellTransferError('应用代码超过大小限制：'+url);
+      length+=chunk.value.byteLength;if(length>limit)throw new ShellTransferError(webMessage('web.shellTransfer.148eadc36eb4')+url);
       parts.push(chunk.value);
     }
     const bytes=new Uint8Array(length);let at=0;for(const part of parts){bytes.set(part,at);at+=part.length;}
@@ -56,7 +57,7 @@ export async function retrieveShell(url:string,cache:RequestCache,signal:AbortSi
   }catch(error){
     if(signal.aborted)throw signal.reason;
     if(error instanceof ShellTransferError)throw error;
-    throw new ShellTransferError('应用代码网络读取失败：'+url+' · '+String(error),true);
+    throw new ShellTransferError(webMessage('web.shellTransfer.cc5b61d95cd4')+url+' · '+String(error),true);
   }finally{clearTimeout(timer);attempt.close();if(reader)void reader.cancel().catch(()=>{});}
 }
 

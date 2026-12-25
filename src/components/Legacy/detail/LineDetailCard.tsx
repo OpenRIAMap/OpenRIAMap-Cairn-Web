@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 /**
  * 线路详情卡片组件
  * 展示选中线路的详细信息
@@ -25,10 +26,9 @@ export function LineDetailCard({ line, onClose, onStationClick }: LineDetailCard
         style={{ backgroundColor: line.color }}
       >
         <div className="text-white">
-          <h3 className="font-bold text-lg">{line.bureau}局{line.line}号线</h3>
+          <h3 className="font-bold text-lg">{line.bureau}{webMessage('web.LineDetailCard.8f6b4037f89b')}{line.line}{webMessage('web.LineDetailCard.adda48b57748')}</h3>
           <p className="text-xs opacity-90">
-            {line.stations.length} 站 · {totalLength} 米
-          </p>
+            {line.stations.length}{webMessage('web.LineDetailCard.2b7013735c70')}{totalLength}{webMessage('web.LineDetailCard.a8e71fa55ba5')}</p>
         </div>
         <AppButton
           onClick={onClose}
@@ -75,8 +75,7 @@ export function LineDetailCard({ line, onClose, onStationClick }: LineDetailCard
                     {station.name}
                   </div>
                   {station.isTransfer && (
-                    <div className="text-xs text-gray-500 truncate">
-                      换乘: {station.lines.filter(l => l !== line.lineId).join(', ')}
+                    <div className="text-xs text-gray-500 truncate">{webMessage('web.LineDetailCard.3b243cb3a5cf')}{station.lines.filter(l => l !== line.lineId).join(', ')}
                     </div>
                   )}
                 </div>

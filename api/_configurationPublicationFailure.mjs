@@ -25,7 +25,7 @@ export class ConfigurationPublicationForwardError extends Error {
   }
 }
 
-function safeCauses(error) {
+export function safeCauses(error) {
   const pending = [error], seen = new Set(), names = new Set(), codes = new Set();
   // Bound traversal even for circular causes or nested AggregateErrors.
   for (let count = 0; pending.length && count < 16; count++) {

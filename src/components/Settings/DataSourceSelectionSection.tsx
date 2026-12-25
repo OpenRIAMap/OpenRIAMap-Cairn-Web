@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import type { ChangeEvent, ReactNode } from 'react';
 import AppButton from '@/components/ui/AppButton';
 import type { DataSourceDefinition, DataSourceSelectionPolicy } from '@/core/dataSourceSelection';
@@ -109,7 +110,7 @@ export function DataSourceSelectionSection({
       </div>
       {supplemental ? <div className="pt-1">{supplemental}</div> : null}
       {policy.selectionMode === 'fixed' ? (
-        <div className="text-[11px] leading-relaxed text-gray-500">This selection is fixed by the application policy.</div>
+        <div className="text-[11px] leading-relaxed text-gray-500">{webMessage('web.DataSourceSelectionSection.47363f30448a')}</div>
       ) : null}
       {status ? <div role="status" className={`text-[11px] ${toneClassName[status.tone]}`}>{status.text}</div> : null}
     </div>

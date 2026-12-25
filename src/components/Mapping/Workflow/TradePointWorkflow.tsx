@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {DatasetInput} from '@/configStudio/DatasetInput';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/TradePointWorkflow.tsx
@@ -128,9 +129,7 @@ function TopNav(props: TopNavProps) {
             className="px-3 py-1.5 rounded text-sm border border-gray-300 bg-white text-gray-900 hover:bg-gray-100"
             type="button"
             onClick={onExit}
-          >
-            返回
-          </AppButton>
+          >{coreMessage('core.TradePointWorkflow.572cf45ba436')}</AppButton>
         ) : null}
         {showPrev ? (
           <AppButton
@@ -140,9 +139,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.TradePointWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -152,9 +149,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.TradePointWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -375,7 +370,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
 
       const p0 = firstPointOnly(draftPoint)[0];
       if (!p0) {
-        setSaveError('未绘制点坐标');
+        setSaveError(coreMessage('core.TradePointWorkflow.a8cea1cc765c'));
         return;
       }
 
@@ -467,7 +462,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="交易点：填写者"
+          title={coreMessage('core.TradePointWorkflow.e7d3dbd8d282')}
           showExit
           showNext
           nextDisabled={!canGoNextFromCreator}
@@ -479,8 +474,8 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
         />
 
         <div className="space-y-3">
-          <LabeledInput label="填写者ID (CreateBy)" value={creatorId} placeholder="例如：yz1825" onChange={setCreatorId} />
-          <div className="text-xs text-gray-600">此工作流用于快速建立交易点测试数据集。</div>
+          <LabeledInput label={coreMessage('core.TradePointWorkflow.6541ad352e2e')} value={creatorId} placeholder={coreMessage('core.TradePointWorkflow.2e7a57faee26')} onChange={setCreatorId} />
+          <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.dc0903c4ea73')}</div>
         </div>
       </div>
     );
@@ -490,7 +485,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="交易点：信息填写"
+          title={coreMessage('core.TradePointWorkflow.d71d7754e4ed')}
           showPrev
           showNext
           prevDisabled={false}
@@ -510,7 +505,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
               onPointerDownCapture={(e) => e.stopPropagation()}
               onTouchStartCapture={(e) => e.stopPropagation()}
             >
-              <option value="">请选择...</option>
+              <option value="">{coreMessage('core.TradePointWorkflow.b084edb35ac1')}</option>
               {typeOptions.map((o) => (
                 <option key={o.key} value={o.value}>
                   {o.label}
@@ -519,15 +514,15 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
             </select>
           </label>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：村民交易站" onChange={(v) => setInfo((p) => ({ ...p, name: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder="例如：VIL" onChange={(v) => setInfo((p) => ({ ...p, abbr: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.TradePointWorkflow.03ceda340213')} onChange={(v) => setInfo((p) => ({ ...p, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')} value={info.abbr} placeholder={coreMessage('core.TradePointWorkflow.f8140eb1d230')} onChange={(v) => setInfo((p) => ({ ...p, abbr: v }))} />
 
-          {captureContext&&captureContext.config.contractRevision>=21?<label className="block text-sm">所属数据集<DatasetInput config={captureContext.config} world={worldId} path={selectedType?.path} value={dataset} onChange={setDataset}/></label>:null}
+          {captureContext&&captureContext.config.contractRevision>=21?<label className="block text-sm">{coreMessage('core.TradePointWorkflow.7daec7b1e07d')}<DatasetInput config={captureContext.config} world={worldId} path={selectedType?.path} value={dataset} onChange={setDataset}/></label>:null}
 
           <WorkflowFeatureSearchSelect
             bridge={bridgeRef.current}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TradePointWorkflow.fa6762e13eee')}
             value={String(info.landId ?? '')}
             config={landUnitSearchCfg}
             onChange={(v) => setInfo((p) => ({ ...p, landId: v }))}
@@ -536,7 +531,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
           <WorkflowFeatureSearchSelect
             bridge={bridgeRef.current}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdm')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TradePointWorkflow.fa6762e13eee')}
             value={String(info.uadmId ?? '')}
             config={uadmLandmarkSearchCfg}
             onChange={(v) => setInfo((p) => ({ ...p, uadmId: v }))}
@@ -545,25 +540,24 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
           <WorkflowFeatureSearchSelect
             bridge={bridgeRef.current}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdmG')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TradePointWorkflow.fa6762e13eee')}
             value={String(info.uadmgId ?? '')}
             config={uadmGSearchCfg}
             onChange={(v) => setInfo((p) => ({ ...p, uadmgId: v }))}
           />
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={String(info.wiki ?? '')} placeholder="https://..." onChange={(v) => setInfo((p) => ({ ...p, wiki: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Interaction')} value={String(info.interaction ?? '')} placeholder="例如：右键打开" onChange={(v) => setInfo((p) => ({ ...p, interaction: v }))} />
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Situation')} value={String(info.situation ?? '')} placeholder="例如：Enable" onChange={(v) => setInfo((p) => ({ ...p, situation: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')} value={String(info.wiki ?? '')} placeholder={coreMessage('core.TradePointWorkflow.e98a62ef23bb')} onChange={(v) => setInfo((p) => ({ ...p, wiki: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Interaction')} value={String(info.interaction ?? '')} placeholder={coreMessage('core.TradePointWorkflow.faa07bf0b4dc')} onChange={(v) => setInfo((p) => ({ ...p, interaction: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Situation')} value={String(info.situation ?? '')} placeholder={coreMessage('core.TradePointWorkflow.8f2e5703cb6c')} onChange={(v) => setInfo((p) => ({ ...p, situation: v }))} />
 
           <LabeledTextarea
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'brief')}
             value={String(info.brief ?? '')}
-            placeholder="支持换行"
+            placeholder={coreMessage('core.TradePointWorkflow.ae325b1340b4')}
             onChange={(v) => setInfo((p) => ({ ...p, brief: v }))}
           />
 
-          <div className="text-xs text-gray-600">
-            生成 ID 规则：<span className="font-mono">{computedIdPreview}</span>
+          <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.7d02c9cb77d5')}<span className="font-mono">{computedIdPreview}</span>
           </div>
         </div>
       </div>
@@ -574,7 +568,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="交易点：Trade 信息"
+          title={coreMessage('core.TradePointWorkflow.d957c6d10e65')}
           showPrev
           showNext
           prevDisabled={false}
@@ -585,23 +579,21 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
 
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="text-xs font-semibold">交易条目（Trade）</div>
+            <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.6d8bc70e0cfa')}</div>
             <AppButton
               type="button"
               className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
               onClick={addTradeGroup}
-            >
-              添加交易
-            </AppButton>
+            >{coreMessage('core.TradePointWorkflow.836c6f096f70')}</AppButton>
           </div>
 
           {tradeGroups.map((tg, idx) => (
             <div key={idx} className="border border-gray-200 rounded p-2 bg-white space-y-2">
-              <div className="text-xs font-semibold">交易条目 #{idx + 1}</div>
+              <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.dc253701e9ea')}{idx + 1}</div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <LabeledInput
-                  label="交易列表中编号 (TradeNum，必填)"
+                  label={coreMessage('core.TradePointWorkflow.acb7375b18f1')}
                   value={String(tg.TradeNum)}
                   type="number"
                   onChange={(v) =>
@@ -621,9 +613,9 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
               </div>
 
               <LabeledTextarea
-                label="备注 (Note，可选)"
+                label={coreMessage('core.TradePointWorkflow.8dcefd75a699')}
                 value={String(tg.Note ?? '')}
-                placeholder="支持换行"
+                placeholder={coreMessage('core.TradePointWorkflow.ae325b1340b4')}
                 rows={3}
                 onChange={(v) =>
                   setTradeGroups((p) => {
@@ -637,7 +629,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
               {/* OfferItems */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold">提供物品（OfferItems）</div>
+                  <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.fd84dc99c63b')}</div>
                   <AppButton
                     type="button"
                     className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
@@ -649,15 +641,13 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         return next;
                       })
                     }
-                  >
-                    添加提供物品
-                  </AppButton>
+                  >{coreMessage('core.TradePointWorkflow.2f757b3bfb8e')}</AppButton>
                 </div>
 
                 {tg.OfferItems.map((it, j) => (
                   <div key={j} className="border border-gray-100 rounded p-2 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-xs font-semibold">提供物品 #{j + 1}</div>
+                      <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.078140913171')}{j + 1}</div>
                       {j > 0 ? (
                         <AppButton
                           type="button"
@@ -670,14 +660,12 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                               return next;
                             })
                           }
-                        >
-                          删除
-                        </AppButton>
+                        >{coreMessage('core.TradePointWorkflow.2f9daa828907')}</AppButton>
                       ) : null}
                     </div>
 
                     <LabeledInput
-                      label="物品名称（必填）"
+                      label={coreMessage('core.TradePointWorkflow.abde0291c402')}
                       value={String(it.Name ?? '')}
                       onChange={(v) =>
                         setTradeGroups((p) => {
@@ -693,11 +681,11 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
 
                     {/* Img coarse select */}
                     <div className="space-y-1">
-                      <div className="text-xs opacity-80">图像（可选，仅支持 http/https 外部链接；其他输入将回退默认图标）</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.TradePointWorkflow.94c00a683739')}</div>
                       <input
                         className="w-full border p-1 rounded text-sm"
                         value={String(it.ImgText ?? '')}
-                        placeholder="输入外部图片链接（http/https）"
+                        placeholder={coreMessage('core.TradePointWorkflow.66212e50a4f1')}
                         onChange={(e) => {
                           const v = e.target.value;
                           setTradeGroups((p) => {
@@ -743,15 +731,14 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         })()
                       ) : null}
                       {nonEmpty(it.Img) ? (
-                        <div className="text-xs text-gray-600">
-                          已选择：<span className="font-mono">{String(it.Img)}</span>
+                        <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.d4102e5d06a3')}<span className="font-mono">{String(it.Img)}</span>
                         </div>
                       ) : null}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <LabeledInput
-                        label="数量（必填）"
+                        label={coreMessage('core.TradePointWorkflow.1eefb8ff59d1')}
                         value={String(it.Count ?? '')}
                         type="number"
                         onChange={(v) =>
@@ -766,9 +753,9 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         }
                       />
                       <LabeledInput
-                        label="物品ID（可选）"
+                        label={coreMessage('core.TradePointWorkflow.7318b436e4f0')}
                         value={String(it.ItemID ?? '')}
-                        placeholder="minecraft:xxx"
+                        placeholder={coreMessage('core.TradePointWorkflow.fb96b53e682c')}
                         onChange={(v) =>
                           setTradeGroups((p) => {
                             const next = [...p];
@@ -782,9 +769,9 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                       />
                     </div>
                     <LabeledTextarea
-                      label="简介（可选）"
+                      label={coreMessage('core.TradePointWorkflow.8fecaddf9443')}
                       value={String(it.Brief ?? '')}
-                      placeholder="支持换行"
+                      placeholder={coreMessage('core.TradePointWorkflow.ae325b1340b4')}
                       onChange={(v) =>
                         setTradeGroups((p) => {
                           const next = [...p];
@@ -803,7 +790,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
               {/* ReceiveItems */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold">获得物品（ReceiveItems）</div>
+                  <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.a465933de3f1')}</div>
                   <AppButton
                     type="button"
                     className="px-2 py-1 text-xs rounded border border-gray-300 hover:bg-gray-100"
@@ -815,15 +802,13 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         return next;
                       })
                     }
-                  >
-                    添加获得物品
-                  </AppButton>
+                  >{coreMessage('core.TradePointWorkflow.df9aaf8d1131')}</AppButton>
                 </div>
 
                 {tg.ReceiveItems.map((it, j) => (
                   <div key={j} className="border border-gray-100 rounded p-2 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="text-xs font-semibold">获得物品 #{j + 1}</div>
+                      <div className="text-xs font-semibold">{coreMessage('core.TradePointWorkflow.0d290e922711')}{j + 1}</div>
                       {j > 0 ? (
                         <AppButton
                           type="button"
@@ -836,14 +821,12 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                               return next;
                             })
                           }
-                        >
-                          删除
-                        </AppButton>
+                        >{coreMessage('core.TradePointWorkflow.2f9daa828907')}</AppButton>
                       ) : null}
                     </div>
 
                     <LabeledInput
-                      label="物品名称（必填）"
+                      label={coreMessage('core.TradePointWorkflow.abde0291c402')}
                       value={String(it.Name ?? '')}
                       onChange={(v) =>
                         setTradeGroups((p) => {
@@ -859,11 +842,11 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
 
                     {/* Img coarse select */}
                     <div className="space-y-1">
-                      <div className="text-xs opacity-80">图像（可选，仅支持 http/https 外部链接；其他输入将回退默认图标）</div>
+                      <div className="text-xs opacity-80">{coreMessage('core.TradePointWorkflow.94c00a683739')}</div>
                       <input
                         className="w-full border p-1 rounded text-sm"
                         value={String(it.ImgText ?? '')}
-                        placeholder="输入外部图片链接（http/https）"
+                        placeholder={coreMessage('core.TradePointWorkflow.66212e50a4f1')}
                         onChange={(e) => {
                           const v = e.target.value;
                           setTradeGroups((p) => {
@@ -909,15 +892,14 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         })()
                       ) : null}
                       {nonEmpty(it.Img) ? (
-                        <div className="text-xs text-gray-600">
-                          已选择：<span className="font-mono">{String(it.Img)}</span>
+                        <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.d4102e5d06a3')}<span className="font-mono">{String(it.Img)}</span>
                         </div>
                       ) : null}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <LabeledInput
-                        label="数量（必填）"
+                        label={coreMessage('core.TradePointWorkflow.1eefb8ff59d1')}
                         value={String(it.Count ?? '')}
                         type="number"
                         onChange={(v) =>
@@ -932,9 +914,9 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                         }
                       />
                       <LabeledInput
-                        label="物品ID（可选）"
+                        label={coreMessage('core.TradePointWorkflow.7318b436e4f0')}
                         value={String(it.ItemID ?? '')}
-                        placeholder="minecraft:xxx"
+                        placeholder={coreMessage('core.TradePointWorkflow.fb96b53e682c')}
                         onChange={(v) =>
                           setTradeGroups((p) => {
                             const next = [...p];
@@ -948,9 +930,9 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
                       />
                     </div>
                     <LabeledTextarea
-                      label="简介（可选）"
+                      label={coreMessage('core.TradePointWorkflow.8fecaddf9443')}
                       value={String(it.Brief ?? '')}
-                      placeholder="支持换行"
+                      placeholder={coreMessage('core.TradePointWorkflow.ae325b1340b4')}
                       onChange={(v) =>
                         setTradeGroups((p) => {
                           const next = [...p];
@@ -977,7 +959,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
       <TopNav
-        title="交易点：交易点点坐标"
+        title={coreMessage('core.TradePointWorkflow.01f1c99dc016')}
         showPrev
         showNext
         prevDisabled={false}
@@ -987,18 +969,17 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
       />
 
       <div className="space-y-2">
-        <div className="text-xs text-gray-600">请在地图上点选交易点坐标。</div>
+        <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.0aadec55e355')}</div>
         <LabeledInput
           label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'elevation')}
           value={elevInput}
           type="number"
-          placeholder="例如：64"
+          placeholder={coreMessage('core.TradePointWorkflow.db0a0a5eafba')}
           onChange={setElevInput}
         />
 
         {p0 ? (
-          <div className="text-xs text-gray-600">
-            当前点：x=<span className="font-mono">{p0.x}</span> z=<span className="font-mono">{p0.z}</span> y=<span className="font-mono">{String(p0.y ?? '')}</span>
+          <div className="text-xs text-gray-600">{coreMessage('core.TradePointWorkflow.13442d9df754')}<span className="font-mono">{p0.x}</span> z=<span className="font-mono">{p0.z}</span> y=<span className="font-mono">{String(p0.y ?? '')}</span>
           </div>
         ) : null}
 

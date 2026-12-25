@@ -1,3 +1,4 @@
+import {webMessage} from '../i18n/web';
 import {DiagnosticGroups} from './DiagnosticGroups';
 import { useState } from 'react';
 import type { ConfigPackageV3, ConfigValidationReport, MountedFeatureRecord } from './types';
@@ -22,19 +23,19 @@ export function LookupTablesWorkspace({ config, draft, onDraftChange, onSave, di
     try { const result=validateStudioModule(prepareLookupTableCommit(config, draft), records, isolated ? ['lookupTables'] : undefined);setReport(result);locate(result);setError(''); }
     catch (reason) { setError(String(reason)); setReport(null); }
   };
-  return <section aria-label="对照表独立编辑区域" className="mb-3 min-w-0 rounded-lg border-2 border-slate-200 p-3">
-    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">对照表管理<ModuleHelp title="对照表管理" text="本区域独立核验、保存或放弃公共对照表。新建后删除或恢复原值会自动结束编辑；保存不会提交旁边的分类草稿。绑定方在表格保存后同步更新。"/></h2>
-      <div className="flex flex-wrap gap-2 text-xs"><button type="button" className="rounded border px-2 py-1" disabled={!draft || busy} onClick={validate}>核验表格</button>
+  return <section aria-label={webMessage('web.LookupTablesWorkspace.57a448fd63a6')} className="mb-3 min-w-0 rounded-lg border-2 border-slate-200 p-3">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{webMessage('web.LookupTablesWorkspace.8017bd7e4249')}<ModuleHelp title={webMessage('web.LookupTablesWorkspace.8017bd7e4249')} text={webMessage('web.LookupTablesWorkspace.7a379f89f305')}/></h2>
+      <div className="flex flex-wrap gap-2 text-xs"><button type="button" className="rounded border px-2 py-1" disabled={!draft || busy} onClick={validate}>{webMessage('web.LookupTablesWorkspace.02386e127836')}</button>
         <button type="button" className="rounded border bg-emerald-600 px-2 py-1 text-white disabled:bg-slate-300" disabled={!draft || disabled || busy} onClick={async () => {
           if (!draft) return; setBusy(true); setError('');
           try { const result = validateStudioModule(prepareLookupTableCommit(config, draft), records, isolated ? ['lookupTables'] : undefined); setReport(result); locate(result); if (!result.valid) return; await onSave(draft); onDraftChange(null); setReport(null); }
           catch (reason) { setError(String(reason)); } finally { setBusy(false); }
-        }}>保存表格</button>
-        <button type="button" className="rounded border px-2 py-1" disabled={!draft || busy} onClick={() => { onDraftChange(null); setReport(null); setError(''); }}>放弃表格草稿</button></div>
+        }}>{webMessage('web.LookupTablesWorkspace.0c6099956853')}</button>
+        <button type="button" className="rounded border px-2 py-1" disabled={!draft || busy} onClick={() => { onDraftChange(null); setReport(null); setError(''); }}>{webMessage('web.LookupTablesWorkspace.cbf3097e367e')}</button></div>
     </div>
-    <p role="status" className="my-2 text-xs text-slate-600">{disabled ? '请先保存或放弃分类／引擎草稿，或结束 Class 树编辑，再修改公共表格。' : busy ? '正在保存表格…' : !draft ? '未修改' : report?.valid ? '核验通过，待保存' : '表格草稿尚未保存，需核验后保存或放弃。'}{isolated ? ' 当前为整包候选，区域保存只暂存到候选。' : ''}</p>
+    <p role="status" className="my-2 text-xs text-slate-600">{disabled ? webMessage('web.LookupTablesWorkspace.aeba1685fe8b') : busy ? webMessage('web.LookupTablesWorkspace.272f2393376e') : !draft ? webMessage('web.LookupTablesWorkspace.fc8b00a9bbd5') : report?.valid ? webMessage('web.LookupTablesWorkspace.44e1f46f384b') : webMessage('web.LookupTablesWorkspace.a4ec8c0cbf88')}{isolated ? webMessage('web.LookupTablesWorkspace.e6d1e6a4e1f3') : ''}</p>
     <fieldset disabled={disabled || busy}><LookupTablesEditor config={draft?.value ?? config} onChange={change}/></fieldset>
     {error ? <p role="alert" className="text-xs text-rose-700">{error}</p> : null}
-    {report ? <div aria-label="对照表核验报告" className="text-xs"><DiagnosticGroups language={config.application?.preferences.language} report={report} onLocate={onLocate}/></div> : null}
+    {report ? <div aria-label={webMessage('web.LookupTablesWorkspace.814a2c013ba9')} className="text-xs"><DiagnosticGroups language={config.application?.preferences.language} report={report} onLocate={onLocate}/></div> : null}
   </section>;
 }

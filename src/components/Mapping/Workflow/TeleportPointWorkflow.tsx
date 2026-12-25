@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/TeleportPointWorkflow.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -155,9 +156,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!prevDisabled}
             onClick={onPrev}
             type="button"
-          >
-            上一步
-          </AppButton>
+          >{coreMessage('core.TeleportPointWorkflow.da336fdc0dbd')}</AppButton>
         ) : null}
         {showNext ? (
           <AppButton
@@ -167,9 +166,7 @@ function TopNav(props: TopNavProps) {
             disabled={!!nextDisabled}
             onClick={onNext}
             type="button"
-          >
-            下一步
-          </AppButton>
+          >{coreMessage('core.TeleportPointWorkflow.acfc4e74a650')}</AppButton>
         ) : null}
       </div>
     </div>
@@ -517,7 +514,7 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
 
       const tgtWarpId = String(info.tgtWarpId ?? '').trim();
       if (!tgtWarpId) {
-        setSaveError('未选择目标 Warp 点');
+        setSaveError(coreMessage('core.TeleportPointWorkflow.3fcfc3543325'));
         return;
       }
 
@@ -629,11 +626,11 @@ const commit = () => {
   if (step === 'creator') {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
-        <TopNav title="传送点：填写者信息" showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
+        <TopNav title={coreMessage('core.TeleportPointWorkflow.493b82be5daf')} showNext nextDisabled={!canGoNextFromCreator} onNext={() => setStep('info')} />
 
         <div className="space-y-2">
-          <LabeledInput label="填写者ID（CreateBy）" value={creatorId} placeholder="例如：YZ1825" onChange={(v) => setCreatorId(v)} />
-          <div className="text-xs text-gray-600">该字段将写入 CreateBy（系统字段），用于标识本次测绘的编辑者。</div>
+          <LabeledInput label={coreMessage('core.TeleportPointWorkflow.90906ba337e6')} value={creatorId} placeholder={coreMessage('core.TeleportPointWorkflow.599de8d03541')} onChange={(v) => setCreatorId(v)} />
+          <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.8f5d3198db69')}</div>
         </div>
       </div>
     );
@@ -643,7 +640,7 @@ const commit = () => {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="传送点：信息填写"
+          title={coreMessage('core.TeleportPointWorkflow.1f39e23792f5')}
           showPrev
           showNext
           prevDisabled={false}
@@ -665,7 +662,7 @@ const commit = () => {
               onPointerDownCapture={(e) => e.stopPropagation()}
               onTouchStartCapture={(e) => e.stopPropagation()}
             >
-              <option value="">请选择...</option>
+              <option value="">{coreMessage('core.TeleportPointWorkflow.b084edb35ac1')}</option>
               {typeOptions.map((o) => (
                 <option key={`${o.kind}|${o.skind}`} value={`${o.kind}|${o.skind}`}>
                   {o.label}
@@ -674,17 +671,16 @@ const commit = () => {
             </select>
           </label>
 
-          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder="例如：主城传送柱-北门" onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
+          <LabeledInput label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Name')} value={info.name} placeholder={coreMessage('core.TeleportPointWorkflow.6567667ffcfb')} onChange={(v) => setInfo((prev) => ({ ...prev, name: v }))} />
 
           <LabeledInput
             label={wfRegistry.getWorkflowAuxLabel(WF_KEY, 'abbr')}
             value={info.abbr}
-            placeholder="仅建议使用字母/数字/下划线/短横线"
+            placeholder={coreMessage('core.TeleportPointWorkflow.b49ed3d5390c')}
             onChange={(v) => setInfo((prev) => ({ ...prev, abbr: v }))}
           />
           {info.abbr && abbrNormalized !== info.abbr.trim() ? (
-            <div className="text-xs text-gray-600">
-              将用于 ID 的简称：<span className="font-mono">{abbrNormalized || '(空)'}</span>
+            <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.4666a221feef')}<span className="font-mono">{abbrNormalized || '(空)'}</span>
             </div>
           ) : null}
 
@@ -698,7 +694,7 @@ const commit = () => {
               onPointerDownCapture={(e) => e.stopPropagation()}
               onTouchStartCapture={(e) => e.stopPropagation()}
             >
-              <option value="">（无）</option>
+              <option value="">{coreMessage('core.TeleportPointWorkflow.c7bcc6d27f3a')}</option>
               {hubOptions.map((h) => (
                 <option key={h} value={h}>
                   {h}
@@ -711,7 +707,7 @@ const commit = () => {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'Land')}
             value={String(info.land ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TeleportPointWorkflow.fa6762e13eee')}
             config={landUnitSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, land: v }))}
           />
@@ -720,7 +716,7 @@ const commit = () => {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdm')}
             value={String(info.uadm ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TeleportPointWorkflow.fa6762e13eee')}
             config={uadmLandmarkSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, uadm: v }))}
           />
@@ -729,7 +725,7 @@ const commit = () => {
             bridge={bridge}
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'UAdmG')}
             value={String(info.uadmg ?? '')}
-            placeholder="输入关键词检索：可匹配 Name / ID"
+            placeholder={coreMessage('core.TeleportPointWorkflow.fa6762e13eee')}
             config={uadmGSearchCfg}
             onChange={(v) => setInfo((prev) => ({ ...prev, uadmg: v }))}
           />
@@ -737,7 +733,7 @@ const commit = () => {
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'wiki')}
             value={info.wiki ?? ''}
-            placeholder="https://..."
+            placeholder={coreMessage('core.TeleportPointWorkflow.e98a62ef23bb')}
             onChange={(v) => setInfo((prev) => ({ ...prev, wiki: v }))}
           />
 
@@ -747,7 +743,7 @@ const commit = () => {
             <input
               className="w-full border p-1 rounded text-sm"
               value={String(info.tgtWarpText ?? '')}
-              placeholder="输入关键词检索：可匹配 Name、ID 或 WRPointI2D"
+              placeholder={coreMessage('core.TeleportPointWorkflow.ebb6c117a61f')}
               onChange={(e) => {
                 const v = e.target.value;
                 setInfo((prev) => ({
@@ -763,7 +759,7 @@ const commit = () => {
               onTouchStartCapture={(e) => e.stopPropagation()}
             />
 
-            {warpPoolError ? <div className="text-xs text-rose-600">Warp点列表加载失败：{warpPoolError}</div> : null}
+            {warpPoolError ? <div className="text-xs text-rose-600">{coreMessage('core.TeleportPointWorkflow.889c9584f095')}{warpPoolError}</div> : null}
 
             {warpSuggestions.length ? (
               <div className="border rounded bg-white max-h-40 overflow-auto">
@@ -788,15 +784,12 @@ const commit = () => {
             ) : null}
 
             {useWarpTarget ? (
-              <div className="text-xs text-gray-600">
-                已选择：<span className="font-mono">{String(info.tgtWarpId)}</span>（之后将优先以该 Warp 点坐标作为目标点）
-              </div>
+              <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.d4102e5d06a3')}<span className="font-mono">{String(info.tgtWarpId)}</span>{coreMessage('core.TeleportPointWorkflow.7d9795bb2599')}</div>
             ) : null}
           </div>
 
 
-          <div className="text-xs text-gray-600">
-            生成 ID 规则：<span className="font-mono">{worldPrefix}TPP{selected?.kind ?? '??'}{selected?.skind ?? '??'}_{abbrNormalized || '??'}</span>
+          <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.7d02c9cb77d5')}<span className="font-mono">{worldPrefix}{coreMessage('core.TeleportPointWorkflow.bb9af644ff54')}{selected?.kind ?? '??'}{selected?.skind ?? '??'}_{abbrNormalized || '??'}</span>
           </div>
         </div>
       </div>
@@ -808,7 +801,7 @@ const commit = () => {
     return (
       <div className="p-3 rounded border border-gray-300 bg-white">
         <TopNav
-          title="传送点：起点坐标"
+          title={coreMessage('core.TeleportPointWorkflow.179b78515818')}
           showPrev
           showNext
           prevDisabled={false}
@@ -822,18 +815,17 @@ const commit = () => {
         />
 
         <div className="space-y-2">
-          <div className="text-xs text-gray-600">请在地图上点选起点坐标（触发方块位置）。</div>
+          <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.760c9280b7a4')}</div>
 
           <LabeledInput
             label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'elevation')}
             value={srcElevInput}
-            placeholder="例如：64"
+            placeholder={coreMessage('core.TeleportPointWorkflow.db0a0a5eafba')}
             type="number"
             onChange={(v) => setSrcElevInput(v)}
           />
 
-          <div className="text-xs text-gray-700">
-            当前点：{p0 ? <span className="font-mono">{`x=${p0.x}, z=${p0.z}${Number.isFinite(p0.y as any) ? `, y=${p0.y}` : ''}`}</span> : '未选择'}
+          <div className="text-xs text-gray-700">{coreMessage('core.TeleportPointWorkflow.07eae73a97d0')}{p0 ? <span className="font-mono">{`x=${p0.x}, z=${p0.z}${Number.isFinite(p0.y as any) ? `, y=${p0.y}` : ''}`}</span> : coreMessage('core.TeleportPointWorkflow.1182c5454f11')}
           </div>
         </div>
       </div>
@@ -845,7 +837,7 @@ const commit = () => {
   return (
     <div className="p-3 rounded border border-gray-300 bg-white">
       <TopNav
-        title="传送点：目标点坐标"
+        title={coreMessage('core.TeleportPointWorkflow.24ab990468b1')}
         showPrev
         showNext
         prevDisabled={false}
@@ -859,18 +851,17 @@ const commit = () => {
       />
 
       <div className="space-y-2">
-        <div className="text-xs text-gray-600">请在地图上点选目标点坐标（传送到达位置）。</div>
+        <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.e14abb1372c4')}</div>
 
         <LabeledInput
           label={wfRegistry.getWorkflowFieldLabel(WF_KEY, 'TGTelevation')}
           value={tgtElevInput}
-          placeholder="例如：64"
+          placeholder={coreMessage('core.TeleportPointWorkflow.db0a0a5eafba')}
           type="number"
           onChange={(v) => setTgtElevInput(v)}
         />
 
-        <div className="text-xs text-gray-700">
-          当前点：{pTgt ? <span className="font-mono">{`x=${pTgt.x}, z=${pTgt.z}${Number.isFinite(pTgt.y as any) ? `, y=${pTgt.y}` : ''}`}</span> : '未选择'}
+        <div className="text-xs text-gray-700">{coreMessage('core.TeleportPointWorkflow.07eae73a97d0')}{pTgt ? <span className="font-mono">{`x=${pTgt.x}, z=${pTgt.z}${Number.isFinite(pTgt.y as any) ? `, y=${pTgt.y}` : ''}`}</span> : coreMessage('core.TeleportPointWorkflow.1182c5454f11')}
         </div>
 
         {saveError ? <div className="text-xs text-red-600">{saveError}</div> : null}
@@ -887,11 +878,9 @@ const commit = () => {
                 // ignore
               }
             }}
-          >
-            取消
-          </AppButton>
+          >{coreMessage('core.TeleportPointWorkflow.2cd0f3be8738')}</AppButton>
 
-          <div className="text-xs text-gray-600">保存后将写入固定图层，并返回快捷测绘主页面。</div>
+          <div className="text-xs text-gray-600">{coreMessage('core.TeleportPointWorkflow.6aed786f9027')}</div>
         </div>
       </div>
     </div>

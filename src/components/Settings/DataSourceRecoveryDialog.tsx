@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {navigateMapMode} from '../../offline/navigation';
 import {isOfflineMode} from '../../offline/mode';
 import { useEffect, useState } from 'react';
@@ -76,12 +77,12 @@ export function DataSourceRecoveryDialog({
         </div>
         <div className="cm-modal-body space-y-3 p-4 text-sm">
           <div className="rounded-lg bg-gray-50 p-3 text-gray-700 space-y-1">
-            <div className="text-xs text-gray-500">Stage: {failure.stage}</div>
-            {failure.worldId ? <div className="text-xs text-gray-500">World: {failure.worldId}</div> : null}
+            <div className="text-xs text-gray-500">{webMessage('web.DataSourceRecoveryDialog.92e2fa13fee0')}{failure.stage}</div>
+            {failure.worldId ? <div className="text-xs text-gray-500">{webMessage('web.DataSourceRecoveryDialog.f1b0b4b0e9cc')}{failure.worldId}</div> : null}
             <div className="break-words leading-relaxed">{failure.message}</div>
           </div>
           <label className="block space-y-1.5">
-            <span className="text-xs font-semibold text-gray-700">Data source</span>
+            <span className="text-xs font-semibold text-gray-700">{webMessage('web.DataSourceRecoveryDialog.548c5b4d9972')}</span>
             <select
               className="w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm text-gray-800 disabled:bg-gray-100 disabled:text-gray-500"
               value={draftSourceId}
@@ -92,11 +93,11 @@ export function DataSourceRecoveryDialog({
             </select>
           </label>
           {!selectionAllowed ? (
-            <div className="text-[11px] leading-relaxed text-gray-500">The application policy keeps this source selection fixed.</div>
+            <div className="text-[11px] leading-relaxed text-gray-500">{webMessage('web.DataSourceRecoveryDialog.3f40cc97bf16')}</div>
           ) : null}
         </div>
           <div className="cm-modal-actions flex justify-end gap-2 border-t p-4">
-            {!isOfflineMode()?<AppButton className="rounded border px-3 py-1.5 text-sm" onClick={()=>void navigateMapMode('offline')}>启用离线模式</AppButton>:null}
+            {!isOfflineMode()?<AppButton className="rounded border px-3 py-1.5 text-sm" onClick={()=>void navigateMapMode('offline')}>{webMessage('web.DataSourceRecoveryDialog.42a1cdd9d1c8')}</AppButton>:null}
             <AppButton
               onClick={onClose}
               disabled={isApplying}

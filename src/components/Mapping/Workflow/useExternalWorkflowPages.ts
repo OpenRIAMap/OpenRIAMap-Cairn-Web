@@ -1,3 +1,4 @@
+import {coreMessage} from '../../../i18n/web';
 import {useEffect,useRef,useState,type MutableRefObject} from 'react';
 import {requestReviewConfirmation} from '@/components/Review/ReviewConfirmationHost';
 import type {WorkflowBridge,WorkflowDrawingDraft} from './WorkflowHost';
@@ -36,7 +37,7 @@ export function useExternalWorkflowPages<Step extends string,State extends objec
           bridge.current.upsertWorkflowPreview('checkpoint:'+page,draft.geometry.type==='Point'?'point':draft.geometry.type==='Polygon'?'polygon':'polyline',draft.coordinates,{interactive:false},draft.geometry);
         }
         current.setStep(next);
-      }catch(error){window.alert(error instanceof Error?error.message:'回退失败，当前填写已保留。');}
+      }catch(error){window.alert(error instanceof Error?error.message:coreMessage('core.useExternalWorkflowPages.e2b780add8ed'));}
       finally{busy.current=false;}
       return;
     }

@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 export type ReviewConfirmationOverlayState = {
   title: string;
   message: string;
@@ -22,7 +23,7 @@ export function ReviewConfirmationOverlay({ confirmation, onConfirm, onCancel }:
         {confirmation.detail ? <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{confirmation.detail}</p> : null}
       </div>
       <div className="cm-modal-actions flex justify-end gap-2 border-t border-slate-200 px-5 py-4">
-        <button type="button" onClick={onCancel} className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">取消</button>
+        <button type="button" onClick={onCancel} className="rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">{webMessage('web.ReviewConfirmationOverlay.2cd0f3be8738')}</button>
         <button type="button" onClick={onConfirm} className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{confirmation.confirmLabel ?? '确认'}</button>
       </div>
     </div>

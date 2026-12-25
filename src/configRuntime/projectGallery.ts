@@ -1,3 +1,5 @@
+import {webMessage} from '../i18n/web';
+import {measuredFetch,diagnosticError,readBinaryResponse} from '../feedback/network';
 import { imageLibraryFilename, imageLibraryUrl, supportedLibraryFilename } from '../configStudio/imageLibrary';
 export type GalleryImage = {
     name: string;
@@ -30,46 +32,46 @@ export function projectAssetsReadRoot(): string {
         || 'https://openriamap-cairn-data-1433163128.cos.ap-shanghai.myqcloud.com/project-assets';
     const url = new URL(binding);
     if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || url.pathname.replace(/\/$/, '') !== '/project-assets') {
-        throw Error('COS 项目资源读取地址无效。');
+        throw Error(webMessage('web.projectGallery.cfdd3889bf9a'));
     }
     return url.origin + '/project-assets';
 }
 
 export function projectConfigurationUrl(hash: string) {
     if (!digest.test(hash))
-        throw Error('正式配置摘要无效。');
+        throw Error(webMessage('web.projectGallery.94616b5bfd59'));
     return projectAssetsReadRoot() + '/configuration/' + hash + '.json';
 }
 export async function readProjectGallery(hash: string, signal?: AbortSignal, source: ProjectAssetSource = 'cos'): Promise<ProjectGallery> {
     if (!digest.test(hash))
-        throw Error('图库版本摘要无效。');
+        throw Error(webMessage('web.projectGallery.cd261229061c'));
     const timeout = AbortSignal.timeout(18000);
     const url = source === 'web' ? '/image-library-manifest.json' : projectAssetsReadRoot() + '/galleries/' + hash + '.json';
-    const response = await fetch(url, {
+    const response = await measuredFetch('gallery',()=>fetch(url, {
         cache: source === 'web' ? 'no-store' : 'force-cache',
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         redirect: 'error',
-    });
+    }),false,signal);
     if (!response.ok)
-        throw Error(`图库清单读取失败（${response.status}）。`);
-    const bytes = await response.arrayBuffer();
+        throw diagnosticError('gallery',response);
+    const bytes = await readBinaryResponse(response,'gallery');
     if (bytes.byteLength > 256 * 1024)
-        throw Error('图库清单超过大小限制。');
+        throw Error(webMessage('web.projectGallery.56dbc9333b6b'));
     const actual = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
     if (actual !== hash)
-        throw Error('图库清单摘要不一致。');
+        throw diagnosticError('gallery',response,null,false,'integrity');
     const manifestText = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
     const value = JSON.parse(manifestText);
     if (value.schemaVersion !== 'cairnmap.project-gallery.v1' || !Array.isArray(value.images) || value.images.length > 256)
-        throw Error('图库清单格式无效。');
+        throw Error(webMessage('web.projectGallery.58664b0a7092'));
     const names = new Set<string>();
     for (const image of value.images) {
         if (!image || typeof image.name !== 'string' || !supportedLibraryFilename(image.name) || !digest.test(image.sha256) || !Number.isSafeInteger(image.byteLength) || image.byteLength < 1 || image.byteLength > 4 * 1024 * 1024 || typeof image.contentType !== 'string' || names.has(image.name.toLowerCase()))
-            throw Error('图库图片记录无效。');
+            throw Error(webMessage('web.projectGallery.5037cee1eabe'));
         names.add(image.name.toLowerCase());
     }
     if (value.images.reduce((total: number, image: GalleryImage) => total + image.byteLength, 0) > 64 * 1024 * 1024)
-        throw Error('图库图片总量超过限制。');
+        throw Error(webMessage('web.projectGallery.3d5d94463608'));
     return { sha256: hash, images: value.images, source, manifestText };
 }
 export function resolveProjectImage(url: string, gallery = active) {
@@ -91,14 +93,14 @@ export function projectImageUrl(url: string, gallery = active): string {
 export async function readVerifiedGalleryImage(image: GalleryImage, gallery: ProjectGallery, signal?: AbortSignal): Promise<Blob> {
     const url = projectImageUrl(imageLibraryUrl(image.name), gallery);
     const timeout = AbortSignal.timeout(15000);
-    const response = await fetch(url, {cache: 'force-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error'});
-    if (!response.ok) throw Error('图库图片读取失败：' + image.name);
-    if (Number(response.headers.get('content-length')) > image.byteLength) throw Error('图库图片大小不一致：' + image.name);
-    const bytes = await response.arrayBuffer();
-    if (bytes.byteLength !== image.byteLength) throw Error('图库图片大小不一致：' + image.name);
+    const response = await measuredFetch('gallery',()=>fetch(url, {cache: 'force-cache', signal: signal ? AbortSignal.any([signal, timeout]) : timeout, redirect: 'error'}),false,signal);
+    if (!response.ok) throw diagnosticError('gallery',response);
+    if (Number(response.headers.get('content-length')) > image.byteLength) throw Error(webMessage('web.projectGallery.eff641339472') + image.name);
+    const bytes = await readBinaryResponse(response,'gallery');
+    if (bytes.byteLength !== image.byteLength) throw Error(webMessage('web.projectGallery.eff641339472') + image.name);
     const hash = await crypto.subtle.digest('SHA-256', bytes);
     const actual = Array.from(new Uint8Array(hash), v => v.toString(16).padStart(2, '0')).join('');
-    if (actual !== image.sha256) throw Error('图库图片摘要不一致：' + image.name);
+    if (actual !== image.sha256) throw diagnosticError('gallery',response,null,false,'integrity');
     return new Blob([bytes], {type: image.contentType});
 }
 export const projectLibraryImages = (gallery: ProjectGallery) => gallery.images.map(image => ({ name: image.name, url: imageLibraryUrl(image.name) }));
@@ -106,16 +108,16 @@ export async function verifyCachedProjectGallery(gallery: ProjectGallery | undef
     if (!gallery)
         return;
     if (gallery.source !== undefined && gallery.source !== 'cos' && gallery.source !== 'web')
-        throw Error('本地图库来源无效。');
+        throw Error(webMessage('web.projectGallery.d2f3d5eec9de'));
     const text = gallery.manifestText ?? JSON.stringify({ schemaVersion: 'cairnmap.project-gallery.v1', images: gallery.images }) + '\n';
     const bytes = new TextEncoder().encode(text);
-    if (bytes.byteLength > 256 * 1024) throw Error('本地图库清单超过大小限制。');
+    if (bytes.byteLength > 256 * 1024) throw Error(webMessage('web.projectGallery.a536f9f70479'));
     const manifest = JSON.parse(text);
     if (manifest?.schemaVersion !== 'cairnmap.project-gallery.v1' ||
-        JSON.stringify(manifest.images) !== JSON.stringify(gallery.images)) throw Error('本地图库记录与清单不一致。');
+        JSON.stringify(manifest.images) !== JSON.stringify(gallery.images)) throw Error(webMessage('web.projectGallery.abd99807637a'));
     const actual = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map(v => v.toString(16).padStart(2, '0')).join('');
     if (!digest.test(gallery.sha256) || actual !== gallery.sha256)
-        throw Error('本地图库清单摘要不一致，请联网重新缓存。');
+        throw Error(webMessage('web.projectGallery.4913e8e4975c'));
 }
 
 /** Fixed library references are known before feature data is loaded. */
@@ -128,7 +130,7 @@ export function fixedGalleryImages(configuration: unknown, gallery: ProjectGalle
     collect(configuration);
     return [...names].map(name=>{
         const image=gallery.images.find(row=>row.name.toLowerCase()===name);
-        if(!image)throw Error('启动所需图库图片未列入清单：'+name);
+        if(!image)throw Error(webMessage('web.projectGallery.8e2e2181b666')+name);
         return image;
     });
 }
@@ -139,7 +141,7 @@ export async function verifyFixedGalleryImages(files: GalleryImage[], gallery: P
       try{
         signal?.throwIfAborted();
         const decoded=await createImageBitmap(await readVerifiedGalleryImage(image,gallery,signal));
-        if(!decoded.width||!decoded.height)throw Error('启动所需图库图片无法解码：'+image.name);
+        if(!decoded.width||!decoded.height)throw Error(webMessage('web.projectGallery.67eb183af51a')+image.name);
         decoded.close();
       }catch(error){failures.push(String(error));}
     }));

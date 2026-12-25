@@ -1,3 +1,5 @@
+import {webMessage} from '../../i18n/web';
+import {DiagnosticDetails} from '../../feedback/DiagnosticDetails';
 export type ReviewOperationOverlayState = {
   title: string;
   message: string;
@@ -26,7 +28,7 @@ export function ReviewOperationOverlay({ operation, onClose }: ReviewOperationOv
     <div className="cm-modal-frame w-[460px] max-w-[94vw] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
       <div className="cm-modal-header flex items-center justify-between border-b border-slate-200 px-5 py-4">
         <h2 className="text-lg font-bold text-slate-900">{operation.title}</h2>
-        {terminal ? <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">关闭</button> : <span className="text-xs text-slate-500">处理中</span>}
+        {terminal ? <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-sm text-slate-500 hover:bg-slate-100 hover:text-slate-900">{webMessage('web.ReviewOperationOverlay.3fd47edce45b')}</button> : <span className="text-xs text-slate-500">{webMessage('web.ReviewOperationOverlay.694b71bc8013')}</span>}
       </div>
       <div className="cm-modal-body space-y-4 px-5 py-5">
         <div className={`rounded-xl border px-4 py-3 text-sm ${tone}`}>{operation.message}</div>
@@ -34,6 +36,7 @@ export function ReviewOperationOverlay({ operation, onClose }: ReviewOperationOv
           {progress === null ? <div className="h-full w-2/5 animate-pulse rounded-full bg-blue-600" /> : <div className="h-full rounded-full bg-blue-600 transition-all" style={{ width: `${progress}%` }} />}
         </div> : null}
         {progress !== null ? <div className="text-right text-xs text-slate-500">{progress}%</div> : null}
+        {operation.phase==='error'?<DiagnosticDetails message={operation.message+(operation.detail??'')}/>:null}
         {operation.detail ? <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600">{operation.detail}</p> : null}
       </div>
     </div>

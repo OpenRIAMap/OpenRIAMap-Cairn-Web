@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 /**
  * 点位详情卡片组件
  * 展示选中站点或地标的详细信息及附近信息
@@ -106,7 +107,7 @@ export function PointDetailCard({
         <div className="px-4 py-3 border-b">
           {isStation && selectedPoint.station && (
             <div className="text-sm text-gray-600">
-              <div className="font-medium text-gray-800 mb-1">所属线路</div>
+              <div className="font-medium text-gray-800 mb-1">{webMessage('web.PointDetailCard.48738ba05047')}</div>
               <div className="flex flex-wrap gap-1">
                 {selectedPoint.station.lines.map((lineId, idx) => {
                   const line = findLine(lineId);
@@ -125,7 +126,7 @@ export function PointDetailCard({
           )}
           {!isStation && selectedPoint.landmark && (
             <div className="text-sm text-gray-600">
-              <div className="font-medium text-gray-800 mb-1">地标等级</div>
+              <div className="font-medium text-gray-800 mb-1">{webMessage('web.PointDetailCard.d65b230c80c5')}</div>
               <span className="bg-orange-100 text-orange-700 px-2 py-0.5 rounded text-xs">
                 {selectedPoint.landmark.grade}
               </span>
@@ -137,9 +138,7 @@ export function PointDetailCard({
         {nearbyStations.length > 0 && (
           <div className="px-4 py-3 border-b">
             <div className="text-xs font-medium text-gray-500 mb-2 flex items-center gap-1">
-              <Train className="w-3 h-3" />
-              附近站点
-            </div>
+              <Train className="w-3 h-3" />{webMessage('web.PointDetailCard.494c45955b74')}</div>
             <div className="space-y-1">
               {nearbyStations.map((station, idx) => (
                 <AppButton
@@ -161,9 +160,7 @@ export function PointDetailCard({
         {nearbyLandmarks.length > 0 && (
           <div className="px-4 py-3">
             <div className="text-xs font-medium text-gray-500 mb-2 flex items-center gap-1">
-              <Home className="w-3 h-3" />
-              附近地标
-            </div>
+              <Home className="w-3 h-3" />{webMessage('web.PointDetailCard.078c1ced5ebd')}</div>
             <div className="space-y-1">
               {nearbyLandmarks.map((landmark, idx) => (
                 <AppButton
@@ -186,9 +183,7 @@ export function PointDetailCard({
 
         {/* 无附近信息 */}
         {nearbyStations.length === 0 && nearbyLandmarks.length === 0 && (
-          <div className="px-4 py-6 text-center text-sm text-gray-400">
-            附近没有其他站点或地标
-          </div>
+          <div className="px-4 py-6 text-center text-sm text-gray-400">{webMessage('web.PointDetailCard.133616afcb47')}</div>
         )}
       </div>
     </AppCard>

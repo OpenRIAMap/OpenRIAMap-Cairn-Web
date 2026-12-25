@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { X } from 'lucide-react';
@@ -70,12 +71,12 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
     const z = parseStepNumber(zRaw);
 
     if (!isValid(x) || !isValid(y) || !isValid(z)) {
-      window.alert('手动输入坐标非法：x/y/z 仅允许输入 0.1 步进的数值。');
+      window.alert(webMessage('web.ManualPointInput.c9b1a51aa29e'));
       return;
     }
 
     const result = onSubmit({ x: x!, y: y!, z: z! }, inputToken.current);
-    setSubmissionError(result === false ? '未写入，请检查当前草稿和输入位置；本窗口内容已保留。' : '');
+    setSubmissionError(result === false ? webMessage('web.ManualPointInput.796e600de489') : '');
   };
 
   const parseBatch = (raw: string) => {
@@ -131,10 +132,10 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
     // 点要素：仅录入第一个坐标；线/面：按顺序逐一录入
     if (String(activeMode) === 'point') {
       const result = onSubmit(r.points[0], inputToken.current);
-      setSubmissionError(result === false ? '未写入，请检查当前草稿和输入位置；本窗口内容已保留。' : '');
+      setSubmissionError(result === false ? webMessage('web.ManualPointInput.796e600de489') : '');
       return;
     }
-    if (onSubmitBatch) setSubmissionError(onSubmitBatch(r.points, inputToken.current) ? '' : '未写入，请检查当前草稿和输入位置；本窗口内容已保留。');
+    if (onSubmitBatch) setSubmissionError(onSubmitBatch(r.points, inputToken.current) ? '' : webMessage('web.ManualPointInput.796e600de489'));
     else r.points.forEach((p) => onSubmit(p, inputToken.current));
   };
 
@@ -150,20 +151,18 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
           if (!open) { inputToken.current = getInputToken?.(); setSubmissionError(''); }
           setOpen((v) => !v);
         }}
-      >
-        手动输入
-      </AppButton>
+      >{webMessage('web.ManualPointInput.c6dd40c3fcc3')}</AppButton>
 
 {open && (
   <DraggablePanel id="manual-point-input" inWorkspaceSidebar defaultPosition={{ x: 380, y: 120 }}>
     <div className="bg-white border rounded shadow-md w-80">
       <div className="flex items-center justify-between px-3 py-2 border-b">
-        <div className="text-sm font-semibold">手动输入</div>
+        <div className="text-sm font-semibold">{webMessage('web.ManualPointInput.c6dd40c3fcc3')}</div>
         <AppButton
           type="button"
           className="p-1 rounded hover:bg-gray-100"
           onClick={() => setOpen(false)}
-          title="关闭"
+          title={webMessage('web.ManualPointInput.3fd47edce45b')}
         >
           <X size={16} />
         </AppButton>
@@ -171,9 +170,7 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
 
       <div className="p-3">
         {submissionError && <p role="alert" className="text-xs text-rose-600">{submissionError}</p>}
-        <div className="text-xs text-gray-600 mb-2">
-          仅允许 0.1 步进。点击“完成”会按当前输入向绘制/编辑要素添加一个控制点。
-        </div>
+        <div className="text-xs text-gray-600 mb-2">{webMessage('web.ManualPointInput.336e95a7eeb1')}</div>
 
         <div className="grid grid-cols-3 gap-2">
           <div>
@@ -182,7 +179,7 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
               value={xRaw}
               onChange={(e) => setXRaw(e.target.value)}
               className="w-full px-2 py-1 border rounded text-sm"
-              placeholder="例如 10 / 10.1"
+              placeholder={webMessage('web.ManualPointInput.327a3ae69c85')}
             />
           </div>
 
@@ -192,7 +189,7 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
               value={yRaw}
               onChange={(e) => setYRaw(e.target.value)}
               className="w-full px-2 py-1 border rounded text-sm"
-              placeholder="例如 -64 / -64.3"
+              placeholder={webMessage('web.ManualPointInput.3ac641196325')}
             />
           </div>
 
@@ -202,35 +199,27 @@ export default function ManualPointInput({ enabled = true, activeMode = 'none', 
               value={zRaw}
               onChange={(e) => setZRaw(e.target.value)}
               className="w-full px-2 py-1 border rounded text-sm"
-              placeholder="例如 20 / 20.1"
+              placeholder={webMessage('web.ManualPointInput.062115ea853c')}
             />
           </div>
         </div>
 
         <div className="mt-3 flex justify-end">
-          <AppButton type="button" className="bg-green-500 text-white px-3 py-1 rounded" onClick={submit}>
-            完成
-          </AppButton>
+          <AppButton type="button" className="bg-green-500 text-white px-3 py-1 rounded" onClick={submit}>{webMessage('web.ManualPointInput.c0b3fbff51cc')}</AppButton>
         </div>
 
         <div className="mt-4 pt-3 border-t">
-          <div className="text-xs text-gray-600 mb-2">
-            批量输入：按 <code className="px-1 bg-gray-100 rounded">x,y,z;x,y,z;</code> 或 <code className="px-1 bg-gray-100 rounded">x,z;x,z;</code> 输入。
-            以 <code className="px-1 bg-gray-100 rounded">;</code> 分隔；若省略 y，则使用上方 Y（无效则回退 {defaultY}）。
-            点要素仅录入第一个坐标。
-          </div>
+          <div className="text-xs text-gray-600 mb-2">{webMessage('web.ManualPointInput.ab5743e93784')}<code className="px-1 bg-gray-100 rounded">x,y,z;x,y,z;</code>{webMessage('web.ManualPointInput.60ab743988bb')}<code className="px-1 bg-gray-100 rounded">x,z;x,z;</code>{webMessage('web.ManualPointInput.290eaf1d8870')}<code className="px-1 bg-gray-100 rounded">;</code>{webMessage('web.ManualPointInput.7a1fc7dcca62')}{defaultY}{webMessage('web.ManualPointInput.b7a9524d7c43')}</div>
 
           <textarea
             value={batchRaw}
             onChange={(e) => setBatchRaw(e.target.value)}
             className="w-full h-24 px-2 py-1 border rounded text-sm font-mono"
-            placeholder="例如：10, -64, 20; 11, -64, 21;\n或：10,20;11,21;"
+            placeholder={webMessage('web.ManualPointInput.7025be54d49d')}
           />
 
           <div className="mt-2 flex justify-end">
-            <AppButton type="button" className="bg-blue-600 text-white px-3 py-1 rounded" onClick={submitBatch}>
-              按序录入
-            </AppButton>
+            <AppButton type="button" className="bg-blue-600 text-white px-3 py-1 rounded" onClick={submitBatch}>{webMessage('web.ManualPointInput.3cd7a17bb7ad')}</AppButton>
           </div>
         </div>
       </div>

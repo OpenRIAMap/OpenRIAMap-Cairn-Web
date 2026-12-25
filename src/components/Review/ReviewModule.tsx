@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { checkLocalReviewDelta, type LocalFeatureIdentity } from './localDeltaPrecheck';
 import { materializeRiaReviewPackageForWorkspace } from '@/components/Mapping/core/relayPackageParser';
@@ -107,7 +108,7 @@ async function localPrecheck(submission: ReviewSubmissionSnapshot, revision: Rev
     findings.push({
       code: 'SOURCE_SNAPSHOT_UNAVAILABLE',
       severity: 'warning',
-      message: '本地正式数据快照缺失或读取失败；无法完整确认删除目标和当前要素冲突。发布前检查仍会使用服务端权威快照。',
+      message: webMessage('web.ReviewModule.97090afea201'),
     });
   }
   const identity = (record: unknown): LocalFeatureIdentity => {
@@ -160,24 +161,24 @@ export default function ReviewModule({ activeWorldId, onClose, onLoadPackage, ac
   ) => {
     const key = revisionCacheKey(submission, revision);
     if (cacheRef.current.has(key)) {
-      reportProgress?.({ stage: 'ready', message: '审核包已位于本次会话的本地缓存。' });
+      reportProgress?.({ stage: 'ready', message: webMessage('web.ReviewModule.3396299f897d') });
       return;
     }
-    reportProgress?.({ stage: 'requesting-download', message: '正在申请审核包下载…' });
+    reportProgress?.({ stage: 'requesting-download', message: webMessage('web.ReviewModule.62ac0505edaf') });
     const grant = await requestRiaReviewRevisionDownload(submission.submissionId, revision.revisionId);
-    reportProgress?.({ stage: 'downloading', message: '正在下载审核包…', completedBytes: 0, totalBytes: grant.download.byteLength });
+    reportProgress?.({ stage: 'downloading', message: webMessage('web.ReviewModule.4f09cdaa7921'), completedBytes: 0, totalBytes: grant.download.byteLength });
     const response = await fetch(grant.download.url);
-    if (!response.ok) throw new Error(`审核包下载失败：HTTP ${response.status}`);
+    if (!response.ok) throw new Error(webMessage('web.ReviewModule.c54568e7df35',{value0:String(response.status)}));
     const blob = await response.blob();
-    reportProgress?.({ stage: 'verifying', message: '正在校验审核包…', completedBytes: blob.size, totalBytes: grant.download.byteLength });
-    if (blob.size !== grant.download.byteLength) throw new Error('审核包下载长度校验失败。');
-    if (await sha256Hex(blob) !== grant.download.sha256.toLowerCase()) throw new Error('审核包下载哈希校验失败。');
+    reportProgress?.({ stage: 'verifying', message: webMessage('web.ReviewModule.b66681427a7a'), completedBytes: blob.size, totalBytes: grant.download.byteLength });
+    if (blob.size !== grant.download.byteLength) throw new Error(webMessage('web.ReviewModule.2af4792735d8'));
+    if (await sha256Hex(blob) !== grant.download.sha256.toLowerCase()) throw new Error(webMessage('web.ReviewModule.8ce0344e0ad5'));
     const file = new File([blob], submission.packageName || `${submission.submissionId}.zip`, { type: 'application/zip' });
-    reportProgress?.({ stage: 'parsing', message: '正在解析标准 RelayPackage…' });
+    reportProgress?.({ stage: 'parsing', message: webMessage('web.ReviewModule.bf6949abb93c') });
     const parsed = await materializeRiaReviewPackageForWorkspace(file);
     cacheRef.current.set(key, { key, file, parsed, downloadedAt: new Date().toISOString() });
     setCachedKeys(new Set(cacheRef.current.keys()));
-    reportProgress?.({ stage: 'ready', message: '审核包已下载并缓存于本次浏览器会话。' });
+    reportProgress?.({ stage: 'ready', message: webMessage('web.ReviewModule.692015d4f3a6') });
   }, []);
 
   const onLoadRevision = useCallback(async (
@@ -185,9 +186,9 @@ export default function ReviewModule({ activeWorldId, onClose, onLoadPackage, ac
     reportProgress?: (progress: ReviewWorkspaceLoadProgress) => void,
   ) => {
     const cached = cacheRef.current.get(revisionCacheKey(submission, revision));
-    if (!cached) throw new Error('请先下载并校验该审核包，再置入审核工作区。');
+    if (!cached) throw new Error(webMessage('web.ReviewModule.b86cf41e8d72'));
     const item = createReviewItemFromParsedRelayPackage(cached.file.name, cached.parsed, activeWorldId);
-    reportProgress?.({ stage: 'injecting', message: '正在注入审核图层管理…' });
+    reportProgress?.({ stage: 'injecting', message: webMessage('web.ReviewModule.6d3c6445e31f') });
     const loaded = await onLoadPackage({
       ...item,
       packageId: submission.submissionId,
@@ -203,13 +204,13 @@ export default function ReviewModule({ activeWorldId, onClose, onLoadPackage, ac
       },
     });
     if (!loaded) return false;
-    reportProgress?.({ stage: 'ready', message: '审核包已加载到审核工作区。' });
+    reportProgress?.({ stage: 'ready', message: webMessage('web.ReviewModule.d9d70aba92b8') });
     return true;
   }, [activeWorldId, onLoadPackage]);
 
   const runLocalPrecheck = useCallback(async (input: { submission: ReviewSubmissionSnapshot; revision: ReviewPackageRevision }) => {
     const cached = cacheRef.current.get(revisionCacheKey(input.submission, input.revision));
-    if (!cached) throw new Error('请先下载并校验该审核包，再执行本地预检。');
+    if (!cached) throw new Error(webMessage('web.ReviewModule.19de3d1fae3a'));
     return localPrecheck(input.submission, input.revision, cached.parsed, activeWorldId);
   }, [activeWorldId]);
 

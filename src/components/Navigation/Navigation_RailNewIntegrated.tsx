@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {yieldCrossNetwork,discoverTransfers,estimateTransfer,planarDistance,type TransferPoint} from '@/core/project/crossNetwork';
 import {createRoadFootTransfers,loadRoadNetwork} from '@/core/project/roadNetwork';
 import {railwayModel,railwayNextOTEnabled} from '@/core/project/railwayModel';
@@ -893,7 +894,7 @@ function parseBuildings(all: RawItem[], context: NavigationContext): Map<string,
 
     const polygon = cls === 'STB' ? navigationPolygon(it) : undefined;
     const representativePoint = polygon ? centroidPolygonXZ(polygon) : navigationPoint(it);
-    if (!representativePoint) throw Error(`${id} 的车站建筑中心无法计算。`);
+    if (!representativePoint) throw Error(webMessage('web.NavigationRailNewIntegrated.1334da13f5e0',{value0:String(id)}));
 
     const stationIds = parseStationsGroup(it);
 
@@ -2377,7 +2378,7 @@ export function compileRailSnapshot(records:Record<string,unknown>[],context:Nav
 
 export async function computeRailPlanBetweenBuildings(opt: NavigationRailComputeOptions): Promise<NavRailPlan> {
   const context=opt.navigationContext??captureNavigationContext();
-  if(!context.settings.rail.enabled)throw Error('铁路导航未启用。');
+  if(!context.settings.rail.enabled)throw Error(webMessage('web.NavigationRailNewIntegrated.a0067fa4ea0f'));
   const parameters=context.settings.rail.parameters;
   opt={...opt,navigationContext:context,...(context.native?{transferWalkSpeed:opt.transferWalkSpeed??parameters.transferWalkSpeed,railSpeed:opt.railSpeed??parameters.railRideSpeed,stationTransferCostDivisor:opt.stationTransferCostDivisor??parameters.transferCostFactor,normalSamePlatformTransferCost:opt.normalSamePlatformTransferCost??parameters.normalPlatformTransferCost,interCompFlySpeed:opt.interCompFlySpeed??context.settings.common.elytraSpeed}:{})};
   const mode: RailSearchMode = opt.mode ?? 'time';
@@ -2425,7 +2426,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
     return {
       ok: false,
       reason:
-        `起点或终点车站建筑下未找到可用站台（请检查：` +
+        webMessage('web.NavigationRailNewIntegrated.6ba20e45d0d7') +
         `建筑 platforms -> PLF.Situation；旧模型另核对 STA 关系）`,
       mode,
       totalDistance: 0,
@@ -2591,7 +2592,7 @@ export async function computeRailPlanBetweenBuildings(opt: NavigationRailCompute
     return {
       ok: false,
       reason:
-        `未找到可行路线（请检查：PLF.Situation/Available、线路单向、` +
+        webMessage('web.NavigationRailNewIntegrated.a75d7ff67865') +
         `换乘归属（优先 STA.STBuilding / 兜底 STB|SBP.Stations(stations)）、` +
         `getin/getout/Overtaking/NextOT）`,
       mode,
@@ -2686,7 +2687,7 @@ export type NavRailNewIntegratedPlan = NavRailPlan & {
  */
 export async function computeRailPlanFromCoords(opt: NavigationRailNewIntegratedComputeOptions): Promise<NavRailNewIntegratedPlan> {
   const context=opt.navigationContext??captureNavigationContext();
-  if(!context.settings.rail.enabled)throw Error('铁路导航未启用。');
+  if(!context.settings.rail.enabled)throw Error(webMessage('web.NavigationRailNewIntegrated.a0067fa4ea0f'));
   const parameters=context.settings.rail.parameters;
   opt={...opt,navigationContext:context,...(context.native?{transferWalkSpeed:opt.transferWalkSpeed??parameters.transferWalkSpeed,railSpeed:opt.railSpeed??parameters.railRideSpeed,stationTransferCostDivisor:opt.stationTransferCostDivisor??parameters.transferCostFactor,normalSamePlatformTransferCost:opt.normalSamePlatformTransferCost??parameters.normalPlatformTransferCost,interCompFlySpeed:opt.interCompFlySpeed??context.settings.common.elytraSpeed}:{})};
   const mode: RailSearchMode = opt.mode ?? 'time';

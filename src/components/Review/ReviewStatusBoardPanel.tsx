@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { FailedSubmissionRecovery } from './FailedSubmissionRecovery';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {remoteError,remoteState,type FeedbackLanguage} from '@/feedback/remoteFeedback';
@@ -81,11 +82,11 @@ export type ReviewStatusBoardPanelProps = {
 
 const createId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
-function stateLabel(state:string){return ({'cos-recovery-required':'COS 登记或归档需要恢复','released':'COS 已生效，等待归档','mirror-retry-wait':'镜像等待重试','mirror-recovery-required':'镜像需要恢复','archiving':'正在归档','archive-recovery-required':'归档需要恢复'} as Record<string,string>)[state]??remoteState(state,getApplicationSettings().preferences.language);}
+function stateLabel(state:string){return ({'cos-recovery-required':webMessage('web.ReviewStatusBoardPanel.ca708c39e7c5'),'released':webMessage('web.ReviewStatusBoardPanel.4809fc6e3b38'),'mirror-retry-wait':webMessage('web.ReviewStatusBoardPanel.3b1b3d27f522'),'mirror-recovery-required':webMessage('web.ReviewStatusBoardPanel.67a1dc8ce56b'),'archiving':webMessage('web.ReviewStatusBoardPanel.cefb7e57ecba'),'archive-recovery-required':webMessage('web.ReviewStatusBoardPanel.e617db6908f3')} as Record<string,string>)[state]??remoteState(state,getApplicationSettings().preferences.language);}
 
 function reviewStatusLabel(state: ReviewStatusBoardEntry['state']) {
   const language = getApplicationSettings().preferences.language;
-  if (state === 'pending') return language === 'zh' ? '待审核' : 'Awaiting review';
+  if (state === 'pending') return language === 'zh' ? webMessage('web.ReviewStatusBoardPanel.7bf25421c6df') : 'Awaiting review';
   return remoteState(state, language);
 }
 
@@ -130,15 +131,15 @@ function normalizeGate(value: ReviewReleaseGateSnapshot | null | undefined) {
 function publishConfirmationFailureMessage(error: unknown): string {
   const code = error instanceof ReviewOperationError ? error.code : error instanceof Error ? error.message : String(error);
   if (code === 'review-release-gate-changed' || code === 'review-release-precheck-stale') {
-    return '发布确认已过期，未进入执行队列。已刷新 Release Gate；请重新执行发布前检查。';
+    return webMessage('web.ReviewStatusBoardPanel.96ad7489417b');
   }
   if (code === 'review-release-lock-conflict') {
-    return '发布未进入执行队列：发布锁冲突。已刷新 Release Gate；请重新保存状态并重新执行发布前检查。';
+    return webMessage('web.ReviewStatusBoardPanel.c6f3e3c4fd7a');
   }
   if (code === 'review-release-decision-anchor-stale') {
-    return '发布未进入执行队列：审核决策对应的是旧生命周期版本。请重新保存状态并重新执行发布前检查。';
+    return webMessage('web.ReviewStatusBoardPanel.a3f1edb14da1');
   }
-  return `发布未进入执行队列：${describeError(error)}。已刷新 Release Gate。`;
+  return webMessage('web.ReviewStatusBoardPanel.536a4d0ac14a',{value0:String(describeError(error))});
 }
 
 function recoveryNeedsSavedDecision(submission:ReviewSubmissionSnapshot,entry?:ReviewStatusBoardEntry){return Boolean(submission.recovery&&submission.state==='pending'&&entry?.decisionRecord?.stateVersion!==submission.stateVersion);}
@@ -164,18 +165,18 @@ function ReviewFindingDetails({finding,language}:{finding:ReviewFindingView;lang
   const target=(row:ReviewFindingTarget)=>[row.worldId,row.classCode,...(Array.isArray(row.kindPath)?row.kindPath:[]),row.featureId].filter(Boolean).join(' / ');
   return <>
     {finding.target ? <div className="font-semibold break-words">{target(finding.target)}</div> : null}
-    {finding.businessKey ? <div>{zh?'业务键':'Business key'} · {finding.businessKey}</div> : null}
+    {finding.businessKey ? <div>{zh?webMessage('web.ReviewStatusBoardPanel.b58c76430dad'):'Business key'} · {finding.businessKey}</div> : null}
     <div>{finding.packageId?finding.packageId+'：':''}<RemoteFinding code={finding.code??'REMOTE_DIAGNOSTIC'} message={finding.message} language={language} details={finding}/></div>
     {finding.sourceField&&finding.original ? <div className="mt-1 break-words">
       <div>{[target(finding.sourceField),finding.sourceField.oid,finding.sourceField.path].filter(Boolean).join(' · ')}</div>
-      <div>{[finding.original.featureId,finding.original.oid].filter(Boolean).join(' / ')} · {zh?'改名为':'Renamed to'} {finding.original.renamedId}</div>
+      <div>{[finding.original.featureId,finding.original.oid].filter(Boolean).join(' / ')} · {zh?webMessage('web.ReviewStatusBoardPanel.3a5d52612d7e'):'Renamed to'} {finding.original.renamedId}</div>
     </div> : null}
     {finding.code==='BATCH_CONFIGURATION_INVALID'  || finding.code==='CONFIGURATION_INVALID' && finding.message.startsWith('configuration-batch-business-json-invalid:')
       ? <div className="mt-1 break-words">{finding.message}</div> : null}
     {finding.operations?.length ? <ul className="mt-1 list-disc space-y-1 pl-5">{finding.operations.map((row,index)=><li key={index} className="break-words">
       {[row.action&&(action[row.action]??row.action),target(row),row.packageName??row.submissionId,row.packageName&&row.submissionId,row.revisionId].filter(Boolean).join(' · ')}
     </li>)}</ul> : null}
-    {(finding.formalTargets??finding.currentTargets)?.map((row,index)=><div key={index} className="break-words">{zh?'正式数据':'Published data'} · {target(row)}</div>)}
+    {(finding.formalTargets??finding.currentTargets)?.map((row,index)=><div key={index} className="break-words">{zh?webMessage('web.ReviewStatusBoardPanel.2af2271c2986'):'Published data'} · {target(row)}</div>)}
     {finding.sourceReleaseId||finding.currentReleaseId ? <div className="mt-1 break-words">
       {[finding.sourceReleaseId&&`${zh?'源基线':'Source baseline'} ${finding.sourceReleaseId}`,finding.currentReleaseId&&`${zh?'当前基线':'Current baseline'} ${finding.currentReleaseId}`].filter(Boolean).join(' · ')}
       {finding.before!==undefined||finding.after!==undefined ? <div>{finding.before?target(finding.before):'—'} → {finding.after?target(finding.after):'—'}</div> : null}
@@ -187,10 +188,10 @@ function ReviewFindingDetails({finding,language}:{finding:ReviewFindingView;lang
 function reportView(report: ReviewReleaseControlReport | ReviewPackagePrecheckReport | null, title: string, source='服务端',language:FeedbackLanguage='zh') {
   if (!report) return null;
   const rawFindings = reviewReportFindings(report);
-  if(!reviewReportProtocolValid(report))rawFindings.push({code:'REPORT_PROTOCOL_INVALID',severity:'blocker',message:source+'返回了阻断或警告状态，却没有具体原因。请重新检查并保留关联信息；当前禁止发布。'});
+  if(!reviewReportProtocolValid(report))rawFindings.push({code:'REPORT_PROTOCOL_INVALID',severity:'blocker',message:source+webMessage('web.ReviewStatusBoardPanel.82311176aecf')});
   return <div className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700">
     <div className="font-semibold">{title}：{remoteState(report.decision??'',language)}</div>
-    {rawFindings.length?<div className="cm-bounded-scroll mt-2 space-y-1" tabIndex={0} aria-label={`${title}明细`} onWheel={event=>event.stopPropagation()}>{rawFindings.map((finding,index)=><div key={index} className={finding.severity==='blocker'?'text-red-700':finding.severity==='warning'?'text-amber-700':'text-gray-600'}><ReviewFindingDetails finding={finding} language={language}/></div>)}</div>:<div className="mt-1 text-gray-500">{language==='zh'?'未发现阻断或警告项。':'No blockers or warnings.'}</div>}
+    {rawFindings.length?<div className="cm-bounded-scroll mt-2 space-y-1" tabIndex={0} aria-label={webMessage('web.ReviewStatusBoardPanel.a58b5bbb3660',{value0:String(title)})} onWheel={event=>event.stopPropagation()}>{rawFindings.map((finding,index)=><div key={index} className={finding.severity==='blocker'?'text-red-700':finding.severity==='warning'?'text-amber-700':'text-gray-600'}><ReviewFindingDetails finding={finding} language={language}/></div>)}</div>:<div className="mt-1 text-gray-500">{language==='zh'?webMessage('web.ReviewStatusBoardPanel.5b6c54e2cfd5'):'No blockers or warnings.'}</div>}
   </div>;
 }
 
@@ -271,11 +272,11 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     precheckGeneration.current++; ongoingPrecheck.current=undefined;
     setReleaseReport(null);setPrecheckScope(null);setReleaseReportKey(undefined);
     const refreshed=await refreshList({preserveMessage:true,preserveDraft:draft.filter(row=>!ids.includes(row.submissionId))});
-    if(!refreshed)throw Error('恢复结果已保留，但最新状态读取失败，请刷新核对。');
+    if(!refreshed)throw Error(webMessage('web.ReviewStatusBoardPanel.1d6f10cd1622'));
   };
   const selectDetail = useCallback((submission: ReviewSubmissionSnapshot) => {
     if (activeWorkspaceSubmissionId && activeWorkspaceSubmissionId !== submission.submissionId) {
-      setMessage('当前审核图层管理已绑定另一个审核包。请先关闭该审核包详情（会同时关闭图层管理）后再切换。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.a1229f04762f'));
       return;
     }
     // The active package owns its cached verified artifact. Re-selecting its
@@ -345,22 +346,22 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     const selected = submissions.find((item) => item.submissionId === submissionId);
     if (!current || !selected) return;
     if (!decisionAction) {
-      setMessage('审核状态灯操作缺少决定类型。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.719669e55444'));
       return;
     }
-    const actionLabel = ({ approve: '通过', reject: '打回', 'request-changes': '要求修改', archive: '归档', reopen: '恢复待审' } as Record<string, string>)[decisionAction ?? ''] ?? reviewStatusLabel(state);
+    const actionLabel = ({ approve: webMessage('web.ReviewStatusBoardPanel.1e9f2561b7cf'), reject: webMessage('web.ReviewStatusBoardPanel.a20f13e2a0ce'), 'request-changes': webMessage('web.ReviewStatusBoardPanel.d7496aeeb259'), archive: webMessage('web.ReviewStatusBoardPanel.5292ab1a36c5'), reopen: webMessage('web.ReviewStatusBoardPanel.af14a9387c7c') } as Record<string, string>)[decisionAction ?? ''] ?? reviewStatusLabel(state);
     const selectedRevision = selected.revisions.find((item) => item.revisionId === revisionId) ?? selected.revisions.find((item) => item.revisionId === selected.currentRevisionId);
     setConfirmationReason(reason ?? '');
     setPendingConfirmation({
-      title: `设置状态灯：${actionLabel}`,
-      message: `确认将此审核包的状态灯设为“${actionLabel}”？此操作只会修改本地草稿；不会创建新版本、重新发布或回滚数据。点击“保存状态”后才会提交至审核服务。`,
-      confirmLabel: `确认${actionLabel}`,
+      title: webMessage('web.ReviewStatusBoardPanel.a9d0befce33e',{value0:String(actionLabel)}),
+      message: webMessage('web.ReviewStatusBoardPanel.8e65481e2326',{value0:String(actionLabel)}),
+      confirmLabel: webMessage('web.ReviewStatusBoardPanel.b92682e5bcb4',{value0:String(actionLabel)}),
       tone: decisionAction === 'reject' || decisionAction === 'request-changes' ? 'rose' : decisionAction === 'approve' ? 'green' : 'orange',
-      ...(decisionAction === 'reject' || decisionAction === 'request-changes' ? { reasonLabel: decisionAction === 'reject' ? '打回原因' : '要求修改的原因' } : {}),
+      ...(decisionAction === 'reject' || decisionAction === 'request-changes' ? { reasonLabel: decisionAction === 'reject' ? webMessage('web.ReviewStatusBoardPanel.e3e03e239feb') : webMessage('web.ReviewStatusBoardPanel.34cc8681c181') } : {}),
       onConfirm: (confirmedReason) => {
         const finalReason = confirmedReason.trim() || reason?.trim();
         if ((decisionAction === 'reject' || decisionAction === 'request-changes') && !finalReason) {
-          setMessage('请填写该状态灯的原因。');
+          setMessage(webMessage('web.ReviewStatusBoardPanel.19f4436741ad'));
           return;
         }
         setDraft((entries) => entries.map((entry) => entry.submissionId !== submissionId ? entry : {
@@ -393,17 +394,17 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       const differences = compareReviewStatusBoards(board.entries, remote.entries).filter((difference) => difference.kind !== 'unchanged');
       const revisionChanges = differences.filter((difference) => difference.kind === 'revision-changed');
       if (revisionChanges.length) {
-        setMessage(`保存状态已阻断：${revisionChanges.map((difference) => difference.submissionId).join('、')} 的云端决策版本已变化。请刷新并检查对应审核包。`);
+        setMessage(webMessage('web.ReviewStatusBoardPanel.f40e2a25fed0',{value0:String(revisionChanges.map((difference) => difference.submissionId).join('、'))}));
         return;
       }
       const expectedBoardVersion = remote.boardVersion;
       setConfirmationReason('');
       setPendingConfirmation({
-        title: '保存审核状态',
+        title: webMessage('web.ReviewStatusBoardPanel.3c3495b78c2e'),
         message: differences.length
-          ? `检测到云端状态灯变化：${differences.map((difference) => `${difference.submissionId}（${difference.kind}）`).join('；')}。确认以本地已选择状态覆盖这些变化，并保存 ${selectedEntries.length} 个审核包的状态灯？`
-          : `确认保存 ${selectedEntries.length} 个审核包的状态灯？`,
-        confirmLabel: '保存状态',
+          ? webMessage('web.ReviewStatusBoardPanel.2e1910dbf933',{value0:String(differences.map((difference) => `${difference.submissionId}（${difference.kind}）`).join('；')),value1:String(selectedEntries.length)})
+          : webMessage('web.ReviewStatusBoardPanel.a01f770edb26',{value0:String(selectedEntries.length)}),
+        confirmLabel: webMessage('web.ReviewStatusBoardPanel.e98757c9875d'),
         tone: 'orange',
         onConfirm: async () => {
           setBusy('save-status');
@@ -413,7 +414,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
               expectedBoardVersion, entries: selectedEntries, actor, occurredAt: new Date().toISOString(),
             });
             await refreshList({ preserveMessage: true });
-            setMessage('审核状态已保存。');
+            setMessage(webMessage('web.ReviewStatusBoardPanel.0585840504fe'));
           } catch (error) {
             setMessage(describeError(error));
           } finally {
@@ -431,15 +432,15 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const loadWorkspace = useCallback(async () => {
     if (!detail || !revision) return;
     if (!isRevisionCached({ submission: detail, revision })) {
-      setMessage('请先下载并校验该审核包，再置入审核工作区。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.b86cf41e8d72'));
       return;
     }
     setBusy('load');
-    setLoadProgress({ stage: 'requesting-download', message: '正在申请审核包下载…' });
+    setLoadProgress({ stage: 'requesting-download', message: webMessage('web.ReviewStatusBoardPanel.62ac0505edaf') });
     try {
       const loaded=await onLoadRevision({ submission: detail, revision }, setLoadProgress);
-      if(loaded===false){setMessage("已取消加载，原审核工作区保持。");return;}
-      setMessage('审核包已下载并加载到审核工作区。');
+      if(loaded===false){setMessage(webMessage('web.ReviewStatusBoardPanel.062734974411'));return;}
+      setMessage(webMessage('web.ReviewStatusBoardPanel.d47dfe65e7b4'));
     } catch (error) {
       setMessage(describeError(error));
     } finally {
@@ -451,10 +452,10 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const downloadRevision = useCallback(async () => {
     if (!detail || !revision) return;
     setBusy('download');
-    setLoadProgress({ stage: 'requesting-download', message: '正在申请审核包下载…' });
+    setLoadProgress({ stage: 'requesting-download', message: webMessage('web.ReviewStatusBoardPanel.62ac0505edaf') });
     try {
       await onDownloadRevision({ submission: detail, revision }, setLoadProgress);
-      setMessage('审核包已下载、校验并保存在本次浏览器会话中。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.b8d31edfa3db'));
     } catch (error) {
       setMessage(describeError(error));
     } finally {
@@ -466,7 +467,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const packagePrecheck = useCallback(async () => {
     if (!detail || !revision) return;
     if (!isRevisionCached({ submission: detail, revision })) {
-      setMessage('请先下载并校验该审核包，再执行本地预检。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.19de3d1fae3a'));
       return;
     }
     setBusy('package-precheck');
@@ -483,9 +484,9 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const refreshGate = useCallback(async () => {
     setConfirmationReason('');
     setPendingConfirmation({
-      title: '刷新 Release Gate',
-      message: '确认刷新 Release Gate？这会读取当前发布锁与执行状态，不会修改任何审核包。',
-      confirmLabel: '刷新 Gate',
+      title: webMessage('web.ReviewStatusBoardPanel.1bf1aa0ba73c'),
+      message: webMessage('web.ReviewStatusBoardPanel.8eb65f2b74a9'),
+      confirmLabel: webMessage('web.ReviewStatusBoardPanel.27057e62aed7'),
       tone: 'blue',
       onConfirm: async () => {
         setBusy('gate');
@@ -507,15 +508,15 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
 
   const releasePrecheck = useCallback(async () => {
     if (!board || !selectedEntries.length) return;
-    if(recoveryFinalizationPending){setMessage('原恢复请求的索引／审计收尾尚未完成，请先在详情中继续收尾。');return;}
-    if(recoveryNeedsSave){setMessage('恢复后审核决定需重新保存；请先保存状态，再进行发布前检查。');return;}
+    if(recoveryFinalizationPending){setMessage(webMessage('web.ReviewStatusBoardPanel.3fd39d376198'));return;}
+    if(recoveryNeedsSave){setMessage(webMessage('web.ReviewStatusBoardPanel.14f2c9dcbaee'));return;}
     if (dirty) {
-      setMessage('发布前检查已阻断：状态灯存在未保存的本地修改，请先保存状态。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.cdaececda4ba'));
       return;
     }
     const approved = selectedEntries.find((entry) => entry.state === 'approved' && entry.decisionRevisionId);
     const owner = approved && submissions.find((item) => item.submissionId === approved.submissionId);
-    if (!approved || !owner) { setMessage('至少选择一个已通过且已指定版本的审核包。'); return; }
+    if (!approved || !owner) { setMessage(webMessage('web.ReviewStatusBoardPanel.6fa8743f3d49')); return; }
     const generation=++precheckGeneration.current;
     const key=selectionVersionKey;
     setPrecheckScope({key,packages:selectedEntries.map(entry=>({submissionId:entry.submissionId,packageName:submissions.find(item=>item.submissionId===entry.submissionId)?.packageName??entry.submissionId}))});
@@ -538,7 +539,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       if(generation!==precheckGeneration.current)return;
       setReleaseGate(gate);
       const canReplace=gate.owner?.principalId===actor.principalId&&['prechecking','awaiting-confirmation'].includes(gate.state);
-      if(isReviewReleaseGateLeaseActive(gate)&&!canReplace){setMessage('当前已有发布进行中，请稍后刷新 Release Gate。');return;}
+      if(isReviewReleaseGateLeaseActive(gate)&&!canReplace){setMessage(webMessage('web.ReviewStatusBoardPanel.05d191fade79'));return;}
       if (isReviewReleaseGateLeaseExpired(gate)) setMessage(null);
       const remote = await submissionAdapter.getStatusBoard(actor);
       if(generation!==precheckGeneration.current)return;
@@ -546,9 +547,9 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       if (remote.boardVersion !== board.boardVersion || differences.length) {
         const revisionChanges = differences.filter((difference) => difference.kind === 'revision-changed');
         if (revisionChanges.length) {
-          setMessage(`发布前检查已阻断：${revisionChanges.map((difference) => difference.submissionId).join('、')} 的云端决策版本已变化。请刷新对应审核包并重新保存状态。`);
+          setMessage(webMessage('web.ReviewStatusBoardPanel.6a33eb3d7957',{value0:String(revisionChanges.map((difference) => difference.submissionId).join('、'))}));
         } else {
-          setMessage(`发布前检查已阻断：云端状态灯已更新（${differences.map((difference) => `${difference.submissionId}:${difference.kind}`).join('；') || '版本号变化'}）。请确认后先保存状态，再重新检查。`);
+          setMessage(webMessage('web.ReviewStatusBoardPanel.86bd578bc683',{value0:String(differences.map((difference) => `${difference.submissionId}:${difference.kind}`).join('；') || '版本号变化')}));
         }
         return;
       }
@@ -563,10 +564,10 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         if(generation!==precheckGeneration.current)return;
         setReleaseReport(result);setReleaseReportKey(key);setReleaseGate(normalizeGate(result.gate));
         pendingResult=result.decision==='pending';
-        if(!pendingResult){ongoingPrecheck.current=undefined;try{sessionStorage.removeItem(sessionKey);}catch{/* optional storage */}setMessage(result.decision==='ready'?'发布前检查通过。':null);break;}
-        setMessage('后台正在按本次检查范围核验，完成后自动更新报告；调整列表勾选不会中断本次检查。');
+        if(!pendingResult){ongoingPrecheck.current=undefined;try{sessionStorage.removeItem(sessionKey);}catch{/* optional storage */}setMessage(result.decision==='ready'?webMessage('web.ReviewStatusBoardPanel.fec118117c05'):null);break;}
+        setMessage(webMessage('web.ReviewStatusBoardPanel.ea6af4380c8b'));
       }
-      if(pendingResult)setMessage('后台核验仍在进行；可再次点击发布前检查继续查询同一任务，无需刷新 Release Gate。');
+      if(pendingResult)setMessage(webMessage('web.ReviewStatusBoardPanel.486afb01a330'));
 
     } catch (error) {
       if(generation===precheckGeneration.current)setMessage(describeError(error));
@@ -577,24 +578,24 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
 
   const publish = useCallback(async () => {
     if (!releaseReport?.gate?.attemptId || !releaseReport.report?.reportSha256 || !publishReady) return;
-    if(releaseGate&&isReviewReleaseGateLeaseExpired(releaseGate)){setMessage('Release Gate 已过期，请重新执行发布前检查。');return;}
+    if(releaseGate&&isReviewReleaseGateLeaseExpired(releaseGate)){setMessage(webMessage('web.ReviewStatusBoardPanel.30bbf63cdec6'));return;}
     const approved = selectedEntries.find((entry) => entry.state === 'approved' && entry.decisionRevisionId);
     const owner = approved && submissions.find((item) => item.submissionId === approved.submissionId);
     if (!approved || !owner) return;
     const needsWriteDeleteConfirmation=releaseReport.report.requiresWriteDeleteConfirmation;
     const writeDeleteFindings=reviewReportFindings(releaseReport).filter(finding=>finding.code==='BATCH_UPDATE_DELETE_CONFLICT');
     if(needsWriteDeleteConfirmation&&!writeDeleteFindings.length){
-      setMessage('发布前报告缺少写删冲突详情，请重新检查。');
+      setMessage(webMessage('web.ReviewStatusBoardPanel.ee869ea21016'));
       return;
     }
     setConfirmationReason('');
     setWriteDeleteAcknowledged(false);
     setPendingConfirmation({
-      title: '确认发布结果',
+      title: webMessage('web.ReviewStatusBoardPanel.e449488f04d4'),
       releaseConfirmation:true,
       ...(needsWriteDeleteConfirmation?{writeDeleteFindings}:{}),
-      message: '确认发布？服务端会再次校验 Release Gate、当前正式数据和已保存的审核状态。发布进入队列后页面将不再锁定，但发布不会因关闭页面而取消。',
-      confirmLabel: '确认发布',
+      message: webMessage('web.ReviewStatusBoardPanel.1ff747514cae'),
+      confirmLabel: webMessage('web.ReviewStatusBoardPanel.c8f73143f3b8'),
       tone: 'green',
       onConfirm: async () => {
         setBusy('publish');
@@ -608,14 +609,14 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
           setReleaseReport(result);
           setReleaseGate(normalizeGate(result.gate));
           if(result.decision==='stale'){
-            setMessage('正式数据或审核状态已变化，请重新执行发布前检查。');
+            setMessage(webMessage('web.ReviewStatusBoardPanel.2a810c024dc9'));
             return;
           }
           if (result.release?.releaseId) {
             setActiveReleaseId(result.release.releaseId);
             setReleaseProgress({ releaseId: result.release.releaseId, state: result.release.state ?? 'queueing' });
           }
-          setMessage('发布已进入受控执行队列。');
+          setMessage(webMessage('web.ReviewStatusBoardPanel.0ffbbaf02335'));
           await refreshList({ preserveMessage: true });
         } catch (error) {
           // A failed confirmation does not mean the server accepted a job.
@@ -657,20 +658,20 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         progress.jobId ? `任务：${progress.jobId}` : null,
       ].filter(Boolean).join(' · ');
       if (progress.state === 'completed') {
-        setMessage(`历史归档整理完成。已验证归档副本并移除对应待审核包。${detail ? ` ${detail}` : ''}`);
+        setMessage(webMessage('web.ReviewStatusBoardPanel.751e60a4a77f',{value0:String(detail ? ` ${detail}` : '')}));
         await refreshList({ preserveMessage: true });
         openPublicReleaseRecord();
         return;
       }
       if (progress.state === 'recovery-required') {
-        setMessage(`历史归档整理需要人工恢复：${progress.error ?? detail}`);
+        setMessage(webMessage('web.ReviewStatusBoardPanel.470184d64013',{value0:String(progress.error ?? detail)}));
         await refreshList({ preserveMessage: true });
         return;
       }
-      setMessage(`正在整理历史归档：${progress.state === 'queued' ? '等待归档 Worker' : '复制并校验归档副本'}。${detail ? ` ${detail}` : ''}`);
+      setMessage(webMessage('web.ReviewStatusBoardPanel.f82568156289',{value0:String(progress.state === 'queued' ? '等待归档 Worker' : '复制并校验归档副本'),value1:String(detail ? ` ${detail}` : '')}));
       await new Promise<void>((resolve) => window.setTimeout(resolve, 2_000));
     }
-    setMessage(`历史归档整理仍在服务端执行。整理 ID：${reconciliationId}`);
+    setMessage(webMessage('web.ReviewStatusBoardPanel.b20e93c5edf8',{value0:String(reconciliationId)}));
   }, [actor, openPublicReleaseRecord, refreshList, releaseControl]);
 
   const reconcileHistoricalArchives = useCallback(() => {
@@ -678,9 +679,9 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     if (!selectedSubmissionIds.length) return;
     setConfirmationReason('');
     setPendingConfirmation({
-      title: '整理历史归档',
-      message: `确认检查并整理 ${selectedSubmissionIds.length} 个历史归档包？服务端会先复制和校验所有版本与归档清单；只有验证成功才会移除待审核源对象。该操作不会发布正式地图数据。`,
-      confirmLabel: '检查并整理',
+      title: webMessage('web.ReviewStatusBoardPanel.302b72df3538'),
+      message: webMessage('web.ReviewStatusBoardPanel.b7274f9377f8',{value0:String(selectedSubmissionIds.length)}),
+      confirmLabel: webMessage('web.ReviewStatusBoardPanel.6f433bc63e5b'),
       tone: 'orange',
       onConfirm: async () => {
         setBusy('archive-reconciliation');
@@ -688,20 +689,20 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
           const precheck = await releaseControl.runArchiveReconciliationPrecheck({ selectedSubmissionIds }, actor);
           if (precheck.decision !== 'ready' || !precheck.plan) {
             const details = precheck.blockers?.map((blocker) => `${blocker.submissionId}：${blocker.code}`).join('；') ?? '未生成可确认的迁移计划。';
-            setMessage(`历史归档整理已阻断：${details}`);
+            setMessage(webMessage('web.ReviewStatusBoardPanel.e2c8c3f57f60',{value0:String(details)}));
             return;
           }
           setConfirmationReason('');
           setPendingConfirmation({
-            title: '确认执行历史归档整理',
-            message: `核验通过，确认将 ${precheck.plan.candidateCount} 个历史包交给归档 Worker 吗？`,
-            confirmLabel: '确认整理',
+            title: webMessage('web.ReviewStatusBoardPanel.0b33748a3ac7'),
+            message: webMessage('web.ReviewStatusBoardPanel.09ec2c07b5fa',{value0:String(precheck.plan.candidateCount)}),
+            confirmLabel: webMessage('web.ReviewStatusBoardPanel.ecad1967f5c6'),
             tone: 'orange',
             onConfirm: async () => {
               setBusy('archive-reconciliation');
               try {
                 const queued = await releaseControl.confirmArchiveReconciliation(precheck.plan!, actor);
-                setMessage('历史归档整理已进入受控执行队列。');
+                setMessage(webMessage('web.ReviewStatusBoardPanel.1f7af0fcf8fe'));
                 await waitForArchiveReconciliation(queued.reconciliationId);
               } catch (error) {
                 setMessage(describeError(error));
@@ -772,9 +773,9 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   const resumeCosArchive=()=>{
     if(!activeReleaseId||!submissionAdapter.reconcileReleaseArchive)return;
     const releaseId=activeReleaseId;
-    setPendingConfirmation({title:'继续 COS 登记与归档',message:`将核实发布 ${releaseId} 的 COS 提交结果并继续安全归档。不会重新发布数据，也不会触发 GitHub 镜像。`,confirmLabel:'确认继续',onConfirm:async()=>{
+    setPendingConfirmation({title:webMessage('web.ReviewStatusBoardPanel.9e294a58bde2'),message:webMessage('web.ReviewStatusBoardPanel.1491328d11d7',{value0:String(releaseId)}),confirmLabel:webMessage('web.ReviewStatusBoardPanel.b9ce222cc9f9'),onConfirm:async()=>{
       setBusy('cos-archive-recovery');
-      try{await submissionAdapter.reconcileReleaseArchive!(releaseId,actor);setMessage('恢复请求已入队；服务端将核实原任务并继续登记与归档。');}
+      try{await submissionAdapter.reconcileReleaseArchive!(releaseId,actor);setMessage(webMessage('web.ReviewStatusBoardPanel.31fad5c9361b'));}
       catch(error){setMessage(describeError(error));}
       finally{setBusy(null);}
     }});
@@ -783,12 +784,12 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   return <>
     <DraggablePanel id="review-status-board" inWorkspaceSidebar defaultPosition={{ x: 28, y: 132 }} zIndex={REVIEW_LAYER.panel} constrainExpandedToViewport>
       <div className="w-[430px] max-h-[74vh] overflow-auto rounded-2xl border border-gray-200 bg-white shadow-xl" data-draggable-proxy-close="true">
-        <div className="cm-panel-title-bar flex items-start justify-between border-b border-gray-200 px-5 py-4"><div><h2 className="text-xl font-bold text-gray-900" data-draggable-title>审核序列</h2><p className="mt-1 text-sm text-gray-500">状态灯先本地编辑；仅“保存状态”会提交至审核服务。</p></div><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={onClose} /></div>
+        <div className="cm-panel-title-bar flex items-start justify-between border-b border-gray-200 px-5 py-4"><div><h2 className="text-xl font-bold text-gray-900" data-draggable-title>{webMessage('web.ReviewStatusBoardPanel.01c2192516f1')}</h2><p className="mt-1 text-sm text-gray-500">{webMessage('web.ReviewStatusBoardPanel.29d4b8fa7d0e')}</p></div><button type="button" data-draggable-close className="sr-only" aria-label={webMessage('web.ReviewStatusBoardPanel.3fd47edce45b')} onClick={onClose} /></div>
         <div className="space-y-3 p-4">
-          <div className="grid grid-cols-2 gap-2"><AppButton onClick={() => void refreshGate()} disabled={busy !== null} className="justify-center rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200"><ShieldCheck className="h-4 w-4" />刷新 Release Gate</AppButton><AppButton onClick={openPublicReleaseRecord} disabled={busy !== null} className="justify-center rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200"><FileText className="h-4 w-4" />打开发布记录</AppButton><AppButton onClick={() => void refreshList()} disabled={busy !== null} className="justify-center rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-700 hover:bg-blue-100"><RefreshCw className="h-4 w-4" />刷新列表</AppButton><div className="rounded-xl bg-gray-50 px-3 py-2 text-center text-sm text-gray-600">Gate：{releaseGate ? (isReviewReleaseGateLeaseExpired(releaseGate) ? '已过期' : stateLabel(releaseGate.state)) : '未读取'} · 发布已选 {selectedEntries.length}{historicalArchiveSelectedIds.size ? ` · 历史整理已选 ${historicalArchiveSelectedIds.size}` : ''}</div></div>
+          <div className="grid grid-cols-2 gap-2"><AppButton onClick={() => void refreshGate()} disabled={busy !== null} className="justify-center rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200"><ShieldCheck className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.1bf1aa0ba73c')}</AppButton><AppButton onClick={openPublicReleaseRecord} disabled={busy !== null} className="justify-center rounded-xl bg-gray-100 px-3 py-2 text-sm text-gray-700 hover:bg-gray-200"><FileText className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.9f1a4461a7ef')}</AppButton><AppButton onClick={() => void refreshList()} disabled={busy !== null} className="justify-center rounded-xl bg-blue-50 px-3 py-2 text-sm text-blue-700 hover:bg-blue-100"><RefreshCw className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.e28be7098db1')}</AppButton><div className="rounded-xl bg-gray-50 px-3 py-2 text-center text-sm text-gray-600">{webMessage('web.ReviewStatusBoardPanel.303cb3df504e')}{releaseGate ? (isReviewReleaseGateLeaseExpired(releaseGate) ? webMessage('web.ReviewStatusBoardPanel.2fe0e3339ac4') : stateLabel(releaseGate.state)) : webMessage('web.ReviewStatusBoardPanel.3b3307980018')}{webMessage('web.ReviewStatusBoardPanel.7aed13a3b946')}{selectedEntries.length}{historicalArchiveSelectedIds.size ? webMessage('web.ReviewStatusBoardPanel.91e5497eff28',{value0:String(historicalArchiveSelectedIds.size)}) : ''}</div></div>
           {message ? <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{message}</div> : null}
-          <div className="flex items-center justify-between"><h3 className="font-semibold text-gray-900">待审核包</h3><div className="flex gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setSelectedIds(new Set(submissions.filter((item) => !isHistoricalArchiveCandidate(item, draft.find((entry) => entry.submissionId === item.submissionId))).map((item) => item.submissionId)))}>全选可发布包</button><button type="button" className="text-gray-500 hover:underline" onClick={() => { setSelectedIds(new Set()); setHistoricalArchiveSelectedIds(new Set()); }}>清空选择</button></div></div>
-          <div className="cm-bounded-scroll space-y-2" tabIndex={0} aria-label="待审核包列表" onWheel={event=>event.stopPropagation()}>{submissions.map((submission) => {
+          <div className="flex items-center justify-between"><h3 className="font-semibold text-gray-900">{webMessage('web.ReviewStatusBoardPanel.34ff634ef4ae')}</h3><div className="flex gap-3 text-sm"><button type="button" className="text-blue-600 hover:underline" onClick={() => setSelectedIds(new Set(submissions.filter((item) => !isHistoricalArchiveCandidate(item, draft.find((entry) => entry.submissionId === item.submissionId))).map((item) => item.submissionId)))}>{webMessage('web.ReviewStatusBoardPanel.027a85b1f045')}</button><button type="button" className="text-gray-500 hover:underline" onClick={() => { setSelectedIds(new Set()); setHistoricalArchiveSelectedIds(new Set()); }}>{webMessage('web.ReviewStatusBoardPanel.a3c974892464')}</button></div></div>
+          <div className="cm-bounded-scroll space-y-2" tabIndex={0} aria-label={webMessage('web.ReviewStatusBoardPanel.19bc14b9fda7')} onWheel={event=>event.stopPropagation()}>{submissions.map((submission) => {
             const entry = draft.find((item) => item.submissionId === submission.submissionId);
             const shownState = displayState(submission, entry);
             const historical = isHistoricalArchiveCandidate(submission, entry);
@@ -797,18 +798,18 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
             return <div key={submission.submissionId} className="space-y-2"><button type="button" aria-current={detailOpen?'true':undefined} data-review-package={submission.submissionId} onClick={() => selectDetail(submission)} className={`cm-review-package w-full rounded-2xl border p-3 text-left ${historical ? 'border-amber-300 bg-amber-50 hover:border-amber-500' : 'border-blue-200 bg-blue-50 hover:border-blue-400'}`}><div className="flex gap-3"><input aria-label={`${historical ? '选择历史归档整理' : '选择发布'} ${submission.packageName}`} type="checkbox" checked={checked} onClick={(event) => event.stopPropagation()} onChange={() => {
               if (historical) setHistoricalArchiveSelectedIds((previous) => { const next = new Set(previous); if (next.has(submission.submissionId)) next.delete(submission.submissionId); else next.add(submission.submissionId); return next; });
               else setSelectedIds((previous) => { const next = new Set(previous); if (next.has(submission.submissionId)) next.delete(submission.submissionId); else next.add(submission.submissionId); return next; });
-            }} /><div className="min-w-0 flex-1"><div className="cm-review-package-title font-semibold text-gray-900" title={submission.packageName}>{submission.packageName}</div><div className="mt-1 flex flex-wrap items-center justify-end gap-2"><span aria-hidden={!detailOpen} className={`cm-review-detail-indicator shrink-0 rounded px-1 py-0.5 text-xs ${detailOpen?'': 'invisible'}`}>当前详情</span><span className={`shrink-0 rounded-full px-2 py-1 text-xs ${historical ? 'bg-amber-100 text-amber-800' : stateTone(shownState)}`}>{historical ? '历史归档待整理' : reviewStatusLabel(shownState)}</span></div><div className="mt-1 text-xs text-gray-500">{submission.submissionId}</div>{recoveryNeedsSavedDecision(submission,entry)?<p className="text-xs text-amber-700">已恢复发布待审 · 审核决定需重新保存</p>:null}<div className="mt-2 text-xs text-gray-600">决策版本：{entry?.decisionRevisionId ?? '未选择'} · 共 {submission.revisions.length} 个版本</div>{historical ? <div className="mt-2 text-xs text-amber-800">该旧包已有“归档”状态灯但缺少归档完成回执，不能参与普通发布；请使用下方“历史归档整理”。</div> : isPublicationLifecycleState(submission.state) ? <div className="mt-2 text-xs text-amber-700">发布生命周期：{stateLabel(submission.state)}。状态灯仍可记录，但不会重新发布、回滚数据或创建新版本。</div> : null}</div></div></button></div>;
+            }} /><div className="min-w-0 flex-1"><div className="cm-review-package-title font-semibold text-gray-900" title={submission.packageName}>{submission.packageName}</div><div className="mt-1 flex flex-wrap items-center justify-end gap-2"><span aria-hidden={!detailOpen} className={`cm-review-detail-indicator shrink-0 rounded px-1 py-0.5 text-xs ${detailOpen?'': 'invisible'}`}>{webMessage('web.ReviewStatusBoardPanel.f97ea7e91d1c')}</span><span className={`shrink-0 rounded-full px-2 py-1 text-xs ${historical ? 'bg-amber-100 text-amber-800' : stateTone(shownState)}`}>{historical ? webMessage('web.ReviewStatusBoardPanel.0153673d4f36') : reviewStatusLabel(shownState)}</span></div><div className="mt-1 text-xs text-gray-500">{submission.submissionId}</div>{recoveryNeedsSavedDecision(submission,entry)?<p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.4188ae43128e')}</p>:null}<div className="mt-2 text-xs text-gray-600">{webMessage('web.ReviewStatusBoardPanel.0bb68644a0c9')}{entry?.decisionRevisionId ?? '未选择'}{webMessage('web.ReviewStatusBoardPanel.f9810f5dff30')}{submission.revisions.length}{webMessage('web.ReviewStatusBoardPanel.304005037358')}</div>{historical ? <div className="mt-2 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.a84d9fff2d4d')}</div> : isPublicationLifecycleState(submission.state) ? <div className="mt-2 text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.7257059eb4ec')}{stateLabel(submission.state)}{webMessage('web.ReviewStatusBoardPanel.cdf0244af454')}</div> : null}</div></div></button></div>;
           })}</div>
-          {historicalArchiveCandidates.length ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><div className="flex items-center justify-between gap-2"><div><div className="font-semibold text-amber-900">历史归档整理</div><p className="mt-1 text-xs text-amber-800">仅维护者可为明确选中的旧包创建迁移计划；不发布正式地图数据。</p></div><span className="text-xs text-amber-800">候选 {historicalArchiveCandidates.length}</span></div><div className="mt-2 flex items-center justify-between"><button type="button" className="text-xs text-amber-900 underline" onClick={() => setHistoricalArchiveSelectedIds(new Set(historicalArchiveCandidates.map((item) => item.submissionId)))}>全选历史包</button><AppButton disabled={!historicalArchiveSelectedIds.size || busy !== null || !actor.roles.includes('maintainer')} onClick={reconcileHistoricalArchives} className="justify-center rounded-xl bg-amber-600 px-3 py-2 text-xs text-white hover:bg-amber-700 disabled:bg-amber-300"><Archive className="h-3.5 w-3.5" />整理已选历史归档</AppButton></div>{!actor.roles.includes('maintainer') ? <p className="mt-2 text-xs text-amber-800">当前身份不是维护者，不能创建归档整理任务。</p> : null}</div> : null}
-          <FailedSubmissionRecovery ids={submissions.filter(item=>item.state==='failed'&&selectedIds.has(item.submissionId)).map(item=>item.submissionId)} actor={actor} control={releaseControl} disabled={busy!==null} label="批量恢复待审" showWhenEmpty observed={submissions} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery}/>
-          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || recoveryFinalizationPending || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />保存状态</AppButton><AppButton disabled={!selectedEntries.length || dirty || recoveryNeedsSave || recoveryFinalizationPending || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />发布前检查</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />发布</AppButton></div>
-          {recoveryNeedsSave?<p className="text-xs text-amber-700">审核决定需重新保存，之后才能发布前检查。</p>:null}
-          {dirty ? <p className="text-xs text-amber-700">状态灯有未保存的本地修改；请先保存状态。</p> : null}
+          {historicalArchiveCandidates.length ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><div className="flex items-center justify-between gap-2"><div><div className="font-semibold text-amber-900">{webMessage('web.ReviewStatusBoardPanel.3e41d0595756')}</div><p className="mt-1 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.55401d149aab')}</p></div><span className="text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.c7ea8fc7d9ee')}{historicalArchiveCandidates.length}</span></div><div className="mt-2 flex items-center justify-between"><button type="button" className="text-xs text-amber-900 underline" onClick={() => setHistoricalArchiveSelectedIds(new Set(historicalArchiveCandidates.map((item) => item.submissionId)))}>{webMessage('web.ReviewStatusBoardPanel.44ab91b6484d')}</button><AppButton disabled={!historicalArchiveSelectedIds.size || busy !== null || !actor.roles.includes('maintainer')} onClick={reconcileHistoricalArchives} className="justify-center rounded-xl bg-amber-600 px-3 py-2 text-xs text-white hover:bg-amber-700 disabled:bg-amber-300"><Archive className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.b1209a4e5076')}</AppButton></div>{!actor.roles.includes('maintainer') ? <p className="mt-2 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.c3b6ca86255a')}</p> : null}</div> : null}
+          <FailedSubmissionRecovery ids={submissions.filter(item=>item.state==='failed'&&selectedIds.has(item.submissionId)).map(item=>item.submissionId)} actor={actor} control={releaseControl} disabled={busy!==null} label={webMessage('web.ReviewStatusBoardPanel.5f81d20c328d')} showWhenEmpty observed={submissions} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery}/>
+          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || recoveryFinalizationPending || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.e98757c9875d')}</AppButton><AppButton disabled={!selectedEntries.length || dirty || recoveryNeedsSave || recoveryFinalizationPending || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.5fbee954c904')}</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.b61f333b91b2')}</AppButton></div>
+          {recoveryNeedsSave?<p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.cd0e3de7eec9')}</p>:null}
+          {dirty ? <p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.83cd465dd8a3')}</p> : null}
           {precheckScope?<section data-review-precheck-scope className="rounded border border-gray-200 p-3 text-xs">
-            <div role="status" className="font-semibold">{busy==='release-precheck'?'正在进行发布前检查':'本次发布前检查'} · {precheckScope.packages.length} 个审核包</div>
-            <p className="mt-1 break-words" title={precheckScope.packages.map(item=>`${item.packageName}（${item.submissionId}）`).join('、')}>检查范围：{precheckScope.packages.slice(0,3).map(item=>item.packageName).join('、')}{precheckScope.packages.length>3?'……':''}</p>
-            {precheckScope.key!==selectionVersionKey?<p className="mt-1 text-amber-700">此报告对应上次检查范围，当前选择或状态版本已变化；按当前范围发布需重新检查。切回相同范围且版本仍有效时可继续使用。</p>:null}
-            {releaseGate&&isReviewReleaseGateLeaseExpired(releaseGate)?<p className="mt-1 text-amber-700">检查对应的 Release Gate 已过期，请重新检查。</p>:null}
+            <div role="status" className="font-semibold">{busy==='release-precheck'?webMessage('web.ReviewStatusBoardPanel.0218084a6cd9'):webMessage('web.ReviewStatusBoardPanel.e0f2a9443187')} · {precheckScope.packages.length}{webMessage('web.ReviewStatusBoardPanel.883cf1c0dad2')}</div>
+            <p className="mt-1 break-words" title={precheckScope.packages.map(item=>`${item.packageName}（${item.submissionId}）`).join('、')}>{webMessage('web.ReviewStatusBoardPanel.1982b45fd44a')}{precheckScope.packages.slice(0,3).map(item=>item.packageName).join('、')}{precheckScope.packages.length>3?'……':''}</p>
+            {precheckScope.key!==selectionVersionKey?<p className="mt-1 text-amber-700">{webMessage('web.ReviewStatusBoardPanel.a6c6983288a3')}</p>:null}
+            {releaseGate&&isReviewReleaseGateLeaseExpired(releaseGate)?<p className="mt-1 text-amber-700">{webMessage('web.ReviewStatusBoardPanel.45dd3e3aa947')}</p>:null}
           </section>:null}
           {reportView(releaseReport, '发布前检查报告','服务端',getApplicationSettings().preferences.language)}
         </div>
@@ -819,71 +820,63 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         <div className="w-[390px] max-h-[74vh] overflow-auto rounded-2xl border border-gray-200 bg-white p-4 shadow-xl" data-draggable-proxy-close="true">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-xl font-bold text-gray-900" data-draggable-title>审核包详情</h3>
+              <h3 className="text-xl font-bold text-gray-900" data-draggable-title>{webMessage('web.ReviewStatusBoardPanel.1e715c396cd8')}</h3>
               <p className="mt-1 text-sm text-gray-500">{detail.submissionId}</p>
             </div>
-            <button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => { void closeDetail(); }} />
+            <button type="button" data-draggable-close className="sr-only" aria-label={webMessage('web.ReviewStatusBoardPanel.3fd47edce45b')} onClick={() => { void closeDetail(); }} />
           </div>
           <div className="mt-4 flex gap-2">
-            <select title={detailOwnsActiveWorkspace ? '当前审核图层管理正在使用此版本；请先关闭详情与工作区后再切换版本。' : undefined} disabled={detailOwnsActiveWorkspace} className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-100" value={revision?.revisionId ?? ''} onChange={(event) => { onClearRevisionCache?.(); setRevisionId(event.target.value); setPackageReport(null); }}>
+            <select title={detailOwnsActiveWorkspace ? webMessage('web.ReviewStatusBoardPanel.e782e1350eb2') : undefined} disabled={detailOwnsActiveWorkspace} className="min-w-0 flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm disabled:cursor-not-allowed disabled:bg-gray-100" value={revision?.revisionId ?? ''} onChange={(event) => { onClearRevisionCache?.(); setRevisionId(event.target.value); setPackageReport(null); }}>
               {detail.revisions.map((item) => <option key={item.revisionId} value={item.revisionId}>{item.revisionId}</option>)}
             </select>
             <AppButton onClick={() => void refreshList()} disabled={busy !== null} className="rounded-xl bg-gray-100 px-3 text-gray-700 hover:bg-gray-200">
-              <RefreshCw className="h-4 w-4" />刷新
-            </AppButton>
+              <RefreshCw className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.aee887434131')}</AppButton>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
-            <div className="rounded-xl bg-blue-50 p-2 text-blue-700"><b>{revision?.package.featureCount ?? 0}</b><div>要素</div></div>
-            <div className="rounded-xl bg-amber-50 p-2 text-amber-700"><b>{revision?.package.deleteCount ?? 0}</b><div>删除</div></div>
-            <div className="rounded-xl bg-purple-50 p-2 text-purple-700"><b>{revision?.package.pictureCount ?? 0}</b><div>图片</div></div>
+            <div className="rounded-xl bg-blue-50 p-2 text-blue-700"><b>{revision?.package.featureCount ?? 0}</b><div>{webMessage('web.ReviewStatusBoardPanel.b1fcdda02701')}</div></div>
+            <div className="rounded-xl bg-amber-50 p-2 text-amber-700"><b>{revision?.package.deleteCount ?? 0}</b><div>{webMessage('web.ReviewStatusBoardPanel.2f9daa828907')}</div></div>
+            <div className="rounded-xl bg-purple-50 p-2 text-purple-700"><b>{revision?.package.pictureCount ?? 0}</b><div>{webMessage('web.ReviewStatusBoardPanel.d24c10d37db0')}</div></div>
           </div>
-          <div className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 text-sm" tabIndex={0} aria-label="审核包用户与备注">
-            <p>用户：{revision?.packageSummary?.operator||'未提供'}</p><p>Notes：{revision?.packageSummary?.note||'未提供'}</p>
+          <div className="mt-3 max-h-40 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-3 text-sm" tabIndex={0} aria-label={webMessage('web.ReviewStatusBoardPanel.88ac9fe29440')}>
+            <p>{webMessage('web.ReviewStatusBoardPanel.1a78d1d50196')}{revision?.packageSummary?.operator||'未提供'}</p><p>{webMessage('web.ReviewStatusBoardPanel.1ea1a8db925c')}{revision?.packageSummary?.note||'未提供'}</p>
           </div>
-          <p className="mt-2 text-xs">发布生命周期：{stateLabel(detail.state)}</p>
+          <p className="mt-2 text-xs">{webMessage('web.ReviewStatusBoardPanel.7257059eb4ec')}{stateLabel(detail.state)}</p>
           {<div className="mt-3"><FailedSubmissionRecovery key={detail.submissionId} ids={detail.state==='failed'?[detail.submissionId]:[]} actor={actor} control={releaseControl} disabled={busy!==null} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery} observed={submissions} history={detail}/></div>}
-          {detail.recovery?<p className="mt-2 break-all text-xs text-amber-700">发布生命周期：{stateLabel(detail.state)} · 恢复请求：{detail.recovery.requestId}{recoveryNeedsSavedDecision(detail,detailEntry)?' · 审核决定需重新保存':''}{detail.recovery.finalizationState==='pending'?' · 恢复索引／审计收尾未完成':''}</p>:null}
-          {isHistoricalArchiveCandidate(detail, detailEntry) ? <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">这是缺少归档完成回执的历史包。状态灯编辑和普通发布均已锁定；请在审核序列选择它并运行“历史归档整理”。</div> : null}
+          {detail.recovery?<p className="mt-2 break-all text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.7257059eb4ec')}{stateLabel(detail.state)}{webMessage('web.ReviewStatusBoardPanel.a21abc93bea7')}{detail.recovery.requestId}{recoveryNeedsSavedDecision(detail,detailEntry)?webMessage('web.ReviewStatusBoardPanel.aae6d2e4a225'):''}{detail.recovery.finalizationState==='pending'?webMessage('web.ReviewStatusBoardPanel.7417db8eda8a'):''}</p>:null}
+          {isHistoricalArchiveCandidate(detail, detailEntry) ? <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.928e7703afa3')}</div> : null}
           <div className="mt-3 space-y-2">
             <AppButton onClick={() => void downloadRevision()} disabled={!revision || busy !== null} className="w-full justify-center rounded-xl bg-slate-700 px-3 py-2 font-semibold text-white hover:bg-slate-800 disabled:bg-slate-300">
-              <FileDown className="h-4 w-4" />{revisionCached ? '已下载到本地缓存' : '下载到本地缓存'}
+              <FileDown className="h-4 w-4" />{revisionCached ? webMessage('web.ReviewStatusBoardPanel.f0f910e5faff') : webMessage('web.ReviewStatusBoardPanel.e4aeaeea65d1')}
             </AppButton>
             <AppButton onClick={() => void loadWorkspace()} disabled={!revision || !revisionCached || busy !== null} className="w-full justify-center rounded-xl bg-orange-600 px-3 py-2 font-semibold text-white hover:bg-orange-700 disabled:bg-orange-300">
-              <FileDown className="h-4 w-4" />加载到审核工作区
-            </AppButton>
+              <FileDown className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.aeeba19a87ae')}</AppButton>
             <AppButton onClick={() => void packagePrecheck()} disabled={!revision || !revisionCached || busy !== null} className="w-full justify-center rounded-xl bg-blue-600 px-3 py-2 font-semibold text-white hover:bg-blue-700 disabled:bg-blue-300">
-              <ClipboardCheck className="h-4 w-4" />本地预检
-            </AppButton>
+              <ClipboardCheck className="h-4 w-4" />{webMessage('web.ReviewStatusBoardPanel.78e8e7d9e613')}</AppButton>
             {reportView(packageReport, '审核包本地预检报告','本地预检',getApplicationSettings().preferences.language)}
           </div>
-          <div className="mt-4 border-t border-gray-100 pt-3"><p className="text-sm font-semibold">审核状态灯</p><p className="text-xs text-gray-500">仅修改审核决定，不恢复发布生命周期。</p></div>
+          <div className="mt-4 border-t border-gray-100 pt-3"><p className="text-sm font-semibold">{webMessage('web.ReviewStatusBoardPanel.667709194cd6')}</p><p className="text-xs text-gray-500">{webMessage('web.ReviewStatusBoardPanel.5a63325564b2')}</p></div>
           <div className="mt-2 grid grid-cols-3 gap-2">
             <AppButton onClick={() => updateDraft(detail.submissionId, 'archived', 'archive')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-gray-100 px-2 py-2 text-xs text-gray-700 hover:bg-gray-200">
-              <Archive className="h-3.5 w-3.5" />归档
-            </AppButton>
+              <Archive className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.5292ab1a36c5')}</AppButton>
             <AppButton onClick={() => updateDraft(detail.submissionId, 'rejected', 'request-changes')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-red-50 px-2 py-2 text-xs text-red-700 hover:bg-red-100">
-              <XCircle className="h-3.5 w-3.5" />要求修改
-            </AppButton>
+              <XCircle className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.d7496aeeb259')}</AppButton>
             <AppButton onClick={() => updateDraft(detail.submissionId, 'pending', 'reopen')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-amber-50 px-2 py-2 text-xs text-amber-800 hover:bg-amber-100">
-              <RotateCcw className="h-3.5 w-3.5" />恢复待审
-            </AppButton>
+              <RotateCcw className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.af14a9387c7c')}</AppButton>
           </div>
           <div className="mt-2 grid grid-cols-2 gap-2">
             <AppButton onClick={() => updateDraft(detail.submissionId, 'approved', 'approve')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700">
-              <CheckCircle2 className="h-3.5 w-3.5" />通过
-            </AppButton>
+              <CheckCircle2 className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.1e9f2561b7cf')}</AppButton>
             <AppButton onClick={() => updateDraft(detail.submissionId, 'rejected', 'reject')} disabled={!canEditDetailLamp || busy !== null} className="justify-center rounded-xl bg-rose-600 px-2 py-2 text-xs text-white hover:bg-rose-700">
-              <XCircle className="h-3.5 w-3.5" />打回
-            </AppButton>
+              <XCircle className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.a20f13e2a0ce')}</AppButton>
           </div>
         </div>
       </DraggablePanel>
     ) : null}
-    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>发布进度</h3><button type="button" data-draggable-close className="sr-only" aria-label="关闭" onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : '正在读取发布状态'}</div><div className="mt-1 break-all text-xs text-blue-800">发布 ID：{activeReleaseId}</div></div><div role="status" className="rounded bg-slate-50 p-2 text-xs text-slate-700">{releaseProgress?.state==='rebase-required'?'本次发布已停止，尚未提交正式数据。请根据下方原因重新执行发布前检查。':releaseProgress?.publicationComplete?'发布与归档均已完成':releaseProgress?.commitUncertain?'正在核实 COS 提交结果，核实前保持发布保护。':releaseProgress?.dataAlreadyCurrent?(releaseProgress.completionPolicy==='cos-archive-decoupled-v1'?'COS 数据已生效，正在完成登记或归档；GitHub 由独立队列同步。':'COS 数据已生效，正在完成镜像或归档。'):'正在执行发布；以下显示服务端实际阶段。'}{releaseProgress?.nextAttemptAt?<p>下次重试：{new Date(releaseProgress.nextAttemptAt).toLocaleString()}</p>:null}{releaseProgress?.errorCategory?<p>原因：{releaseProgress.errorCategory}</p>:null}</div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>正式版本：{releaseProgress?.formalVersion ?? '等待发布'}</div><div>归档：{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.oidAssignments?.length?<details className="rounded border p-2 text-xs"><summary>本次新增 OID（{releaseProgress.oidAssignments.length}）</summary><div className="mt-1 max-h-40 overflow-auto">{releaseProgress.oidAssignments.map(row=><div key={row.oid}>{row.worldId} · {row.featureId} → {row.oid}</div>)}</div></details>:null}{releaseProgress?.completionPolicy==='cos-archive-decoupled-v1'&&releaseProgress.reconciliation&&submissionAdapter.reconcileReleaseArchive&&actor.roles.some(role=>['reviewer','maintainer','admin'].includes(role))?<AppButton disabled={busy!==null} onClick={resumeCosArchive} className="rounded border px-3 py-2 text-sm">继续登记与归档</AppButton>:null}{releaseProgress?.error || releaseProgress?.reason ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error ?? remoteError(releaseProgress.reason,getApplicationSettings().preferences.language)}</div> : <p className="text-xs leading-5 text-slate-500">{releaseProgress?.state==='rebase-required'?'请刷新审核状态，重新保存审核决定并执行发布前检查。':'进入队列后页面可以继续操作；关闭页面不会取消发布；刷新或重新进入后会从服务端恢复该发布。'}</p>}</div></div></DraggablePanel> : null}
-    {loadProgress ? <div className="fixed inset-0 flex items-center justify-center bg-black/40" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-live="polite"><div className="w-[420px] max-w-[90vw] rounded-2xl border border-gray-200 bg-white shadow-xl"><div className="border-b border-gray-200 px-4 py-3 text-sm font-bold text-gray-900">正在加载审核包</div><div className="px-4 py-4 text-sm text-gray-700">{progressText(loadProgress)}</div><div className="px-4 pb-4"><div className="h-2 overflow-hidden rounded bg-gray-100"><div className="h-full w-3/5 animate-pulse rounded bg-blue-600" /></div></div></div></div> : null}
-    {pendingConfirmation && typeof document !== 'undefined' ? createPortal(<div className="fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-modal="true" aria-labelledby="review-confirmation-title"><div className="cm-modal-frame w-full max-w-[510px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><div className="cm-modal-header flex items-center justify-between border-b border-slate-200 px-5 py-4"><h3 id="review-confirmation-title" className="text-lg font-bold text-slate-900">{pendingConfirmation.title}</h3><button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }}>取消</button></div><div className="cm-modal-body space-y-4 px-5 py-5"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{pendingConfirmation.message}</p>{pendingConfirmation.writeDeleteFindings ? <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+    {activeReleaseId ? <DraggablePanel id="review-release-progress" inWorkspaceSidebar defaultPosition={{ x: 660, y: 430 }} zIndex={REVIEW_LAYER.releaseProgress} constrainExpandedToViewport><div className="w-[390px] overflow-hidden rounded-2xl border border-blue-200 bg-white shadow-xl" data-draggable-proxy-close="true"><div className="border-b border-slate-200 px-4 py-3"><h3 className="text-lg font-bold text-slate-900" data-draggable-title>{webMessage('web.ReviewStatusBoardPanel.b3c99c381cd7')}</h3><button type="button" data-draggable-close className="sr-only" aria-label={webMessage('web.ReviewStatusBoardPanel.3fd47edce45b')} onClick={() => setActiveReleaseId(null)} /></div><div className="space-y-3 p-4"><div className="rounded-xl border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900"><div className="font-semibold">{releaseProgress ? stateLabel(releaseProgress.state) : webMessage('web.ReviewStatusBoardPanel.487781b2e105')}</div><div className="mt-1 break-all text-xs text-blue-800">{webMessage('web.ReviewStatusBoardPanel.3c0d53e9fc0f')}{activeReleaseId}</div></div><div role="status" className="rounded bg-slate-50 p-2 text-xs text-slate-700">{releaseProgress?.state==='rebase-required'?webMessage('web.ReviewStatusBoardPanel.238fbf0bd56a'):releaseProgress?.publicationComplete?webMessage('web.ReviewStatusBoardPanel.8f1373239e93'):releaseProgress?.commitUncertain?webMessage('web.ReviewStatusBoardPanel.df3e5ad4c402'):releaseProgress?.dataAlreadyCurrent?(releaseProgress.completionPolicy==='cos-archive-decoupled-v1'?webMessage('web.ReviewStatusBoardPanel.b2a3d55e9b48'):webMessage('web.ReviewStatusBoardPanel.df299bc9269c')):webMessage('web.ReviewStatusBoardPanel.6e9e099bb0ca')}{releaseProgress?.nextAttemptAt?<p>{webMessage('web.ReviewStatusBoardPanel.4e361c2e0311')}{new Date(releaseProgress.nextAttemptAt).toLocaleString()}</p>:null}{releaseProgress?.errorCategory?<p>{webMessage('web.ReviewStatusBoardPanel.b9fbb8ede4cb')}{releaseProgress.errorCategory}</p>:null}</div><div className="grid grid-cols-2 gap-2 text-xs text-slate-600"><div>{webMessage('web.ReviewStatusBoardPanel.c7f07e91ec98')}{releaseProgress?.formalVersion ?? '等待发布'}</div><div>{webMessage('web.ReviewStatusBoardPanel.94bda2a151cb')}{releaseProgress?.archive?.state ?? '等待归档'}</div></div>{releaseProgress?.oidAssignments?.length?<details className="rounded border p-2 text-xs"><summary>{webMessage('web.ReviewStatusBoardPanel.4ce451d9c400')}{releaseProgress.oidAssignments.length}）</summary><div className="mt-1 max-h-40 overflow-auto">{releaseProgress.oidAssignments.map(row=><div key={row.oid}>{row.worldId} · {row.featureId} → {row.oid}</div>)}</div></details>:null}{releaseProgress?.completionPolicy==='cos-archive-decoupled-v1'&&releaseProgress.reconciliation&&submissionAdapter.reconcileReleaseArchive&&actor.roles.some(role=>['reviewer','maintainer','admin'].includes(role))?<AppButton disabled={busy!==null} onClick={resumeCosArchive} className="rounded border px-3 py-2 text-sm">{webMessage('web.ReviewStatusBoardPanel.80772bf09e78')}</AppButton>:null}{releaseProgress?.error || releaseProgress?.reason ? <div className="whitespace-pre-wrap rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{releaseProgress.error ?? remoteError(releaseProgress.reason,getApplicationSettings().preferences.language)}</div> : <p className="text-xs leading-5 text-slate-500">{releaseProgress?.state==='rebase-required'?webMessage('web.ReviewStatusBoardPanel.9cd692301e4f'):webMessage('web.ReviewStatusBoardPanel.1eaac15325a0')}</p>}</div></div></DraggablePanel> : null}
+    {loadProgress ? <div className="fixed inset-0 flex items-center justify-center bg-black/40" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-live="polite"><div className="w-[420px] max-w-[90vw] rounded-2xl border border-gray-200 bg-white shadow-xl"><div className="border-b border-gray-200 px-4 py-3 text-sm font-bold text-gray-900">{webMessage('web.ReviewStatusBoardPanel.f91fe6de45ad')}</div><div className="px-4 py-4 text-sm text-gray-700">{progressText(loadProgress)}</div><div className="px-4 pb-4"><div className="h-2 overflow-hidden rounded bg-gray-100"><div className="h-full w-3/5 animate-pulse rounded bg-blue-600" /></div></div></div></div> : null}
+    {pendingConfirmation && typeof document !== 'undefined' ? createPortal(<div className="fixed inset-0 flex items-center justify-center bg-slate-950/45 p-4" style={{ zIndex: REVIEW_LAYER.confirmation }} role="dialog" aria-modal="true" aria-labelledby="review-confirmation-title"><div className="cm-modal-frame w-full max-w-[510px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"><div className="cm-modal-header flex items-center justify-between border-b border-slate-200 px-5 py-4"><h3 id="review-confirmation-title" className="text-lg font-bold text-slate-900">{pendingConfirmation.title}</h3><button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }}>{webMessage('web.ReviewStatusBoardPanel.2cd0f3be8738')}</button></div><div className="cm-modal-body space-y-4 px-5 py-5"><p className="whitespace-pre-wrap text-sm leading-6 text-slate-700">{pendingConfirmation.message}</p>{pendingConfirmation.writeDeleteFindings ? <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         {pendingConfirmation.writeDeleteFindings.map((finding,index)=><ReviewFindingDetails key={index} finding={finding} language={getApplicationSettings().preferences.language}/>)}
-        <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1" checked={writeDeleteAcknowledged} onChange={event=>setWriteDeleteAcknowledged(event.target.checked)}/>{getApplicationSettings().preferences.language==='zh'?'确认删除所列要素，并跳过其他包对此要素的写入、图片和链接。':'Confirm deletion of the listed features and skip the other packages’ writes, pictures and links.'}</label>
-      </div> : null}{pendingConfirmation.reasonLabel ? <label className="block text-sm font-medium text-slate-700">{pendingConfirmation.reasonLabel}<textarea autoFocus value={confirmationReason} onChange={(event) => setConfirmationReason(event.target.value)} rows={4} className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder="请填写原因；该文字会随发布记录保留。" /></label> : null}</div><div className="cm-modal-actions flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4"><AppButton onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }} className="rounded-xl bg-white px-4 py-2 text-sm text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100">取消</AppButton><AppButton disabled={(Boolean(pendingConfirmation.writeDeleteFindings)&&!writeDeleteAcknowledged)||(!publishReady&&pendingConfirmation.releaseConfirmation)} onClick={() => { const action = pendingConfirmation; const reason = confirmationReason; setPendingConfirmation(null); setConfirmationReason(''); void Promise.resolve(action.onConfirm(reason)); }} className={`rounded-xl px-4 py-2 text-sm text-white ${pendingConfirmation.tone === 'rose' ? 'bg-rose-600 hover:bg-rose-700' : pendingConfirmation.tone === 'green' ? 'bg-green-600 hover:bg-green-700' : pendingConfirmation.tone === 'orange' ? 'bg-orange-600 hover:bg-orange-700' : 'bg-blue-600 hover:bg-blue-700'}`}>{pendingConfirmation.confirmLabel}</AppButton></div></div></div>, document.body) : null}
+        <label className="flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1" checked={writeDeleteAcknowledged} onChange={event=>setWriteDeleteAcknowledged(event.target.checked)}/>{getApplicationSettings().preferences.language==='zh'?webMessage('web.ReviewStatusBoardPanel.634cde2617bc'):'Confirm deletion of the listed features and skip the other packages’ writes, pictures and links.'}</label>
+      </div> : null}{pendingConfirmation.reasonLabel ? <label className="block text-sm font-medium text-slate-700">{pendingConfirmation.reasonLabel}<textarea autoFocus value={confirmationReason} onChange={(event) => setConfirmationReason(event.target.value)} rows={4} className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100" placeholder={webMessage('web.ReviewStatusBoardPanel.adeaa8020ce6')} /></label> : null}</div><div className="cm-modal-actions flex justify-end gap-3 border-t border-slate-200 bg-slate-50 px-5 py-4"><AppButton onClick={() => { setPendingConfirmation(null); setConfirmationReason(''); }} className="rounded-xl bg-white px-4 py-2 text-sm text-slate-700 ring-1 ring-slate-200 hover:bg-slate-100">{webMessage('web.ReviewStatusBoardPanel.2cd0f3be8738')}</AppButton><AppButton disabled={(Boolean(pendingConfirmation.writeDeleteFindings)&&!writeDeleteAcknowledged)||(!publishReady&&pendingConfirmation.releaseConfirmation)} onClick={() => { const action = pendingConfirmation; const reason = confirmationReason; setPendingConfirmation(null); setConfirmationReason(''); void Promise.resolve(action.onConfirm(reason)); }} className={`rounded-xl px-4 py-2 text-sm text-white ${pendingConfirmation.tone === 'rose' ? 'bg-rose-600 hover:bg-rose-700' : pendingConfirmation.tone === 'green' ? 'bg-green-600 hover:bg-green-700' : pendingConfirmation.tone === 'orange' ? 'bg-orange-600 hover:bg-orange-700' : 'bg-blue-600 hover:bg-blue-700'}`}>{pendingConfirmation.confirmLabel}</AppButton></div></div></div>, document.body) : null}
   </>;
 }

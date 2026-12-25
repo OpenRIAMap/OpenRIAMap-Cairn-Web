@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import {useFeatureJsonView} from '@/components/Common/useFeatureJsonView';
 import type {FeatureJsonCacheContext} from '@/components/Common/featureJsonCacheView';
 import { useMemo, useState } from 'react';
@@ -61,16 +62,16 @@ export default function MobileFeatureJsonPanel({ title, jsonText, filename,cache
       ok = false;
     }
     if (!ok) ok = fallbackCopy(jsonText);
-    setHint(ok ? '已复制到剪贴板' : '复制失败，请长按下方文本手动复制');
+    setHint(ok ? webMessage('web.MobileFeatureJsonPanel.cce28dd1fcdf') : webMessage('web.MobileFeatureJsonPanel.a5c2e749d5d4'));
   };
 
   const handleDownload = () => {
     if(jsonView.enabled)return;
     try {
       downloadTextFile(filename, jsonText);
-      setHint('已开始下载 JSON 文件');
+      setHint(webMessage('web.MobileFeatureJsonPanel.0f6418086e9c'));
     } catch {
-      setHint('下载失败，请稍后重试');
+      setHint(webMessage('web.MobileFeatureJsonPanel.248e92057c40'));
     }
   };
 
@@ -88,18 +89,14 @@ export default function MobileFeatureJsonPanel({ title, jsonText, filename,cache
             className="px-3 py-2 text-xs border border-gray-200 bg-white text-gray-700 active:bg-gray-50"
             disabled={jsonView.enabled}
             onClick={handleCopy}
-          >
-            复制
-          </AppButton>
+          >{webMessage('web.MobileFeatureJsonPanel.63d90d977348')}</AppButton>
           <AppButton
             type="button"
             className="px-3 py-2 text-xs border border-gray-200 bg-white text-gray-700 active:bg-gray-50"
             disabled={jsonView.enabled}
             onClick={handleDownload}
-          >
-            下载
-          </AppButton>
-          <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-3 py-2 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white text-gray-700'}`} onClick={jsonView.toggle}>查看缓存</AppButton>
+          >{webMessage('web.MobileFeatureJsonPanel.4673a2306165')}</AppButton>
+          <AppButton type="button" aria-pressed={jsonView.enabled} className={`px-3 py-2 text-xs border ${jsonView.enabled?'bg-blue-600 text-white':'bg-white text-gray-700'}`} onClick={jsonView.toggle}>{webMessage('web.MobileFeatureJsonPanel.7442094a7246')}</AppButton>
           <div className="text-[11px] text-gray-400 truncate">{filename}</div>
         </div>
 

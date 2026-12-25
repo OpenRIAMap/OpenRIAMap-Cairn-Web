@@ -1,3 +1,4 @@
+import {webMessage} from '../../i18n/web';
 import { ClipboardCheck } from 'lucide-react';
 import ToolIconButton from '@/components/Toolbar/ToolIconButton';
 
@@ -10,7 +11,7 @@ type ReviewModuleLauncherProps = {
 export default function ReviewModuleLauncher({ active, onClick, disabled = false }: ReviewModuleLauncherProps) {
   return (
     <ToolIconButton
-      label="审核"
+      label={webMessage('web.ReviewModuleLauncher.948c5c16d8fe')}
       icon={<ClipboardCheck className="h-5 w-5" />}
       active={active}
       tone="orange"

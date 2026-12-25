@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {mountAssistGrid,normalizeAssistGrid,snapAssistGrid,type AssistGridSettings} from './assistGrid';
 import {AssistFeatureSearch,type AssistFeatureOption} from './AssistFeatureSearch';
 import {readMultipartGeometry,type MultipartGeometry} from '@/core/geometry/multipartGeometry';
@@ -466,7 +467,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
 
     setPicking(true);
     setMapCursor('crosshair');
-    setStatusText('辅助线目标选择中：请点击任意线/面要素');
+    setStatusText(webMessage('web.AssistLineTools.1154468bb79f'));
     setRuleAssistPickMode(true);
 
     const ruleCandidates: L.Polyline[] = [];
@@ -530,12 +531,12 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
       const feature = (ev as CustomEvent<any>)?.detail?.feature as FeatureRecord | undefined;
       const nextTarget = feature ? buildTargetFromRuleFeature(feature) : null;
       if (!nextTarget) {
-        setStatusText('目标要素不是可用的线/面几何，请重试');
+        setStatusText(webMessage('web.AssistLineTools.4e501ee1ecf6'));
         return;
       }
 
       setTarget(nextTarget);
-      setStatusText(`已选择辅助线目标：${nextTarget.label}`);
+      setStatusText(webMessage('web.AssistLineTools.357615345b43',{value0:String(nextTarget.label)}));
       cancelPicking();
     };
 
@@ -548,18 +549,18 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
       const ruleLayer = pickNearest(ruleCandidates, e.latlng);
       const chosen = ruleLayer ?? pickNearest(fallbackCandidates, e.latlng);
       if (!chosen) {
-        setStatusText('未命中线/面要素，请更靠近目标几何后重试');
+        setStatusText(webMessage('web.AssistLineTools.065f18803264'));
         return;
       }
 
       const nextTarget = buildTargetFromLayer(chosen);
       if (!nextTarget) {
-        setStatusText('目标几何解析失败，请重试');
+        setStatusText(webMessage('web.AssistLineTools.543be580190d'));
         return;
       }
 
       setTarget(nextTarget);
-      setStatusText(`已选择辅助线目标：${nextTarget.label}`);
+      setStatusText(webMessage('web.AssistLineTools.357615345b43',{value0:String(nextTarget.label)}));
       cancelPicking();
     };
 
@@ -580,7 +581,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
       if(!(child instanceof L.Polyline)||(child as any).__riaAssistIgnore||(child as any).__riaAssistRuleFeature||child.options.interactive===false)return;
       const key='layer-'+L.Util.stamp(child),rings=ringsFromLeafletPolyline(child).map(ring=>ring.map(toWorld).filter((point):point is WorldPoint=>Boolean(point)));
       if(!rings.length)return;const label=buildTargetLabelFromLayer(child);
-      options.set(key,{option:{key,id:key,name:label,description:child instanceof L.Polygon?'面':'线'},target:{kind:'leafletFeature',label,geom:{rings,closed:rings.map(()=>child instanceof L.Polygon)}}});
+      options.set(key,{option:{key,id:key,name:label,description:child instanceof L.Polygon?webMessage('web.AssistLineTools.e0ce2334b50c'):webMessage('web.AssistLineTools.83ee4811d833')},target:{kind:'leafletFeature',label,geom:{rings,closed:rings.map(()=>child instanceof L.Polygon)}}});
     }));return options;
   };
   useEffect(()=>{if(contextRef.current!==contextKey){contextRef.current=contextKey;cancelPicking();setEnabled(false);setTarget(null);setStatusText('');}},[contextKey,cancelPicking]);
@@ -599,13 +600,13 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
   const applyThreshold = useCallback(() => {
     const v = Number(thresholdInput);
     if (!Number.isFinite(v) || v < 0) {
-      setStatusText('阈值无效：请输入 >= 0 的数字');
+      setStatusText(webMessage('web.AssistLineTools.44e81da1fe96'));
       return;
     }
     const r = round05(v);
     setThreshold(r);
     setThresholdInput(fmt05(r));
-    setStatusText(`已应用阈值：${fmt05(r)} 格`);
+    setStatusText(webMessage('web.AssistLineTools.935b859ad7db',{value0:String(fmt05(r))}));
   }, [thresholdInput]);
 
   /* -------------------- 固定直线应用 -------------------- */
@@ -613,7 +614,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
     const raw = fixedValueInput.trim();
     const v = Number(raw);
     if (!Number.isFinite(v)) {
-      setStatusText('固定直线无效：请输入有效数字（支持 0.5）');
+      setStatusText(webMessage('web.AssistLineTools.13f870a9dfff'));
       return;
     }
     const r = round05(v);
@@ -622,10 +623,10 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
       kind: 'fixedLine',
       axis: fixedAxis,
       value: r,
-      label: `固定直线（${fixedAxis === 'x' ? 'x' : 'z'} = ${fmt05(r)}）`,
+      label: webMessage('web.AssistLineTools.7970843c0e48',{value0:String(fixedAxis === 'x' ? 'x' : 'z'),value1:String(fmt05(r))}),
     });
 
-    setStatusText(`已设置辅助线：${fixedAxis === 'x' ? 'x' : 'z'} = ${fmt05(r)}`);
+    setStatusText(webMessage('web.AssistLineTools.ed5fdaa28b98',{value0:String(fixedAxis === 'x' ? 'x' : 'z'),value1:String(fmt05(r))}));
   }, [fixedAxis, fixedValueInput]);
 
   /* -------------------- 参考坐标系应用（两条固定直线） -------------------- */
@@ -633,7 +634,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
     const x = Number(csXInput.trim());
     const z = Number(csZInput.trim());
     if (!Number.isFinite(x) || !Number.isFinite(z)) {
-      setStatusText('参考坐标系无效：请输入有效数字（支持 0.5）');
+      setStatusText(webMessage('web.AssistLineTools.6be387d6afe2'));
       return;
     }
 
@@ -644,10 +645,10 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
       kind: 'coordSystem',
       xRef: xr,
       zRef: zr,
-      label: `参考坐标系（x = ${fmt05(xr)}, z = ${fmt05(zr)}）`,
+      label: webMessage('web.AssistLineTools.2c5d79b4f287',{value0:String(fmt05(xr)),value1:String(fmt05(zr))}),
     });
 
-    setStatusText(`已设置参考坐标系：x=${fmt05(xr)}，z=${fmt05(zr)}`);
+    setStatusText(webMessage('web.AssistLineTools.89165231cae3',{value0:String(fmt05(xr)),value1:String(fmt05(zr))}));
   }, [csXInput, csZInput]);
 
   /* -------------------- 核心：贴附计算（通用能力，向外暴露） -------------------- */
@@ -689,7 +690,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
             point: { x: target.xRef, z: p.z },
             snapped: true,
             dist: dx,
-            targetLabel: `${target.label}（贴附 x）`,
+            targetLabel: webMessage('web.AssistLineTools.493171714042',{value0:String(target.label)}),
           };
         }
 
@@ -697,7 +698,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
           point: { x: p.x, z: target.zRef },
           snapped: true,
           dist: dz,
-          targetLabel: `${target.label}（贴附 z）`,
+          targetLabel: webMessage('web.AssistLineTools.b5288ad11dcc',{value0:String(target.label)}),
         };
       }
 
@@ -728,10 +729,10 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
   /* -------------------- UI：模式按钮样式（对齐 MeasuringModule 点/线/面切换） -------------------- */
   const modeButtons = useMemo(
     () => [
-      { key: 'fixedLine' as const, label: '固定直线' },
-      { key: 'coordSystem' as const, label: '参考坐标系' },
-      { key: 'pickFeature' as const, label: '选择要素' },
-      {key:'fullGrid' as const,label:'全图网格'},
+      { key: 'fixedLine' as const, label: webMessage('web.AssistLineTools.f3824a785ce3') },
+      { key: 'coordSystem' as const, label: webMessage('web.AssistLineTools.68d5fd70f8f6') },
+      { key: 'pickFeature' as const, label: webMessage('web.AssistLineTools.e1a7f7fd1b7f') },
+      {key:'fullGrid' as const,label:webMessage('web.AssistLineTools.77885d71f5a2')},
     ],
     []
   );
@@ -760,10 +761,10 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
             return next;
           });
         }}
-        title="辅助线"
+        title={webMessage('web.AssistLineTools.be2e2e30f7d5')}
       >
         <Link size={16} />
-        {enabled ? `辅助线(启用中), 当前目标: ${target?.label ?? '未选择'}` : '辅助线'}
+        {enabled ? webMessage('web.AssistLineTools.a42c5b81f968',{value0:String(target?.label ?? '未选择')}) : webMessage('web.AssistLineTools.be2e2e30f7d5')}
       </AppButton>
 
       {/* 状态文本（可选） */}
@@ -774,7 +775,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
         <DraggablePanel id="assist-line-panel" inWorkspaceSidebar defaultPosition={defaultPanelPosition}>
           <div className="bg-white border rounded shadow-md w-80">
             <div className="flex items-center justify-between px-3 py-2 border-b">
-              <div className="text-sm font-semibold">辅助线</div>
+              <div className="text-sm font-semibold">{webMessage('web.AssistLineTools.be2e2e30f7d5')}</div>
               <AppButton
                 type="button"
                 className="p-1 rounded hover:bg-gray-100"
@@ -782,7 +783,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                   setPanelOpen(false);
                   cancelPicking();
                 }}
-                title="关闭"
+                title={webMessage('web.AssistLineTools.3fd47edce45b')}
               >
                 <X size={16} />
               </AppButton>
@@ -790,32 +791,26 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
 
             <div className="p-3 space-y-3">
               {/* 说明 */}
-              <div className="text-xs text-gray-600">
-                选择辅助线目标后，绘制/编辑/控制点修改与添加时：
-                <div className="mt-1">
-                  当点击点到辅助线距离 <span className="font-semibold">&le; 阈值</span> 时自动贴附；否则不贴附，按实际点击点落点。
-                </div>
+              <div className="text-xs text-gray-600">{webMessage('web.AssistLineTools.83e0b0e12a7d')}<div className="mt-1">{webMessage('web.AssistLineTools.9635c3133169')}<span className="font-semibold">&le; 阈值</span>{webMessage('web.AssistLineTools.da7b0ff78ce9')}</div>
               </div>
 
               {/* 阈值输入 + 应用 */}
               <div className="flex items-center gap-2">
-                <div className="text-xs text-gray-700 whitespace-nowrap">阈值（格）</div>
+                <div className="text-xs text-gray-700 whitespace-nowrap">{webMessage('web.AssistLineTools.b308870aa450')}</div>
                 <input
                   type="text"
                   value={thresholdInput}
                   onChange={(e) => setThresholdInput(e.target.value)}
                   className="flex-1 border rounded px-2 py-1 text-xs"
-                  placeholder="例如 20"
+                  placeholder={webMessage('web.AssistLineTools.38e06c028d8b')}
                   inputMode="decimal"
                 />
                 <AppButton
                   type="button"
                   className="px-2 py-1 rounded text-xs border bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                   onClick={applyThreshold}
-                  title="应用阈值"
-                >
-                  应用
-                </AppButton>
+                  title={webMessage('web.AssistLineTools.b564ec69b222')}
+                >{webMessage('web.AssistLineTools.63c73c4730f4')}</AppButton>
               </div>
 
               {/* 模式切换（对齐点/线/面切换样式） */}
@@ -841,15 +836,15 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                 {/* 模式细节区 */}
                 {mode === 'fixedLine' && (
                   <div className="mt-2 space-y-2">
-                    <div className="text-xs text-gray-600">设置一条与坐标轴平行的无限长参考线（支持 0.5）。</div>
+                    <div className="text-xs text-gray-600">{webMessage('web.AssistLineTools.8c40aa441889')}</div>
                     <div className="flex items-center gap-2">
                       <select
                         value={fixedAxis}
                         onChange={(e) => setFixedAxis(e.target.value as FixedAxis)}
                         className="border rounded px-2 py-1 text-xs"
                       >
-                        <option value="x">x轴</option>
-                        <option value="z">z轴</option>
+                        <option value="x">{webMessage('web.AssistLineTools.702486a70fd3')}</option>
+                        <option value="z">{webMessage('web.AssistLineTools.d44b5bb69b0f')}</option>
                       </select>
 
                       <input
@@ -857,7 +852,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                         value={fixedValueInput}
                         onChange={(e) => setFixedValueInput(e.target.value)}
                         className="flex-1 border rounded px-2 py-1 text-xs"
-                        placeholder="坐标（支持 0.5）"
+                        placeholder={webMessage('web.AssistLineTools.a74f4313a078')}
                         inputMode="decimal"
                       />
 
@@ -865,19 +860,15 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                         type="button"
                         className="px-2 py-1 rounded text-xs border bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                         onClick={applyFixedLine}
-                        title="应用固定直线"
-                      >
-                        应用
-                      </AppButton>
+                        title={webMessage('web.AssistLineTools.e4c2fea2e9ea')}
+                      >{webMessage('web.AssistLineTools.63c73c4730f4')}</AppButton>
                     </div>
                   </div>
                 )}
 
                 {mode === 'coordSystem' && (
                   <div className="mt-2 space-y-2">
-                    <div className="text-xs text-gray-600">
-                      输入参考坐标系的 x 与 z，两条固定直线将同时生效（支持 0.5）。当两条线距离相同且都在阈值内时，优先贴附 x 轴。
-                    </div>
+                    <div className="text-xs text-gray-600">{webMessage('web.AssistLineTools.7810b91885bf')}</div>
 
                     <div className="flex items-center gap-2">
                       <div className="text-xs text-gray-700 whitespace-nowrap">x</div>
@@ -886,7 +877,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                         value={csXInput}
                         onChange={(e) => setCsXInput(e.target.value)}
                         className="w-24 border rounded px-2 py-1 text-xs"
-                        placeholder="如 10.5"
+                        placeholder={webMessage('web.AssistLineTools.62a5bf90ab72')}
                         inputMode="decimal"
                       />
 
@@ -896,7 +887,7 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                         value={csZInput}
                         onChange={(e) => setCsZInput(e.target.value)}
                         className="w-24 border rounded px-2 py-1 text-xs"
-                        placeholder="如 -3.5"
+                        placeholder={webMessage('web.AssistLineTools.b9458d500daf')}
                         inputMode="decimal"
                       />
 
@@ -904,24 +895,22 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                         type="button"
                         className="px-2 py-1 rounded text-xs border bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
                         onClick={applyCoordSystem}
-                        title="应用参考坐标系"
-                      >
-                        应用
-                      </AppButton>
+                        title={webMessage('web.AssistLineTools.435954e634b8')}
+                      >{webMessage('web.AssistLineTools.63c73c4730f4')}</AppButton>
                     </div>
                   </div>
                 )}
 
                 {mode==='fullGrid'&&<div className="mt-2 space-y-2">
-                  <div className="grid grid-cols-2 gap-2"><label className="text-xs">中心x<input aria-label="网格中心x" type="number" step="0.5" value={gridX} onChange={e=>setGridX(e.target.value)} className="w-full rounded border p-1"/></label><label className="text-xs">中心z<input aria-label="网格中心z" type="number" step="0.5" value={gridZ} onChange={e=>setGridZ(e.target.value)} className="w-full rounded border p-1"/></label></div>
-                  <label className="block text-xs">间距<input aria-label="网格间距" type="number" min="0.5" step="0.5" value={gridSpacing} onChange={e=>setGridSpacing(e.target.value)} className="mt-1 w-full rounded border p-1"/></label>
-                  <label className="block text-xs">显示效果<select aria-label="网格显示效果" value={gridColor} onChange={e=>setGridColor(e.target.value as AssistGridSettings['color'])} className="ml-2 rounded border p-1"><option value="#ffffff">白线</option><option value="#000000">黑线</option></select></label><label className="block text-xs">线宽（px）<input aria-label="网格线宽" type="number" min="0" step="any" value={gridWidth} onChange={event=>setGridWidth(event.target.value)} className="mt-1 w-full rounded border p-1"/></label>
-                  <AppButton type="button" className="rounded border px-3 py-1" onClick={()=>{try{const grid=normalizeAssistGrid(gridX,gridZ,gridSpacing,gridColor,gridWidth);setGridX(String(grid.x));setGridZ(String(grid.z));setGridSpacing(String(grid.spacing));setGridWidth(String(grid.widthPx??1));setTarget({kind:'fullGrid',grid,label:`全图网格（${grid.x}, ${grid.z}；间距${grid.spacing}）`});cancelPicking();setStatusText('全图网格已应用。');}catch(error){setStatusText(error instanceof Error?error.message:String(error));}}}>应用</AppButton>
-                  {gridDense?<p role="status" className="text-xs">当前缩放网格过密，请放大查看</p>:null}
+                  <div className="grid grid-cols-2 gap-2"><label className="text-xs">{webMessage('web.AssistLineTools.38f999266c3f')}<input aria-label={webMessage('web.AssistLineTools.23690fb4f985')} type="number" step="0.5" value={gridX} onChange={e=>setGridX(e.target.value)} className="w-full rounded border p-1"/></label><label className="text-xs">{webMessage('web.AssistLineTools.236897d6e0e4')}<input aria-label={webMessage('web.AssistLineTools.3b04c08cd750')} type="number" step="0.5" value={gridZ} onChange={e=>setGridZ(e.target.value)} className="w-full rounded border p-1"/></label></div>
+                  <label className="block text-xs">{webMessage('web.AssistLineTools.13b7d58c17fa')}<input aria-label={webMessage('web.AssistLineTools.191a123948e0')} type="number" min="0.5" step="0.5" value={gridSpacing} onChange={e=>setGridSpacing(e.target.value)} className="mt-1 w-full rounded border p-1"/></label>
+                  <label className="block text-xs">{webMessage('web.AssistLineTools.0dd8e40ab20f')}<select aria-label={webMessage('web.AssistLineTools.66cf33cdbe22')} value={gridColor} onChange={e=>setGridColor(e.target.value as AssistGridSettings['color'])} className="ml-2 rounded border p-1"><option value="#ffffff">{webMessage('web.AssistLineTools.5a71bb1219c4')}</option><option value="#000000">{webMessage('web.AssistLineTools.4a67686b3ef5')}</option></select></label><label className="block text-xs">{webMessage('web.AssistLineTools.bc4d1495c1ff')}<input aria-label={webMessage('web.AssistLineTools.b22d49f69bf9')} type="number" min="0" step="any" value={gridWidth} onChange={event=>setGridWidth(event.target.value)} className="mt-1 w-full rounded border p-1"/></label>
+                  <AppButton type="button" className="rounded border px-3 py-1" onClick={()=>{try{const grid=normalizeAssistGrid(gridX,gridZ,gridSpacing,gridColor,gridWidth);setGridX(String(grid.x));setGridZ(String(grid.z));setGridSpacing(String(grid.spacing));setGridWidth(String(grid.widthPx??1));setTarget({kind:'fullGrid',grid,label:webMessage('web.AssistLineTools.b41c2bb79a47',{value0:String(grid.x),value1:String(grid.z),value2:String(grid.spacing)})});cancelPicking();setStatusText(webMessage('web.AssistLineTools.28423c9b2eb9'));}catch(error){setStatusText(error instanceof Error?error.message:String(error));}}}>{webMessage('web.AssistLineTools.63c73c4730f4')}</AppButton>
+                  {gridDense?<p role="status" className="text-xs">{webMessage('web.AssistLineTools.7765bf011e88')}</p>:null}
                 </div>}
                 {mode === 'pickFeature' && (
                   <div className="mt-2 space-y-2">
-                    <div className="text-xs text-gray-600">从地图中选择一条线/面要素作为参考线。</div><AssistFeatureSearch getOptions={()=>[...searchTargets().values()].map(item=>item.option)} onApply={key=>{const match=searchTargets().get(key);if(!match)return false;setTarget(match.target);cancelPicking();setStatusText('已应用辅助线目标：'+match.target.label);return true;}}/>
+                    <div className="text-xs text-gray-600">{webMessage('web.AssistLineTools.8d9222b50166')}</div><AssistFeatureSearch getOptions={()=>[...searchTargets().values()].map(item=>item.option)} onApply={key=>{const match=searchTargets().get(key);if(!match)return false;setTarget(match.target);cancelPicking();setStatusText(webMessage('web.AssistLineTools.40dc66c9497b')+match.target.label);return true;}}/>
 
                     <div className="flex items-center gap-2">
                       <AppButton
@@ -930,19 +919,16 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                           picking ? 'bg-blue-600 text-white border-blue-700' : 'bg-white text-gray-800 border-gray-300'
                         }`}
                         onClick={beginPicking}
-                        title="选择图层"
-                      >
-                        选择图层
-                      </AppButton>
-                      <div className="text-[11px] text-gray-500">点击地图中的线/面要素即可设为辅助线</div>
+                        title={webMessage('web.AssistLineTools.780de848a418')}
+                      >{webMessage('web.AssistLineTools.780de848a418')}</AppButton>
+                      <div className="text-[11px] text-gray-500">{webMessage('web.AssistLineTools.ab2fd334aa7d')}</div>
                     </div>
                   </div>
                 )}
               </div>
 
               {/* 当前目标 */}
-              <div className="text-xs">
-                当前目标：<span className="font-semibold">{target ? target.label : '（未选择）'}</span>
+              <div className="text-xs">{webMessage('web.AssistLineTools.ee1eb742bec1')}<span className="font-semibold">{target ? target.label : webMessage('web.AssistLineTools.3c5045c728a5')}</span>
               </div>
 
               {/* 清除/退出：不受模式影响，置于当前目标和说明中间 */}
@@ -953,12 +939,10 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                   onClick={() => {
                     setTarget(null);
                     cancelPicking();
-                    setStatusText('已清除辅助线目标');
+                    setStatusText(webMessage('web.AssistLineTools.4225b013f07d'));
                   }}
-                  title="清除目标"
-                >
-                  清除目标
-                </AppButton>
+                  title={webMessage('web.AssistLineTools.d4eeca487cf3')}
+                >{webMessage('web.AssistLineTools.d4eeca487cf3')}</AppButton>
 
                 <AppButton
                   type="button"
@@ -968,22 +952,18 @@ export default forwardRef<AssistLineToolsHandle, AssistLineToolsProps>(function 
                   onClick={() => {
                     if (!picking) return;
                     cancelPicking();
-                    setStatusText('已退出选择模式');
+                    setStatusText(webMessage('web.AssistLineTools.0edd3ea23ec8'));
                   }}
-                  title={picking ? '退出要素选择模式' : '当前未在选择模式'}
-                >
-                  退出选择
-                </AppButton>
+                  title={picking ? webMessage('web.AssistLineTools.dd730e396e86') : webMessage('web.AssistLineTools.264ccb4e0c5c')}
+                >{webMessage('web.AssistLineTools.63de082c7269')}</AppButton>
               </div>
 
               {/* 说明 */}
-              <div className="text-[11px] text-gray-500">
-                说明：
-                <ul className="list-disc pl-5 mt-1 space-y-1">
-                  <li>阈值是全局通用参数：任何调用 transformWorldPoint 的操作都会遵循该阈值。</li>
-                  <li>当距离大于阈值时，不执行贴附（落点保持为实际点击位置）。</li>
-                  <li>“选择要素”会监听地图中可交互的 Polyline/Polygon（包含测绘层与其它展示层）。</li>
-                  <li>“固定直线/参考坐标系”支持 0.5，输入会按 0.5 节点四舍五入后应用。</li>
+              <div className="text-[11px] text-gray-500">{webMessage('web.AssistLineTools.3e633a204a63')}<ul className="list-disc pl-5 mt-1 space-y-1">
+                  <li>{webMessage('web.AssistLineTools.a29af14d83a7')}</li>
+                  <li>{webMessage('web.AssistLineTools.326a149a3a69')}</li>
+                  <li>{webMessage('web.AssistLineTools.2ee2dee6978b')}</li>
+                  <li>{webMessage('web.AssistLineTools.070061d6fbcd')}</li>
                 </ul>
               </div>
             </div>

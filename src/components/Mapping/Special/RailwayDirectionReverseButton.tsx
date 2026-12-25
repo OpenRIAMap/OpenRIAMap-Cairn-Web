@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import AppButton from '@/components/ui/AppButton';
 
 
@@ -17,9 +18,7 @@ export default function RailwayDirectionReverseButton(props: Props) {
       }`}
       disabled={!enabled}
       onClick={onReverse}
-      title="方向反转"
-    >
-      方向反转
-    </AppButton>
+      title={webMessage('web.RailwayDirectionReverseButton.97b8d7de3abe')}
+    >{webMessage('web.RailwayDirectionReverseButton.97b8d7de3abe')}</AppButton>
   );
 }

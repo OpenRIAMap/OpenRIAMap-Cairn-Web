@@ -1,3 +1,4 @@
+import {webMessage} from '../../../i18n/web';
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import React from 'react';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps, type WheelEvent } from 'react';
@@ -110,10 +111,10 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
   const landId = String(fi?.tags?.Land ?? fi?.tags?.land ?? '').trim();
   const reference=useMemo(()=>{
     try{
-      if(!configuration)throw Error('交易卡片缺少当前配置。');
+      if(!configuration)throw Error(webMessage('web.TRPTradeSection.f6e61fce5cb2'));
       const sources=componentOptions?.referenceBindings as Record<string,ExternalReferenceSource>|undefined;
       const binding=sources?.landUnit?resolveExternalReferenceSource(configuration,sources.landUnit):configuration.contractRevision<16?migrationReferenceBindings(configuration).find(binding=>binding.bindingId==='landUnit'):undefined;
-      if(!binding||!binding.classificationGroup?.selectors.length)throw Error('交易卡片缺少明确的地理单元引用范围。');
+      if(!binding||!binding.classificationGroup?.selectors.length)throw Error(webMessage('web.TRPTradeSection.d69c30123d04'));
       return {target:{classificationGroup:binding.classificationGroup,matchField:binding.search?.returnField??'ID',displayField:'Name',fallbackDisplay:'raw'} as CardFeatureLinkTarget,error:''};
     }catch(error){return {target:undefined,error:error instanceof Error?error.message:String(error)};}
   },[configuration,componentOptions]);
@@ -195,27 +196,27 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
   return (
     <div className="mt-1 rounded-md border border-black/10 bg-white">
       <div className="px-3 py-2 border-b border-black/10">
-        <div className="text-xs font-semibold text-gray-800">交易点信息</div>
+        <div className="text-xs font-semibold text-gray-800">{webMessage('web.TRPTradeSection.45ee0771e7cb')}</div>
       </div>
 
       <div className="px-3 py-2 space-y-1">
         <div className="flex items-start justify-between gap-3">
-          <div className="text-[11px] text-gray-500 shrink-0">类型</div>
+          <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.ba40014ff496')}</div>
           <div className="text-[11px] text-gray-800 text-right">{typeLabel || '（未匹配）'}</div>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <div className="text-[11px] text-gray-500 shrink-0">交互模式</div>
+          <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.315b0ac29ea8')}</div>
           <div className="text-[11px] text-gray-800 text-right">{interaction || '（空）'}</div>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <div className="text-[11px] text-gray-500 shrink-0">启用状况</div>
+          <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.cf541b757d58')}</div>
           <div className="text-[11px] text-gray-800 text-right">{situation || '（空）'}</div>
         </div>
 
         {/* ===== 专项解析：Land / wiki / brief（与全局信息卡风格一致） ===== */}
         {landId ? (
           <div className="flex items-start justify-between gap-3">
-            <div className="text-[11px] text-gray-500 shrink-0">所属地理单元</div>
+            <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.a01ec068105c')}</div>
             <div className="text-[11px] text-right">
               <span
                 style={landLinkTarget?{color:'var(--cm-dark-link, #2563eb)',textDecoration:'underline',cursor:'pointer'}:{}}
@@ -237,7 +238,7 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
 
         {wiki ? (
           <div className="flex items-start justify-between gap-3">
-            <div className="text-[11px] text-gray-500 shrink-0">wiki链接</div>
+            <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.686eefafb1c5')}</div>
             <div className="text-[11px] text-right">
               <a
                 href={wiki.startsWith('http') || wiki.startsWith('//') ? wiki : `https://${wiki}`}
@@ -254,7 +255,7 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
 
         {brief ? (
           <div className="flex items-start justify-between gap-3">
-            <div className="text-[11px] text-gray-500 shrink-0">简介</div>
+            <div className="text-[11px] text-gray-500 shrink-0">{webMessage('web.TRPTradeSection.8131eafd0239')}</div>
             <div
               className="text-[11px] text-gray-800 text-right"
               style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
@@ -266,7 +267,7 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
       </div>
 
       <div className="px-3 py-2 border-t border-black/10">
-        <div className="text-xs font-semibold text-gray-800 mb-2">交易列表</div>
+        <div className="text-xs font-semibold text-gray-800 mb-2">{webMessage('web.TRPTradeSection.f3d89b3d96dc')}</div>
 
                 <div className="rounded-md border border-black/10 overflow-hidden">
           <div
@@ -285,17 +286,13 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
 
               <thead className="bg-black/5 text-gray-700">
                 <tr className="border-b border-black/10">
-                  <th className="text-left font-semibold px-2 py-2">提供的物品</th>
+                  <th className="text-left font-semibold px-2 py-2">{webMessage('web.TRPTradeSection.fa4b9ffe8b88')}</th>
                   <th className="text-center font-semibold px-2 py-2">
-                    <span className="inline-flex items-center justify-center rounded-md border border-slate-500 px-1 py-1 leading-none min-w-[4ch] justify-center">
-                      数量
-                    </span>
+                    <span className="inline-flex items-center justify-center rounded-md border border-slate-500 px-1 py-1 leading-none min-w-[4ch] justify-center">{webMessage('web.TRPTradeSection.5e29d121dda0')}</span>
                   </th>
-                  <th className="text-left font-semibold px-2 py-2">获得的物品</th>
+                  <th className="text-left font-semibold px-2 py-2">{webMessage('web.TRPTradeSection.4edc65ef0ad8')}</th>
                   <th className="text-center font-semibold px-2 py-2">
-                    <span className="inline-flex items-center justify-center rounded-md border border-slate-500 px-1 py-1 leading-none min-w-[4ch] justify-center">
-                      数量
-                    </span>
+                    <span className="inline-flex items-center justify-center rounded-md border border-slate-500 px-1 py-1 leading-none min-w-[4ch] justify-center">{webMessage('web.TRPTradeSection.5e29d121dda0')}</span>
                   </th>
                 </tr>
               </thead>
@@ -377,9 +374,7 @@ export default function TRPTradeSection({ feature, resolveFeatureById, onTryTrig
                   })
                 ) : (
                   <tr>
-                    <td colSpan={4} className="px-3 py-4 text-[11px] text-gray-500">
-                      （未找到 Trade 列表）
-                    </td>
+                    <td colSpan={4} className="px-3 py-4 text-[11px] text-gray-500">{webMessage('web.TRPTradeSection.e422517e46a6')}</td>
                   </tr>
                 )}
               </tbody>
