@@ -142,6 +142,7 @@
       "owner": "Web review",
       "covers": [
         "scripts/review/test-review-control-port.mjs",
+        "sync-takeover-confirmation-and-session-binding",
         "api/_networkDiagnostic.mjs",
         "api/configuration.mjs",
         "api/review-control.mjs"
@@ -6172,6 +6173,10 @@
       "owner": "Web review/data",
       "covers": [
         "sync-settings-real-ui",
+        "scripts/browser/fixtures/data-sync-settings.tsx",
+        "src/components/Settings/GitHubDataSyncSettings.tsx",
+        "sync-explicit-takeover-cancel-confirm-replay",
+        "sync-stale-retry-blocked",
         "sync-request-idempotency",
         "sync-close-logout-polling",
         "sync-peer-status-and-fixed-actions",

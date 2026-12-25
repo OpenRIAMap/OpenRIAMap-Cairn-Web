@@ -5,12 +5,14 @@ import {reviewEndpoint,worldUsesSharedInterfaces} from '@/core/project/applicati
 import type {ReviewAuthSessionState} from '@/components/Review/auth';
 
 export type DataSyncJob={jobId:string;sequence:number;trigger:'manual'|'daily';actor:{principalId:string;role:string};state:string;
+ retryBlocked?:string;takeoverBy?:string;
  syncTarget?:'data'|'web';web?:{deploymentId?:string;commitSha?:string;state:string;verifiedAt?:string};project?:{configuration:{revision:number};gallerySha256:string};requestedAt:string;scheduledFor:string|null;executionStartedAt:string|null;snapshotCapturedAt:string|null;
  target:{releaseId:string;publicationVersion:number;indexRevision:number;worlds:Array<{worldId:string;worldVersion:number;bindingRevision:number}>}|null;
  attempts:number;nextAttemptAt:string|null;errorCategory:string|null;error:string|null;progress:Record<string,string|number>|null;
  completedAt:string|null;mirrorConfirmedAt:string|null;githubCommit:string|null};
 export type DataSyncStatus={schemaVersion:'openriamap.data-snapshot-sync-status.v1';enabled:boolean;admissionPaused?:boolean;maintenanceState?:string;mode:string;stateVersion:number;
  scope:{projectId:string;authorityGroupId:string;owner:string;repository:string;branch:string};
+ takeover?:{jobId:string;operator:string;webTarget:string|null};
  current:DataSyncJob|null;waiting:DataSyncJob[];recent:DataSyncJob[];
  dailyAdmissionDeferred?:{date:string;through?:string;scheduledFor:string}|null;
  lastSuccess:{jobId:string;completedAt:string;snapshotCapturedAt:string;source:DataSyncJob['target'];githubCommit:string}|null;

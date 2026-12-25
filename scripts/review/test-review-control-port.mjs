@@ -12,6 +12,12 @@ const request = { requestId: 'r1', correlationId: 'c1', idempotencyKey: 'submiss
 const normalized = normalizeReviewControlRequest({ operation: 'approve', request, actor: { principalId: 'attacker' } }, { principalId: session.login });
 const sync=normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{action:'enqueue',requestId:'manual-test'},actor:{principalId:'system',role:'admin'}},{principalId:session.login});
 assert.deepEqual(sync,{operation:'data-snapshot-sync',actor:{principalId:'alice'},request:{action:'enqueue',requestId:'manual-test'}});
+const takeover={action:'takeover',jobId:'data-sync-'+'a'.repeat(32),requestId:'takeover-1',expectedVersion:5,expectedOperator:'alice',confirmed:true};
+assert.deepEqual(normalizeReviewControlRequest({operation:'data-snapshot-sync',request:takeover,actor:{principalId:'other'}},{principalId:'alice'}),
+ {operation:'data-snapshot-sync',actor:{principalId:'alice'},request:takeover});
+for(const patch of [{confirmed:false},{expectedVersion:-1},{expectedVersion:'5'},{expectedOperator:'bob'},{jobId:'*'},{requestId:['abc']},{action:'enqueue-web'},{actor:'alice'}]){
+ assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{...takeover,...patch}},{principalId:'alice'}),/invalid-data-sync-request/);
+}
 for(const request of [{action:'activate'},{action:'inspect',actor:'system'},{action:'enqueue',requestId:'good-id',repository:'other'},{action:'progress',jobId:'../../other'},{action:'enqueue',requestId:'bad path'}])
  assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request},{principalId:'alice'}),/invalid-data-sync-request/);
 const originHint={submissionId:'submission-1',releaseId:'review-origin-one'};

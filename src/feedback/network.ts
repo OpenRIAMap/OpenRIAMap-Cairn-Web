@@ -7,6 +7,8 @@ const attempts=new WeakMap<Response,{at:number;id:string}>();
 const domainMessages=new Map([
   ['data-sync-admission-paused','sync.paused'],['data-sync-not-enabled','sync.disabled'],
   ['data-sync-queue-capacity','sync.capacity'],['data-sync-task-not-found','sync.noTask'],
+  ['data-sync-target-superseded','sync.superseded'],['data-sync-baseline-unverified','sync.unproven'],
+  ['data-sync-takeover-stale','sync.changed'],['data-sync-request-conflict','sync.changed'],
   ['data-sync-retry-unavailable','sync.noRetry'],['review-upload-verification-failed','upload.failed'],
   ['review-upload-reconciliation-pending','upload.pending']
 ]);

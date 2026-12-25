@@ -107,10 +107,13 @@ export function normalizeReviewControlRequest(input, actor) {
     return {operation,actor,request};
   }
   if(operation==='data-snapshot-sync'){
-    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:[];
+    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:
+      request?.action==='takeover'?['action','jobId','requestId','expectedVersion','expectedOperator','confirmed']:[];
     if(!request||!fields.length||Object.keys(request).sort().join()!==fields.sort().join())throw Error('invalid-data-sync-request');
-    if(['enqueue','enqueue-web'].includes(request.action)&&!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId??''))throw Error('invalid-data-sync-request');
-    if(['progress','retry'].includes(request.action)&&!/^data-sync-[a-f0-9]{32}$/.test(request.jobId??''))throw Error('invalid-data-sync-request');
+    if(fields.includes('requestId')&&(typeof request.requestId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId)))throw Error('invalid-data-sync-request');
+    if(fields.includes('jobId')&&(typeof request.jobId!=='string'||!/^data-sync-[a-f0-9]{32}$/.test(request.jobId)))throw Error('invalid-data-sync-request');
+    if(request.action==='takeover'&&(request.confirmed!==true||!Number.isSafeInteger(request.expectedVersion)||
+      request.expectedVersion<0||request.expectedOperator!==actor.principalId))throw Error('invalid-data-sync-request');
     return {operation,actor,request:{...request}};
   }
   if(['public-release-history-query','contribution-audit-coverage','contribution-audit-query','contribution-audit-detail'].includes(operation)){

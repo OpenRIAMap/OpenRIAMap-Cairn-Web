@@ -208,6 +208,58 @@
       "zh": "当前 GitHub 分支尚未实时核实",
       "en": "Current GitHub branch has not been rechecked"
     },
+    "sync.superseded": {
+      "zh": "已有后续成功快照，旧目标不能重试。如需同步当前 COS，请另发数据同步。",
+      "en": "A newer snapshot succeeded. Start a new data sync for current COS instead of retrying the old target."
+    },
+    "sync.unproven": {
+      "zh": "无法核实原任务基准，已停止写入。请核实分支和历史回执。",
+      "en": "Original baseline unavailable. Writes stopped. Check the branch and previous receipts."
+    },
+    "sync.changed": {
+      "zh": "任务、权限或版本已变化。请核对最新队首后重新确认。",
+      "en": "The task, permissions or version changed. Review the current queue head before confirming again."
+    },
+    "sync.wait": {
+      "zh": "旧任务等待维护者接管，后续请求按顺序等待。配置同步不会授权此任务。",
+      "en": "A legacy task awaits a maintainer. Later requests wait in order. Configuration sync cannot authorize this task."
+    },
+    "sync.review": {
+      "zh": "查看接管范围",
+      "en": "Review takeover"
+    },
+    "sync.accept": {
+      "zh": "确认接管此任务",
+      "en": "Confirm takeover"
+    },
+    "sync.cancel": {
+      "zh": "取消接管",
+      "en": "Cancel takeover"
+    },
+    "sync.replay": {
+      "zh": "核对原接管请求",
+      "en": "Check original takeover request"
+    },
+    "sync.accepted": {
+      "zh": "已确认接管，执行进度请查看原任务。",
+      "en": "Takeover confirmed. Check the original task for progress."
+    },
+    "sync.by": {
+      "zh": "接管维护者 {operator}",
+      "en": "Accepted by {operator}"
+    },
+    "sync.check": {
+      "zh": "请核对任务 {job}（队列版本 {version}）。发起者 {actor}，接管人 {operator}。可能写入 {targets}。",
+      "en": "Check task {job} (queue version {version}). Requested by {actor}, accepted by {operator}. May write to {targets}."
+    },
+    "sync.future": {
+      "zh": "尚未冻结目标，将在执行时读取当时的 COS 快照。",
+      "en": "No frozen target yet. The COS snapshot will be captured at execution."
+    },
+    "sync.frozen": {
+      "zh": "沿用上方已冻结的目标，不会改抓最新版本。",
+      "en": "Uses the frozen target shown above."
+    },
     "sync.repair": {
       "zh": "镜像已确认，索引待修复",
       "en": "Mirror confirmed. Index repair pending"

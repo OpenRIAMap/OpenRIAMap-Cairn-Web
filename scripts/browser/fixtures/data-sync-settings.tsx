@@ -14,13 +14,17 @@ if(scenario==='unbound'){
 }
 const {useRuleDataStore}=await import('../../../src/store/ruleDataStore');
 useRuleDataStore.setState({dataSource:{...useRuleDataStore.getState().dataSource,worldId:'zth'}});
-let login=scenario==='anonymous'?null:'fixture-reviewer',role=['maintainer','config-lost','lost','disabled','unbound','lock','lock-later'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
+let login=scenario==='anonymous'?null:'fixture-reviewer',role=['maintainer','takeover','config-lost','lost','disabled','unbound','lock','lock-later'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
 const calls:Array<Record<string,any>>=[];let requests=0,lost=false;
 const job=(sequence:number)=>({jobId:'data-sync-'+String(sequence).padStart(32,'a'),sequence,trigger:sequence===1?'daily':'manual',actor:{principalId:'fixture-reviewer',role:'reviewer'},state:'queued',requestedAt:'2026-12-08T21:00:00Z',scheduledFor:null,executionStartedAt:null,snapshotCapturedAt:null,target:null,attempts:0,nextAttemptAt:null,errorCategory:null,error:null,progress:null,completedAt:null,mirrorConfirmedAt:null,githubCommit:null});
 const received=new Map<string,ReturnType<typeof job>>();
+let acceptance:Record<string,unknown>|undefined;
+const waiting={...job(1),trigger:'manual',state:'retry-wait',errorCategory:'web-authorization'};
 const status=()=>({schemaVersion:'openriamap.data-snapshot-sync-status.v1',enabled:scenario!=='disabled',mode:'scheduled-snapshot-v1',stateVersion:requests,
  webSyncEnabled:true,currentProject:{configuration:{revision:179},gallerySha256:'b'.repeat(64)},
- scope:{owner:'local-only',repository:'fake-data',branch:'main',projectId:'openriamap-ria',authorityGroupId:'openriamap-ria-formal'},current:job(1),waiting:[...received.values()],recent:[],lastSuccess:null,currentCos:{releaseId:'review-latest',publicationVersion:49,indexRevision:12},lagging:true});
+ scope:{owner:'local-only',repository:'fake-data',branch:'main',projectId:'openriamap-ria',authorityGroupId:'openriamap-ria-formal'},current:scenario==='takeover'&&!acceptance?waiting:job(1),
+ takeover:scenario==='takeover'&&!acceptance?{jobId:waiting.jobId,operator:login,webTarget:'local-only/fake-web@main'}:undefined,
+ waiting:[...received.values()],recent:scenario==='takeover'?[{...job(12),state:'failed',retryBlocked:'data-sync-target-superseded'}]:[],lastSuccess:null,currentCos:{releaseId:'review-latest',publicationVersion:49,indexRevision:12},lagging:true});
 const response=(v:unknown)=>new Response(JSON.stringify(v),{headers:{'content-type':'application/json'}}),original=window.fetch.bind(window);
 let lock={version:1,state:'open',reason:'',lastRequestId:'',pending:[],remainingMs:0};
 window.fetch=async(input,init)=>{
@@ -40,6 +44,14 @@ window.fetch=async(input,init)=>{
     return response(lock);
   }
   if(body.operation!=='data-snapshot-sync')throw Error('Unexpected operation');calls.push(body);requests++;
+  if(body.request.action==='takeover'){
+   if(!acceptance){
+     acceptance=body.request;
+     throw Error('isolated lost takeover response');
+   }
+   if(JSON.stringify(body.request)!==JSON.stringify(acceptance))throw Error('changed replay');
+   return response({receipt:acceptance});
+  }
   if(body.request.action==='enqueue'||body.request.action==='enqueue-web'){
    const id=body.request.requestId;if(!received.has(id))received.set(id,job(received.size+2));
    if(['lost','config-lost'].includes(scenario)&&!lost){lost=true;throw Error('isolated lost enqueue response');}
