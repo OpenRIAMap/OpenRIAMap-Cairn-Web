@@ -7,7 +7,7 @@ import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
 import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
 import {isConfigRuntimeSelectionEligible} from '../configRuntime/configPackageAdapter';
 import {RoadContinuousRenderer,type RoadRenderInput} from '../rendering/roadContinuousRenderer';
-import {loadRoadNetwork,roadNetworkFromRecords} from '@/core/project/roadNetwork';
+import {roadNetworkFromRecords} from '@/core/project/roadNetwork';
 import {createNavigationContext} from '@/core/project/navigationRuntime';
 import {polygonLabelContainment} from '../rendering/label/polygonLabelBounds';
 import {formatMapLabelText} from '../rendering/label/labelTextFormat';
@@ -38,11 +38,6 @@ import "leaflet/dist/leaflet.css";
 import type { DynmapProjection } from "@/lib/DynmapProjection";
 
 import { FeatureStore } from "@/components/Rules/data/featureStore";
-import {
-  readTemporaryRuleDeleteIdsForWorld,
-  readTemporaryRuleOverrideIdsForWorld,
-  readTemporaryRuleSourcesForWorld,
-} from "@/components/Rules/data/temporaryRuleSession";
 import {
   DEFAULT_FLOOR_VIEW,
   toZoomLevel as zoomLevelFor,
@@ -140,7 +135,9 @@ import {
 import { flattenMultipartCoordinates } from "@/core/geometry/multipartGeometry";
 
 import { filterRecordsByRuleButtons } from "@/components/Rules/ButtonRule/buttonRuleFilter";
-import { setRuleSearchPool } from "@/components/Rules/search/ruleSearchRegistry";
+import {ruleView,ruleId} from '../data/ruleView';
+import type {RuleWorldDataset} from '../data/sourceTypes';
+import { setRuleSearchPool, releaseRuleSearchPool } from "@/components/Rules/search/ruleSearchRegistry";
 import { useRuleDataStore, WORLD_LOADING_STAGES } from "@/store/ruleDataStore";
 import { useLoadingStore } from "@/store/loadingStore";
 import { configHostFloorViewEligible, configRuntimeViewportReach, resolveConfigInteractionVisual, resolveConfigRuntimeContextForHost, resolveConfigRuntimeContextForRecord, resolveConfigRuntimeRule, resolveConfigRuntimeScreenGate, resolveConfigRuntimeStackOrder } from "@/components/Rules/configRuntime/configPackageAdapter";
@@ -1688,6 +1685,8 @@ export default function RuleDrivenLayer(props: Props) {
   const nativePlacementRef = useRef(new Map<string, { signature: string; placed: PlacedLabel; anchor: L.LatLng; center: L.LatLng; zoom: number; size?: { x: number; y: number; w: number; h: number }; labelSize?: { x: number; y: number; w: number; h: number } }>());
   const livePlacementRef = useRef(false);
   const allRecordsRef = useRef<FeatureRecord[]>([]);
+  const selectedView = useRef<ReturnType<typeof ruleView>>();
+  const effectiveRecords = useRef<FeatureRecord[]>([]);
   const recordsRef = useRef<FeatureRecord[]>([]);
   const storeRef = useRef<FeatureStore | null>(null);
   const pendingRuleFirstPaintWorldRef = useRef<string | null>(null);
@@ -1915,9 +1914,8 @@ export default function RuleDrivenLayer(props: Props) {
     picturesById?: Record<string, FeaturePictureEntry[]>;
   };
 
-  function readTempSources(worldId: string): TempRuleSource[] {
+  function readTempSources(worldId: string, list: TempRuleSource[]): TempRuleSource[] {
     try {
-      const list = readTemporaryRuleSourcesForWorld(worldId) as any[];
       if (!Array.isArray(list)) return [];
       return list
         .filter((x) => x && typeof x === "object")
@@ -1953,12 +1951,7 @@ export default function RuleDrivenLayer(props: Props) {
     }
   }
 
-  function readTempOverrideIds(worldId: string): Set<string> {
-    return readTemporaryRuleOverrideIdsForWorld(worldId);
-  }
-  function readTempDeleteIds(worldId: string): Set<string> {
-    return readTemporaryRuleDeleteIdsForWorld(worldId);
-  }
+
 
   useEffect(() => {
     if (!mapReady) return;
@@ -2032,6 +2025,7 @@ export default function RuleDrivenLayer(props: Props) {
   // (1) 加载数据（当前 world 数据集 + 临时挂载）
   useEffect(() => {
     let cancelled = false;
+    let publishedRecords: FeatureRecord[]|undefined;
 
     async function load() {
       if (!mapReady) return;
@@ -2059,15 +2053,10 @@ export default function RuleDrivenLayer(props: Props) {
       const all: FeatureRecord[] = [];
 
       // 覆盖屏蔽列表：仅当“临时挂载源”处于启用状态时才生效。
-      const enabledTemps = disableTransientSources ? [] : readTempSources(worldId).filter((t) => t.enabled);
-      const overrideIds =
-        enabledTemps.length > 0
-          ? readTempOverrideIds(worldId)
-          : new Set<string>();
-      const deleteIds =
-        enabledTemps.length > 0
-          ? readTempDeleteIds(worldId)
-          : new Set<string>();
+      const selected = ruleView((dataset??{}) as Partial<RuleWorldDataset>,worldId,
+        runtimeDataset?'standalone':disableTransientSources?'formal':'active',configRuntime??undefined);
+      const enabledTemps = readTempSources(worldId,selected.enabled);
+      const {overrideIds,deleteIds} = selected;
       const tempPicturesById: Record<string, FeaturePictureEntry[]> = {};
       for (const temp of enabledTemps) {
         const mapping = temp.picturesById ?? {};
@@ -2075,8 +2064,9 @@ export default function RuleDrivenLayer(props: Props) {
           if (Array.isArray(entries) && entries.length > 0) tempPicturesById[id] = entries;
         }
       }
-      setTempMountedPictureEntries(worldId, tempPicturesById);
-      const excludeIds = new Set<string>([...overrideIds, ...deleteIds]);
+      if(!runtimeDataset)setTempMountedPictureEntries(worldId, tempPicturesById);
+      // A configured deletion marker is a visual aid, never a search or graph candidate.
+      const excludeIds = new Set(selected.excluded);
       transientInteractionRef.current = { editing: overrideIds, deletion: deleteIds };
       if (configRuntime) for (const id of deleteIds) {
         const source = dataset?.features?.find((item: any) => String(item.ID ?? '') === id);
@@ -2100,10 +2090,10 @@ export default function RuleDrivenLayer(props: Props) {
 
       // (B) 临时挂载数据源（来自 MeasuringModule，本地存储）
       try {
-        for (const t of enabledTemps) {
+        for (const [index,t] of enabledTemps.entries()) {
           try {
             const label = t.label ?? t.uid;
-            all.push(...buildRecordsFromJson(t.items, label));
+            all.push(...buildRecordsFromJson(selected.groups[index], label));
           } catch (e) {
             console.warn(
               "[RuleDrivenLayer] failed to load temp source",
@@ -2119,7 +2109,12 @@ export default function RuleDrivenLayer(props: Props) {
       if (cancelled) return;
 
       allRecordsRef.current = all;
-      setRuleSearchPool(worldId, all);
+      selectedView.current=selected;
+      effectiveRecords.current=deleteIds.size?all.filter(r=>!deleteIds.has(ruleId(r.featureInfo))):all;
+      if(!runtimeDataset){
+        publishedRecords=effectiveRecords.current;
+        setRuleSearchPool(worldId, publishedRecords, selected.key);
+      }
       if (isActiveRuleLoading(worldId)) {
         const loadingState = useLoadingStore.getState();
         pendingRuleFirstPaintWorldRef.current = worldId;
@@ -2138,6 +2133,7 @@ export default function RuleDrivenLayer(props: Props) {
     load();
     return () => {
       cancelled = true;
+      if(publishedRecords)releaseRuleSearchPool(worldId,publishedRecords);
     };
   }, [mapReady, worldId, worldDataset, ensureWorldLoaded, tempSourceVersion, runtimeDataset, disableTransientSources, manageWorldLoading, configRuntime, ruleLoadingFlow]);
 
@@ -2260,7 +2256,9 @@ export default function RuleDrivenLayer(props: Props) {
     const filtered = bypassButtonFilter ? all : filterRecordsByRuleButtons(all, activeButtonIds);
 
     recordsRef.current = filtered;
-    const store = new FeatureStore(filtered,{configuration:configRuntime,railwaySelectors:configRuntime?.application?.preferences.railwayRoles?.selectors,railwayRecords:all});
+    const semantic=effectiveRecords.current;
+    const indexed=semantic===all?filtered:filtered.filter(r=>!transientInteractionRef.current.deletion.has(ruleId(r.featureInfo)));
+    const store = new FeatureStore(indexed,{configuration:configRuntime,railwaySelectors:configRuntime?.application?.preferences.railwayRoles?.selectors,railwayRecords:semantic});
     storeRef.current = store;
 
     // 重复 key 排查：Class|idField=idValue（仅对“进入渲染池”的集合做报告）
@@ -2909,8 +2907,10 @@ export default function RuleDrivenLayer(props: Props) {
     let continuity:RoadContinuousRenderer|undefined;
     if(configRuntime&&configRuntime.contractRevision>=24&&configRuntime.application?.preferences.roadContinuousRendering&&configRuntime.application.navigation){
       const navigationContext=createNavigationContext(configRuntime.application,configRuntime);
-      const snapshot=runtimeDataset||disableTransientSources;
-      const network=snapshot?Promise.resolve().then(()=>roadNetworkFromRecords(`preview:${worldId}`,allRecordsRef.current.map(record=>record.featureInfo),navigationContext,JSON.stringify(allRecordsRef.current.map(record=>record.featureInfo)))):loadRoadNetwork(worldId,{navigationContext});
+      const view=selectedView.current;
+      if(!view||view.identity.worldId!==worldId)return;
+      const network=Promise.resolve().then(()=>roadNetworkFromRecords(
+        view.identity.purpose+':'+worldId,view.records,navigationContext,view.key));
       continuity=new RoadContinuousRenderer(map,projection,network,setRoadDisplayError);
     }else setRoadDisplayError(null);
     roadRendererRef.current=continuity;

@@ -28,7 +28,14 @@ const session: TemporaryRuleSession = {
   sources: {}, overrideIds: {}, deleteIds: {}, sourceRevision: '', overrideRevision: '', deleteRevision: '',
 };
 
-function revision(): string { return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
+const subscribers=new Set<()=>void>();
+export function subscribeTemporaryView(listener:()=>void){
+  subscribers.add(listener);
+  return ()=>{subscribers.delete(listener);};
+}
+let viewRevision = 0;
+export const temporaryViewRevision = () => viewRevision;
+function revision(): string { viewRevision++; for(const fn of subscribers)fn(); return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
 function cloneSources(value: Record<string, TemporaryRuleSource[]>): Record<string, TemporaryRuleSource[]> { return { ...value }; }
 function cloneIds(value: Record<string, string[]>): Record<string, string[]> { return { ...value }; }
 
