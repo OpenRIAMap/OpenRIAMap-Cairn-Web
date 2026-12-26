@@ -26,7 +26,7 @@ function fields(x:unknown){
   return record(x)&&Object.entries(x).every(([k,v])=>text(k)&&!['__proto__','constructor','prototype'].includes(k)&&record(v)&&
     (v.state==='unset'&&keys(v,['state'])||v.state==='value'&&keys(v,['state','value'])));
 }
-function attachment(x:unknown){
+export function attachment(x:unknown){
   return record(x)&&keys(x,['ref','sha256','byteLength','mediaType'])&&safeRef(x.ref)&&digest(x.sha256)
     &&natural(x.byteLength)&&text(x.mediaType);
 }

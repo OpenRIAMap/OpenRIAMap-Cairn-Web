@@ -143,6 +143,34 @@ assert(compare(draft,base,removed,pass).conflicts.some(c=>c.reason==='delete-edi
 const ancient=release('11922e9eff');
 if(ancient.contractRevision<22)assert.throws(()=>migrateCopy(openWorkspace({...address,projectId:ancient.projectId},ancient),'old',27,
   (c,t)=>migratePackageToContract(c,t).config));
+// Resolving a delete/edit must not move the surviving rule to the end.
+{
+  const rules=(c:any):any[]=>c.nodes.find((n:any)=>n.path.class==='RIL'&&n.path.kind==='STA')
+    .geometryProfiles.Point.zoomPriority.rules;
+  const ids=(c:any)=>rules(c).map(x=>x.id);
+  const drop=structuredClone(base);
+  rules(drop).splice(1,1);
+  for(const [mine,theirs,side] of [[edited,drop,'local'],[drop,edited,'remote']] as const){
+    const copy=applyChange(openWorkspace({...address,projectId:base.projectId},base),0,{config:mine,buffers:{raw:'12.'}});
+    const [conflict]=compare(copy,base,theirs,validate).conflicts;
+    assert.equal(conflict.reason,'delete-edit');
+    const result=rebaseCopy(copy,base,theirs,'copy',validate,{[conflict.path]:side});
+    assert.deepEqual(ids(result.config),ids(base));
+    assert.equal(collision(result.config).paddingPx,8);
+    assert.equal(result.buffers.raw,'12.');
+  }
+}
+import {mergeDocuments} from '../../src/studioCore/merge';
+{
+  const doc=(s:string)=>[...s].map(ch=>({id:ch.toUpperCase(),value:ch}));
+  for(const [edited,removed] of [['aBC','BC'],['ABc','AB'],['abC','C']]){
+    const choice=Object.fromEntries([...edited].map(id=>['/@'+id.toUpperCase(),'local' as const]));
+    assert.deepEqual(mergeDocuments(doc('ABC'),doc(edited),doc(removed),choice).merged,doc(edited));
+  }
+  assert.equal(mergeDocuments(doc('ABC'),doc('AXBC'),doc('ABYC')).conflicts[0].reason,'order');
+  assert.equal(mergeDocuments(doc('ABC'),doc('CAB'),doc('BCA')).conflicts[0].reason,'order');
+  assert.equal(mergeDocuments(doc('ABC'),doc('AbC'),doc('CA'),{'/@B':'local'}).conflicts[0].reason,'order');
+}
 const input={schemaVersion:'cairnmap.studio-workspace.v1' as const,generation:3,updatedAt:'2026-12-26T00:00:00Z',
   config:edited,baselineConfig:base,inputBuffers:{raw:'6.'}};
 const oldFile=await portableCopy(input,'ria-workshop');

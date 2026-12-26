@@ -7,9 +7,12 @@ import {createWorkflow,type Input,type Task} from '../../src/core/workflow';
 import {riaWorkflowRules} from '../../src/hosts/ria/workflow';
 import type {ConfigPackageV3} from '../../src/core/foundation/types';
 
-const {configSha256,configUrl}=JSON.parse(readFileSync('public/configuration/current.json','utf8'));
-const bytes=readFileSync('public'+configUrl);
-if(createHash('sha256').update(bytes).digest('hex')!==configSha256)throw Error('CONFIG_MISMATCH');
+const requestBody=readJson(readFileSync(0,'utf8'));
+const local=process.argv[2]==='--local'?requestBody as {configText:string;requests:unknown}:undefined;
+const current=JSON.parse(readFileSync('public/configuration/current.json','utf8'));
+const bytes=local?Buffer.from(local.configText):readFileSync('public'+current.configUrl);
+const configSha256=createHash('sha256').update(bytes).digest('hex');
+if(!local&&configSha256!==current.configSha256)throw Error('CONFIG_MISMATCH');
 const config=readJson(bytes.toString('utf8')) as ConfigPackageV3;
 const operations=['workflow.describe','workflow.evaluate','workflow.complete'];
 function run({task,input,operation}:{task:Task;input:Input;operation:'describe'|'evaluate'|'complete'}){
@@ -26,5 +29,5 @@ function run({task,input,operation}:{task:Task;input:Input;operation:'describe'|
     throw Error('OPERATION_UNSUPPORTED');
   }finally{context.dispose();}
 }
-const request=readJson(readFileSync(0,'utf8')) as Parameters<typeof run>[0]|Parameters<typeof run>[0][];
+const request=(local?local.requests:requestBody) as Parameters<typeof run>[0]|Parameters<typeof run>[0][];
 process.stdout.write(JSON.stringify(Array.isArray(request)?request.map(run):run(request))+'\n');

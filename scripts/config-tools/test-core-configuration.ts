@@ -1,3 +1,4 @@
+import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -65,11 +66,27 @@ const runtime=createConfigurationRuntime(project,host);
 const first=ok(await runtime.prepare(base,[],choice));
 const proof=ok(runtime.inspect(first,scope));
 assert(proof.canActivate,JSON.stringify(proof.shared.slice(0,2)));
+{
+  const restricted=createConfigurationRuntime(project,host);
+  const config=structuredClone(original);
+  config.application!.workflowAvailability!.zth=config.application!.workflowAvailability!.zth.filter(id=>id!=='v3-tpp_teleport');
+  const text=JSON.stringify(config);
+  const plan=ok(await restricted.prepare({...base,text,configSha256:digest(text)},[],choice));
+  const selected=ok(restricted.inspect(plan,{...form,objects:{'workflow.describe':['v3-tpp_teleport']}}));
+  assert(!selected.canActivate);
+  const all=ok(restricted.inspect(plan,{...form,objects:{}}));
+  ok(restricted.activate(plan,all,0));
+  error(restricted.invoke('workflow.describe','v3-tpp_teleport'),'WORKFLOW_DISABLED');
+  assert.deepEqual(ok(restricted.invoke('workflow.describe','v3-rod_road')),['A','v3-rod_road']);
+  restricted.dispose();
+}
 const changes:string[][]=[];
 runtime.subscribe((_,keys)=>changes.push(keys));
 const binding=ok(runtime.activate(first,proof,0));
 assert.equal(binding.generation,1);
-assert.deepEqual(ok(runtime.invoke('workflow.describe','id')),['A','id']);
+assert.deepEqual(ok(runtime.invoke('workflow.describe','v3-rod_road')),['A','v3-rod_road']);
+error(runtime.invoke('workflow.describe','v3-tpp_teleport'),'WORKFLOW_DISABLED');
+error(runtime.invoke('workflow.describe',{flowRef:'v3-rod_road',worldId:'eden'}),'WORKFLOW_DISABLED');
 assert.equal(ok(runtime.resolveSettings(binding,{map:{dragging:false}})).preferences.map.dragging,false);
 assert.equal(ok(runtime.resolveSettings(binding,{map:{logicalInitialZoom:-1}})).warnings.length,1);
 assert(!!runtime.current?.settings?.worldId);
@@ -182,6 +199,60 @@ group.operations.push({op:'set',targetId:'map',path:'/titles/tabTitle',value:'gr
 const grouped=ok(await runtime.prepare(base,[group,left],choice,{groups:{titles:'left'}}));
 assert.equal(grouped.effective.application?.titles?.tabTitle,original.application?.titles?.tabTitle);
 assert.equal(grouped.effective.application?.titles?.mapTitle,'same');
+const tab=(id:string,value:string)=>patch(id,'settings',{op:'set',targetId:'map',path:'/titles/tabTitle',value});
+const tabC=tab('c','charlie');
+const parent=patch('parent','settings',{op:'set',targetId:'map',path:'/titles',value:{mapTitle:'parent',tabTitle:'parent'}});
+const pathMap='/application/titles/mapTitle',pathTab='/application/titles/tabTitle';
+for(const [a,b,c] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+  const permute=(x:Patch[])=>[x[a],x[b],x[c]];
+  const mixed=ok(await runtime.prepare(base,permute([group,left,tabC]),choice,{items:{[pathMap]:'group',[pathTab]:'c'}}));
+  assert(mixed.conflicts.length,'contradictory atomic group decisions must block');
+  assert(!ok(runtime.inspect(mixed,scope)).canActivate);
+  const branch=ok(await runtime.prepare(base,permute([parent,left,tabC]),choice,{modules:{settings:'left'}}));
+  assert.equal(branch.conflicts.length,0);
+  assert.equal(branch.effective.application!.titles!.tabTitle,'charlie');
+  assert.deepEqual(branch.provenance[pathTab],['c']);
+  assert.deepEqual(branch.provenance[pathMap],['left']);
+}
+// Local decisions can be replayed in another runtime, but never as an activation token.
+{
+  const source=createConfigurationRuntime(project,host);
+  const other=createConfigurationRuntime(project,host);
+  const pair=[left,title('b','other'),tab('d','original'),tabC];
+  const plan=ok(await source.prepare(base,pair,choice,{items:{[pathMap]:'left',[pathTab]:'c'}}));
+  ok(source.activate(plan,ok(source.inspect(plan,scope)),0));
+  const raw=source.exportLocalPlan();
+  if(process.argv.includes('--reopen-plan')){
+    const reopened=ok(await other.reopenLocalPlan(readFileSync(0,'utf8'),choice));
+    assert.equal(reopened.effectiveSha256,plan.effectiveSha256);
+    assert.equal(other.current,undefined);
+    process.exit(0);
+  }
+  const child=spawnSync(process.execPath,['--import','tsx',process.argv[1],'--reopen-plan'],{input:raw,encoding:'utf8'});
+  assert.equal(child.status,0,child.stderr);
+  const again=ok(await other.reopenLocalPlan(raw,choice));
+  assert.equal(again.effectiveSha256,plan.effectiveSha256);
+  assert.equal(other.current,undefined);
+  const changed=[title('left','new'),...pair.slice(1)];
+  const review=ok(await other.reopenLocalPlan(raw,choice,{base,patches:changed}));
+  assert.deepEqual(review.conflicts.map(x=>[x.path,x.reason]),[[pathMap,'review-required']]);
+  assert.equal(review.effective.application!.titles!.tabTitle,'charlie');
+  assert(!ok(other.inspect(review,scope)).canActivate);
+  assert.equal(ok(await other.prepare(base,changed,choice,plan.decisions)).conflicts.length,1);
+  const current=ok(await other.prepare(base,changed,choice,{items:{[pathMap]:'left',[pathTab]:'c'}}));
+  assert.equal(current.effective.application!.titles!.mapTitle,'new');
+  const upgraded=structuredClone(original);
+  upgraded.revision++;
+  const upgrade=()=>{const text=JSON.stringify(upgraded),configSha256=digest(text);
+    return {base:{...base,text,configSha256,revision:upgraded.revision},patches:pair.map(p=>({...p,baseSha256:configSha256}))};};
+  assert.equal(ok(await other.reopenLocalPlan(raw,choice,upgrade())).conflicts.length,0);
+  upgraded.application!.titles!.tabTitle='remote';
+  assert.deepEqual(ok(await other.reopenLocalPlan(raw,choice,upgrade())).conflicts.map(x=>x.path),[pathTab]);
+  assert.equal(ok(await other.reopenLocalPlan(raw,choice,{base,patches:pair.slice(1)})).effective.application!.titles!.mapTitle,'other');
+  assert.equal(ok(await other.reopenLocalPlan(raw,choice)).effectiveSha256,plan.effectiveSha256);
+  error(await other.reopenLocalPlan(JSON.stringify({...JSON.parse(raw),environmentId:'other'}),choice),'LOCAL_PLAN_INVALID');
+  source.dispose();other.dispose();
+}
 const pending=ok(await runtime.prepare(base,[],choice));
 const receipt=ok(runtime.inspect(pending,scope));
 runtime.invalidate();

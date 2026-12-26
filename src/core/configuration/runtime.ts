@@ -1,8 +1,9 @@
+import {bindWorkflowScope,inScope} from './availability';
 import {createProjectLifetime,CONTEXT_API_VERSION,type ProjectInput,type ContextHandle} from '../foundation/context';
 import type {ConfigPackageV3} from '../foundation/types';
 import type {ContextBinding} from '../foundation/binding';
 import {diagnostic,type Result,type Diagnostic} from '../foundation/diagnostics';
-import {copy,decodeConfiguration,digest,freeze,readJson,identifier,type Base} from './material';
+import {record,copy,decodeConfiguration,digest,freeze,readJson,identifier,type Base} from './material';
 import {registry,operations,operationParts,type Registration,type Selection,type ModuleKey} from './modules';
 import {dependencies} from './dependencies';
 import {inspectCandidate,type Scope,type Candidate,type Checks,type Evidence,type Report} from './inspection';
@@ -116,7 +117,8 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       if(signal?.aborted||closed||before!==context||epoch!==stamp)throw Error('STALE_GENERATION');
       const original=decodeConfiguration(base.text,base);
       const customize=plan.diagnostics.length?undefined:replacement(plan,'configuration','prepare');
-      const combined=compose(original,base.configSha256,patches,choices,host);
+      const versions=Object.fromEntries([...plan.selected].map(([key,{manifest:m}])=>[key,JSON.stringify([m.implementationId,m.implementationVersion])]));
+      const combined=compose(original,base.configSha256,patches,choices,host,versions);
       if(customize){
         const custom=customize({base,patches,selection,decisions:choices,effective:freeze(combined.effective)});
         if(!custom||typeof custom!=='object')throw Error('IMPLEMENTATION_INVALID');
@@ -125,7 +127,7 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       const hash=combined.effective===original?base.configSha256:await host.sha256(JSON.stringify(combined.effective));
       return preview(()=>{
         if(before!==context||epoch!==stamp)throw Error('STALE_GENERATION');
-        return make(base,patches,selection,choices,original,plan,combined,hash);
+        return make(base,patches,selection,{...choices,basis:combined.basis??{}},original,plan,combined,hash);
       },signal);
     }catch(error){return preview(()=>{throw error;},signal);}
   }
@@ -203,6 +205,7 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       const advanced=lifetime({...project,selection:binding.scope},{clock:host.clock,worlds:app?.worlds,supportedOperations:binding.scope});
       if(advanced.status!=='ok')throw Error('CONTEXT_INVALID');
       context=advanced.value;
+      bindWorkflowScope(context,report.scope,candidate.effective);
       active=Object.freeze({binding,context,candidate,report,settings});
       busy=true;
       try{
@@ -242,7 +245,24 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
     if(key==='configuration'||key==='validation'||key==='settings')return (args:unknown)=>builtin(key,op,args);
     return plans.get(active.candidate)!.plan.selected.get(key)!.handlers[op];
   }
-  const api={prepare,prepareVerified,inspect,activate,explain,resolveSettings,
+  // A file contains intent and matching evidence only, never activation authority.
+  function exportLocalPlan(){
+    if(!active||closed||!active.candidate.base.text)throw Error('ORIGINAL_MISSING');
+    const {base,patches,decisions}=active.candidate;
+    return JSON.stringify({format:'local.plan/1',projectId:project.projectId,environmentId:project.environmentId,
+      base,patches,decisions});
+  }
+  async function reopenLocalPlan(text:string,choice:Selection,update?:{base:Base;patches:Patch[]},signal?:Signal){
+    try{
+      const plan=readJson(text);
+      if(!record(plan)||plan.format!=='local.plan/1'||plan.projectId!==project.projectId||
+        plan.environmentId!==project.environmentId||!record(plan.base)||!Array.isArray(plan.patches)||
+        !record(plan.decisions)||!record(plan.decisions.basis))throw Error('LOCAL_PLAN_INVALID');
+      // Replacement packages must explicitly target the new base. Never rewrite a package digest.
+      return prepare(update?.base??plan.base as Base,update?.patches??plan.patches,choice,plan.decisions,signal);
+    }catch(error){return preview(()=>{throw error;},signal);}
+  }
+  const api={prepare,exportLocalPlan,reopenLocalPlan,prepareVerified,inspect,activate,explain,resolveSettings,
     diff:(before:Settings|undefined,after:Settings)=>result('settings.diff',()=>diffSettings(active&&plans.get(active.candidate)!.plan,before,after)),
     get current(){return active;},get generation(){return context.generation;},
     invalidate(){epoch++;},
@@ -251,6 +271,14 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       return result(operation,()=>{
         const execute=handler(operation);
         if(!activeBinding||activeBinding!==active?.binding)throw Error('BINDING_INVALID');
+        if(operation.startsWith('workflow.')){
+          const arg=record(input)&&record(input.task)?input.task:input;
+          const flow=record(arg)?arg.flowRef:arg;
+          const worlds=active!.report.scope.worldIds;
+          const world=record(arg)&&arg.worldId!==undefined?arg.worldId:worlds.length===1?worlds[0]:undefined;
+          if(!identifier(flow)||!identifier(world)||!inScope(context,operation,world,flow,
+            record(arg)&&arg.intent==='edit'?'edit':'create'))throw Error('WORKFLOW_DISABLED');
+        }
         return execute(input);
       });
     },
