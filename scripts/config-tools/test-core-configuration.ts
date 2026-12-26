@@ -5,6 +5,7 @@ import {createConfigurationRuntime,fieldsAt,isManifest,isPatch,readJson,registry
   type Base,type Change,type Patch,type Registration,type Scope,type Selection} from '../../src/core/configuration';
 import {resolveEffectiveFields,validateConfigPackage} from '../../src/configStudio/runtime';
 import {resolveLogicModules} from '../../src/configStudio/c19Render';
+import {dependencies} from '../../src/core/configuration/dependencies';
 import {riaConfigurationChecks} from '../../src/hosts/ria/configuration';
 import type {ConfigPackageV3} from '../../src/core/foundation/types';
 import type {Result} from '../../src/core/foundation/diagnostics';
@@ -40,6 +41,24 @@ function patch(packageId:string,module:Patch['module'],...operations:Change[]):P
 const title=(id:string,value:string)=>patch(id,'settings',{op:'set',targetId:'map',path:'/titles/mapTitle',value});
 assert.equal(digest(text),identity.configSha256);
 for(const malformed of ['{"a":0,"\\u0061":1}','{"n":-0}','[9007199254740992]','1e500'])assert.throws(()=>readJson(malformed));
+assert.throws(()=>readJson('{"k":"a\\\\b","nested":[{"a/b":1,"a\\u002fb" \t:2}]}'),/DUPLICATE_JSON_KEY/);
+assert.throws(()=>readJson('{"__proto__":0,"__proto__":1}'),/DUPLICATE_JSON_KEY/);
+for(const n of ['-0.0e+2','-1e-500','1.2e+500','9.007199254740992e15'])assert.throws(()=>readJson('[true,null,'+n+']'),/NUMBER_INVALID/);
+const valid=JSON.stringify([{a:'"\\":1e999[]','a/b':-2.75e-6},{a:'x',n:Number.MAX_SAFE_INTEGER}]);
+assert.deepEqual(readJson(valid),JSON.parse(valid));
+assert.doesNotThrow(()=>readJson('['.repeat(256)+']'.repeat(256)));
+assert.throws(()=>readJson('['.repeat(257)+']'.repeat(257)),/JSON_TOO_DEEP/);
+{
+  const probe=structuredClone(original),workflow=probe.workflows[0];
+  const bad={optionsFieldRef:{nodeId:'__missing',fieldId:'__absent'}};
+  Object.assign(workflow,{probe:[{id:'a~/b',branch:[false,bad],optionSource:{registryKey:'__set'},
+    'x/optionSource':{registryKey:'__ignored'},legacy:bad,prefillAudit:bad,designNotes:bad}]});
+  const graph=dependencies(probe,[]),id='workflow:'+workflow.id;
+  assert.deepEqual(graph.faults[id].filter(x=>x.code==='FIELD_MISSING').map(x=>x.path),
+    ['/workflows/'+workflow.id+'/probe/a~0~1b/branch/1/optionsFieldRef']);
+  assert(graph.forward[id].includes('options:__set')&&!graph.forward[id].includes('options:__ignored'));
+}
+
 assert.equal(isPatch({...title('p','text'),extra:false}),false);
 assert.equal(isManifest({...flow('A').manifest,implementationVersion:'1.0.0-dev'}),false);
 const runtime=createConfigurationRuntime(project,host);

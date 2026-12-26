@@ -30,34 +30,39 @@ export function equal(a:unknown,b:unknown):boolean {
  * Scan the original tokens (including escaped keys) before any material is trusted. */
 export function readJson(text:string):unknown {
   const value:unknown=JSON.parse(text);
-  const stack:Set<string>[]=[];
-  // JSON.parse already checked escapes. Do not backtrack over an entire embedded
-  // configuration string: a portable workspace may contain several MiB of quotes.
-  const tokens=/"|[{}[\]]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
-  let m:RegExpExecArray|null;
-  while((m=tokens.exec(text))){
-    let token=m[0];
-    if(token==='"'){
-      let i=tokens.lastIndex;
-      while(i<text.length&&text[i]!=='"')i+=text.charCodeAt(i)===92?2:1;
-      tokens.lastIndex=i+1;
-      token=text.slice(m.index,i+1);
-    }
-    if(token==='{'||token==='['){
-      if(stack.length>=256)throw Error('JSON_TOO_DEEP');
-      stack.push(new Set());
-    }else if(token==='}'||token===']')stack.pop();
-    else if(token[0]==='"'){
-      let i=tokens.lastIndex;
-      while(i<text.length&&text.charCodeAt(i)<=32)i++;
-      if(text[i]===':'){
-        const name=token.includes('\\')?JSON.parse(token):token.slice(1,-1);
-        const names=stack[stack.length-1];
+  // Grammar is already valid. Walk the original lexemes without allocating a
+  // RegExp match per token or copying string values (including embedded JSON).
+  const stack:(Set<string>|undefined)[]=[];
+  let i=0;
+  while(i<text.length){
+    const c=text.charCodeAt(i++);
+    if(c===34){ // quoted key or value
+      const start=i;
+      let escaped=false;
+      while(i<text.length&&text.charCodeAt(i)!==34){
+        if(text.charCodeAt(i)===92){escaped=true;i++;}
+        i++;
+      }
+      const end=i++;
+      while(text.charCodeAt(i)<=32)i++;
+      if(text.charCodeAt(i)===58){
+        const name:string=escaped?JSON.parse(text.slice(start-1,end+1)):text.slice(start,end);
+        const names=stack[stack.length-1]??=new Set<string>();
         if(names.has(name))throw Error('DUPLICATE_JSON_KEY');
         names.add(name);
       }
-    }else{
-      const n=Number(token);
+    }else if(c===123||c===91){ // object or array
+      if(stack.length>=256)throw Error('JSON_TOO_DEEP');
+      stack.push(undefined);
+    }else if(c===125||c===93)stack.pop();
+    else if(c===45||(c>=48&&c<=57)){
+      const start=i-1;
+      while(i<text.length){
+        const d=text.charCodeAt(i);
+        if((d<48||d>57)&&d!==46&&d!==69&&d!==101&&d!==43&&d!==45)break;
+        i++;
+      }
+      const n=Number(text.slice(start,i));
       if(!Number.isFinite(n)||Object.is(n,-0)||(Number.isInteger(n)&&!Number.isSafeInteger(n)))throw Error('NUMBER_INVALID');
     }
   }

@@ -50,24 +50,40 @@ export function dependencies(c:ConfigPackageV3,changed:string[],external:readonl
   }
   // Follow references in every branch, including conditional controls. Never walk
   // business network edges as module dependencies or interpret legacy notes.
-  function scan(from:string,value:unknown,path:string){
-    if(Array.isArray(value)){value.forEach((x,i)=>scan(from,x,path+pointer(record(x)&&identifier(x.id)?x.id:i)));return;}
+  // Keep raw path segments during traversal. Only a diagnostic needs their
+  // escaped JSON Pointer; ordinary leaves do not allocate a path at all.
+  const trail:(string|number)[]=[];
+  function scan(from:string,value:unknown,root:string){
+    if(Array.isArray(value)){
+      for(let i=0;i<value.length;i++){
+        const item=value[i];
+        if(!item||typeof item!=='object')continue;
+        trail.push(record(item)&&identifier(item.id)?item.id:i);
+        scan(from,item,root);
+        trail.pop();
+      }
+      return;
+    }
     if(!record(value))return;
-    for(const [key,v] of Object.entries(value)){
+    for(const key of Object.keys(value)){
       if(key==='legacy'||key==='designNotes'||key==='prefillAudit')continue;
-      const here=path+pointer(key);
+      const v=value[key];
       if(identifier(v)){
-        if(['optionsTableId','travelModesTableId','hubTableId'].includes(key))link(from,'table:'+v);
+        if(key==='optionsTableId'||key==='travelModesTableId'||key==='hubTableId')link(from,'table:'+v);
         if(key==='workflowId'||key==='captureWorkflowId')link(from,'workflow:'+v);
         if(key==='templateId')link(from,'template:'+v);
-        if(key==='registryKey'&&path.endsWith('/optionSource'))link(from,'options:'+v);
+        if(key==='registryKey'&&(trail.length?trail[trail.length-1]==='optionSource':root.endsWith('/optionSource')))link(from,'options:'+v);
       }else if(record(v)&&key==='optionsFieldRef'){
         link(from,'node:'+v.nodeId);
         const node=c.nodes.find(n=>n.nodeId===v.nodeId);
-        if(!node||!fieldsAt(c,node.path).some(f=>f.fieldId===v.fieldId))issue(from,'FIELD_MISSING',here);
-      }else if(record(v)&&['path','target','classification'].includes(key)&&identifier(v.class)){
+        if(!node||!fieldsAt(c,node.path).some(f=>f.fieldId===v.fieldId))issue(from,'FIELD_MISSING',root+pointer(...trail,key));
+      }else if(record(v)&&(key==='path'||key==='target'||key==='classification')&&identifier(v.class)){
         category(from,v as ClassificationPath,value.mode==='leafDescendants'||value.condition==='include');
-      }else if(typeof v==='object')scan(from,v,here);
+      }else if(v&&typeof v==='object'){
+        trail.push(key);
+        scan(from,v,root);
+        trail.pop();
+      }
     }
   }
   for(const t of c.lookupTables??[]){

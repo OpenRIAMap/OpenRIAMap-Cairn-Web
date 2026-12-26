@@ -1,6 +1,7 @@
 import {layoutLabelsOnMap,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
 import {createNativePathHitProxy} from '../../../src/components/Rules/rendering/nativePathHitProxy';
 import L from 'leaflet';
+import {installSvgPanReuse} from '../../../src/components/Rules/rendering/svgPanReuse';
 import 'leaflet/dist/leaflet.css';
 import {bindGeometryHalo,nativeImageIcon} from '../../../src/components/Rules/rendering/geometryHalo';
 import {makeConfigShapeMarker} from '../../../src/components/Rules/rendering/configShapeMarker';
@@ -15,6 +16,7 @@ const NativeObserver=window.MutationObserver;
 window.MutationObserver=class extends NativeObserver{active=false;override observe(target:Node,options?:MutationObserverInit){if(!this.active){activeObservers++;this.active=true;}super.observe(target,options);}override disconnect(){if(this.active){activeObservers--;this.active=false;}super.disconnect();}};
 const longTasks:Array<{startTime:number;duration:number}>=[];if(PerformanceObserver.supportedEntryTypes?.includes('longtask'))new PerformanceObserver(list=>{for(const entry of list.getEntries())longTasks.push({startTime:entry.startTime,duration:entry.duration});}).observe({entryTypes:['longtask']});
 const map=L.map('map',{crs:L.CRS.Simple,zoomControl:false,attributionControl:false,zoomAnimation:false}).setView([0,0],1);
+installSvgPanReuse(map);
 const checks:string[]=[];
 const pixels=async(svg:string)=>{const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const c=canvas.getContext('2d')!;const img=new Image();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await img.decode();c.drawImage(img,(128-img.width)/2,(128-img.height)/2);return c.getImageData(0,0,128,128).data;};
 const percentile=(values:number[],p:number)=>[...values].sort((a,b)=>a-b)[Math.min(values.length-1,Math.ceil(values.length*p)-1)];
@@ -52,6 +54,36 @@ Object.assign(window,{runC15RenderChecks:async(performanceChecks=true)=>{
  bindGeometryHalo(cases[1]);check(cases[1].getElement()!.getAttribute('fill-opacity')==='1','opaque fill restored after off');
  for(let i=0;i<12;i++){cases[2].remove();cases[2].addTo(map);bindGeometryHalo(cases[2],{widthPx:i%2?2.5:0,color:'#fff',cutout:true,showInner:!!(i%2)});}
  cases.forEach(path=>path.remove());await frame();check(document.querySelectorAll('.ria-geometry-halo,.ria-halo-original-fill,mask').length===0,'path off/remove/readd clears all rings, masks and split fill');checks.push('dash/cap/join/miter envelope, hole/multipart, opaque inner layer, style/zoom/12 lifecycle cycles');
+ // A custom RIA pane and an explicit stock renderer must clip exactly alike.
+ {
+  const pane='pan-test';if(!map.getPane(pane))map.createPane(pane);
+  const native=L.svg({pane}).addTo(map);
+  const points:L.LatLngTuple[]=[[0,-5000],[0,0],[0,5000]];
+  const edge=L.polyline(points,{pane}).addTo(map),reference=L.polyline(points,{pane,renderer:native,interactive:false}).addTo(map);
+  const fixed=L.polyline([[1,1],[2,2]],{pane}).addTo(map);
+  bindGeometryHalo(edge,{widthPx:2,color:'#fff',cutout:true});
+  const svg=(edge.getElement() as SVGPathElement).ownerSVGElement!;
+  const frameBox=svg.getAttribute('viewBox');
+  const matches=()=>{
+   const actual=edge.getElement()!,d=actual.getAttribute('d');
+   check(d===reference.getElement()!.getAttribute('d')&&d===actual.previousElementSibling!.getAttribute('d'),'native clip and halo agree');
+   const box=map.getContainer().getBoundingClientRect(),at=map.latLngToContainerPoint([0,0]);
+   check(document.elementsFromPoint(box.left+at.x,box.top+at.y).includes(actual),'translated stroke hit test');
+  };
+  const before=edge.getElement()!.getAttribute('d');
+  const writes=new MutationObserver(()=>{});
+  writes.observe(fixed.getElement()!,{attributes:true,attributeFilter:['d']});
+  map.panBy([3,2],{animate:false});
+  check(writes.takeRecords().length===0,'no identical d write');writes.disconnect();
+  await frame();matches();
+  check(svg.getAttribute('viewBox')===frameBox&&edge.getElement()!.getAttribute('d')!==before,'reuse frame but update crossing path');
+  for(let i=0;i<8;i++)map.panBy([Math.ceil(map.getSize().x/100),0],{animate:false});
+  await frame();matches();check(svg.getAttribute('viewBox')!==frameBox,'cumulative drift refreshes frame');
+  map.panBy([-Math.round(map.getSize().x/5),0],{animate:false});await frame();matches();
+  map.setView([0,0],3,{animate:false});await frame();matches();
+  const auto=map.getRenderer(edge);edge.remove();reference.remove();fixed.remove();native.remove();auto.remove();map.setView([0,0],2,{animate:false});
+  checks.push('custom pane small, cumulative and large pans, native clip, hit test, zoom and halo');
+ }
  for(const widthPx of [.5,1.5]){const marker=L.marker([0,0],{icon:nativeImageIcon({iconSize:[24.5,20.5],iconAnchor:[3.25,7.75],imageHalo:{widthPx,color:'#fff',cutout:true}},'/icons/pinhead/v25/bus.svg')}).addTo(map);const element=marker.getElement()!,img=element.querySelector('img')!,ring=element.querySelector('svg > rect')!;check(getComputedStyle(img).width==='24.5px','fractional image width retained');check(ring.getAttribute('stroke-width')===String(2*widthPx),'image halo fractional svg ring');check(marker.options.icon!.options.iconAnchor?.toString()==='3.25,7.75','image anchor retained');marker.remove();}
  checks.push('image rectangle .5/1.5px Halo; fractional image size and anchor');
  for(const [boundary,interior]of [[true,false],[false,true],[true,true],[false,false]]){

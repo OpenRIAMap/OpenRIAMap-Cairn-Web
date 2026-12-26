@@ -353,7 +353,9 @@ function awaitRecoveryChoice(value: ConfigurationRecovery): Promise<RecoveryChoi
 
 async function startOnlineConfiguration(): Promise<FormalConfiguration> {
   let source = preferredConfigurationSource();
-  const local = withStartupTimeout(cachedVersion(), 35000, '本地正式配置核验超时。').catch(() => undefined);
+  // readCandidate already verifies matching cached bytes against the selected
+  // identity. Build the independent recovery choice only when startup fails.
+  let local: Promise<FormalConfiguration | undefined> | undefined;
   let selected = false;
   let failure = '';
   while (true) {
@@ -379,6 +381,7 @@ async function startOnlineConfiguration(): Promise<FormalConfiguration> {
       const message = `${configurationSourceLabel(source)}：${error instanceof Error ? error.message : String(error)}`;
       failure = failure && !failure.includes(message) ? message + '\n' + failure.split('\n')[0] : message;
       useLoadingStore.getState().configurationProgress('verifying');
+      local ??= withStartupTimeout(cachedVersion(), 35000, '本地正式配置核验超时。').catch(() => undefined);
       const cached = await local;
       const choice = await awaitRecoveryChoice({source, message: failure, cached});
       if (choice === 'cache' && cached) return activate(cached);
