@@ -59,6 +59,38 @@ assert.equal(await store.save(frozen,0),1);
 await assert.rejects(store.save(later,0));
 assert.equal((await store.read(address))!.workspace.generation,4);
 assert.equal(await store.read({...address,environmentId:'another'}),undefined);
+// A restarted client may know the right token without understanding the stored file.
+const [[key,original]]=rows;
+const future=JSON.parse(original.text);
+future.manifest.format='studio.workspace/2';
+future.manifestSha256=(await hash(JSON.stringify(future.manifest))).sha256;
+const unreadable=JSON.stringify(future);
+const damaged=JSON.parse(original.text);
+damaged.files.working+=' ';
+for(const [raw,reason] of [[unreadable,/MANIFEST/],[JSON.stringify(damaged),/DIGEST/]] as const){
+  rows.set(key,{token:2,text:raw});
+  await assert.rejects(store.read(address),reason);
+  await assert.rejects(store.save(later,2),reason);
+  assert.deepEqual(rows.get(key),{token:2,text:raw});
+}
+rows.set(key,original);
+const racing=workspaceStore({
+  async read(k){return rows.get(k);},
+  async replace(k,expected){
+    rows.set(k,{token:2,text:unreadable});
+    return nextToken(rows.get(k)!.token,expected);
+  }
+},hash);
+await assert.rejects(racing.save(later,1),/另一窗口/);
+assert.deepEqual(rows.get(key),{token:2,text:unreadable});
+// The incompatible file stays in place. A separate address can still hold the edits.
+const separate={...later,workspaceId:'recovery'};
+assert.equal(await store.save(separate,0),1);
+assert.deepEqual((await store.read(separate))!.workspace,separate);
+assert.equal(rows.get(key)!.text,unreadable);
+rows.set(key,original);
+assert.equal(await store.save(later,1),2);
+assert.deepEqual((await store.read(address))!.workspace,later);
 const actions:string[]=[];
 const delivery=createDelivery({target:address,checkBaseline:async()=>{actions.push('check');return 'base';},
   submit:async r=>{actions.push('send');return {requestId:r.requestId,jobId:'j1',state:'pending'};},

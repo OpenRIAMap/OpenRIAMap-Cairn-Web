@@ -91,9 +91,16 @@ export function workspaceStore(port:StoragePort,hash:Fingerprint){
       return {token:item.token,workspace:await importWorkspace(item.text,hash,address)};
     },
     async save(workspace:Workspace,expected:number){
-      const token=nextToken(expected,expected);
-      const text=JSON.stringify(await exportWorkspace(workspace,hash));
-      const actual=await port.replace(addressKey(workspace),expected,text);
+      // A token proves freshness, not readability. Do not let a downgraded client
+      // erase a newer envelope, damaged content or another project's workspace.
+      const key=addressKey(workspace);
+      const packet=await exportWorkspace(workspace,hash);
+      const previous=await port.read(key);
+      const token=nextToken(previous?.token??0,expected);
+      if(previous)await importWorkspace(previous.text,hash,packet.manifest);
+      // Another editor can write during validation. The port must still compare
+      // the original token atomically at the point of replacement.
+      const actual=await port.replace(key,expected,JSON.stringify(packet));
       if(actual!==token)throw Error('WORKSPACE_TOKEN_MISMATCH');
       return actual;
     }
