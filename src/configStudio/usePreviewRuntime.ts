@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {createApplicationRuntime} from '../core/project/applicationInstance';
+import type {ResolvedApplicationWorld} from '../core/project/applicationTypes';
 import {riaHost} from '../hosts/ria/host';
 import {compileConfigRuntime} from './runtime';
 import type {ConfigPackageV3} from './types';
@@ -9,7 +10,7 @@ type Frame = {
   target: string;
   config: ConfigPackageV3;
   runtime?: ConfigPackageV3;
-  project?: ReturnType<typeof createApplicationRuntime>;
+  viewport?: {world:ResolvedApplicationWorld; offset:number};
   error?: string;
 };
 
@@ -19,7 +20,7 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
   const base = useRef<ConfigPackageV3>();
   const busy = useRef(false);
   const sequence = useRef(0);
-  const project = useRef<Frame['project']>();
+  const project = useRef<ReturnType<typeof createApplicationRuntime>>();
   const [state, setState] = useState<Frame>();
 
   useEffect(() => {
@@ -30,9 +31,9 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
       base.current = undefined;
       busy.current = false;
     }
-    function publish(frame: Frame) {
+    function publish(frame: Frame, next?: ReturnType<typeof createApplicationRuntime>) {
       const previous = project.current;
-      project.current = frame.project;
+      project.current = next;
       setState(frame);
       previous?.dispose();
     }
@@ -52,7 +53,16 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
           try {
             const runtime = compileConfigRuntime(config, true);
             const isolated = createApplicationRuntime({...riaHost, projectId:runtime.projectId, environmentId:'preview'}, runtime.application);
-            publish({target, config, runtime, project:isolated});
+            // React may still render the previous frame after its project has closed.
+            // Store only the snapshot needed by Leaflet, never a live handle in state.
+            try {
+              const world = isolated.applicationWorld('');
+              const offset = isolated.getApplicationSettings().preferences.map.leafletOffset;
+              publish({target, config, runtime, viewport:{world,offset}}, isolated);
+            } catch (error) {
+              isolated.dispose();
+              throw error;
+            }
           } catch (error) { failed(String(error)); }
         };
         current.onerror = () => failed('预览后台核验不可用，请重试；正式核验仍须单独执行。');
@@ -73,7 +83,10 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
   }, []);
   const frame = state?.target === target ? state : undefined;
   return {
-    validatedConfig:frame?.config, runtime:frame?.runtime, project:frame?.project,
+    validatedConfig:frame?.config, runtime:frame?.runtime,
+    // Changing category/scenario resets its rule frame, not the map viewport.
+    // Only a validated project can supply tiles while the next frame is pending.
+    viewport:state?.config.projectId === config.projectId ? state.viewport : undefined,
     pending:frame?.config !== config, error:frame?.error,
   };
 }

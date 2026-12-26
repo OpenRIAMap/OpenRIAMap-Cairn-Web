@@ -257,8 +257,8 @@ function PointNeighborDiagnostics({scope,children}:{scope:string;children:ReactN
 
 export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
   const preview=usePreviewRuntime(config,node.nodeId+':'+scenario),activeConfig=preview.runtime;
-  const world = preview.project?.applicationWorld('');
-  const offset = preview.project?.getApplicationSettings().preferences.map.leafletOffset ?? 0;
+  const world = preview.viewport?.world;
+  const offset = preview.viewport?.offset ?? 0;
   const mapKey = JSON.stringify([world?.id, world?.projection, offset]);
   // Editing a text field must not reload the base layer.
   const tileKey = JSON.stringify(world?.tiles);
