@@ -7,6 +7,7 @@ type Svg = L.SVG & {
   _setPath(layer:L.Path,d:string):void;
   _center:L.LatLng;
   _zoom:number;
+  _container:SVGSVGElement;
   _map:L.Map & {_animatingZoom?:boolean};
 };
 type Factory = (options?:L.RendererOptions)=>L.Renderer;
@@ -35,13 +36,16 @@ function optimizeSvg(renderer:L.Renderer,updateBounds:()=>void):L.Renderer {
     if(layer.getElement()?.getAttribute('d')!==d)setPath.call(this,layer,d);
   };
 
-  let anchor:{size:L.Point;origin:L.Point;corner:L.Point}|undefined;
+  // Leaflet's viewreset can change the CSS transform *after* SVG._update.
+  // Fractional zoom offsets must be snapped by the next native moveend.
+  let anchor:{size:L.Point;origin:L.Point;corner:L.Point;transform:string}|undefined;
   svg._update=function(event){
     const map=this._map;
     if(map._animatingZoom){anchor=undefined;return update.call(this,event);}
     const size=map.getSize(),origin=map.getPixelOrigin(),corner=map.containerPointToLayerPoint([0,0]);
     if(event?.type==='moveend'&&anchor&&map.getZoom()===this._zoom&&
-      size.equals(anchor.size)&&origin.equals(anchor.origin)){
+      size.equals(anchor.size)&&origin.equals(anchor.origin)&&
+      this._container.style.transform===anchor.transform){
       // Limit cumulative drift from the last actual SVG frame, not from the
       // previous pan. Keep at least half the native overscan on every edge.
       const limit=(this.options.padding??0)/2;
@@ -57,7 +61,7 @@ function optimizeSvg(renderer:L.Renderer,updateBounds:()=>void):L.Renderer {
       }
     }
     update.call(this,event);
-    anchor={size,origin,corner};
+    anchor={size,origin,corner,transform:this._container.style.transform};
   };
   return renderer;
 }

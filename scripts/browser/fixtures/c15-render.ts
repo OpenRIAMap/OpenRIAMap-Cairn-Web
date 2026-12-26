@@ -81,6 +81,14 @@ Object.assign(window,{runC15RenderChecks:async(performanceChecks=true)=>{
   await frame();matches();check(svg.getAttribute('viewBox')!==frameBox,'cumulative drift refreshes frame');
   map.panBy([-Math.round(map.getSize().x/5),0],{animate:false});await frame();matches();
   map.setView([0,0],3,{animate:false});await frame();matches();
+  // A reset may leave a fractional transform even at an integer zoom.
+  const root=map.getContainer(),previous=root.style.height;
+  root.style.height='401px';map.invalidateSize({animate:false});
+  const reset={animate:false,reset:true};
+  map.setView([0,0],1,reset);map.panBy([3,-3],{animate:false});await frame();matches();
+  const matrix=(line:L.Polyline)=>(line.getElement() as SVGPathElement).getScreenCTM()!;
+  check(matrix(edge).e===matrix(reference).e&&matrix(edge).f===matrix(reference).f,'native pixel alignment after resize and reset');
+  root.style.height=previous;map.invalidateSize({animate:false});
   const auto=map.getRenderer(edge);edge.remove();reference.remove();fixed.remove();native.remove();auto.remove();map.setView([0,0],2,{animate:false});
   checks.push('custom pane small, cumulative and large pans, native clip, hit test, zoom and halo');
  }
