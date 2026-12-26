@@ -9869,7 +9869,7 @@ function sourceClassificationClasses(config) {
   return [...new Set(config.nodes.map((node) => code(node.path.class)))].sort();
 }
 
-// src/core/project/railwayModel.ts
+// src/core/navigation/railwayModel.ts
 function railwayModel(config) {
   const model = config?.application?.preferences.railwayRoles?.model;
   return model?.version === "rail-v2" ? model : void 0;
@@ -9913,16 +9913,18 @@ function classificationScopeProblems(scope, config) {
   return problems;
 }
 
-// src/core/project/navigationDefinition.ts
-var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
-function pathCovers(scope, path2) {
-  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
-}
+// src/core/navigation/selection.ts
 function pathsMatch(paths, path2) {
   return matchesClassificationRange(paths, path2);
 }
 function rawClassification(value) {
   return { class: String(value.Class ?? value.class ?? "").trim(), kind: value.Kind, skind: value.SKind ?? value.Skind, skind2: value.SKind2 ?? value.Skind2 };
+}
+
+// src/core/project/navigationDefinition.ts
+var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
+function pathCovers(scope, path2) {
+  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
 }
 
 // src/core/foundation/lookup.ts
@@ -14768,7 +14770,32 @@ function validateBusinessJsonRecords(config, records) {
   return result;
 }
 
-// src/core/project/navigationGeometry.ts
+// src/core/foundation/relations.ts
+var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
+function parseFieldPath(path2) {
+  if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
+  const parts = path2.replace(/\[(\*|\d+)\]/g, ".$1").split(".");
+  if (parts.some((p) => !p || unsafe.has(p) || p !== "*" && !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(p) && !/^\d+$/.test(p))) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E0D\u5B89\u5168\u6216\u683C\u5F0F\u65E0\u6548\uFF1A" + path2);
+  return parts.map((p) => /^\d+$/.test(p) ? Number(p) : p);
+}
+var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
+var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
+function rawFieldValue(record, path2) {
+  const tokens = parseFieldPath(path2);
+  const walk = (value, at) => {
+    if (at === tokens.length) return value;
+    const token = tokens[at];
+    if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
+    return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
+  };
+  return walk(record, 0);
+}
+function normalizedRecordWorld(config, record, hint = "") {
+  const raw = String(record.World ?? hint);
+  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
+}
+
+// src/core/navigation/navigationGeometry.ts
 function readNavigationGeometry(record, kind) {
   const aliases = (kind === "Point" ? ["center", "Coord", "coord"] : kind === "LineString" ? ["plpoints", "points"] : ["conpoints", "flrpoints", "points", "Points"]).filter((key2) => Object.prototype.hasOwnProperty.call(record, key2));
   const reads = [readMultipartGeometry(record, kind), ...aliases.map((key2) => readMultipartGeometry(record, kind, key2))];
@@ -14794,7 +14821,7 @@ function navigationLine(record) {
   return geometry.parts[0];
 }
 
-// src/core/project/railTurnouts.ts
+// src/core/navigation/railTurnouts.ts
 var turnoutMetrics = { geometryLocations: 0, geometryCacheHits: 0 };
 var lineGeometries = /* @__PURE__ */ new WeakMap();
 function turnoutLineGeometry(record) {
@@ -15008,7 +15035,7 @@ function railModelRecordIssues(config, records) {
   return issues;
 }
 
-// src/core/project/teleportAvailability.ts
+// src/core/navigation/teleportAvailability.ts
 var teleportNodeAvailable = (record) => record.Situation !== false;
 
 // src/configStudio/navigationValidation.ts
@@ -32216,31 +32243,6 @@ function validateNodeFieldSettings(config, resolveFields) {
     if (search.extension.mode === "lineChips" && !search.extension.lineChipSource) error(`${path2}/search/extension`, "\u5173\u8054\u7EBF\u8DEF\u80F6\u56CA\u5FC5\u987B\u9009\u62E9\u5173\u8054\u5C42\u7EA7\u3002");
   }
   return issues;
-}
-
-// src/core/foundation/relations.ts
-var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
-function parseFieldPath(path2) {
-  if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
-  const parts = path2.replace(/\[(\*|\d+)\]/g, ".$1").split(".");
-  if (parts.some((p) => !p || unsafe.has(p) || p !== "*" && !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(p) && !/^\d+$/.test(p))) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E0D\u5B89\u5168\u6216\u683C\u5F0F\u65E0\u6548\uFF1A" + path2);
-  return parts.map((p) => /^\d+$/.test(p) ? Number(p) : p);
-}
-var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
-var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
-function rawFieldValue(record, path2) {
-  const tokens = parseFieldPath(path2);
-  const walk = (value, at) => {
-    if (at === tokens.length) return value;
-    const token = tokens[at];
-    if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
-    return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
-  };
-  return walk(record, 0);
-}
-function normalizedRecordWorld(config, record, hint = "") {
-  const raw = String(record.World ?? hint);
-  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
 }
 
 // src/configStudio/featureRelations.ts

@@ -2,8 +2,8 @@ import {railwayModel} from './railwayModel';
 import { getApplicationDefinition } from './applicationRuntime';
 import { getRuntimeConfiguration } from '../../configRuntime/runtimeDataView';
 import type { ApplicationSettings } from './applicationTypes';
-import type { ClassificationPath, ConfigPackageV3, LookupTable } from '../../configStudio/types';
-import type { NavigationSettings, RailwayRole, RailwaySelectors } from './navigationTypes';
+import type { ClassificationPath, ConfigPackageV3 } from '../../configStudio/types';
+import type { RailwayRole, RailwaySelectors } from './navigationTypes';
 import { defaultNavigationSettings, defaultRailwaySelectors, matchesRaw, pathsMatch } from './navigationDefinition';
 import { defaultLookupTables } from '../../configStudio/lookupTables';
 import { validateStructuredValue, valueSchemaTemplate } from '../../configStudio/valueSchema';
@@ -11,13 +11,10 @@ import { validateNavigationRecords } from '../../configStudio/navigationValidati
 import { readNavigationGeometry } from './navigationGeometry';
 import {teleportNodeAvailable} from './teleportAvailability';
 
-export type NavigationContext = {
-  configuration?: ConfigPackageV3;
-  native: boolean;
-  settings: NavigationSettings;
-  shared: RailwaySelectors;
-  tables: LookupTable[];
-  language: 'zh'|'en';
+import {sharedRailMatches as shared,roadTravelProfiles as profiles} from '../navigation/parameters';
+import {navigationTable, navigationRailMatches, isRailStationPoint} from '../navigation/parameters';
+export {navigationTable,navigationRailMatches,isRailStationPoint};
+export type NavigationContext = import('../navigation/parameters').NavigationContext & {
   sharedSignature: string;
   /** Algorithm dependencies only: editing display names must not rebuild graphs. */
   graphSignature: string;
@@ -41,29 +38,12 @@ export function createNavigationContext(app:ApplicationSettings,config?:ConfigPa
   const algorithmTables=tables.filter(t=>t.id===settings.teleport.hubTableId||t.id===settings.road.travelModesTableId).map(t=>({id:t.id,valueType:t.valueType,functionKind:t.functionKind,rows:t.rows.map(r=>({value:r.value,functionValue:r.functionValue&&typeof r.functionValue==='object'&&'returnPoints' in r.functionValue?{...r.functionValue,returnPoints:r.functionValue.returnPoints.map(({label:_label,...point})=>point)}:r.functionValue}))}));
   return {configuration:config,native,settings,shared,tables,language:app.preferences.language,sharedSignature,graphSignature:JSON.stringify({rail,teleport,road,common:settings.common,sharedSignature,tables:algorithmTables}),signature:JSON.stringify({settings,sharedSignature,tables,language:app.preferences.language})};
 }
-export function sharedRailMatches(role: RailwayRole, record: Record<string,unknown>, context=captureNavigationContext()): boolean { return matchesRaw(context.shared[role]??[],record); }
-export function navigationRailMatches(role: RailwayRole, record: Record<string,unknown>, context:NavigationContext): boolean { return sharedRailMatches(role,record,context)&&matchesRaw(context.settings.rail.selectors[role]??[],record); }
+export function sharedRailMatches(role:RailwayRole,record:Record<string,unknown>,context=captureNavigationContext()){
+  return shared(role,record,context);
+}
+export function roadTravelProfiles(context=captureNavigationContext()){return profiles(context);}
 export function navigationLabel(context:NavigationContext,key:'rail'|'teleport'|'road'):string {const label=context.settings[key].name;return label[context.language]||label.zh||label.en;}
-export function navigationTable(context:NavigationContext,id:string,kind:'speed'|'teleportHub'):LookupTable {
-  const table=context.tables.find(t=>t.id===id);
-  if(!table||table.functionKind!==kind||table.valueType!=='string')throw Error(`导航绑定表 ${id} 不存在或格式不兼容。`);
-  return table;
-}
-export function roadTravelProfiles(context=captureNavigationContext()):Array<{code:string;name:string;speed:number}> {
-  if(!context.settings.road.enabled)return [];
-  return navigationTable(context,context.settings.road.travelModesTableId,'speed').rows.map(row=>{
-    if(typeof row.functionValue!=='number'||!Number.isFinite(row.functionValue)||row.functionValue<=0)throw Error('道路出行速度无效。');
-    return {code:row.value,name:row.label[context.language]||row.label.zh||row.label.en||row.value,speed:row.functionValue};
-  });
-}
 export function activeRailSelectors(context:NavigationContext):RailwaySelectors {return context.settings.rail.selectors;}
-export function isRailStationPoint(record:Record<string,unknown>):boolean {
-  if(record.Type==='Point'||record.Type==='Points')return true;
-  if(record.Type==='Polygon'||record.Type==='Polygons')return false;
-  if(record.Class==='STB')return false;
-  if(record.Class==='SBP')return true;
-  return !record.CoordG&&!Array.isArray(record.Conpoints)&&!Array.isArray(record.Flrpoints)&&Boolean(record.CoordP??record.coordinate);
-}
 export const navigationPathForRecord=(record:Record<string,unknown>):ClassificationPath=>({class:String(record.Class??''),kind:record.Kind as string|undefined,skind:(record.SKind??record.Skind) as string|undefined,skind2:(record.SKind2??record.Skind2) as string|undefined});
 export function assertNavigationInput(context:NavigationContext,items:Record<string,unknown>[],mode:'shared'|'rail'|'teleport'|'road'):void {
   if(!context.native)return;

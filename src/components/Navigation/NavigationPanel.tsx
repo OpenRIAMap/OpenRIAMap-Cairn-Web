@@ -755,7 +755,7 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
       from: startCoord,
       to: startB,
       distance: startD,
-      timeSeconds: calculateWalkTime(startD, useElytra),
+      timeSeconds: raw.journey!.startSeconds,
       dashed: true,
     });
   }
@@ -808,17 +808,13 @@ function buildRailNewPlanFromIntegrated(raw: NavRailNewIntegratedPlan, startCoor
       from: endB,
       to: endCoord,
       distance: endD,
-      timeSeconds: calculateWalkTime(endD, useElytra),
+      timeSeconds: raw.journey!.endSeconds,
       dashed: true,
     });
   }
 
-  const totalTimeSeconds =
-    (raw.totalTimeSeconds ?? 0) +
-    (startD > 0.01 ? calculateWalkTime(startD, useElytra) : 0) +
-    (endD > 0.01 ? calculateWalkTime(endD, useElytra) : 0);
+  const {physicalSeconds:totalTimeSeconds,distance:totalDistance}=raw.journey!;
 
-  const totalDistance = (raw.totalDistance ?? 0) + startD + endD;
 
   return {
     found: true,
