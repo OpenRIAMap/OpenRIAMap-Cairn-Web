@@ -1,3 +1,4 @@
+import {screenVisible} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {recordMetric} from '../../../feedback/performance';
 import {isCompiledConfigRuntime} from '@/configStudio/runtime';
@@ -949,9 +950,7 @@ function passesConfigRuntimeScreenGate(
   const gate = resolveConfigRuntimeScreenGate(config, record, context);
   if (!gate || (!gate.minScreenAreaPx && !gate.minScreenLengthPx)) return true;
   const metrics = getNativeScreenMetrics(record, projection, map);
-  if (gate.minScreenAreaPx !== undefined && metrics.areaPx < gate.minScreenAreaPx) return false;
-  if (gate.minScreenLengthPx !== undefined && metrics.lengthPx < gate.minScreenLengthPx) return false;
-  return true;
+  return screenVisible(gate,metrics);
 }
 
 function configIconSignature(plan: any, url: string | undefined): string | undefined {

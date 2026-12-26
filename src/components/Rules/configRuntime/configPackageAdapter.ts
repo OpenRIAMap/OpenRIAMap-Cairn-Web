@@ -1,3 +1,4 @@
+import {floorVisible,applyOverrides} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
 import {resolveNodeFieldSettings} from '@/configStudio/nodeFieldSettings';
@@ -14,7 +15,6 @@ import { isNativeConfigRevision } from '../../../configStudio/contract';
 import type {
   ConfigPackageV3,
   ConfigPane,
-  Condition,
   ContextBinding,
   GeometryKind,
   InteractionVisual,
@@ -300,9 +300,12 @@ export function isConfigRuntimeRecordVisible(
     const index=buildStructureIndex(config,store),role=index.roles.get(record);
     if(role?.role==='member'){
       const host=index.hostsByMember.get(record),ambiguous=index.diagnostics.some(issue=>issue.record===record.uid&&issue.code.includes('ambiguous'));
-      if(!host)return role.allowIndependentDisplay===true&&!ambiguous;
-      if(!ctx.inFloorView||ctx.activeBuildingUid!==host.uid||!configHostFloorViewEligible(config,host,ctx.zoomLevel))return false;
-      return role.visibility==='allMembers'||!ctx.activeFloorSelector||structureSelector(index,record)===ctx.activeFloorSelector;
+      return floorVisible({
+        hostId:host?.uid, independent:role.allowIndependentDisplay, ambiguous,
+        enabled:!!host && !!ctx.inFloorView && ctx.activeBuildingUid===host.uid && configHostFloorViewEligible(config,host,ctx.zoomLevel),
+        allMembers:role.visibility==='allMembers',
+        selector:ctx.activeFloorSelector ? structureSelector(index,record) : undefined
+      },ctx.activeBuildingUid ?? undefined,ctx.activeFloorSelector ?? undefined);
     }
   }
   if (!ctx.inFloorView || !ctx.activeBuildingUid || !ctx.activeContextBindingId || !store) return true;
@@ -374,63 +377,9 @@ export function resolveColor(record: FeatureRecord, binding: RenderColorBinding 
   return normalizeColor(binding.fallbackColor, fallback);
 }
 
-function conditionMatches(record: FeatureRecord, ctx: RenderContext, condition: Condition): boolean {
-  if (condition.kind === 'always') return true;
-  if (condition.kind === 'zoomRange') return (condition.min === undefined || ctx.zoomLevel >= condition.min)
-    && (condition.max === undefined || ctx.zoomLevel <= condition.max);
-  if (condition.kind === 'bboxArea') {
-    const area = nativeMetricValue(record, 'area');
-    return (condition.min === undefined || area >= condition.min)
-      && (condition.max === undefined || area <= condition.max);
-  }
-  const value = String(featureValue(record, condition.field) ?? '').trim();
-  if (condition.kind === 'fieldEquals') return value === condition.value;
-  if (condition.kind === 'fieldIn') return condition.values.includes(value);
-  return condition.present ? value.length > 0 : value.length === 0;
-}
-
-function mergeExtensions(base: RenderRuleExtensions | undefined, override: RenderRuleExtensions | undefined): RenderRuleExtensions | undefined {
-  if (!base) return override;
-  if (!override) return base;
-  return {
-    ...base,
-    ...override,
-    screenGate: override.screenGate ?? base.screenGate,
-    labelText: { ...base.labelText, ...override.labelText },
-    lineLabel: override.lineLabel ?? base.lineLabel,
-    anchor: { ...base.anchor, ...override.anchor },
-    polygonCandidates: { ...base.polygonCandidates, ...override.polygonCandidates },
-    collision: { ...base.collision, ...override.collision },
-    stability: { ...base.stability, ...override.stability },
-    density: override.density ?? base.density,
-    fallback: { ...base.fallback, ...override.fallback },
-    visibility: override.visibility ?? base.visibility,
-  };
-}
-
-/** Resolve typed field conditions after selecting the one inclusive Zoom rule.
- * This keeps Zoom intervals single and non-overlapping while retaining V1's
- * small number of real field-dependent visual branches. */
 function activeRuleFor(profile: NonNullable<ReturnType<typeof resolveGeometryProfile>>, record: FeatureRecord, ctx: RenderContext,revision:number): ZoomPriorityRule | undefined {
   const selected = resolveZoomRule(profile, ctx.zoomLevel, field => featureValue(record, field));
-  const base = selected?.when ? { ...selected, minZoom: selected.when.zoom.min, maxZoom: selected.when.zoom.max } : selected;
-  if (!base) return undefined;
-  let active: ZoomPriorityRule = base;
-  for (const override of base.conditionalOverrides ?? []) {
-    if (!override.when.every((condition) => conditionMatches(record, ctx, condition))) continue;
-    active = {
-      ...active,
-      ...(override.representation !== undefined ? { representation: override.representation } : {}),
-      ...(override.style ? { style: revision>=15?{...active.style,...override.style}:override.style } : {}),
-      ...(override.label ? { label: override.label } : {}),
-      ...(override.geometryStack ? { geometryStack: override.geometryStack } : {}),
-      ...(override.priority ? { priority: override.priority } : {}),
-      extensions: mergeExtensions(active.extensions, override.extensions),
-      id: `${base.id}:${override.id}`,
-      conditionalOverrides: undefined,
-    };
-  }
-  return active;
+  return applyOverrides(selected, {zoom:ctx.zoomLevel, field:field=>featureValue(record,field), area:()=>nativeMetricValue(record,'area')}, revision);
 }
 
 function pointCoordinateKey(record: FeatureRecord, precision = 1000): string | undefined {

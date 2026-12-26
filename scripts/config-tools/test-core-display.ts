@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {createContext} from '../../src/core/foundation/context';
+import type {Result} from '../../src/core/foundation/diagnostics';
+import {createDisplay,displaySource,contains,tradeRows,floorVisible,screenVisible,applyOverrides,
+  type Feature,type Measures,type State} from '../../src/core/display';
+import {compareDisplay} from '../../src/hosts/ria/display';
+
+const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
+const current=read('public/configuration/current.json'),config=read('public'+current.configUrl);
+function ok<T>(result:Result<T>):T{
+  if(result.status!=='ok')throw Error(JSON.stringify(result));
+  return result.value;
+}
+function denied(result:Result<unknown>,code:string){
+  assert.notEqual(result.status,'ok');
+  assert.equal(result.diagnostics[0].code,code);
+}
+const ops=['display.rules.describeLayer','display.rules.describeFeature','display.layout.layout','display.layout.hit'];
+function make(selection=ops){
+  const context=ok(createContext({projectId:config.projectId,environmentId:'test',locale:'zh-CN',
+    hostApiVersion:'1.0.0',selection},{clock:{now:()=>0},worlds:config.application.worlds,supportedOperations:ops}));
+  return {context,...createDisplay({context,contextRef:current.configSha256,worldId:'zth'})};
+}
+const {context,rules,layout:api}=make();
+const binding={worldId:'zth',layers:[{id:'stations',order:3,visible:true,interactive:true}]};
+const layer=ok(rules.describeLayer(binding,'stations'));
+denied(rules.describeLayer(binding,'missing'),'RULE_INPUT_MISSING');
+const state:State={viewRef:'release-1',galleryRef:'r187',zoom:8,mode:'browse',layer};
+const feature:Feature={uid:'station',worldId:'zth',type:'Points',meta:{Class:'STA'},geometry:{x:8,y:64,z:4},
+  rule:{name:'station',display:{symbol:{enabled:true},label:{enabled:true},visibility:{minZoom:6},
+    collision:{priority:500,role:'optional',allowHide:true,hidePolicy:'hide',allowOverlap:false,collideWith:['optionalLabel'],blocks:['optionalLabel']},stability:{enabled:true}}},
+  label:{text:'站点',placement:'E',offset:{x:2,y:0},candidatePlacement:'aroundAnchor'},
+  symbol:{key:'Exchange_R',anchor:[8,8],size:[16,16],status:'ready'},card:{title:'站点'}};
+const plan=ok(rules.describeFeature(feature,state));
+assert(plan.visible&&plan.interactive);
+assert.equal(ok(rules.describeFeature(feature,{...state,selected:true})).style.collision.role,'required');
+assert(!ok(rules.describeFeature(feature,{...state,zoom:5})).visible);
+assert(!ok(rules.describeFeature(feature,{...state,layer:{...layer,visible:false}})).visible);
+denied(rules.describeFeature({...feature,worldId:'eden'},state),'RULE_INPUT_MISSING');
+denied(rules.describeFeature(feature,{...state,cancelled:()=>true}),'CANCELLED');
+denied(rules.describeFeature({...feature,geometry:()=>0},state),'RULE_INPUT_MISSING');
+const member={enabled:true,hostId:'mall',allMembers:false,selector:'2'};
+assert(floorVisible(member,'mall'));assert(!floorVisible(member,'mall','1'));
+assert(!floorVisible({...member,hostId:undefined,independent:true,ambiguous:true}));
+assert(ok(rules.describeFeature({...feature,member},{...state,activeHost:'mall',selector:'2'})).visible);
+assert(!ok(rules.describeFeature({...feature,member},state)).visible);
+assert(!screenVisible({minScreenAreaPx:10},{areaPx:9,lengthPx:20}));
+assert.equal(tradeRows([{TradeNum:4,Note:' a ',ReceiveItems:[{Count:2}]}],()=> '交易')[0].note,'a');
+const override=applyOverrides({id:'a',style:{size:10},conditionalOverrides:[{id:'b',when:[{kind:'fieldEquals',field:'id',value:'yes'}],style:{size:5}}]} as any,
+  {zoom:8,field:()=> 'yes',area:()=>0},27);
+assert.equal(override?.id,'a:b');
+const anchor={x:128,y:128},item={uid:feature.uid,anchor,glyphs:[{text:'站点',size:{w:32,h:18}}]};
+const m:Measures={...state,fontRef:'a',projectionRef:'test',viewport:{x:256,y:256},items:[item]};
+const first=ok(api.layout([plan,structuredClone(plan)],m));
+assert.deepEqual(first.drawn,['station']);assert.equal(first.labels.length,1);
+const box=first.labels[0].labelRect!;
+assert(box && (box.x>=136||box.x+box.w<=120||box.y>=136||box.y+box.h<=120));
+assert.equal(ok(api.hit(first,anchor))[0].part,'symbol');
+assert.equal(ok(api.hit(first,{x:box.x+1,y:box.y+1}))[0].part,'label');
+assert.deepEqual(ok(api.hit(first,{x:0,y:0})),[]);
+denied(api.layout([plan],{...m,items:[]}),'MEASUREMENT_PENDING');
+denied(api.layout([plan],{...m,items:[{...item,glyphs:[]}]}),'MEASUREMENT_PENDING');
+const placeholder=rules.describeFeature({...feature,symbol:{...feature.symbol!,status:'pending'}},state);
+assert(placeholder.status==='limited'&&placeholder.value.placeholder);
+denied(api.layout([placeholder.value],m),'MEASUREMENT_PENDING');
+denied(api.layout([plan],{...m,cancelled:()=>true}),'CANCELLED');
+for(const changed of [{fontRef:'b'},{viewRef:'mounted'},{galleryRef:'old'},{zoom:7},{projectionRef:'new'},{viewport:{x:300,y:200}}])
+  denied(api.layout([plan],{...m,...changed},first.next),'LAYOUT_CONTEXT_MISMATCH');
+denied(api.layout([plan,{...plan,visible:false}],m),'LAYOUT_CONTEXT_MISMATCH');
+denied(api.layout([{...plan,contextRef:'stale'}],m),'LAYOUT_CONTEXT_MISMATCH');
+assert.equal(ok(api.hit(first,anchor))[0].uid,'station');
+const second=ok(api.layout([plan],m,first.next));
+assert.deepEqual(second.labels,first.labels);
+denied(api.hit(first,anchor),'LAYOUT_CONTEXT_MISMATCH');
+const resized=ok(api.layout([plan],{...m,fontRef:'b',items:[{...item,glyphs:[{text:'站点',size:{w:60,h:24}}]}]}));
+assert(resized.labels[0].labelRect!.w>box.w);
+const old=ok(rules.describeFeature({...feature,symbol:{...feature.symbol!,anchor:[17,17],size:[35,35]}},{...state,galleryRef:'r186'}));
+const previous=ok(api.layout([old],{...m,galleryRef:'r186'}));
+assert.equal(ok(api.hit(previous,{x:114,y:128}))[0].part,'symbol');
+assert.deepEqual(ok(api.hit(ok(api.layout([plan],m)),{x:114,y:128})),[]);
+const tie=(uid:string)=>ok(rules.describeFeature({...feature,uid,symbol:undefined,label:{text:'站点',placement:'center',
+  declutter:{candidates:['C'],allowHide:true}}},state));
+const tied=ok(api.layout([tie('a'),tie('b')],{...m,items:['a','b'].map(uid=>({...item,uid}))}));
+assert.equal(tied.labels[0].id,'a');assert(!tied.labels[0].hidden);assert(tied.labels[1].hidden);
+const upper=ok(rules.describeFeature({...feature,uid:'top',label:undefined},{...state,layer:{...layer,order:8}}));
+const overlay=ok(api.layout([upper,plan],{...m,items:[item,{...item,uid:'top'}]}));
+assert.deepEqual(ok(api.hit(overlay,anchor)).map(x=>x.uid),['top','station']);
+const square=(n:number)=>[{x:-n,y:-n},{x:n,y:-n},{x:n,y:n},{x:-n,y:n}];
+assert(!contains({kind:'polygon',rings:[square(9),square(2)]},{x:1,y:1}));
+assert(contains({kind:'line',points:[{x:0,y:0},anchor],tolerance:1},{x:3,y:4}));
+const available={signature:'same',complete:true};
+for(const mode of ['capture','review','temporary'] as const)assert.equal(displaySource(mode,'COS','same',available),'native');
+assert.equal(displaySource('browse','GitHub','same',available),'native');
+assert.equal(displaySource('browse','COS','same',available),'plan');
+assert.equal(displaySource('browse','COS','different',available),'native');
+let calls=0;
+const run=()=>{calls++;return resized.labels;};
+assert(!compareDisplay('off',first.labels,run).checked);assert.equal(calls,0);
+assert(compareDisplay('hint',first.labels,run).passed);
+assert(!compareDisplay('strict',first.labels,run).passed);
+assert(compareDisplay('strict',first.labels,()=>second.labels).passed);
+const only=make(ops.slice(0,2));denied(only.layout.layout([plan],m),'LAYOUT_CONTEXT_MISMATCH');
+only.layout.dispose();only.context.dispose();
+const clicks=ok(api.hit(overlay,anchor));
+context.dispose();denied(api.hit(overlay,anchor),'LAYOUT_CONTEXT_MISMATCH');
+if(process.env.S06_RECEIPT)writeFileSync(process.env.S06_RECEIPT,JSON.stringify({plan,first,second,resized,previous,tied,clicks},null,2));
+console.log('S06 display contracts, projection, placement, hit and rollback OK');

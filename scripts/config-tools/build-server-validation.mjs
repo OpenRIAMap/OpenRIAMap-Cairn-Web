@@ -4,18 +4,20 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root=resolve(import.meta.dirname,'../..');
 // Check both sides of the lightweight API. A type-only edge is invisible to esbuild.
-async function verifyFoundation(configuration = false, data = false, workflow = false) {
+async function verifyFoundation(configuration = false, data = false, workflow = false, display = false) {
   const ts = (await import('typescript')).default;
   const {dirname, relative, isAbsolute} = await import('node:path');
   const {runInNewContext} = await import('node:vm');
-  const dir = resolve(root,configuration||data||workflow?'src/core':'src/core/foundation');
-  const entry = resolve(dir,workflow?'workflow/index.ts':data?'data/index.ts':configuration?'configuration/index.ts':'index.ts');
+  const dir = resolve(root,configuration||data||workflow||display?'src/core':'src/core/foundation');
+  const entry = resolve(dir,display?'display/index.ts':workflow?'workflow/index.ts':data?'data/index.ts':configuration?'configuration/index.ts':'index.ts');
   const out = resolve(dir,'.virtual');
   const within = (base,file) => {
     const path = relative(base,file);
     return !path.startsWith('..') && !isAbsolute(path);
   };
-  const allowed=(base,file)=>workflow
+  const allowed=(base,file)=>display
+    ? ['foundation','display'].some(part=>within(resolve(base,part),file))
+    : workflow
     ? ['foundation','geometry','workflow'].some(part=>within(resolve(base,part),file)) || ['material.ts','material.d.ts','material'].some(name=>resolve(base,'configuration',name)===resolve(file)) || resolve(base,'configuration')===resolve(file)
     : data
     ? ['foundation','data','geometry'].some(part=>within(resolve(base,part),file))
@@ -44,7 +46,7 @@ async function verifyFoundation(configuration = false, data = false, workflow = 
         if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isImportTypeNode(node)) {
           const spec = ts.isImportTypeNode(node) ? node.argument.literal : node.moduleSpecifier;
           if (spec && (!spec.text?.startsWith('.') || !allowed(base,resolve(dirname(file.fileName),spec.text))||
-              (configuration||data||workflow) && within(resolve(base,'foundation'),file.fileName)&&!within(resolve(base,'foundation'),resolve(dirname(file.fileName),spec.text)))) {
+              (configuration||data||workflow||display) && within(resolve(base,'foundation'),file.fileName)&&!within(resolve(base,'foundation'),resolve(dirname(file.fileName),spec.text)))) {
             throw Error('Nonlocal foundation import: '+spec.getText(file));
           }
         }
@@ -76,13 +78,14 @@ async function verifyFoundation(configuration = false, data = false, workflow = 
     throw Error('External dependency in foundation bundle');
   }
   const api = runInNewContext(bundle.outputFiles[0].text+'\nfoundation',Object.create(null),{timeout:5000});
-  if (workflow ? typeof api.createWorkflow!=='function'||typeof api.createExternal!=='function' : data ? typeof api.createViews!=='function'||typeof api.createReader!=='function' : configuration ? typeof api.createConfigurationRuntime!=='function' : typeof api.createContext !== 'function' || api.worldPoint(['x','z'],[-2.5,4]).x !== -2.5) throw Error('Isolated import failed');
-  console.log((workflow?'Workflow':data?'Data':configuration?'Configuration':'Foundation')+' (ES2022, no DOM): '+JSON.stringify({count,declarationCount,paths,bytes:bundle.outputFiles[0].contents.length}));
+  if (display ? typeof api.createDisplay!=='function' : workflow ? typeof api.createWorkflow!=='function'||typeof api.createExternal!=='function' : data ? typeof api.createViews!=='function'||typeof api.createReader!=='function' : configuration ? typeof api.createConfigurationRuntime!=='function' : typeof api.createContext !== 'function' || api.worldPoint(['x','z'],[-2.5,4]).x !== -2.5) throw Error('Isolated import failed');
+  console.log((display?'Display':workflow?'Workflow':data?'Data':configuration?'Configuration':'Foundation')+' (ES2022, no DOM): '+JSON.stringify({count,declarationCount,paths,bytes:bundle.outputFiles[0].contents.length}));
 }
 await verifyFoundation();
 await verifyFoundation(true);
 await verifyFoundation(false,true);
 await verifyFoundation(false,false,true);
+await verifyFoundation(false,false,false,true);
 
 const target=resolve(process.argv.slice(2).find(value=>!value.startsWith('--'))??resolve(root,'vendor/configuration-r11'));
 const checking=process.argv.includes('--check');
