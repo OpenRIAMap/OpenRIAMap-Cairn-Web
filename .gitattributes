@@ -139,3 +139,11 @@ docs/90_roadmap-and-history/runtime-v32-production-promotion-20261017/*.log text
 
 # Feedback catalog manifest pins exact UTF-8 LF bytes.
 /src/feedback/*.json text eol=lf
+
+# RIA adopts byte-identical validation inputs.
+/vendor/ria-validation.json text eol=lf
+/.cairn/formal-data-source-runtime.json text eol=lf
+/project-config/packages/openriamap-ria/environment/ruleButtons.json text eol=lf
+/project-config/packages/openriamap-ria/environment/sourceLinkModes.json text eol=lf
+/project-config/packages/openriamap-ria/environment/worlds.json text eol=lf
+/src/core/audit/contributionContract.mjs text eol=lf

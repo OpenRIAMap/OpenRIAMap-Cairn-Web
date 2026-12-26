@@ -1,0 +1,87 @@
+{
+  "schemaVersion": "ria.validation-release.v1",
+  "projectId": "openriamap-ria",
+  "core": {
+    "kind": "internal-web",
+    "sourceCommit": "e0d0849c2d12c0d3dee73e0b9477760f3b645360",
+    "inputs": {
+      "src/core/audit/auditSettings.ts": "bcda8284e6ae0309882c1cb6d88ccfab80d9a82f2a9cf59b03ce8276f20db16d",
+      "src/core/audit/contributionContract.mjs": "31b07e06ac64de6c820d4bafda1ea29e5a301e785cb561ee32f109edb623173b",
+      "src/core/configuration/classification.ts": "ec178415f7258e992c7df1fcfd9aefbd1c5cca58838c5ae0c43763340248023c",
+      "src/core/configuration/groups.ts": "0ed8009ac782f195a2323db436c4ad2c457af2d88a05e4a858c24fbbddfcf26b",
+      "src/core/foundation/buttonVisualCatalog.ts": "0be7fe5ca87c7c7f79166b0907bdc2832d63d3b89b29115712df61bde9112284",
+      "src/core/foundation/classificationScope.ts": "687d9d3dcee049fb243dc24705df86ccd21187e108862232e118e8815f383e16",
+      "src/core/foundation/context.ts": "e5447e37ec953b13ac854385c5e058019c53409e132e5fc73bb87ad20ffc29d9",
+      "src/core/foundation/contract.ts": "2c703995595b8deb2acda850e35fbbdaa15c5ba94250cd45f237cbc5f8e7adc4",
+      "src/core/foundation/diagnostics.ts": "320561c6109e519258a9a92efae803624b7ad6f6f176af731b36bbe6c79e5131",
+      "src/core/foundation/geometry.ts": "c1a34221d3343032f2bd92facc6cd17bbc0af2d8e3dc23341e31cd6163334f34",
+      "src/core/foundation/lookup.ts": "22c5247012518192233c61c4f2e8ad11d328795ccd8eabcd2671c0077b6445e5",
+      "src/core/foundation/relations.ts": "4a3dfccfe1cd705a17401404feb0dce7ede2eee42358e376063592a6b1c21378",
+      "src/core/foundation/world.ts": "d411f23604449c981bab442407df91ad3b14978beb58a5aedb23843ea19d4518",
+      "src/core/geometry/multipartGeometry.ts": "11b46058b0ed01f582eb8e33c73e0e2b8056c3d41f66d7e0c4c2ff2bc1639daf",
+      "src/core/navigation/navigationGeometry.ts": "3afa50885b91687b39118212a1cf4453e666aa22611f5ab702c1e7ce50288701",
+      "src/core/navigation/railTurnouts.ts": "2c5f9a539cbed9f7ebacc7d03ff6a5b22ecb95ceb5e9d6b5f002aec28c97788e",
+      "src/core/navigation/railwayModel.ts": "44f2bc3b5aadaaf3fd862308101d6ed19ac28fd0dc3549ccd714b692f426bb22",
+      "src/core/navigation/selection.ts": "86b2f7b238f808d56949c6cf59b02fe5dcad6f69203c11c7d854e87c0aedc1c6",
+      "src/core/navigation/teleportAvailability.ts": "e43062f39cc1622567f45220a4115a79f9557f782a1b9e88a4e1fda25c19d5f8",
+      "src/core/project/applicationInstance.ts": "7e60e98fc1c735352dd6dd8f3cfdd8b9a7176e202834d29251e83798a7513b46",
+      "src/core/project/applicationResources.ts": "e1ed103db93a3a3a63df7abf357f801ba66c98d73223de798198a8ed738375a6",
+      "src/core/project/applicationRuntime.ts": "b32190ee301524c45c8810f412f8c9da80a8829c3f05b5d7ea9c143547648df4",
+      "src/core/project/applicationValidation.ts": "7adc37961465997b1151f52e10366ab7d25cd6d5c36709b9e79c2b40bf842d7e",
+      "src/core/project/buttonVisualCatalog.ts": "668af63d1a73fabdb2a7d6d8b0f669f83fce9b1cad30e275e7a4fd72d9a7d4ff",
+      "src/core/project/featureIdentity.ts": "4a472a7a68d83fee356a2e506723923236a5368da0f4085a40691fe5f272b93a",
+      "src/core/project/navigationDefinition.ts": "5de29db541bb8e3ba22c06c62e8c67109093964fb8bdf6bc21ca45ce5bc18c96",
+      "src/core/project/railTurnouts.ts": "af36fe07b352929801d45bc1dd8928855bc25eef945ddb41b2514d6614328688",
+      "src/core/project/railwayModel.ts": "12a1fb93440c372a3885be9c10a059af141d2ade399c00f85c3329101b81af42",
+      "src/core/project/teleportAvailability.ts": "ee4c8314eb7726ed02f27e21949445291c52f15849b8d028066f19a22cbd4290",
+      "src/core/project/worldIdentity.ts": "ad8fd74921df74bde6a830b152d30ee55831ec9d083b8869f680c969d5004312",
+      "src/core/workflow/assembly.ts": "f05456b28ea40ec01b7c2ccbb52328046a3f5bbf1b6710faa96d40e1af1f0ce6",
+      "src/core/workflow/clone.ts": "2d8a73ce521990873a2a17a5f7451e9c2bc09816bc033575751d78924af0f1ee",
+      "src/core/workflow/conditions.ts": "43683978d4abf0340cdd5d4534e1114766841a1321e9316239b44a035c3c9c12",
+      "src/core/workflow/fields.ts": "46a95301055c5db6aa03f3f6aad0f148e58ace170540932a2a400b647e18ddf1",
+      "src/core/workflow/workflowAnnotations.ts": "52f53a49e77d2b5c64ed1460571087101d05a9d135076f96f6e8897ba38fba2d",
+      "src/core/workflow/workflowDrawing.ts": "8046fb686b0b0281ff6e2f6adc452af4c2331f3eb62794c26e80098468caad4a",
+      "src/core/workflow/workflowExpression.ts": "5b4278986a6ed06cf92b9855638b6f36421549357fdcd388165ac2c28fb0ca28",
+      "src/core/workflow/workflowLayout.ts": "1cd0fb130b9da5077111dfa7cb0a9444c9ff171d290a15d02c979e7997202b06",
+      "src/core/workflow/workflowValues.ts": "9693c2fba0b65260ee13ab31363f108501641e801ff8c6a727ad524d16a5eceb"
+    },
+    "sha256": "d9276ada73373a8cb24b594dd160fe1b398ac468591563051f730950a17f7e97"
+  },
+  "projectInputs": {
+    "formal-data-source-runtime": {
+      "path": ".cairn/formal-data-source-runtime.json",
+      "sha256": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38"
+    },
+    "ruleButtons": {
+      "path": "project-config/packages/openriamap-ria/environment/ruleButtons.json",
+      "sha256": "57f42999ea08bdbd4be021dbd248b6860fd0cfbecd9e2d528f22d72043239a74"
+    },
+    "sourceLinkModes": {
+      "path": "project-config/packages/openriamap-ria/environment/sourceLinkModes.json",
+      "sha256": "31eaf13b6d376d98193a32f9a8fcf3870f933ac0e222b9d53534293e70e93bbd"
+    },
+    "worlds": {
+      "path": "project-config/packages/openriamap-ria/environment/worlds.json",
+      "sha256": "e5b9ee2d1c32f68e0666c39c86e7a950effbe7e85c3a7dd416ffbcb15be7d22e"
+    }
+  },
+  "build": {
+    "entry": "scripts/config-tools/server-validation-entry.ts",
+    "lockSha256": "00f87c6ee9e8433f5a68ac0cae354092127e9b032664a74a68c3dff0d4bbc880",
+    "adoptionSha256": "14436e227145263f404924fa13cdab473b0a0fdeff26ef567daed3034605a9f0",
+    "assemblerSha256": "493f70fb46fcad7f04cb0a46ca8262df2f82f41f7afa34eaeaa0e8155e83bddf",
+    "esbuild": "0.27.7",
+    "target": "node20",
+    "inputCount": 193
+  },
+  "validator": {
+    "rulesVersion": "cairnmap-c27-production-5",
+    "sha256": "9f249e8d4fb938fcfb2f4922709f96dcf0dce4d1801411ec4de9c0f46817c0e5",
+    "manifestSha256": "d91fc91acf17bb0ec1d46f25e1a9b223aeebf9b22a0ac18ee1dd40726f2ff70d"
+  },
+  "audit": {
+    "rulesVersion": "ria-contribution-audit.v1",
+    "sha256": "31b07e06ac64de6c820d4bafda1ea29e5a301e785cb561ee32f109edb623173b",
+    "manifestSha256": "af4abad8bf76e14de89707382d3b4041c65256dffbf59909581bbf6cd9258ea0"
+  }
+}
