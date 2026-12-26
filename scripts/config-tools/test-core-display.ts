@@ -61,6 +61,9 @@ assert.equal(ok(api.hit(first,{x:box.x+1,y:box.y+1}))[0].part,'label');
 assert.deepEqual(ok(api.hit(first,{x:0,y:0})),[]);
 denied(api.layout([plan],{...m,items:[]}),'MEASUREMENT_PENDING');
 denied(api.layout([plan],{...m,items:[{...item,glyphs:[]}]}),'MEASUREMENT_PENDING');
+const delayed=rules.describeFeature({...feature,symbol:undefined,assetState:'pending'},state);
+assert(delayed.status==='limited'&&delayed.value.placeholder);
+denied(api.layout([delayed.value],m),'MEASUREMENT_PENDING');
 const placeholder=rules.describeFeature({...feature,symbol:{...feature.symbol!,status:'pending'}},state);
 assert(placeholder.status==='limited'&&placeholder.value.placeholder);
 denied(api.layout([placeholder.value],m),'MEASUREMENT_PENDING');
@@ -79,7 +82,7 @@ const old=ok(rules.describeFeature({...feature,symbol:{...feature.symbol!,anchor
 const previous=ok(api.layout([old],{...m,galleryRef:'r186'}));
 assert.equal(ok(api.hit(previous,{x:114,y:128}))[0].part,'symbol');
 assert.deepEqual(ok(api.hit(ok(api.layout([plan],m)),{x:114,y:128})),[]);
-const tie=(uid:string)=>ok(rules.describeFeature({...feature,uid,symbol:undefined,label:{text:'站点',placement:'center',
+const tie=(uid:string)=>ok(rules.describeFeature({...feature,uid,rule:{...feature.rule,display:{...feature.rule.display,symbol:{enabled:false}}},symbol:undefined,label:{text:'站点',placement:'center',
   declutter:{candidates:['C'],allowHide:true}}},state));
 const tied=ok(api.layout([tie('a'),tie('b')],{...m,items:['a','b'].map(uid=>({...item,uid}))}));
 assert.equal(tied.labels[0].id,'a');assert(!tied.labels[0].hidden);assert(tied.labels[1].hidden);
@@ -103,6 +106,28 @@ assert(compareDisplay('strict',first.labels,()=>second.labels).passed);
 const only=make(ops.slice(0,2));denied(only.layout.layout([plan],m),'LAYOUT_CONTEXT_MISMATCH');
 only.layout.dispose();only.context.dispose();
 const clicks=ok(api.hit(overlay,anchor));
+assert.equal(first.next.history.entries.length,1);
+assert.equal(first.next.history.entries[0].candidateName,first.labels[0].candidateName);
+const grid=['left','right'].map(uid=>{
+  const p=tie(uid);
+  p.style.density={enabled:true,gridSizePx:256,maxLabelsPerGrid:1};
+  return p;
+});
+const dense=ok(api.layout(grid,{...m,items:grid.map((p,i)=>({...item,uid:p.feature.uid,anchor:{x:50+i*120,y:60}}))}));
+assert.equal(dense.labels.filter(l=>!l.hidden).length,1);
+assert(dense.labels.some(l=>l.hiddenReason==='densityLimit'));
+let checks=0;
+denied(api.layout([plan],{...m,cancelled:()=>++checks===2}),'CANCELLED');
+assert.equal(ok(api.hit(dense,{x:1,y:1})).length,0);
+const off=ok(rules.describeFeature(feature,{...state,layer:{...layer,visible:false}}));
+const blank=ok(api.layout([off],{...m,items:[]}));
+assert.deepEqual(blank.drawn,[]);
+assert.deepEqual(ok(api.hit(blank,anchor)),[]);
+denied(api.hit(dense,anchor),'LAYOUT_CONTEXT_MISMATCH');
+const shifted=ok(rules.describeFeature({...feature,label:{text:'站点',placement:'E',screenOffsets:true,
+  offset:{x:26,y:-3},declutter:{candidates:['C']}}},state));
+const shiftedLabel=ok(api.layout([shifted],m)).labels[0];
+assert.equal(shiftedLabel.labelRect!.x,anchor.x+26);
 context.dispose();denied(api.hit(overlay,anchor),'LAYOUT_CONTEXT_MISMATCH');
-if(process.env.S06_RECEIPT)writeFileSync(process.env.S06_RECEIPT,JSON.stringify({plan,first,second,resized,previous,tied,clicks},null,2));
+if(process.env.S06_RECEIPT)writeFileSync(process.env.S06_RECEIPT,JSON.stringify({plan,first,second,resized,previous,tied,clicks,dense,shiftedLabel},null,2));
 console.log('S06 display contracts, projection, placement, hit and rollback OK');

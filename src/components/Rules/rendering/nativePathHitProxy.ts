@@ -1,3 +1,4 @@
+import {pathHitStyle} from '../../../core/display/hit';
 import L from 'leaflet';
 import type {FeatureRecord} from './renderPrimitives';
 export function createNativePathHitProxy(
@@ -12,13 +13,12 @@ export function createNativePathHitProxy(
   const style: L.PathOptions = {
     pane,
     color: '#000000',
-    weight: Math.max(1, visibleWeight + tolerance * 2),
+    ...pathHitStyle(type,visibleWeight,tolerance,targets),
     opacity: 0.001,
     fillColor: '#000000',
     fillOpacity: 0.001,
     interactive: true,
     className: 'ria-config-hit-proxy',
-    ...(type==='Polygon'&&targets&&(targets.boundary!==undefined||targets.interior!==undefined)?{stroke:Boolean(targets.boundary),fill:Boolean(targets.interior)}:{}),
   };
   return type === 'Polyline'
     ? L.polyline(lineLatLngs, style)

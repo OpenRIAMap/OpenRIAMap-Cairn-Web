@@ -6,6 +6,7 @@ export type {Binding};
 export * from './rules';
 export * from './layout';
 export * from './hit';
+export * from './labelCollision';
 export * from './solver';
 export * from './eligibility';
 export * from './roadDisplayPlan';

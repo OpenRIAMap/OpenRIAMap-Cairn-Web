@@ -1,3 +1,4 @@
+import {hitTolerance as nativeHitTolerance} from '../../../core/display/hit';
 import {screenVisible} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {recordMetric} from '../../../feedback/performance';
@@ -834,11 +835,6 @@ function createDeletePickPointHitProxy(latlng: L.LatLng): L.CircleMarker {
  * created for an authored V3 display plan; legacy V1 layers keep their exact
  * original event surface.
  */
-function nativeHitTolerance(displayPlan?: FeatureDisplayPlan | null): number {
-  const value = Number(displayPlan?.geometry?.hitTolerancePx);
-  return Number.isFinite(value) ? Math.min(80, Math.max(0, value)) : 0;
-}
-
 function nativeHitProxySignature(kind: string, tolerance: number, baseSize: number, enabled: boolean): string | undefined {
   // Halo cutouts also use a proxy when tolerance is zero. Its signature must
   // survive refreshes so clicks remain bound to the interactive proxy.

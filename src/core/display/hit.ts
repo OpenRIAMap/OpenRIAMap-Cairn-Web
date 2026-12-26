@@ -1,3 +1,4 @@
+import type {FeatureDisplayPlan} from './displayTypes';
 import type {Rect,XY} from './solver';
 export type Footprint =
   | {kind:'rect'; rect:Rect}
@@ -46,4 +47,18 @@ export function hits(targets:readonly Target[],p:XY):Hit[]{
     if(!seen.has(uid)&&contains(shape,p)){seen.add(uid);out.push({uid,layerId,part});}
   }
   return out;
+}
+
+export function hitTolerance(displayPlan?: FeatureDisplayPlan | null): number {
+  const value = Number(displayPlan?.geometry?.hitTolerancePx);
+  return Number.isFinite(value) ? Math.min(80, Math.max(0, value)) : 0;
+}
+
+
+export function pathHitStyle(type:string, visibleWeight:number, tolerance:number, targets?:{boundary?:boolean; interior?:boolean}){
+  return {
+    weight:Math.max(1,visibleWeight+tolerance*2),
+    ...(type==='Polygon'&&targets&&(targets.boundary!==undefined||targets.interior!==undefined)?
+      {stroke:Boolean(targets.boundary),fill:Boolean(targets.interior)}:{}),
+  };
 }

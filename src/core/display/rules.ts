@@ -23,6 +23,7 @@ export type Feature = {
   rule:{name:string; display:FeatureDisplayRuleDraft; eligible?:boolean; match?:{Class?:string;Type?:DisplayGeoType}};
   label?:{text:string; placement:LabelPlacement; offset?:XY; declutter?:Omit<LabelDeclutterConfig,'abbrev'>;
     candidatePlacement?:'aroundAnchor'|'relativeToPlacement'; screenOffsets?:boolean};
+  assetState?:'pending'|'fallback';
   symbol?:SymbolSpec;
   card?:{title:string; fields?:Record<string,string>; trades?:ReturnType<typeof tradeRows>};
 };
@@ -45,11 +46,11 @@ const validLayer=(layer:Layer)=>!!layer && text(layer.id) && Number.isFinite(lay
   typeof layer.visible==='boolean' && typeof layer.interactive==='boolean';
 export function validFeature(f:Feature) {
   return !!f && text(f.uid) && text(f.meta?.Class) && ['Points','Polyline','Polygon'].includes(f.type) &&
-    f.geometry!=null && text(f.rule?.name) && !!f.rule.display &&
+    f.geometry!=null && text(f.rule?.name) && !!f.rule.display && typeof f.rule.display==='object' && !Array.isArray(f.rule.display) &&
     (!f.symbol || (text(f.symbol.key) && ['ready','pending','missing'].includes(f.symbol.status) &&
       f.symbol.size?.length===2 && f.symbol.size.every(n=>Number.isFinite(n)&&n>0) &&
       f.symbol.anchor?.length===2 && f.symbol.anchor.every(Number.isFinite))) &&
-    (!f.label || (typeof f.label.text==='string' && text(f.label.placement) &&
+    (!f.label || (typeof f.label.text==='string' && ['center','near','N','S','E','W','NE','SE','NW','SW','aboveLine','belowLine'].includes(f.label.placement) &&
       (!f.label.offset || (Number.isFinite(f.label.offset.x)&&Number.isFinite(f.label.offset.y)))));
 }
 
@@ -84,9 +85,10 @@ export function createRules(binding:Binding){
       const style=resolveFeatureDisplayPlan(feature,rule,ctx,undefined,state);
       const visible=state.layer.visible && rule.eligible!==false &&
         (!rule.match?.Class || rule.match.Class===feature.meta.Class) && (!rule.match?.Type || rule.match.Type===feature.type) &&
+        (!style.visibility.requireSelected || !!state.selected) &&
         (!member || floorVisible(member,state.activeHost,state.selector)) &&
         shouldRenderByDisplayPlan(style,ctx,{applyModeGate:true});
-      const placeholder=!!feature.symbol && feature.symbol.status!=='ready';
+      const placeholder=feature.assetState==='pending'||(!!feature.symbol && feature.symbol.status!=='ready');
       const plan=copyData<DisplayPlan>({...identity(binding),format:'display.plan/1',view:viewOf(state),
         layer:state.layer,feature,style,visible,placeholder,interactive:visible&&state.layer.interactive});
       if(state.cancelled?.()||binding.context.disposed)return r.fail('CANCELLED');

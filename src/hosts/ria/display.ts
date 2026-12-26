@@ -19,11 +19,13 @@ export function riaDisplayFeature(config:ConfigPackageV3,record:FeatureRecord,ct
     symbol={key:marker.iconUrl||marker.iconUrlFrom||rule.name,size:[w,h],
       anchor:marker.iconAnchor??[w/2,h/2],status:marker.iconUrl?'ready':'pending'};
   }
+  const asset=marker&&'assetStatus' in marker?marker.assetStatus:undefined;
   const override=resolveConfigRuntimeCardOverride(config,record);
   return {uid:record.uid,type:record.type,worldId:ctx.worldId,meta:{Class:record.meta.Class},
     rule:{name:rule.name,display:rule.display,eligible:rule.visible?.(record,ctx,store)},
     geometry:record.multipartGeometry??record.p3??record.coords3,
     card:card??{title:String(record.featureInfo?.Name??record.uid),fields:override?{override:JSON.stringify(override)}:{}},
+    assetState:asset==='pending'?'pending':asset==='failure'?'fallback':undefined,
     symbol,label:l?.enabled?{text:String(text??''),placement:l.placement,candidatePlacement:l.candidatePlacement,
       offset:authorOffset??{x:l.offsetX??0,y:l.offsetY??0},screenOffsets:l.screenOffsets,declutter:l.declutter}:undefined};
 }
