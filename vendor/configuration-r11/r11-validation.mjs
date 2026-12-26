@@ -14115,15 +14115,17 @@ function workflowWorld(options, slots) {
   return { id: id2, prefix: resolveV3WorldPrefix(id2, config) };
 }
 var { resolvedClassification, workflowOutputSystem, assemble: assembleWorkflow } = createAssembler({
+  // Several RIA registries reference the editor during module initialization.
+  // Defer reads of their live exports until the first evaluation, irrespective of import order.
   workflowWorld,
-  resolveWorkflowFields,
-  workflowClassificationGroup,
-  recordClassificationEligible,
-  outputAcceptsClassification,
-  normalizeTableRows,
-  datasetOptions,
-  finalizeV3WorkflowRecord,
-  now: Date.now
+  now: () => Date.now(),
+  resolveWorkflowFields: (...args) => resolveWorkflowFields(...args),
+  workflowClassificationGroup: (...args) => workflowClassificationGroup(...args),
+  recordClassificationEligible: (...args) => recordClassificationEligible(...args),
+  outputAcceptsClassification: (...args) => outputAcceptsClassification(...args),
+  normalizeTableRows: (value) => normalizeTableRows(value),
+  datasetOptions: (...args) => datasetOptions(...args),
+  finalizeV3WorkflowRecord: (...args) => finalizeV3WorkflowRecord(...args)
 });
 function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
   const { outputs, slots: actual } = assembleWorkflow(workflow, slots, options);

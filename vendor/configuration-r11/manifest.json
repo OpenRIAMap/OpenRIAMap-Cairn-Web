@@ -1,7 +1,7 @@
 {
   "schemaVersion": "cairnmap.validation-kernel.v1",
   "rulesVersion": "cairnmap-c27-production-5",
-  "sha256": "dfb8ef2e89e1165af6bb81b71a38459e949c6fec01e574613ebd952256e1067c",
+  "sha256": "9c565e4c7e4ea0fe2dac50bf3abb39d82b4d5c5aec7dad8779ab54ae82b12141",
   "sourceTextEol": "LF",
   "sources": {
     ".cairn/formal-data-source-runtime.json": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38",
@@ -149,7 +149,7 @@
     "src/configStudio/workflowEditing.ts": "f9444da63e6f31ad3c81cefc7653589a0321934c48cf87082fd33a4de1a82dc7",
     "src/configStudio/workflowExpression.ts": "6997f733d991ceef3807e34c00b85fdf4aa093144c0c69406674f8416f92b521",
     "src/configStudio/workflowFieldControl.ts": "5813b55dd8e99ed071618f08f7e2cf513860d97d8bdbd9eb46f944e6db32eac7",
-    "src/configStudio/workflowKernel.ts": "05f3237964c574acc0b5fcfed9e71cc2d3f2fdc1261d50ff2c3e47d508a6862b",
+    "src/configStudio/workflowKernel.ts": "b048a6141e95716133d0baf4477516fc0e70c50b7e33f9efcc250b026a653201",
     "src/configStudio/workflowLayout.ts": "263549952ec0f90aa05f5820cf4eac04f5f8cbb608d1893dc2f80a2a41a64fb2",
     "src/configStudio/workflowPreflight.ts": "015c412111bd08d9721626ac6da1761a1f894d59c7cb79253aa672490c374f70",
     "src/configStudio/workflowRecord.ts": "9983ebd42e3f08732cfa9213d63d1d519d281ce47cd8eda8e2441c653988c0ca",

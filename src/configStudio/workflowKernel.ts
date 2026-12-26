@@ -72,8 +72,16 @@ export const evaluateV3Expression = evaluateWorkflowExpression;
 
 // Bind c27 lookup, record and legacy world semantics without importing the host into Core.
 export const {resolvedClassification,workflowOutputSystem,assemble:assembleWorkflow}=createAssembler({
-  workflowWorld,resolveWorkflowFields,workflowClassificationGroup,recordClassificationEligible,
-  outputAcceptsClassification,normalizeTableRows,datasetOptions,finalizeV3WorkflowRecord,now:Date.now,
+  // Several RIA registries reference the editor during module initialization.
+  // Defer reads of their live exports until the first evaluation, irrespective of import order.
+  workflowWorld,now:()=>Date.now(),
+  resolveWorkflowFields:(...args)=>resolveWorkflowFields(...args),
+  workflowClassificationGroup:(...args)=>workflowClassificationGroup(...args),
+  recordClassificationEligible:(...args)=>recordClassificationEligible(...args),
+  outputAcceptsClassification:(...args)=>outputAcceptsClassification(...args),
+  normalizeTableRows:value=>normalizeTableRows(value),
+  datasetOptions:(...args)=>datasetOptions(...args),
+  finalizeV3WorkflowRecord:(...args)=>finalizeV3WorkflowRecord(...args),
 });
 /** Compatibility only. Portable consumers receive slots and rows separately. */
 export function evaluateV3WorkflowOutputs(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, options: WorldInput & { classifications?: Record<string, ClassificationPath | undefined>; config?: ConfigPackageV3; coordinates?: Record<string, MultipartCoord[] | MultipartGeometry>; now?: Date } = {}): V3WorkflowRunResult {
