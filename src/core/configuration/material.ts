@@ -31,10 +31,18 @@ export function equal(a:unknown,b:unknown):boolean {
 export function readJson(text:string):unknown {
   const value:unknown=JSON.parse(text);
   const stack:Set<string>[]=[];
-  const tokens=/"(?:[^"\\]|\\.)*"|[{}[\]]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+  // JSON.parse already checked escapes. Do not backtrack over an entire embedded
+  // configuration string: a portable workspace may contain several MiB of quotes.
+  const tokens=/"|[{}[\]]|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
   let m:RegExpExecArray|null;
   while((m=tokens.exec(text))){
-    const token=m[0];
+    let token=m[0];
+    if(token==='"'){
+      let i=tokens.lastIndex;
+      while(i<text.length&&text[i]!=='"')i+=text.charCodeAt(i)===92?2:1;
+      tokens.lastIndex=i+1;
+      token=text.slice(m.index,i+1);
+    }
     if(token==='{'||token==='['){
       if(stack.length>=256)throw Error('JSON_TOO_DEEP');
       stack.push(new Set());

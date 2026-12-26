@@ -1,5 +1,45 @@
 {
   "messages": {
+    "web.studio.files": {
+      "zh": "工作区副本",
+      "en": "Workspace copies"
+    },
+    "web.studio.copyHint": {
+      "zh": "保留当前窗口。导入将在新窗口中单独编辑，仅供本地使用。",
+      "en": "Keep this window open. Import creates a separate local working copy."
+    },
+    "web.studio.export": {
+      "zh": "导出工作区",
+      "en": "Export workspace"
+    },
+    "web.studio.original": {
+      "zh": "导出升级前原稿",
+      "en": "Export pre-upgrade copy"
+    },
+    "web.studio.import": {
+      "zh": "导入为副本",
+      "en": "Import as copy"
+    },
+    "web.studio.open": {
+      "zh": "打开本地副本",
+      "en": "Open local copy"
+    },
+    "web.studio.noBackup": {
+      "zh": "未发现升级前的工作区。",
+      "en": "No pre-upgrade workspace was found."
+    },
+    "web.studio.savedCopy": {
+      "zh": "已生成工作区文件，包含编辑材料，请妥善保管。",
+      "en": "Workspace file created. Keep its editing materials private."
+    },
+    "web.studio.localOnly": {
+      "zh": "仅本地核验，远端基线未核对。",
+      "en": "Local checks only. Remote baseline not verified."
+    },
+    "web.studio.resume": {
+      "zh": "查询原发布任务（可能推进任务）",
+      "en": "Resume publication check (may advance the job)"
+    },
     "stage.auth": {
       "zh": "项目权限查询",
       "en": "Project permission lookup"

@@ -18,7 +18,7 @@
   ],
   "impacts": [
     {
-      "pattern": "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+      "pattern": "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
       "modules": [
         "*"
       ]
@@ -7148,6 +7148,42 @@
       "timingEvidence": "S07 local TSX estimate including startup.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "test-studio-core",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-studio-core.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-studio-core.ts",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/test-studio-core.ts",
+        "src/studioCore/",
+        "src/hosts/ria/studioFiles.ts",
+        "src/hosts/ria/studioPublication.ts",
+        "src/configStudio/",
+        "src/core/configuration/",
+        "src/core/workflow/",
+        "scripts/config-tools/fixtures/core-workflow.json"
+      ],
+      "modules": [
+        "studio"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "Offline workspace I/O, scoped CAS, current and historical config, workflow simulation, merge, delivery and recovery.",
+      "expectedSeconds": 18,
+      "timeoutSeconds": 160,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "S08 bounded local TSX estimate including real configuration copies.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -8843,6 +8879,11 @@
       "path": "scripts/config-tools/test-core-navigation.ts",
       "testId": "test-core-navigation",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-studio-core.ts",
+      "testId": "test-studio-core",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {
@@ -8966,7 +9007,7 @@
       "purpose": "Configuration authoring, inheritance, migration and package activation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8981,7 +9022,7 @@
         "^src/components/Search/"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8994,7 +9035,7 @@
         "^src/components/(?:Measuring|Measurement)|^src/.*[Ww]orkflow"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9008,7 +9049,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9023,7 +9064,7 @@
         "^src/(?:offline/|components/Settings/)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9037,7 +9078,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9048,7 +9089,7 @@
       "purpose": "Self-contained production build and offline shell artifacts",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9059,7 +9100,7 @@
       "purpose": "Registry completeness, conservative planning and strict aggregation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"

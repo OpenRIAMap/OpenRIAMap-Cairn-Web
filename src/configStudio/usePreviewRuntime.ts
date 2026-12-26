@@ -1,3 +1,4 @@
+import {previewFrames} from '../studioCore/editing';
 import {useEffect, useRef, useState} from 'react';
 import {createApplicationRuntime} from '../core/project/applicationInstance';
 import type {ResolvedApplicationWorld} from '../core/project/applicationTypes';
@@ -19,12 +20,11 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
   const worker = useRef<Worker>();
   const base = useRef<ConfigPackageV3>();
   const busy = useRef(false);
-  const sequence = useRef(0);
-  const project = useRef<ReturnType<typeof createApplicationRuntime>>();
+  const [frames]=useState(()=>previewFrames<ReturnType<typeof createApplicationRuntime>>());
   const [state, setState] = useState<Frame>();
 
   useEffect(() => {
-    const generation = ++sequence.current;
+    const generation = frames.begin();
     function terminate() {
       worker.current?.terminate();
       worker.current = undefined;
@@ -32,13 +32,10 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
       busy.current = false;
     }
     function publish(frame: Frame, next?: ReturnType<typeof createApplicationRuntime>) {
-      const previous = project.current;
-      project.current = next;
-      setState(frame);
-      previous?.dispose();
+      if(frames.replace(generation,next))setState(frame);
     }
     function failed(error: string) {
-      if (generation !== sequence.current) return;
+      if (!frames.accepts(generation)) return;
       terminate();
       publish({target, config, error});
     }
@@ -47,7 +44,7 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
       try {
         const current = worker.current ??= new Worker(new URL('../configRuntime/configurationWorker.ts',import.meta.url),{type:'module'});
         current.onmessage = event => {
-          if (generation !== sequence.current || event.data.generation !== generation || current !== worker.current || !busy.current) return;
+          if (!frames.accepts(generation) || event.data.generation !== generation || current !== worker.current || !busy.current) return;
           busy.current = false;
           if (!event.data.valid) return publish({target, config, error:event.data.error});
           try {
@@ -71,16 +68,15 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
         busy.current = true;
       } catch (error) { failed(String(error)); }
     }, 80);
-    return () => { clearTimeout(timer); ++sequence.current; };
-  }, [config, target]);
+    return () => { clearTimeout(timer); frames.cancel(); };
+  }, [config, target, frames]);
   useEffect(() => () => {
     worker.current?.terminate();
     worker.current = undefined;
     base.current = undefined;
     busy.current = false;
-    project.current?.dispose();
-    project.current = undefined;
-  }, []);
+    frames.close();
+  }, [frames]);
   const frame = state?.target === target ? state : undefined;
   return {
     validatedConfig:frame?.config, runtime:frame?.runtime,
