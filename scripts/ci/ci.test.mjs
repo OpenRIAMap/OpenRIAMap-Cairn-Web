@@ -12,7 +12,24 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
   assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,44);
-  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
+  const original=actual.coverage.filter(x=>!['test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation'].includes(x.testId));
+  assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
+    ['scripts/config-tools/test-core-configuration.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-data-view').map(x=>x.path),
+    ['scripts/config-tools/test-core-data-view.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-workflow').map(x=>x.path),
+    ['scripts/config-tools/test-core-workflow.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-display').map(x=>x.path),
+    ['scripts/config-tools/test-core-display.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-navigation').map(x=>x.path),
+    ['scripts/config-tools/test-core-navigation.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-studio-core').map(x=>x.path),['scripts/config-tools/test-studio-core.ts']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-ria-validation').map(x=>x.path),['scripts/config-tools/test-ria-validation.ts']);
+  for(const path of ['scripts/ria/validation.lock.json','scripts/ria/assemble-validation.mjs','src/hosts/ria/validation.ts','scripts/config-tools/test-ria-validation.ts','src/core/audit/contributionContract.mjs','src/studioCore/model.ts','src/hosts/ria/studioFiles.ts','scripts/config-tools/test-studio-core.ts','src/core/navigation/index.ts','src/hosts/ria/navigation.ts','scripts/config-tools/test-core-navigation.ts','src/core/display/solver.ts','src/hosts/ria/display.ts','scripts/config-tools/test-core-display.ts','src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
+    const plan=select(actual,[{status:'M',path}]);
+    assert.equal(plan.tests.length,actual.tests.length);
+  }
   for(const id of ['data-snapshot-sync-contract','data-snapshot-sync-browser'])assert(actual.tests.some(t=>t.id===id));
   const modes=actual.tests.filter(x=>x.sourcePath==='scripts/config-tools/test-navigation-runtime-r13.ts');assert.equal(modes.length,2);assert(modes.some(x=>x.command.includes('--canonical-only')));
  }

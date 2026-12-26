@@ -23,7 +23,7 @@ export function useMapSymbolResources(config: ConfigPackageV3 | undefined, world
     let worlds = cache.get(raw); if (!worlds) { worlds = new Map(); cache.set(raw, worlds); }
     let collected = worlds.get(world);
     if (!collected) {
-      const all = raw.filter(record => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? world)) === normalizeRuleSourceWorldId(world));
+      const all = raw.filter(record => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? world), config.application?.worlds) === normalizeRuleSourceWorldId(world, config.application?.worlds));
       collected = collectSymbolDemands(config, all, world, new FeatureStore(all, { configuration: config })); worlds.set(world, collected);
     }
     const required = collected;

@@ -88,7 +88,22 @@ try:
     requests=state['requests'].copy();time.sleep(.5);assert requests==state['requests']
     checks.append('cancel is reversible; confirmed clear leaves live images and unrelated data intact, does not refill itself')
     b.click('补齐资源');ready(b)
+    # A devtools selection or a detached node may outlive its marker. Hold
+    # the actual images through hide, show and unmount to rule out GC cleanup.
+    b.wait('[...document.images].filter(e=>e.src.startsWith("blob:")&&e.closest(".leaflet-container")&&e.naturalWidth>0).length>=5',30)
+    assert b.evaluate('(()=>{window.retainedSymbols=Array.from(document.querySelectorAll(".leaflet-container img")).filter(e=>e.src.startsWith("blob:"));return retainedSymbols.length})()')>=5
+    b.click('显示开关')
+    b.wait('retainedSymbols.every(e=>!e.isConnected)',30)
+    assert b.evaluate('symbolTest.symbolObjectUrlStats().imageReferences')>=5
+    b.click('显示开关')
+    b.wait('[...document.images].filter(e=>e.src.startsWith("blob:")&&e.closest(".leaflet-container")&&e.naturalWidth>0).length>=5',30)
+    held=b.evaluate('retainedSymbols.push(...Array.from(document.querySelectorAll(".leaflet-container img")).filter(e=>e.src.startsWith("blob:")))')
+    started=time.monotonic()
     b.click('挂载开关');b.wait('symbolTest.symbolObjectUrlStats().imageReferences===0',30)
+    elapsed=time.monotonic()-started
+    assert b.evaluate('retainedSymbols.every(e=>!e.isConnected)')
+    checks.append({'case':'hidden symbols survive and permanently unmounted images release even while reachable','held':held,'seconds':elapsed,'after':b.evaluate('symbolTest.symbolObjectUrlStats()')})
+    b.evaluate('delete window.retainedSymbols')
     b.click('挂载开关');b.wait('[...document.images].filter(e=>e.src.startsWith("blob:")&&e.closest(".leaflet-container")).length>=5',30)
     b.click('切换主题');b.screenshot('symbol-cache-dark.png')
     checks.append('image DOM ownership releases on unmount and reattaches without premature Blob revocation')
@@ -130,7 +145,8 @@ try:
     close(b);b=page(block=True);b.wait('symbolTest.symbolCacheStatus("zth").failed>0',30)
     assert not status(b)['ready'];checks.append('corrupted persistent bytes fail integrity checking and are never reported ready')
     b.call('Network.setBlockedURLs',{'urls':[]});b.click('补齐资源');ready(b);checks.append('online repair replaces corrupted bytes with verified content')
-    close(b);b=page(denied=True);b.wait('symbolTest.symbolCacheStatus("zth").uncacheable>0&&Boolean(symbolTest.symbolCacheStatus("zth").error)',60)
+    # Storage rejection and the fallback images decoding are independent.
+    close(b);b=page(denied=True);b.wait('symbolTest.symbolCacheStatus("zth").uncacheable>0&&Boolean(symbolTest.symbolCacheStatus("zth").error)&&[...document.querySelectorAll(".leaflet-marker-icon img,img.leaflet-marker-icon")].filter(e=>e.isConnected&&e.naturalWidth>0).length>=5',60)
     assert not status(b)['ready'];assert len(visible(b))>=5
     checks.append('denied IndexedDB retains online display and reports unavailable storage without false readiness')
     b.screenshot('symbol-cache-storage-denied.png');assert not b.errors,b.errors;close(b);b=None

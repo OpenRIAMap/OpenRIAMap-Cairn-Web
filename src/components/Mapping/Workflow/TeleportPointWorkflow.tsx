@@ -1,13 +1,15 @@
 import {coreMessage} from '../../../i18n/web';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
 // File: src/components/Mapping/Workflow/TeleportPointWorkflow.tsx
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {useRuleDataStore} from '@/store/ruleDataStore';
+import {subscribeTemporaryView,temporaryViewRevision} from '@/components/Rules/data/temporaryRuleSession';
+import { useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkflowComponentProps, WorldPoint } from './WorkflowHost';
 import * as wfRegistry from './workflowRegistryLabels';
 import AppButton from '@/components/ui/AppButton';
 import { EXT_VALUE_TYPE_TEXT, listCatalogClassOptions, type FeatureKey } from '@/legacy/formats/featureFormats';
 import { listHubReturnPoints, type HubReturnPoint } from '@/components/Navigation/teleportHubReturnPoints';
-import { loadRuleItemsForWorld } from '@/components/Rules/data/ruleDataSources';
+import { loadEffectiveRuleItemsForWorld } from '@/components/Rules/data/effectiveRuleItems';
 import WorkflowFeatureSearchSelect, { type SearchSelectConfig } from './WorkflowFeatureSearchSelect';
 
 const WF_KEY = 'tpp_point';
@@ -99,13 +101,8 @@ function toNumOrUndefined(raw: string) {
 
 type WarpOption = { id: string; i2d: string; name: string };
 
-const WRP_POOL_CACHE: Record<string, WarpOption[]> = {};
-
 async function loadWarpPool(worldId: string): Promise<WarpOption[]> {
-  const cached = WRP_POOL_CACHE[worldId];
-  if (cached) return cached;
-
-  const arr = await loadRuleItemsForWorld(worldId);
+  const {items:arr} = await loadEffectiveRuleItemsForWorld(worldId);
   const out: WarpOption[] = [];
   for (const item of arr) {
     if (!item || typeof item !== 'object') continue;
@@ -124,7 +121,6 @@ async function loadWarpPool(worldId: string): Promise<WarpOption[]> {
   for (const o of out) map.set(o.id, o);
   const list = Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hans-CN'));
 
-  WRP_POOL_CACHE[worldId] = list;
   return list;
 }
 
@@ -318,6 +314,9 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
   }, [worldId]);
 
   // warp 点检索池（当前世界预挂载的 WRP 要素）
+  const dataset=useRuleDataStore(state=>state.datasets[worldId]);
+  const source=useRuleDataStore(state=>state.dataSource);
+  const revision=useSyncExternalStore(subscribeTemporaryView,temporaryViewRevision);
   const [warpPool, setWarpPool] = useState<WarpOption[]>([]);
   const [warpPoolError, setWarpPoolError] = useState<string>('');
 
@@ -339,7 +338,7 @@ export default function TeleportPointWorkflow(props: WorkflowComponentProps) {
     return () => {
       cancelled = true;
     };
-  }, [worldId]);
+  }, [worldId,dataset,source,revision]);
   // Warp 点检索池扩展：除预挂载 WRP 外，也纳入当前已绘制的图层列表中的 WRP（即使未挂载）
   const warpPoolFromLayers = useMemo((): WarpOption[] => {
     const fn = (bridge as any)?.getCommittedLayerJsonInfos as

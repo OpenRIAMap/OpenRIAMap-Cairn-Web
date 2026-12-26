@@ -1,3 +1,4 @@
+import {registeredComponent} from '../../../core/workflow/external';
 import {coreMessage} from '../../../i18n/web';
 // File: src/components/Mapping/Workflow/WorkflowHost.tsx
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
@@ -204,7 +205,7 @@ export default function WorkflowHost(props: WorkflowHostProps) {
   }, []);
 
   const WorkflowComponent = useMemo(() => {
-    return registry?.[workflowKey] ?? null;
+    return registeredComponent(registry,workflowKey) ?? null;
   }, [registry, workflowKey]);
 
   if (!WorkflowComponent) {

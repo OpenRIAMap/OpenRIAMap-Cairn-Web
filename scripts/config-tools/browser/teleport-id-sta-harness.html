@@ -21,7 +21,16 @@ await put(catalog,{schemaVersion:'openriamap.world-chunk-catalog.v2',worldId:'zt
 const hash=await put(manifest,{schemaVersion:'openriamap.world-release-manifest.v3',runtime:{railwayModel:'rail-v2',minimumConfigurationContract:26,configurationSha256:'2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a',readerProtocol:'openriamap.formal-release-reader.v4'},worldId:'zth',releaseId:rid,chunkCatalogKeys:[catalog],featureCount:records.length,chunkCount:1});
 await put('current/worlds/_release-set.json',{schemaVersion:'openriamap.current-release-set.v3',releaseId:rid,publicationId:rid,formalVersion:1,publicationVersion:1,indexRevision:1,worlds:['zth'],worldBindings:[{worldId:'zth',authorityGroupId:'isolated-browser',worldVersion:1,bindingRevision:1,dataReleaseId:rid,worldManifestKey:manifest,worldManifestSha256:hash.sha256,contentSha256:integrity.sha256,operationId:rid,updatedAt:'2026-12-21T00:00:00Z'}]});
 await put('current/worlds/zth.json',{schemaVersion:'openriamap.current-world.v2',worldId:'zth',releaseId:rid,formalVersion:1,worldManifestKey:manifest,worldManifestSha256:hash.sha256});
-const originalFetch=window.fetch.bind(window);window.fetch=async(input,init)=>{const url=new URL(String(input),location.href);if(url.pathname==='/image-library/qa-corrupt.png')return new Response('invalid-image-bytes',{headers:{'content-type':'image/png'}});if(url.hostname!=='teleport-sta-fixture.invalid')return originalFetch(input,init);const body=documents.get(decodeURIComponent(url.pathname.slice(1)));if(!body)throw Error('Unexpected isolated fixture request '+url);return new Response(body,{headers:{'content-type':'application/json'}});};
+// The r176 example uses 溯铁_大.png, retired from the live gallery at r187.
+// Freeze its r186 bytes with the other fixture inputs. Keep the requested URL,
+// browser decoding, halo assertions and both negative cases unchanged.
+const originalFetch=window.fetch.bind(window);
+const bureauLogo = await originalFetch('../fixtures/teleport-id-sta-bureau-T.png').then(response => response.arrayBuffer());
+const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256',bureauLogo))].map(n=>n.toString(16).padStart(2,'0')).join('');
+if(digest!=='71308088267ff4aa8735aa25251e50e0c399a39b7f5195f0ad0ee9717ec6c0f7')throw Error('Invalid historical station fixture');
+window.fetch=async(input,init)=>{const url=new URL(String(input),location.href);
+if(url.pathname===encodeURI('/image-library/溯铁_大.png'))return new Response(bureauLogo,{headers:{'content-type':'image/png'}});
+if(url.pathname==='/image-library/qa-corrupt.png')return new Response('invalid-image-bytes',{headers:{'content-type':'image/png'}});if(url.hostname!=='teleport-sta-fixture.invalid')return originalFetch(input,init);const body=documents.get(decodeURIComponent(url.pathname.slice(1)));if(!body)throw Error('Unexpected isolated fixture request '+url);return new Response(body,{headers:{'content-type':'application/json'}});};
 setRuntimeConfiguration(config);applyApplicationSettings(config.application);
 const h=React.createElement,plan=compileWorkflowEditPlan(config.workflows.find(w=>w.id==='v3-editor-tpp'),config),entrance=records.find(r=>r.Kind==='TPP');
 const staNode=config.nodes.find(n=>n.path.class==='RIL'&&n.path.kind==='STA');

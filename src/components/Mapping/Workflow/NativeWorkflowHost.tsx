@@ -33,12 +33,12 @@ export function NativeWorkflowHost({ config, workflow, bridge, getRecords, regis
   onExit: () => void;readOnly?:boolean;
 }) {
   // A running workflow cannot change underneath an author saving a new package.
-  const [snapshot] = useState(() => ({ config: structuredClone(config), workflow: migrateWorkflowDrawings(workflow), world: normalizeV3WorldId(bridge.getCurrentWorldId()) }));
+  const [snapshot] = useState(() => ({ config: structuredClone(config), workflow: migrateWorkflowDrawings(workflow), world: normalizeV3WorldId(bridge.getCurrentWorldId(), config) }));
   const [initialActor]=useState(()=>prefillUser('',bridge.getEditorId()));
   const actorRef=useRef(initialActor);
   useEffect(()=>{bridge.setEditorId(initialActor);},[initialActor]);
   const [roleSelection]=useState<{paths:Map<string,ClassificationPath>;datasets:Map<string,string|undefined>;active?:RailCaptureRole}>(()=>({paths:new Map(),datasets:new Map()}));
-  const worldMismatch = normalizeV3WorldId(bridge.getCurrentWorldId()) !== snapshot.world;
+  const worldMismatch = normalizeV3WorldId(bridge.getCurrentWorldId(), snapshot.config) !== snapshot.world;
   const bridgeRef = useRef(bridge); bridgeRef.current = bridge;
   const [session] = useState(()=>new NativeDrawingSession(()=>bridgeRef.current,snapshot.workflow));
   const [previews]=useState(()=>new NativeDrawingPreviews(()=>bridgeRef.current));
@@ -75,14 +75,14 @@ export function NativeWorkflowHost({ config, workflow, bridge, getRecords, regis
       if(readOnly)throw Error(coreMessage('core.NativeWorkflowHost.37bb28a32924'));session.activate(outputId,geometry);syncPreviews();
     }}
     onCaptureGeometry={(outputId, geometry) => {
-      if(normalizeV3WorldId(bridgeRef.current.getCurrentWorldId())!==snapshot.world)throw new Error(coreMessage('core.NativeWorkflowHost.a199bb57233b'));
+      if(normalizeV3WorldId(bridgeRef.current.getCurrentWorldId(), snapshot.config)!==snapshot.world)throw new Error(coreMessage('core.NativeWorkflowHost.a199bb57233b'));
       const draft=session.capture(outputId);
       if(draft.geometry.type!==geometry)throw new Error(coreMessage('core.NativeWorkflowHost.4c5a9a223031'));
       const point=draft.point??firstMultipartCoordinate(draft.geometry)??undefined;
       return {geometry:draft.geometry,coordinates:flattenMultipartCoordinates(draft.geometry),point};
     }}
     onSubmit={outputs => {
-      if(normalizeV3WorldId(bridgeRef.current.getCurrentWorldId())!==snapshot.world)throw Error(coreMessage('core.NativeWorkflowHost.807d9f301386'));
+      if(normalizeV3WorldId(bridgeRef.current.getCurrentWorldId(), snapshot.config)!==snapshot.world)throw Error(coreMessage('core.NativeWorkflowHost.807d9f301386'));
       if(bridgeRef.current.prepareDrawingTransition?.()===false)throw Error(coreMessage('core.NativeWorkflowHost.ef2830c47878'));
       assertStructureTargets(snapshot.config,outputs.map(output=>output.record),getRecords());
       if(readOnly)throw Error(coreMessage('core.NativeWorkflowHost.37bb28a32924'));onCommit(snapshot.config,snapshot.workflow,outputs);exit();

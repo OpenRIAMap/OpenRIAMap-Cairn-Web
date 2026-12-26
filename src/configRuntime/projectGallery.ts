@@ -25,8 +25,13 @@ const listeners = new Set<() => void>();
 export const projectAssetsEnabled = () => import.meta.env?.VITE_CAIRN_PROJECT_ASSETS_ENABLED === 'true';
 export const getProjectGallery = () => active;
 export function subscribeProjectGallery(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; }
-export function activateProjectGallery(gallery: ProjectGallery | undefined) { active = gallery; for (const listener of listeners)
-    listener(); }
+export function activateProjectGallery(gallery: ProjectGallery | undefined, deferred?:Array<()=>void>) {
+    active = gallery;
+    for (const listener of listeners) {
+        if(deferred) deferred.push(listener);
+        else listener();
+    }
+}
 export function projectAssetsReadRoot(): string {
     const binding = import.meta.env?.VITE_CAIRN_PROJECT_ASSETS_READ_BASE_URL
         || 'https://openriamap-cairn-data-1433163128.cos.ap-shanghai.myqcloud.com/project-assets';

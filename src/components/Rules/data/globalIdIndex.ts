@@ -1,4 +1,4 @@
-import { loadRuleItemsForWorld } from '@/components/Rules/data/ruleDataSources';
+import { loadRuleDataSnapshotForWorld } from '@/components/Rules/data/ruleDataSources';
 import {indexFeatureIdentity,resolveFeatureIdentity} from '@/core/project/featureIdentity';
 import { pickIdFieldValue } from '@/components/Rules/rendering/renderPrimitives';
 
@@ -17,14 +17,8 @@ export type TempLayerIdCandidate = {
   classCode?: string;
 };
 
-type CacheEntry = {
-  builtAt: number;
-  index: Map<string, GlobalDbIdHit>;
-};
-
-// 轻量缓存：避免用户反复点“临时挂载”时重复拉全库文件
-const CACHE_TTL_MS = 60_000;
-const cache: Record<string, CacheEntry | undefined> = {};
+// The projection array is the authority for this lookup, never the world name alone.
+const cache = new WeakMap<object, Map<string, GlobalDbIdHit>>();
 
 function pickAnyName(obj: any): string {
   if (!obj || typeof obj !== 'object') return '';
@@ -50,13 +44,10 @@ function pickAnyName(obj: any): string {
 }
 
 
-async function buildGlobalDbIdIndex(worldId: string): Promise<Map<string, GlobalDbIdHit>> {
-  const now = Date.now();
-  const c = cache[worldId];
-  if (c && now - c.builtAt < CACHE_TTL_MS) return c.index;
-
+function buildGlobalDbIdIndex(items:Record<string,unknown>[]):Map<string, GlobalDbIdHit> {
+  const existing=cache.get(items);
+  if(existing)return existing;
   const index = new Map<string, GlobalDbIdHit>();
-  const items = await loadRuleItemsForWorld(worldId);
   for (const obj of items) {
     if (!obj || typeof obj !== 'object') continue;
     const cls = String((obj as any).Class ?? (obj as any).subType ?? (obj as any).Type ?? '');
@@ -65,7 +56,7 @@ async function buildGlobalDbIdIndex(worldId: string): Promise<Map<string, Global
     if (!id || index.has(id)) continue;
     index.set(id, { file: '[world-dataset]', id, name: pickAnyName(obj) });
   }
-  cache[worldId] = { builtAt: now, index };
+  cache.set(items,index);
   return index;
 }
 
@@ -95,7 +86,8 @@ export async function checkTempMountIdConflicts(params: {
   }
   if (messages.length > 0) return messages;
 
-  const index = await buildGlobalDbIdIndex(worldId);
+  const {items}=await loadRuleDataSnapshotForWorld(worldId);
+  const index = buildGlobalDbIdIndex(items);
   for (const c of candidates) {
     const id = String(c.id ?? '').trim();
     if (!id) continue;
@@ -133,7 +125,7 @@ export async function checkTempMountIdConflictsDetailed(params: {
     return { messages, conflictIds: Array.from(new Set(conflictIds)), internalConflict };
   }
 
-  const items=await loadRuleItemsForWorld(worldId);
+  const {items}=await loadRuleDataSnapshotForWorld(worldId);
   if(items.some(row=>row.OID!==undefined)||candidates.some(row=>row.oid!==undefined)){
     const rows=items.map(row=>({worldId,classCode:String(row.Class??''),featureId:String(row.ID??''),oid:row.OID,name:pickAnyName(row)}));
     const index=indexFeatureIdentity(rows),replacementOids=new Set<unknown>(),releasedIds=new Set<string>();
@@ -168,7 +160,7 @@ export async function checkTempMountIdConflictsDetailed(params: {
     }
     return {messages,conflictIds,internalConflict};
   }
-  const index = await buildGlobalDbIdIndex(worldId);
+  const index = buildGlobalDbIdIndex(items);
   for (const c of candidates) {
     const id = String(c.id ?? '').trim();
     if (!id) continue;

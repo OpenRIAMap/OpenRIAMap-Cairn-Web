@@ -1,15 +1,14 @@
 import {webMessage} from '../i18n/web';
 import {isOfflineMode} from '../offline/mode';
-import {getFormalConfiguration,subscribeFormalConfiguration} from '@/configRuntime/formalConfiguration';
 import {remoteError,remoteState} from '../feedback/remoteFeedback';
-import {ConfigurationDifferences,type ConfigurationDifference} from './ConfigurationDifferences';
+import {ConfigurationDifferences} from './ConfigurationDifferences';
 import {DiagnosticGroups} from './DiagnosticGroups';
 import {editVersionName} from './editAudit';
 import { checkPublicationWebDeployment, publicationTargetLabel, type PublicationWebState } from './publicationDeployment';
 import {HelpLabel} from './SettingHelp';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ConfigDialog } from './ConfigDialog';
-import type { ConfigPackageV3, MountedFeatureRecord,ConfigValidationReport } from './types';
+import type { ConfigPackageV3, MountedFeatureRecord } from './types';
 import { validateConfigPackage } from './runtime';
 import { buildConfigPackageArchive, buildTemporaryConfigArchive, downloadConfigPackage } from './package';
 import {useWorkspaceState} from './ConfigBootstrap';
@@ -20,17 +19,9 @@ import { readDurableActiveConfig, stableConfigText } from './defaultConfigProvid
 import { CONFIGURATION_RULES_VERSION, readFormalIdentity, sha256Bytes, type ConfigurationIdentity } from '../configRuntime/formalConfiguration';
 
 type Gate = { snapshot: string; records: string; base: string; rules: string; run: WorkspaceValidation };
-type ServerResult = { jobId?:string; state?:string; revision?:number; configSha256?:string; report?:ConfigValidationReport; identity?:ConfigurationIdentity; upload?:{url:string;headers?:Record<string,string>}; receipt?:string; error?:string; code?:string; message?:string; diagnosticId?:string; actor?:string; summary?:string[];differences?:ConfigurationDifference; manifestSha256?:string; archiveSha256?:string };
-async function command(operation: string, body: Record<string, unknown> = {}): Promise<ServerResult> {
-  const response = await fetch('/api/config-publication', { method:'POST', credentials:'same-origin', headers:{'content-type':'application/json'}, body:JSON.stringify({operation,...body}) });
-  const result = await response.json() as ServerResult;
-  if (!response.ok || result.error&&!result.jobId) {
-    const message=result.message ?? result.error ?? `发布请求失败（${response.status}）。`;
-    const code=result.code??result.error;
-    throw Error((code&&code!==message?code+': ':'')+message+(result.diagnosticId?` 诊断编号：${result.diagnosticId}`:''));
-  }
-  return result;
-}
+import {command,type ServerResult} from '../hosts/ria/studioPublication';
+import {detachedWorkspace} from './workspaceStorage';
+import {freezeSubmission,checkpoint} from './workspaceController';
 
 export function GlobalPackageControls({ config, validationBaseline, records = [], hasDraft, formalBlocked=false, onValidated, onSaved, onMessage }: { config:ConfigPackageV3; validationBaseline?:ConfigPackageV3; records?:MountedFeatureRecord[]; hasDraft:boolean; formalBlocked?:boolean; onValidated?:(run:WorkspaceValidation)=>void; onSaved:(value:ConfigPackageV3)=>void; onMessage:(value:string)=>void }) {
   const workspace=useWorkspaceState();const language=config.application?.preferences.language??'zh';
@@ -47,15 +38,15 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
   const operationId=useRef(crypto.randomUUID());
   const snapshot = useMemo(()=>stableConfigText(config),[config]);
   const recordText = useMemo(()=>stableConfigText(records),[records]);
-  const candidate = useRef<{config:ConfigPackageV3;blob:Blob;snapshotHash:string;archiveHash:string;requestId:string;baseKey:string}>();
+  const candidate = useRef<{config:ConfigPackageV3;generation:number;blob:Blob;snapshotHash:string;archiveHash:string;requestId:string;baseKey:string}>();
   const live = useRef({snapshot,recordText,hasDraft,base}); live.current={snapshot,recordText,hasDraft,base};
   const baseKey=base?stableConfigText(base):'';
   const checked = !!gate && !hasDraft && gate.snapshot===snapshot && gate.records===recordText && gate.rules===CONFIGURATION_RULES_VERSION && currentValidation(gate.run,workspace.generation);
   const downloadReady = checked && !formalBlocked && gate.run.report.valid;
   const baselineMatches = Boolean(base && workspace.baselineIdentity && stableConfigText(workspace.baselineIdentity) === baseKey);
-  const valid = downloadReady && baselineMatches && gate.base === baseKey;
+  const valid = !detachedWorkspace && !isOfflineMode() && downloadReady && baselineMatches && gate.base === baseKey;
   const inform = (value:string)=>{const text=remoteError(value,language);setMessage(text);onMessage(text);};
-  useEffect(()=>{if(isOfflineMode()){const local=()=>setBase(getFormalConfiguration()?.identity);local();return subscribeFormalConfiguration(local);}let active=true;const check=()=>void readFormalIdentity().then(value=>{if(active)setBase(value);}).catch(error=>{if(active){setBase(undefined);setGate(undefined);inform(String(error));}});check();const timer=setInterval(check,60000);window.addEventListener('focus',check);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',check);};},[]);
+  useEffect(()=>{if(detachedWorkspace||isOfflineMode()){setBase(undefined);return;}let active=true;const check=()=>void readFormalIdentity().then(value=>{if(active)setBase(value);}).catch(error=>{if(active){setBase(undefined);setGate(undefined);inform(String(error));}});check();const timer=setInterval(check,60000);window.addEventListener('focus',check);return()=>{active=false;clearInterval(timer);window.removeEventListener('focus',check);};},[]);
   useEffect(()=>{setGate(current=>current&&!hasDraft&&current.snapshot===snapshot&&current.records===recordText&&current.run.generation===workspace.generation?current:undefined);},[snapshot,recordText,hasDraft,workspace.generation]);
   // A remote baseline change after activation must not erase the tracked task.
   useEffect(()=>{setServer(undefined);setWeb(undefined);setAuthenticated(false);candidate.current=undefined;setWarningsAccepted(false);setServerRevision(0);operationId.current=crypto.randomUUID();},[snapshot,recordText,hasDraft]);
@@ -65,8 +56,9 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     void checkPublicationWebDeployment(server.identity,abort.signal).then(async result=>{
       if(abort.signal.aborted)return;setWeb(result);
       const value=candidate.current;
+      if(value&&server.jobId!==checkpoint().frozen?.jobId)return;
       if(result.state==='ready'&&value&&server.identity)try{
-        const saved=await acknowledgePublishedWorkspace(server.identity,value.config,result.source,result.gallerySha256);onSaved(saved);setBase(server.identity);inform('正式发布身份与正文摘要已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
+        const saved=await acknowledgePublishedWorkspace(server.identity,value.config,result.source,result.gallerySha256,value.generation);onSaved(saved);setBase(server.identity);inform('正式发布身份与正文摘要已确认，已发布审计保留在发布包中；后续编辑从新的正式基线开始。');
       }catch(error){inform(String(error));}
     }).finally(()=>{if(!abort.signal.aborted)setWebChecking(false);});
     return()=>abort.abort();
@@ -101,6 +93,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
   const verifyUploadBaseline = async () => {
+    if(detachedWorkspace||isOfflineMode())throw Error(webMessage('web.studio.localOnly'));
     const current = await readFormalIdentity();
     if (!base || stableConfigText(current) !== baseKey) {
       setBase(current);
@@ -108,7 +101,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     }
   };
   const prepare = async()=>{
-    const assertCurrent=()=>{if(!valid||live.current.hasDraft||live.current.snapshot!==snapshot||live.current.recordText!==recordText||stableConfigText(live.current.base)!==baseKey)throw Error(webMessage('web.GlobalPackageControls.36f081a355f5'));};
+    const assertCurrent=()=>{if(!valid||getWorkspaceState().generation!==gate?.run.generation||live.current.hasDraft||live.current.snapshot!==snapshot||live.current.recordText!==recordText||stableConfigText(live.current.base)!==baseKey)throw Error(webMessage('web.GlobalPackageControls.36f081a355f5'));};
     assertCurrent();
     await verifyUploadBaseline();
     assertCurrent();
@@ -118,7 +111,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     const next={...config,revision},report=validateConfigPackage(next,records);
     if(!report.valid)throw Error(webMessage('web.GlobalPackageControls.38de2698eee1'));
     const blob=await buildConfigPackageArchive(next,report);
-    const value={config:next,blob,snapshotHash:await sha256Bytes(new TextEncoder().encode(stableConfigText(next))),archiveHash:await sha256Bytes(await blob.arrayBuffer()),requestId:operationId.current,baseKey};
+    const value={config:next,generation:gate!.run.generation,blob,snapshotHash:await sha256Bytes(new TextEncoder().encode(stableConfigText(next))),archiveHash:await sha256Bytes(await blob.arrayBuffer()),requestId:operationId.current,baseKey};
     assertCurrent();
     candidate.current=value;return value;
   };
@@ -155,16 +148,40 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       const value=await prepare();
       const grant=await command('prepare',{requestId:value.requestId,snapshotSha256:value.snapshotHash,baseSha256:base!.configSha256,archiveSha256:value.archiveHash,byteLength:value.blob.size,proposedRevision:value.config.revision});
       if(grant.revision!==undefined&&grant.revision!==value.config.revision){setServerRevision(grant.revision);candidate.current=undefined;setAuthenticated(false);setServer(grant);throw Error('服务端已保留修订号 r'+grant.revision+webMessage('web.GlobalPackageControls.4108b1449acb'));}
+      if(!grant.jobId||value.generation!==getWorkspaceState().generation)throw Error('CANDIDATE_STALE');
+      await freezeSubmission({jobId:grant.jobId,requestId:value.requestId,generation:value.generation,config:value.config,
+        snapshotHash:value.snapshotHash,archiveHash:value.archiveHash});
       if(grant.upload){const response=await fetch(grant.upload.url,{method:'PUT',headers:grant.upload.headers,body:value.blob});if(!response.ok)throw Error(webMessage('web.GlobalPackageControls.2a558f59b43f'));}
-      const result=await command('preflight',{jobId:grant.jobId,requestId:value.requestId});setServer({...result,jobId:grant.jobId});
+      const result=await command('preflight',{jobId:grant.jobId,requestId:value.requestId});if(result.jobId&&result.jobId!==grant.jobId)throw Error('RECEIPT_MISMATCH');
+      if(value!==candidate.current||value.generation!==getWorkspaceState().generation)throw Error('CANDIDATE_STALE');
+      setServer({...result,jobId:grant.jobId});
       if(result.revision!==undefined&&result.revision!==value.config.revision){candidate.current=undefined;setAuthenticated(false);throw Error(webMessage('web.GlobalPackageControls.7a3f50382a34'));}
       inform(result.report?.valid?'服务端核验通过，请检查版本、摘要和提示后确认发布。':'服务端正在核验；可查询进度。');
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
-  const publish = async()=>{setBusy(true);try{await verifyUploadBaseline();const result=await command('confirm',{jobId:server?.jobId,receipt:server?.receipt,requestId:candidate.current?.requestId,warningsAccepted});setServer(result);inform(`配置发布任务：${remoteState(result.state??'queued',language)}。`);}catch(error){inform(String(error));}finally{setBusy(false);}};
-  const refresh = async()=>{setBusy(true);try{const result=await command('status',{jobId:server?.jobId,requestId:candidate.current?.requestId});setServer(result);inform(`发布阶段：${remoteState(result.state??'',language)}${result.error?'；'+remoteError(result.error,language):''}`);}catch(error){inform(String(error));}finally{setBusy(false);}};
+  const publish = async()=>{setBusy(true);try{
+    const submitted=candidate.current;
+    if(!submitted||!valid||!server?.jobId||confirmation.current===server.jobId)throw Error('OBSERVE_OR_RESUME');
+    await verifyUploadBaseline();
+    if(submitted!==candidate.current||submitted.generation!==getWorkspaceState().generation)throw Error('CANDIDATE_STALE');
+    confirmation.current=server.jobId;
+    const result=await command('confirm',{jobId:server?.jobId,receipt:server?.receipt,requestId:candidate.current?.requestId,warningsAccepted});
+    if(result.jobId&&result.jobId!==server.jobId)throw Error('RECEIPT_MISMATCH');
+    if(submitted!==candidate.current||submitted.generation!==getWorkspaceState().generation)throw Error('CANDIDATE_STALE');
+    setServer({...result,jobId:server.jobId});inform(`配置发布任务：${remoteState(result.state??'queued',language)}。`);}catch(error){inform(String(error));}finally{setBusy(false);}};
+  const confirmation=useRef<string>();
+  const refresh = async()=>{setBusy(true);try{
+    const prior=checkpoint().frozen;
+    const jobId=server?.jobId??prior?.jobId;
+    const requestId=candidate.current?.requestId??prior?.requestId;
+    if(!jobId||!requestId)throw Error('JOB_UNKNOWN');
+    const result=await command('status',{jobId,requestId});
+    if(result.jobId&&result.jobId!==jobId)throw Error('RECEIPT_MISMATCH');
+    if(candidate.current?.requestId===requestId)setServer({...result,jobId});inform(`发布阶段：${remoteState(result.state??'',language)}${result.error?'；'+remoteError(result.error,language):''}`);}catch(error){inform(String(error));}finally{setBusy(false);}};
   const warning=server?.report?.issues.some(issue=>issue.severity==='warning');
-  return <><button type="button" className="rounded border px-3 py-1.5 text-sm disabled:opacity-40" disabled={busy||hasDraft} onClick={()=>void validate()}>{webMessage('web.GlobalPackageControls.121d0b0f6d9b')}</button><button type="button" className="rounded border border-violet-300 px-3 py-1.5 text-sm disabled:opacity-40" disabled={!checked||busy} onClick={()=>{setCacheFailure('');setTemporaryOpen(true);}}>{webMessage('web.GlobalPackageControls.a6bb11cd34d3')}</button><button type="button" className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={!downloadReady||busy} onClick={()=>setOpen(true)}>{webMessage('web.GlobalPackageControls.b3846924e5b0')}</button>
+  return <>{(detachedWorkspace||isOfflineMode())?<span role="status">{webMessage('web.studio.localOnly')}</span>:null}
+    {!server&&!detachedWorkspace&&!isOfflineMode()&&workspace.pendingJob?<button type="button" disabled={busy} onClick={()=>void refresh()}>{webMessage('web.studio.resume')} · {workspace.pendingJob}</button>:null}
+    <button type="button" className="rounded border px-3 py-1.5 text-sm disabled:opacity-40" disabled={busy||hasDraft} onClick={()=>void validate()}>{webMessage('web.GlobalPackageControls.121d0b0f6d9b')}</button><button type="button" className="rounded border border-violet-300 px-3 py-1.5 text-sm disabled:opacity-40" disabled={!checked||busy} onClick={()=>{setCacheFailure('');setTemporaryOpen(true);}}>{webMessage('web.GlobalPackageControls.a6bb11cd34d3')}</button><button type="button" className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={!downloadReady||busy} onClick={()=>setOpen(true)}>{webMessage('web.GlobalPackageControls.b3846924e5b0')}</button>
     <ConfigDialog open={temporaryOpen} title={webMessage('web.GlobalPackageControls.a6bb11cd34d3')} onClose={()=>setTemporaryOpen(false)} busy={busy}>
       <p>{config.packageId}{webMessage('web.GlobalPackageControls.a665b7a74d12')}{config.revision}{webMessage('web.GlobalPackageControls.9c348ee2ed0b')}{config.contractRevision}</p>
       <p>{webMessage('web.GlobalPackageControls.5371e5c1e6f5')}{gate?.run.report.issues.filter(item=>item.severity==='error').length??0}{webMessage('web.GlobalPackageControls.69723bf5d5eb')}{gate?.run.report.issues.filter(item=>item.severity==='warning').length??0}{webMessage('web.GlobalPackageControls.a2ecf815b7fb')}</p>
@@ -179,7 +196,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       {!downloadReady?<p role="alert" className="text-rose-700">{webMessage('web.GlobalPackageControls.cae5ee57c38a')}</p>:null}
       {downloadReady && !baselineMatches && !server?.identity ? <p role="status" className="text-amber-800">{webMessage('web.GlobalPackageControls.1534e486bbd4')}</p> : null}
       <div className="flex flex-wrap gap-2"><button type="button" className="rounded border px-3 py-2" disabled={busy||!downloadReady} onClick={()=>void download()}>{webMessage('web.GlobalPackageControls.9eaebbbe979e')}</button><button type="button" className="rounded bg-violet-600 px-3 py-2 text-white" disabled={isOfflineMode()||busy||!valid} onClick={()=>void login()}>{webMessage('web.GlobalPackageControls.bb3f5f4d69a0')}</button>{authenticated?<button type="button" className="rounded border px-3 py-2" disabled={busy||!valid} onClick={()=>void preflight()}>{webMessage('web.GlobalPackageControls.205d09ab6491')}</button>:null}</div>
-      {server?<section className="space-y-2 rounded border bg-slate-50 p-3"><p>{webMessage('web.GlobalPackageControls.3d741740c4fa')}{server.actor??'等待服务端确认'}{webMessage('web.GlobalPackageControls.b243c5afe891')}{remoteState(server.state??'',language)}</p><p>{webMessage('web.GlobalPackageControls.eb71a0729343')}{server.revision} · {server.jobId}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.54e16477d96a')}{server.configSha256}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.dea8fea1a4c2')}{server.manifestSha256}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.379b7d254f66')}{server.archiveSha256}</p><ConfigurationDifferences value={server.differences} summary={server.summary} language={language}/>{server.report?<DiagnosticGroups report={server.report} language={language}/>:null}{warning?<HelpLabel context="GlobalPackageControls" className="flex gap-2"><input type="checkbox" checked={warningsAccepted} onChange={event=>setWarningsAccepted(event.target.checked)}/>{webMessage('web.GlobalPackageControls.234454182c90')}</HelpLabel>:null}<button type="button" className="rounded border px-3 py-2" disabled={busy} onClick={()=>void refresh()}>{webMessage('web.GlobalPackageControls.4b5259c48fa1')}</button><button type="button" className="ml-2 rounded bg-emerald-600 px-3 py-2 text-white disabled:bg-slate-300" disabled={busy||!valid||!authenticated||server.report?.valid!==true||!server.receipt||warning&&!warningsAccepted} onClick={()=>void publish()}>{webMessage('web.GlobalPackageControls.5676bda9da1e')}</button></section>:null}
+      {server?<section className="space-y-2 rounded border bg-slate-50 p-3"><p>{webMessage('web.GlobalPackageControls.3d741740c4fa')}{server.actor??'等待服务端确认'}{webMessage('web.GlobalPackageControls.b243c5afe891')}{remoteState(server.state??'',language)}</p><p>{webMessage('web.GlobalPackageControls.eb71a0729343')}{server.revision} · {server.jobId}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.54e16477d96a')}{server.configSha256}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.dea8fea1a4c2')}{server.manifestSha256}</p><p className="break-all text-xs">{webMessage('web.GlobalPackageControls.379b7d254f66')}{server.archiveSha256}</p><ConfigurationDifferences value={server.differences} summary={server.summary} language={language}/>{server.report?<DiagnosticGroups report={server.report} language={language}/>:null}{warning?<HelpLabel context="GlobalPackageControls" className="flex gap-2"><input type="checkbox" checked={warningsAccepted} onChange={event=>setWarningsAccepted(event.target.checked)}/>{webMessage('web.GlobalPackageControls.234454182c90')}</HelpLabel>:null}<button type="button" className="rounded border px-3 py-2" disabled={busy} onClick={()=>void refresh()}>{webMessage('web.GlobalPackageControls.4b5259c48fa1')}</button><button type="button" className="ml-2 rounded bg-emerald-600 px-3 py-2 text-white disabled:bg-slate-300" disabled={busy||!valid||confirmation.current===server.jobId||!authenticated||server.report?.valid!==true||!server.receipt||warning&&!warningsAccepted} onClick={()=>void publish()}>{webMessage('web.GlobalPackageControls.5676bda9da1e')}</button></section>:null}
       {server?.state==='complete'?<section className="space-y-2 rounded border bg-slate-50 p-3 text-sm" role="status"><p>{webChecking?webMessage('web.GlobalPackageControls.974ba42aae20'):web?.message??'服务端发布完成，等待正式配置回读。'}</p><button type="button" className="rounded border px-3 py-2" disabled={webChecking} onClick={()=>setWebCheck(value=>value+1)}>{publicationTargetLabel(web?.source)}</button></section>:null}
       <p role="status" className="text-sm">{message}</p>
     </ConfigDialog>

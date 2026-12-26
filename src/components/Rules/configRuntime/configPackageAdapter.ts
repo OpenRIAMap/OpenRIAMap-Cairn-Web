@@ -1,3 +1,4 @@
+import {floorVisible,applyOverrides} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
 import {resolveNodeFieldSettings} from '@/configStudio/nodeFieldSettings';
@@ -14,7 +15,6 @@ import { isNativeConfigRevision } from '../../../configStudio/contract';
 import type {
   ConfigPackageV3,
   ConfigPane,
-  Condition,
   ContextBinding,
   GeometryKind,
   InteractionVisual,
@@ -300,9 +300,12 @@ export function isConfigRuntimeRecordVisible(
     const index=buildStructureIndex(config,store),role=index.roles.get(record);
     if(role?.role==='member'){
       const host=index.hostsByMember.get(record),ambiguous=index.diagnostics.some(issue=>issue.record===record.uid&&issue.code.includes('ambiguous'));
-      if(!host)return role.allowIndependentDisplay===true&&!ambiguous;
-      if(!ctx.inFloorView||ctx.activeBuildingUid!==host.uid||!configHostFloorViewEligible(config,host,ctx.zoomLevel))return false;
-      return role.visibility==='allMembers'||!ctx.activeFloorSelector||structureSelector(index,record)===ctx.activeFloorSelector;
+      return floorVisible({
+        hostId:host?.uid, independent:role.allowIndependentDisplay, ambiguous,
+        enabled:!!host && !!ctx.inFloorView && ctx.activeBuildingUid===host.uid && configHostFloorViewEligible(config,host,ctx.zoomLevel),
+        allMembers:role.visibility==='allMembers',
+        selector:ctx.activeFloorSelector ? structureSelector(index,record) : undefined
+      },ctx.activeBuildingUid ?? undefined,ctx.activeFloorSelector ?? undefined);
     }
   }
   if (!ctx.inFloorView || !ctx.activeBuildingUid || !ctx.activeContextBindingId || !store) return true;
@@ -364,73 +367,19 @@ export function resolveColor(record: FeatureRecord, binding: RenderColorBinding 
   const targets = (record.featureInfo as Record<string, unknown>)?.__configRuntimeTargets;
   const targetId = String(featureValue(record, binding.targetIdField) ?? '');
   if (Array.isArray(targets)) {
-    const candidates=targets.filter((item):item is Record<string,unknown>=>!!item&&typeof item==='object'&&String((item as Record<string,unknown>).ID??'')===targetId&&(((item as Record<string,unknown>).World==null||(item as Record<string,unknown>).World==='')||normalizeRuleSourceWorldId(String((item as Record<string,unknown>).World))===normalizeRuleSourceWorldId(String(featureValue(record,'World')??'')))&&(!binding.targetScope||matchesClassificationRange(binding.targetScope,{class:String((item as Record<string,unknown>).Class??''),kind:String((item as Record<string,unknown>).Kind??''),skind:String((item as Record<string,unknown>).SKind??''),skind2:String((item as Record<string,unknown>).SKind2??'')})));
+    const candidates=targets.filter((item):item is Record<string,unknown>=>!!item&&typeof item==='object'&&String((item as Record<string,unknown>).ID??'')===targetId&&(((item as Record<string,unknown>).World==null||(item as Record<string,unknown>).World==='')||normalizeRuleSourceWorldId(String((item as Record<string,unknown>).World),store?.worlds)===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''),store?.worlds))&&(!binding.targetScope||matchesClassificationRange(binding.targetScope,{class:String((item as Record<string,unknown>).Class??''),kind:String((item as Record<string,unknown>).Kind??''),skind:String((item as Record<string,unknown>).SKind??''),skind2:String((item as Record<string,unknown>).SKind2??'')})));
     const hit=candidates.length===1?candidates[0]:undefined;
     if (hit?.[binding.targetColorField] !== undefined) return normalizeColor(hit[binding.targetColorField] ?? binding.fallbackColor, fallback);
   }
-  const matches=store?.all.filter(candidate=>normalizeRuleSourceWorldId(String(featureValue(candidate,'World')??''))===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''))&&(binding.targetScope?matchesClassificationRange(binding.targetScope,pathFor(candidate)):store.matchesReadScope(candidate,binding.target))&&String(featureValue(candidate,'ID')??candidate.meta?.idValue??'')===targetId)??[];
+  const matches=store?.all.filter(candidate=>normalizeRuleSourceWorldId(String(featureValue(candidate,'World')??''),store?.worlds)===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''),store?.worlds)&&(binding.targetScope?matchesClassificationRange(binding.targetScope,pathFor(candidate)):store.matchesReadScope(candidate,binding.target))&&String(featureValue(candidate,'ID')??candidate.meta?.idValue??'')===targetId)??[];
   const indexed=binding.targetScope?(matches.length===1?matches[0]:undefined):matches[0];
   if (indexed) return normalizeColor(featureValue(indexed, binding.targetColorField) ?? binding.fallbackColor, fallback);
   return normalizeColor(binding.fallbackColor, fallback);
 }
 
-function conditionMatches(record: FeatureRecord, ctx: RenderContext, condition: Condition): boolean {
-  if (condition.kind === 'always') return true;
-  if (condition.kind === 'zoomRange') return (condition.min === undefined || ctx.zoomLevel >= condition.min)
-    && (condition.max === undefined || ctx.zoomLevel <= condition.max);
-  if (condition.kind === 'bboxArea') {
-    const area = nativeMetricValue(record, 'area');
-    return (condition.min === undefined || area >= condition.min)
-      && (condition.max === undefined || area <= condition.max);
-  }
-  const value = String(featureValue(record, condition.field) ?? '').trim();
-  if (condition.kind === 'fieldEquals') return value === condition.value;
-  if (condition.kind === 'fieldIn') return condition.values.includes(value);
-  return condition.present ? value.length > 0 : value.length === 0;
-}
-
-function mergeExtensions(base: RenderRuleExtensions | undefined, override: RenderRuleExtensions | undefined): RenderRuleExtensions | undefined {
-  if (!base) return override;
-  if (!override) return base;
-  return {
-    ...base,
-    ...override,
-    screenGate: override.screenGate ?? base.screenGate,
-    labelText: { ...base.labelText, ...override.labelText },
-    lineLabel: override.lineLabel ?? base.lineLabel,
-    anchor: { ...base.anchor, ...override.anchor },
-    polygonCandidates: { ...base.polygonCandidates, ...override.polygonCandidates },
-    collision: { ...base.collision, ...override.collision },
-    stability: { ...base.stability, ...override.stability },
-    density: override.density ?? base.density,
-    fallback: { ...base.fallback, ...override.fallback },
-    visibility: override.visibility ?? base.visibility,
-  };
-}
-
-/** Resolve typed field conditions after selecting the one inclusive Zoom rule.
- * This keeps Zoom intervals single and non-overlapping while retaining V1's
- * small number of real field-dependent visual branches. */
 function activeRuleFor(profile: NonNullable<ReturnType<typeof resolveGeometryProfile>>, record: FeatureRecord, ctx: RenderContext,revision:number): ZoomPriorityRule | undefined {
   const selected = resolveZoomRule(profile, ctx.zoomLevel, field => featureValue(record, field));
-  const base = selected?.when ? { ...selected, minZoom: selected.when.zoom.min, maxZoom: selected.when.zoom.max } : selected;
-  if (!base) return undefined;
-  let active: ZoomPriorityRule = base;
-  for (const override of base.conditionalOverrides ?? []) {
-    if (!override.when.every((condition) => conditionMatches(record, ctx, condition))) continue;
-    active = {
-      ...active,
-      ...(override.representation !== undefined ? { representation: override.representation } : {}),
-      ...(override.style ? { style: revision>=15?{...active.style,...override.style}:override.style } : {}),
-      ...(override.label ? { label: override.label } : {}),
-      ...(override.geometryStack ? { geometryStack: override.geometryStack } : {}),
-      ...(override.priority ? { priority: override.priority } : {}),
-      extensions: mergeExtensions(active.extensions, override.extensions),
-      id: `${base.id}:${override.id}`,
-      conditionalOverrides: undefined,
-    };
-  }
-  return active;
+  return applyOverrides(selected, {zoom:ctx.zoomLevel, field:field=>featureValue(record,field), area:()=>nativeMetricValue(record,'area')}, revision);
 }
 
 function pointCoordinateKey(record: FeatureRecord, precision = 1000): string | undefined {
@@ -649,12 +598,12 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
 
   // World is an engine-assigned system field; it scopes loaded data rather than
   // being a per-Zoom condition.
-  const activeWorld = normalizeRuleSourceWorldId(String(ctx.worldId));
+  const activeWorld = normalizeRuleSourceWorldId(String(ctx.worldId), config.application?.worlds);
   const rawFeatureWorld = String(featureValue(record, config.engine.world.field) ?? '').trim();
   // A mounted data source already supplies the world context. Missing World is
   // therefore safely inferred only from that source; an explicit unknown world
   // is never silently rendered in another world's layer.
-  const featureWorld = rawFeatureWorld ? normalizeRuleSourceWorldId(rawFeatureWorld) : activeWorld;
+  const featureWorld = rawFeatureWorld ? normalizeRuleSourceWorldId(rawFeatureWorld, config.application?.worlds) : activeWorld;
   if (featureWorld !== activeWorld) return null;
 
   let resolved = binding.active;

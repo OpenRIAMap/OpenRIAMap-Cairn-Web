@@ -1,6 +1,6 @@
 {
   "schemaVersion": "cairnmap.v3-parameter-ledger.v2",
-  "generatedFrom": "src/configStudio/types.ts",
+  "generatedFrom": "src/core/foundation/types.ts",
   "coverageDefinition": "Named contract properties, nested inline properties and discriminated union variants; dynamic Record keys are authored data, not separately counted switches.",
   "evidenceScope": "Per-family source inspection and representative runtime tests. A consumer source path or field count alone is not end-to-end proof for every property/value. Compatibility metadata and guarded unsupported choices are explicitly identified.",
   "counts": {

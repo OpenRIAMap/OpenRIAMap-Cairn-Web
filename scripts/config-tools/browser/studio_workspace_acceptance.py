@@ -143,7 +143,19 @@ try:
     assert snapshot()['checkpoint']==stored['checkpoint']
     blank();nav();b.click('恢复默认');editor()
     b.screenshot('workspace-current-final.png')
-    checks.append('legacy backups/history removed, latest document retained behind chooser, high-water and unrelated state preserved; stale writer rejected')
+    saved_old=b.evaluate("""(async()=>{
+      const s=await import('/src/configStudio/workspaceStorage.ts');
+      const orig=await s.readOriginalCheckpoint();
+      const out=await new Promise(resolve=>{
+        const r=indexedDB.open('cairnmap-config-lab-v32',3);
+        r.onsuccess=()=>{const db=r.result,t=db.transaction('workspace','readonly'),store=t.objectStore('workspace');
+          const a=store.get('studio-original:legacy:packages'),b=store.get('studio-original:legacy:history-summaries');
+          t.oncomplete=()=>{db.close();resolve([a.result.values.length,b.result.values.length])}};
+      });
+      return [orig.config.application.preferences.search.homepageLimit,...out];
+    })()""")
+    assert saved_old[0]==8 and min(saved_old[1:])>0,saved_old
+    checks.append('legacy backups/history archived before old store cleanup, latest document retained behind chooser, high-water and unrelated state preserved; stale writer rejected')
 
     # A checkpoint failure must not trap a valid in-memory edit behind the
     # region-save gate; users can still download an explicit diagnostic copy.
@@ -172,6 +184,46 @@ try:
     assert b.evaluate("sessionStorage.getItem('cairnmap-config-studio-draft')") is None
     b.click('继续编辑');editor();assert state()['session']['packageCandidate']['config']['application']['preferences']['search']['homepageLimit']==0
     checks.append('legacy session mirrors survive missing old database: candidate is migrated before mirror cleanup and remains isolated until selected')
+    # Scope a restored file to a second storage slot. No remote or default-map activation.
+    b.evaluate("document.querySelector('[data-studio-files]').open=true")
+    before=set(downloads.glob('*.workspace.json'))
+    click_inside('[data-studio-files]','导出工作区')
+    for _ in range(300):
+        new=set(downloads.glob('*.workspace.json'))-before
+        if new:break
+        time.sleep(.1)
+    assert new,b.evaluate("document.querySelector('[data-studio-files]').innerText")
+    packet=next(iter(new));doc=json.loads(packet.read_bytes())
+    assert doc['manifest']['format']=='studio.workspace/1'
+    root=b.call('DOM.getDocument')['root']['nodeId']
+    file_node=b.call('DOM.querySelector',{'nodeId':root,'selector':'input[data-studio-import]'})['nodeId']
+    b.call('DOM.setFileInputFiles',{'nodeId':file_node,'files':[str(packet.resolve())]})
+    b.wait("Boolean(document.querySelector('[data-studio-files] a'))",30)
+    link=b.evaluate("document.querySelector('[data-studio-files] a').href")
+    assert link.startswith(APP_URL+'/') and 'studioCopy=' in link
+    b.screenshot('studio-workspace-copy.png')
+    original=snapshot()['checkpoint']
+    blank();b.call('Page.navigate',{'url':link})
+    b.wait("Boolean(document.querySelector('[aria-label=检测到本机编辑缓存]'))",40)
+    b.click('继续编辑');editor()
+    assert state()['session']['packageCandidate']['config']['application']['preferences']['search']['homepageLimit']==0
+    assert b.evaluate("""(async()=>{
+      const s=await import('/src/configStudio/workspaceStorage.ts');
+      const c=await import('/src/configStudio/workspaceController.ts');
+      const v=await import('/src/configRuntime/runtimeDataView.ts');
+      const map=v.getRuntimeConfiguration();
+      const i=await import('/src/configStudio/inputBufferStore.ts');
+      i.writeInputBuffer('s08-reopen','9.');
+      await c.flushWorkspace();
+      const a=await s.initializeWorkspaceStorage();
+      return s.detachedWorkspace && a.checkpoint.inputBuffers['s08-reopen']==='9.' && v.getRuntimeConfiguration()===map;
+    })()""")
+    blank();b.call('Page.navigate',{'url':link})
+    b.wait("Boolean(document.querySelector('[aria-label=检测到本机编辑缓存]'))",40)
+    assert snapshot()['checkpoint']['inputBuffers']['s08-reopen']=='9.'
+    blank();nav()
+    assert snapshot()['checkpoint']==original
+    checks.append('S08 portable export and detached import preserve unfinished package and raw buffer on reopen without touching original')
     assert not b.errors,b.errors
     result={'checks':checks,'runtimeErrors':b.errors,'nativeDialogs':b.dialogs,'temporaryFile':str(temporary),'formalFile':str(formal),'cloudWrites':0}
     (OUT/'workspace-browser.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(result,ensure_ascii=False))

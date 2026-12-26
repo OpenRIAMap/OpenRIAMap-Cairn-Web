@@ -9,6 +9,8 @@ export type WorkspaceValidation = {
 };
 export type WorkspaceCheckpoint = {
   schemaVersion: 'cairnmap.studio-workspace.v1';
+  baselineConfig?:ConfigPackageV3;
+  frozen?:{config:ConfigPackageV3;generation:number;requestId:string;jobId:string;snapshotHash:string;archiveHash:string};
   config: ConfigPackageV3; session?: StudioEditingSession;
   validation?: WorkspaceValidation; importedDiagnostic?: TemporaryDiagnostic;
   migration?: import('./migrationAttachment').MigrationAttachment;

@@ -1,3 +1,5 @@
+import {evaluateBatch} from '../core/workflow/runtime';
+import {riaWorkflowRules} from '../hosts/ria/workflow';
 import {webMessage} from '../i18n/web';
 import {WorkflowToggleInput as ToggleInput} from './WorkflowToggleInput';
 import {NestedValueInput} from './NestedValueInput';
@@ -33,7 +35,7 @@ import { workflowConditionMatches } from './workflowExpression';
 
 export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3WorkflowSlots,workflowOutputSystem,evaluateV3WorkflowOutputs,findV3SearchCandidates,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';
 export type {V3WorkflowValueMap,V3WorkflowRunResult,V3WorkflowInputIssue,V3SearchCandidate,V3GeometryCapture} from './workflowKernel';
-import { normalizeV3WorldId, normalizeV3WorkflowSlots, evaluateV3WorkflowOutputs, validateV3WorkflowInputs, validateV3WorkflowRecords, decodePath, type V3WorkflowValueMap, type V3WorkflowRunResult, type V3GeometryCapture, type V3WorkflowInputIssue } from './workflowKernel';
+import { normalizeV3WorldId, normalizeV3WorkflowSlots, evaluateV3WorkflowOutputs, validateV3WorkflowInputs, decodePath, type V3WorkflowValueMap, type V3WorkflowRunResult, type V3GeometryCapture, type V3WorkflowInputIssue } from './workflowKernel';
 
 
 
@@ -205,8 +207,10 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
     if(savingRef.current||submitted)return;
     try{
       const final=snapshot(workflow.steps);
-      const output=evaluateV3WorkflowOutputs(workflow,final.slots,{world:activeWorld,classifications,config,coordinates:final.coordinates,now:createdAt});
-      const issues=[...validateV3WorkflowInputs(workflow,final.slots,steps,config),...validateV3WorkflowRecords(config,workflow,output)];
+      const batch=evaluateBatch(config,workflow,final.slots,{world:activeWorld,classifications,coordinates:final.coordinates,now:createdAt},riaWorkflowRules(config));
+      const {outputs:output,issues}=batch;
+      // Compatibility for Web's legacy array callback only. File consumers replay the raw input.
+      Object.defineProperty(output,'executionSlots',{value:batch.slots,enumerable:false});
       if(!output.length)issues.push({message:webMessage('web.V3WorkflowRunner.45c920d523df')});
       setInputIssues(issues);setErrorRevision(n=>n+1);if(issues.length)return;
       savingRef.current=true;setSaving(true);try{await onSubmit?.(output);setSubmitted(output);}finally{savingRef.current=false;setSaving(false);}

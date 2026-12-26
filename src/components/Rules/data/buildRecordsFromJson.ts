@@ -1,25 +1,5 @@
-import {buildFeatureMeta,type FeatureRecord,type GeoType} from '../rendering/renderPrimitives';
-import {firstMultipartCoordinate,flattenMultipartCoordinates,geometryTypeFromFeatureType,readMultipartGeometry} from '@/core/geometry/multipartGeometry';
-function detectGeoType(featureInfo: any): GeoType | null {
-  const t = String((featureInfo as any)?.Type ?? "").trim();
-  if (t === "Points" || t === "Polyline" || t === "Polygon")
-    return t as GeoType;
-  // 兜底：按字段猜
-  if (Array.isArray((featureInfo as any)?.CoordP) || (featureInfo as any)?.coordinate) return "Points";
-  if (
-    Array.isArray((featureInfo as any)?.CoordL) ||
-    Array.isArray((featureInfo as any)?.PLpoints) ||
-    Array.isArray((featureInfo as any)?.Linepoints)
-  )
-    return "Polyline";
-  if (
-    Array.isArray((featureInfo as any)?.CoordG) ||
-    Array.isArray((featureInfo as any)?.Conpoints) ||
-    Array.isArray((featureInfo as any)?.Flrpoints)
-  )
-    return "Polygon";
-  return null;
-}
+import {buildFeatureMeta,type FeatureRecord} from '../rendering/renderPrimitives';
+import {detectGeoType,normalizeGeometry} from '@/core/data/geometry';
 
 export function buildRecordsFromJson(
   items: any[],
@@ -53,28 +33,12 @@ export function buildRecordsFromJson(
       type,
     };
 
-    const geometryType = geometryTypeFromFeatureType(type);
-    if (!geometryType) continue;
-    const geometryRead = readMultipartGeometry(item, geometryType);
-    if (!geometryRead.geometry) {
-      if (geometryRead.error) console.warn('[multipart-geometry]', geometryRead.error, sourceFile, item);
+    const {value,error}=normalizeGeometry(item,type);
+    if(!value){
+      if(error)console.warn('[multipart-geometry]',error,sourceFile,item);
       continue;
     }
-    r.multipartGeometry = geometryRead.geometry;
-    const representative = firstMultipartCoordinate(geometryRead.geometry);
-    if (!representative) continue;
-    if (type === "Points") {
-      r.p3 = representative;
-    } else if (type === "Polyline") {
-      const allParts = geometryRead.geometry.type === 'LineString' ? geometryRead.geometry.parts : [];
-      if (!allParts.length || allParts.some((part) => part.length < 2)) continue;
-      r.coords3 = flattenMultipartCoordinates(geometryRead.geometry);
-    } else if (type === "Polygon") {
-      const allParts = geometryRead.geometry.type === 'Polygon' ? geometryRead.geometry.parts : [];
-      if (!allParts.length || allParts.some((part) => (part[0]?.length ?? 0) < 3)) continue;
-      r.coords3 = flattenMultipartCoordinates(geometryRead.geometry);
-    }
-
+    Object.assign(r,value);
     out.push(r);
   }
   return out;

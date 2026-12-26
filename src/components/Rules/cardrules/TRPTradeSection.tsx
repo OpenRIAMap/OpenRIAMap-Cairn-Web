@@ -1,3 +1,4 @@
+import {tradeRows,type TradeItem} from '../../../core/display/trade';
 import {webMessage} from '../../../i18n/web';
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import React from 'react';
@@ -25,21 +26,6 @@ type Props = {
   onTryTriggerLabelClickById?: (id: string, linkTarget?: CardFeatureLinkTarget) => void;
 };
 
-type TradeItem = {
-  Name?: string;
-  Img?: string;
-  Count?: any;
-  ItemID?: string;
-  Brief?: string;
-};
-
-type TradeGroup = {
-  TradeNum?: any;
-  EntryType?: unknown;
-  Note?: string;
-  OfferItems?: TradeItem[];
-  ReceiveItems?: TradeItem[];
-};
 
 function nonEmpty(v: any): boolean {
   return String(v ?? '').trim().length > 0;
@@ -52,17 +38,7 @@ function resolveImgSrc(raw: any): string {
   return '/logo.png?v=c18-20261105';
 }
 
-function normalizeTradeList(raw: any): Array<{ key: string; label: string; note: string; offers: TradeItem[]; receives: TradeItem[] }> {
-  const arr = Array.isArray(raw) ? raw : [];
-  return arr.map((it: TradeGroup, idx: number) => {
-    const offers = Array.isArray(it?.OfferItems) ? it.OfferItems : [];
-    const receives = Array.isArray(it?.ReceiveItems) ? it.ReceiveItems : [];
-    const tradeNum = String(it?.TradeNum ?? idx + 1).trim();
-    const key = tradeNum || String(idx + 1);
-    const note = String(it?.Note ?? '').trim();
-    return { key, label: tradeEntryTypeLabels[readTradeEntryType(it?.EntryType)], note, offers, receives };
-  });
-}
+const normalizeTradeList = (raw:unknown) => tradeRows(raw, entry => tradeEntryTypeLabels[readTradeEntryType(entry)]);
 
 function itemBrief(value: unknown): string {
   return String(value ?? '').trim().replace(/\r\n|\r|\\n/g, '\n');

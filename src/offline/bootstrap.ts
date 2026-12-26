@@ -1,13 +1,13 @@
 import {webMessage} from '../i18n/web';
-import {verifyCachedProjectGallery,activateProjectGallery} from '../configRuntime/projectGallery';
+import {verifyCachedProjectGallery} from '../configRuntime/projectGallery';
 import { currentShellBuild, verifyApplicationShell } from './appShell';
 import { readOfflineSnapshot, createOfflineSnapshot, commitOfflineSnapshot, type OfflineSnapshot } from './snapshotStore';
 import { activateOfflineSnapshot } from './context';
 import { waitForOfflineRetry } from './recovery';
 import { readFormalCache } from '../configRuntime/formalCache';
 import { verifyFormalConfiguration } from '../configRuntime/formalConfiguration';
-import { applyApplicationSettings, enabledApplicationWorldId } from '../core/project/applicationRuntime';
-import { setRuntimeConfiguration } from '../configRuntime/runtimeDataView';
+import { getApplicationDefinition } from '../core/project/applicationRuntime';
+import type {ApplicationSettings} from '../core/foundation/applicationTypes';
 import { readStoredWorldRecovery } from '../components/Rules/data/worldRuleCache';
 import { verifyWorldCacheProof } from '../components/Rules/data/worldCacheIntegrity';
 import { getRuleDataSourceSnapshot } from '../components/Rules/data/formalDataSourceRuntime';
@@ -22,18 +22,17 @@ import { parseShareTargetFromLocation } from '../lib/featureShareLink';
 import { loadMapSettings } from '../lib/cookies';
 import { normalizeRuleSourceWorldId } from '../components/Rules/data/ruleDataSources';
 
-function targetWorld():string{
+function targetWorld(candidate:ApplicationSettings=getApplicationDefinition()):string{
   const share=parseShareTargetFromLocation();
   const requested=share.kind==='feature'||share.kind==='player'?share.target.worldId:loadMapSettings()?.currentWorld;
-  return enabledApplicationWorldId(normalizeRuleSourceWorldId(String(requested??'')));
+  const id=normalizeRuleSourceWorldId(String(requested??''),candidate.worlds);
+  return candidate.worlds.find(w=>w.enabled&&w.id===id)?.id??candidate.worlds.find(w=>w.enabled&&w.default)!.id;
 }
 async function recoverWorldFragment(buildId:string):Promise<OfflineSnapshot>{
   const cached=await readFormalCache();if(!cached)throw Error(webMessage('web.bootstrap.1956cb2386ba'));
-  await verifyCachedProjectGallery(cached.gallery);activateProjectGallery(cached.gallery);
+  await verifyCachedProjectGallery(cached.gallery);
   const verified=await verifyFormalConfiguration(cached.identity,cached.bytes,cached.receipt);
-  // These settings remain behind the startup gate; the map has not mounted.
-  setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
-  const world=targetWorld(),source=getRuleDataSourceSnapshot(world),local=await readStoredWorldRecovery(world,source);
+  const world=targetWorld(verified.config.application),source=getRuleDataSourceSnapshot(world,undefined,verified.config.application),local=await readStoredWorldRecovery(world,source);
   if(!local||!await verifyWorldCacheProof(local.dataset))throw Error('目标世界 '+world+webMessage('web.bootstrap.ce5c2917fdc4'));
   const view=applicationWorldDataset(local.dataset,source,world),records=buildRecordsFromJson(view.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:verified.config});
   const demand=collectSymbolDemands(verified.config,records,world,store);
@@ -53,9 +52,8 @@ export async function loadOfflineConfiguration(){
       if(!snapshot)snapshot=await recoverWorldFragment(buildId);
       if(snapshot.scope!=='world-recovery')await verifyApplicationShell(buildId);
       let verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);
-      await verifyCachedProjectGallery(snapshot.configuration.gallery);activateProjectGallery(snapshot.configuration.gallery);
-      setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
-      const world=targetWorld();
+      await verifyCachedProjectGallery(snapshot.configuration.gallery);
+      const world=targetWorld(verified.config.application);
       if(!snapshot.worlds.some(row=>row.worldId===world)){
         if(snapshot.scope==='world-recovery'){snapshot=await recoverWorldFragment(buildId);verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);}
         else throw Error(webMessage('web.bootstrap.3b400823c2b6')+world+webMessage('web.bootstrap.3dfa40f9f121'));

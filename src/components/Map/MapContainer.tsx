@@ -59,6 +59,7 @@ import type { MeasurementToolsHandle } from '@/components/Mapping/core/Mtools';
 import { useFeatureModuleStore } from '@/store/featureModuleStore';
 import { WorkspaceTransitionCoordinator, type WorkspaceKind, type WorkspaceTransition } from './workspaceTransitionCoordinator';
 
+import { installSvgPanReuse } from '../Rules/rendering/svgPanReuse';
 import RuleDrivenLayer from '@/components/Rules/core/RuleDrivenLayer';
 import { hasEnabledTemporaryRuleSources } from '@/components/Rules/data/temporaryRuleSession';
 import { resolveConfiguredFeatureCard } from '@/components/Rules/cardrules/featureCardRegistry';
@@ -1738,6 +1739,7 @@ const map = L.map(mapRef.current, {
   zoomControl: false,
   attributionControl: true
 });
+installSvgPanReuse(map);
 
 
 

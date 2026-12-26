@@ -496,11 +496,11 @@ var require_stream_writable = __commonJS({
       this.corkedRequestsFree = new CorkedRequest(this);
     }
     WritableState.prototype.getBuffer = function getBuffer() {
-      var current2 = this.bufferedRequest;
+      var current = this.bufferedRequest;
       var out = [];
-      while (current2) {
-        out.push(current2);
-        current2 = current2.next;
+      while (current) {
+        out.push(current);
+        current = current.next;
       }
       return out;
     };
@@ -2464,7 +2464,7 @@ var require_lib2 = __commonJS({
         return this.resolve([]);
       }
       var values2 = new Array(len);
-      var resolved2 = 0;
+      var resolved = 0;
       var i = -1;
       var promise = new this(INTERNAL);
       while (++i < len) {
@@ -2480,7 +2480,7 @@ var require_lib2 = __commonJS({
         });
         function resolveFromAll(outValue) {
           values2[i2] = outValue;
-          if (++resolved2 === len && !called) {
+          if (++resolved === len && !called) {
             called = true;
             handlers.resolve(promise, values2);
           }
@@ -9776,8 +9776,8 @@ function parseFeatureOid(value) {
   if (typeof value !== "string") return void 0;
   const match = /^([A-Z]+)([1-9][0-9]*)$/.exec(value);
   if (!match) return void 0;
-  const sequence = Number(match[2]);
-  if (Number.isSafeInteger(sequence)) return { prefix: match[1], sequence };
+  const sequence2 = Number(match[2]);
+  if (Number.isSafeInteger(sequence2)) return { prefix: match[1], sequence: sequence2 };
 }
 function indexFeatureIdentity(rows) {
   const byOid = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
@@ -9869,13 +9869,13 @@ function sourceClassificationClasses(config) {
   return [...new Set(config.nodes.map((node) => code(node.path.class)))].sort();
 }
 
-// src/core/project/railwayModel.ts
+// src/core/navigation/railwayModel.ts
 function railwayModel(config) {
   const model = config?.application?.preferences.railwayRoles?.model;
   return model?.version === "rail-v2" ? model : void 0;
 }
 
-// src/configStudio/classificationScope.ts
+// src/core/foundation/classificationScope.ts
 var levels = ["class", "kind", "skind", "skind2"];
 function classificationContains(parent, child) {
   return levels.every((level) => !parent[level] || parent[level] === child[level]);
@@ -9913,11 +9913,7 @@ function classificationScopeProblems(scope, config) {
   return problems;
 }
 
-// src/core/project/navigationDefinition.ts
-var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
-function pathCovers(scope, path2) {
-  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
-}
+// src/core/navigation/selection.ts
 function pathsMatch(paths, path2) {
   return matchesClassificationRange(paths, path2);
 }
@@ -9925,7 +9921,107 @@ function rawClassification(value) {
   return { class: String(value.Class ?? value.class ?? "").trim(), kind: value.Kind, skind: value.SKind ?? value.Skind, skind2: value.SKind2 ?? value.Skind2 };
 }
 
-// src/configStudio/workflowLayout.ts
+// src/core/project/navigationDefinition.ts
+var RAILWAY_ROLES = ["lines", "platforms", "stationAreas", "stations"];
+function pathCovers(scope, path2) {
+  return ["class", "kind", "skind", "skind2"].every((key2) => !scope[key2] || scope[key2] === path2[key2]);
+}
+
+// src/core/foundation/lookup.ts
+function effectiveOptionTable(config, owner, resolveField) {
+  if (owner.optionsFieldRef) {
+    if (!resolveField) return { valueType: owner.optionValueType ?? "string", rows: [] };
+    const field = resolveField(owner.optionsFieldRef);
+    return field ? effectiveOptionTable(config, { ...field, optionsFieldRef: void 0 }) : { valueType: owner.optionValueType ?? "string", rows: [] };
+  }
+  const table = owner.optionsTableId ? config.lookupTables?.find((table2) => table2.id === owner.optionsTableId) : void 0;
+  if (owner.optionsTableId) return { valueType: table?.valueType ?? owner.optionValueType ?? "string", rows: table?.rows ?? [] };
+  return owner.optionTable ?? { valueType: owner.optionValueType ?? "string", rows: owner.options ?? [] };
+}
+
+// src/core/configuration/classification.ts
+function classificationPathKey(path2) {
+  return [path2.class, path2.kind, path2.skind, path2.skind2].filter((value) => Boolean(value)).join("/");
+}
+function fieldScope(field) {
+  if (field.scope) return field.scope;
+  if (field.key === "tags" || field.key.startsWith("tags.")) return "tags";
+  if (field.key === "extensions" || field.key.startsWith("extensions.")) return "extensions";
+  return "root";
+}
+function readRecordPath(record, path2) {
+  if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
+  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record);
+}
+function pathDepth(path2) {
+  return [path2.class, path2.kind, path2.skind, path2.skind2].filter(Boolean).length;
+}
+function isContinuousPath(path2) {
+  return Boolean(path2.class) && (!path2.skind || Boolean(path2.kind)) && (!path2.skind2 || Boolean(path2.skind));
+}
+function nodeMatchesPath(node, path2) {
+  return Object.entries(node.path).every(([key2, value]) => !value || path2[key2] === value);
+}
+function pathMatchesScope(candidate, scope) {
+  return Object.entries(scope).every(([key2, value]) => !value || candidate[key2] === value);
+}
+function parentClassificationPath(path2) {
+  if (path2.skind2) return { class: path2.class, kind: path2.kind, skind: path2.skind };
+  if (path2.skind) return { class: path2.class, kind: path2.kind };
+  if (path2.kind) return { class: path2.class };
+  return void 0;
+}
+function inheritanceControls(node) {
+  if (node.inheritDown) return node.inheritDown;
+  return {
+    fields: node.policies?.fields !== "localOnly",
+    display: node.policies?.display !== "localOnly",
+    card: node.policies?.card !== "localOnly"
+  };
+}
+function inheritFields(config, ancestors, effectiveOptionsOwner2) {
+  const values2 = /* @__PURE__ */ new Map();
+  let inherited = true;
+  for (const [index, node] of ancestors.entries()) {
+    if (index > 0 && !inherited) {
+      if (config.contractRevision >= 18) values2.clear();
+      else if (config.contractRevision >= 10) {
+        for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
+      } else values2.clear();
+    }
+    if (index > 0 && config.contractRevision >= 10 && inherited) {
+      for (const [key2, field] of values2) if (field.inheritance !== "localOnly") values2.set(key2, { ...field, inheritance: "sealed" });
+    }
+    if (index > 0 && config.contractRevision >= 9 && node.receiveFromParent?.fields === false) {
+      if (config.contractRevision >= 18) values2.clear();
+      else for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
+    }
+    if (index > 0) {
+      for (const [key2, field] of values2) if (field.inheritance === "localOnly") values2.delete(key2);
+    }
+    for (const field of node.fields) {
+      const key2 = field.overrideOf || field.key;
+      if (values2.get(key2)?.inheritance === "sealed") continue;
+      values2.set(key2, effectiveOptionsOwner2(config, { ...field, key: key2, ...field.optionSource ? { options: config.registries.optionSets?.find((set) => set.id === field.optionSource?.registryKey)?.options ?? field.options } : {} }));
+    }
+    inherited = inheritanceControls(node).fields;
+  }
+  const result = [...values2.values()];
+  return result;
+}
+function inheritedValue(config, ancestors, branch, read) {
+  let result;
+  let inherited = true;
+  for (const [index, node] of ancestors.entries()) {
+    if (index > 0 && (!inherited || config.contractRevision >= 9 && node.receiveFromParent?.[branch] === false)) result = void 0;
+    const candidate = read(node);
+    if (candidate !== void 0) result = candidate;
+    inherited = inheritanceControls(node)[branch];
+  }
+  return result;
+}
+
+// src/core/workflow/workflowLayout.ts
 function legacyWorkflowLayout(step) {
   const result = [], seen = /* @__PURE__ */ new Set();
   for (const control of step.controls ?? []) {
@@ -9952,6 +10048,8 @@ function orderedWorkflowControls(step) {
   });
 }
 var workflowControlsInOrder = (step) => step.layout ? orderedWorkflowControls(step) : step.controls ?? [];
+
+// src/configStudio/workflowLayout.ts
 function workflowLayoutProblems(step) {
   const errors = [], controls = new Map((step.controls ?? []).map((c) => [c.id, c])), sections = new Set((step.sections ?? []).map((s) => s.id)), seen = /* @__PURE__ */ new Set(), seenSections = /* @__PURE__ */ new Set();
   if (!Array.isArray(step.layout)) return ["c22 \u4FE1\u606F\u9875\u5FC5\u987B\u5305\u542B layout\u3002"];
@@ -10105,7 +10203,7 @@ function stableConfigText(value) {
   return JSON.stringify(value);
 }
 
-// src/configStudio/workflowExpression.ts
+// src/core/workflow/workflowExpression.ts
 var WORKFLOW_FUNCTIONS = [
   { name: "join", label: "\u53EF\u9009\u6BB5\u62FC\u63A5", signature: 'join("_",A,B)', description: "\u4EE5\u5206\u9694\u7B26\u8FDE\u63A5\u975E\u7A7A\u7247\u6BB5\uFF0C\u4FDD\u7559 0 \u548C false\u3002", min: 2, max: 4096 },
   { name: "coalesce", label: "\u9996\u4E2A\u975E\u7A7A\u503C", signature: "coalesce(A,B)", description: "\u53D6\u9996\u4E2A\u975E\u7A7A\u503C\uFF0C0 \u548C false \u4E0D\u8DF3\u8FC7\u3002", min: 1, max: 4096 },
@@ -10504,6 +10602,14 @@ function tableValueErrors(table, value, required = false) {
   return errors;
 }
 
+// src/core/foundation/geometry.ts
+function flattenMultipartCoordinates(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === "Point") return geometry.parts;
+  if (geometry.type === "LineString") return geometry.parts.flat();
+  return geometry.parts.flat(2);
+}
+
 // src/core/geometry/multipartGeometry.ts
 var DEFAULT_GEOMETRY_Y = -64;
 var isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -10642,12 +10748,6 @@ function multipartGeometryFromSinglePath(type, coords) {
   if (type === "Point") return { type, parts: normalized };
   if (type === "LineString") return { type, parts: [normalized] };
   return { type, parts: [[normalized]] };
-}
-function flattenMultipartCoordinates(geometry) {
-  if (!geometry) return [];
-  if (geometry.type === "Point") return geometry.parts;
-  if (geometry.type === "LineString") return geometry.parts.flat();
-  return geometry.parts.flat(2);
 }
 function signedArea(ring) {
   let area = 0;
@@ -11233,12 +11333,23 @@ function validDesignNotes(value) {
   return Array.isArray(value) && value.length <= 1e5 && value.every((n) => n && typeof n === "object" && dynamicCodes.has(n.code) && n.checkStage === "output" && n.originalSeverity === "warning" && ["code", "path", "message", "sourceSlot", "outputId", "groupRoot"].every((k) => typeof n[k] === "string" && n[k].length <= 2e4) && n.classification && typeof n.classification.class === "string");
 }
 
-// src/configStudio/workflowClassificationGroup.ts
+// src/core/configuration/groups.ts
+function hasCategoryNode(c, p) {
+  return c.nodes.some((n) => same(n.path, p));
+}
+function hasDescendants(c, p) {
+  return c.nodes.some((n) => pathDepth(n.path) > pathDepth(p) && pathMatchesScope(n.path, p));
+}
+function profile(c, path2, type) {
+  const nodes = c.nodes.filter((n) => nodeMatchesPath(n, path2)).sort((a, b) => pathDepth(a.path) - pathDepth(b.path));
+  const selected = inheritedValue(c, nodes, "display", (n) => n.geometryType);
+  return selected && selected !== type ? void 0 : inheritedValue(c, nodes, "display", (n) => n.geometryProfiles[type]);
+}
 var cache2 = /* @__PURE__ */ new WeakMap();
 var levels2 = ["class", "kind", "skind", "skind2"];
 var continuous = (path2) => Boolean(path2?.class) && levels2.every((key2, index) => !path2[key2] || levels2.slice(0, index).every((parent) => Boolean(path2[parent])));
 var same = (a, b) => classificationPathKey(a) === classificationPathKey(b);
-function workflowClassificationGroup(config, output) {
+function resolveGroup(config, output, resolveGeometryProfile2 = profile) {
   const prior = Object.isFrozen(config) ? cache2.get(config)?.get(output) : void 0;
   if (prior) return prior;
   const selectors = config.contractRevision >= 15 ? output.classificationGroup?.selectors ?? [] : output.classification ? [{ id: "legacy", mode: "leafDescendants", path: output.classification }] : [];
@@ -11247,7 +11358,7 @@ function workflowClassificationGroup(config, output) {
     if (config.contractRevision >= 18 && (selector.mode === "self" && selector.condition !== void 0 || selector.condition !== void 0 && !["include", "exclude"].includes(selector.condition))) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6761\u4EF6\u4E0E\u6307\u5B9A\u65B9\u5F0F\u4E0D\u517C\u5BB9\u3002" };
     if (!["self", "leafDescendants"].includes(selector.mode)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6307\u5B9A\u65B9\u5F0F\u65E0\u6548\u3002" };
     const expanded = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
-    const paths2 = expanded.filter((path2) => resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled);
+    const paths2 = expanded.filter((path2) => resolveGeometryProfile2(config, path2, output.geometry.selected)?.enabled);
     return { id: selector.id, paths: paths2, filtered: expanded.length - paths2.length, ...!paths2.length && selector.condition !== "exclude" ? { error: "\u6B64\u884C\u6CA1\u6709\u542F\u7528\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u7684\u53EF\u9009\u5206\u7C7B\u3002" } : {} };
   });
   const excluded = selectors.filter((row2) => row2.mode === "leafDescendants" && row2.condition === "exclude");
@@ -11262,15 +11373,22 @@ function workflowClassificationGroup(config, output) {
   outputs.set(output, result);
   return result;
 }
+
+// src/configStudio/workflowClassificationGroup.ts
+function workflowClassificationGroup(config, output) {
+  return resolveGroup(config, output, resolveGeometryProfile);
+}
 var outputAcceptsClassification = (config, output, path2) => workflowClassificationGroup(config, output).paths.some((candidate) => same(candidate, path2));
 function recordClassificationEligible(config, path2, geometry) {
-  return hasCategoryNode(config, path2) && (config.contractRevision >= 15 || !hasDescendants(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
+  return hasCategoryNode2(config, path2) && (config.contractRevision >= 15 || !hasDescendants2(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
 }
+
+// src/hosts/ria/tileProxies.ts
+var REGISTERED_TILE_PROXIES = [{ id: "ria-satellite", name: "RIA Satellite \u540C\u6E90\u4EE3\u7406", target: "https://satellite.ria.red/map/", path: "/api/dynmap/" }];
 
 // src/core/project/applicationResources.ts
 var DYNMAP_FLAT_PRESET = { id: "dynmap-flat", worldToMap: [4, 0, 0, 0, 0, -4, 0, 1, 0], mapToWorld: [0.25, 0, 0, 0, 0, 1, 0, -0.25, 0], mapzoomin: 2, mapzoomout: 3, tileSize: 128, tilescale: 0 };
 var DEFAULT_TILE_SETTINGS = { prefix: "flat", imageFormat: "jpg", extraZoomLevels: 2, minNativeZoom: -2, maxNativeZoom: 3, maxRetries: 3, retryDelay: 1e3 };
-var REGISTERED_TILE_PROXIES = [{ id: "ria-satellite", name: "RIA Satellite \u540C\u6E90\u4EE3\u7406", target: "https://satellite.ria.red/map/", path: "/api/dynmap/" }];
 var isWorldGroups = (sources) => "kind" in sources && sources.kind === "world-groups";
 var escape = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function attributionMarkup(value) {
@@ -11296,16 +11414,16 @@ function defaultSourceSettings(application) {
   if (!group || !group.enabled) throw Error("\u9ED8\u8BA4\u6765\u6E90\u914D\u7F6E\u7EC4\u4E0D\u5B58\u5728\u6216\u672A\u542F\u7528\u3002");
   return group.sources;
 }
-function resolveGroupTiles(profile, worldKey) {
-  const baseUrl = expandWorldTemplate(profile.baseUrlTemplate, worldKey);
+function resolveGroupTiles(profile2, worldKey) {
+  const baseUrl = expandWorldTemplate(profile2.baseUrlTemplate, worldKey);
   let filteredBaseUrl = baseUrl;
-  if (profile.filteredAccess === "registered-proxy") {
-    const proxy = REGISTERED_TILE_PROXIES.find((proxy2) => proxy2.id === profile.proxyId);
+  if (profile2.filteredAccess === "registered-proxy") {
+    const proxy = REGISTERED_TILE_PROXIES.find((proxy2) => proxy2.id === profile2.proxyId);
     if (!proxy || !baseUrl.startsWith(proxy.target)) throw Error("\u74E6\u7247\u4EE3\u7406\u672A\u6CE8\u518C\u6216\u4E0E\u5B9E\u9645\u539F\u56FE\u76EE\u6807\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u90E8\u7F72\u5BF9\u5E94\u4EE3\u7406\u6216\u4F7F\u7528\u652F\u6301 CORS \u7684\u76F4\u8FDE\u3002");
     filteredBaseUrl = proxy.path + baseUrl.slice(proxy.target.length);
   }
-  if (profile.legacyFilteredTemplate) throw Error("\u5386\u53F2\u6EE4\u955C\u4EE3\u7406\u5730\u5740\u5C1A\u672A\u786E\u8BA4\u90E8\u7F72\u6620\u5C04\uFF0C\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u9009\u62E9\u5DF2\u6CE8\u518C\u4EE3\u7406\u6216\u660E\u786E\u4F7F\u7528\u76F4\u8FDE\u3002");
-  return { ...DEFAULT_TILE_SETTINGS, ...Object.fromEntries(Object.entries(profile).filter(([key2, value]) => key2 in DEFAULT_TILE_SETTINGS && value !== void 0)), baseUrl, filteredBaseUrl, attribution: attributionMarkup(profile.attribution) };
+  if (profile2.legacyFilteredTemplate) throw Error("\u5386\u53F2\u6EE4\u955C\u4EE3\u7406\u5730\u5740\u5C1A\u672A\u786E\u8BA4\u90E8\u7F72\u6620\u5C04\uFF0C\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u9009\u62E9\u5DF2\u6CE8\u518C\u4EE3\u7406\u6216\u660E\u786E\u4F7F\u7528\u76F4\u8FDE\u3002");
+  return { ...DEFAULT_TILE_SETTINGS, ...Object.fromEntries(Object.entries(profile2).filter(([key2, value]) => key2 in DEFAULT_TILE_SETTINGS && value !== void 0)), baseUrl, filteredBaseUrl, attribution: attributionMarkup(profile2.attribution) };
 }
 function resolveApplicationWorld(application, world) {
   const group = resourceGroupForWorld(application, world.id);
@@ -12117,7 +12235,7 @@ function richTextProblems(value) {
   return [...new Set(errors)];
 }
 
-// src/core/project/buttonVisualCatalog.ts
+// src/core/foundation/buttonVisualCatalog.ts
 var BUTTON_ICONS = [
   ["train", "\u94C1\u8DEF"],
   ["route", "\u9053\u8DEF"],
@@ -12377,23 +12495,16 @@ function referencedField(config, ref) {
   const matches = node ? resolveEffectiveFields(config, node.path).filter((field) => field.fieldId === ref.fieldId) : [];
   return matches.length === 1 ? matches[0] : void 0;
 }
-function effectiveOptionTable(config, owner) {
-  if (owner.optionsFieldRef) {
-    if (!("nodes" in config)) return { valueType: owner.optionValueType ?? "string", rows: [] };
-    const field = referencedField(config, owner.optionsFieldRef);
-    return field ? effectiveOptionTable(config, { ...field, optionsFieldRef: void 0 }) : { valueType: owner.optionValueType ?? "string", rows: [] };
-  }
-  const table = owner.optionsTableId ? config.lookupTables?.find((table2) => table2.id === owner.optionsTableId) : void 0;
-  if (owner.optionsTableId) return { valueType: table?.valueType ?? owner.optionValueType ?? "string", rows: table?.rows ?? [] };
-  return owner.optionTable ?? { valueType: owner.optionValueType ?? "string", rows: owner.options ?? [] };
+function effectiveOptionTable2(config, owner) {
+  return effectiveOptionTable(config, owner, "nodes" in config ? (ref) => referencedField(config, ref) : void 0);
 }
 function effectiveOptions(config, owner) {
-  const rows = effectiveOptionTable(config, owner).rows;
+  const rows = effectiveOptionTable2(config, owner).rows;
   return rows.map(({ value, label }) => ({ value, label }));
 }
 function effectiveOptionsOwner(config, owner) {
   if (!owner.optionsFieldRef && !owner.optionsTableId && !owner.optionTable) return owner;
-  const table = effectiveOptionTable(config, owner);
+  const table = effectiveOptionTable2(config, owner);
   return { ...owner, options: effectiveOptions(config, owner), optionValueType: table.valueType };
 }
 function cardOptionsOwner(item) {
@@ -12454,7 +12565,7 @@ function validateLookupTables(config, includeNodes = true) {
     const check = (owner, path2, expected, defaultValue) => {
       if ([Boolean(owner.optionsFieldRef), Boolean(owner.optionsTableId), Boolean(owner.optionTable)].filter(Boolean).length > 1) error(path2, "\u526F\u672C\u3001\u5B57\u6BB5\u5BF9\u7167\u548C\u516C\u5171\u8868\u53EA\u80FD\u9009\u62E9\u4E00\u79CD\u6765\u6E90\u3002");
       if ((owner.optionsTableId || owner.optionsFieldRef || owner.optionTable) && owner.options?.length) error(path2, "\u5BF9\u7167\u4E3B\u4F53\u6216\u7ED1\u5B9A\u4E0D\u80FD\u540C\u65F6\u4FDD\u5B58\u65E7\u5F0F\u72EC\u7ACB\u884C\u3002");
-      const table = effectiveOptionTable(config, owner), binding = owner.optionsTableId || owner.optionsFieldRef;
+      const table = effectiveOptionTable2(config, owner), binding = owner.optionsTableId || owner.optionsFieldRef;
       if (owner.optionsFieldRef && !referencedField(config, owner.optionsFieldRef)) error(path2, "\u7ED1\u5B9A\u5B57\u6BB5\u4E0D\u5B58\u5728\u6216\u5728\u8BE5\u5206\u7C7B\u4E2D\u4E0D\u518D\u6709\u6548\u3002", "lookup-field-reference-missing");
       if (binding && !table.rows.length) error(path2, "\u7ED1\u5B9A\u6765\u6E90\u4E3A\u7A7A\uFF0C\u5FC5\u987B\u624B\u52A8\u4FEE\u590D\u3002", "lookup-binding-empty");
       if (binding && owner.optionValueType && table.valueType !== owner.optionValueType) error(path2, "\u7ED1\u5B9A\u6765\u6E90\u7C7B\u578B\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A\u786E\u8BA4\u3002", "lookup-binding-type-changed");
@@ -12525,6 +12636,551 @@ function legacyExternalRoleBindings(config, workflow) {
     const hasChildren = Boolean(config?.nodes.some((node) => node.path.class === path2.class && (!path2.kind || node.path.kind === path2.kind) && Object.values(node.path).filter(Boolean).length > Object.values(path2).filter(Boolean).length));
     return [{ role, classificationGroup: { selectors: [{ id: "migrated-" + role, mode: role === "tradePoint" && hasChildren ? "leafDescendants" : "self", path: path2 }] } }];
   });
+}
+
+// src/core/workflow/conditions.ts
+function workflowConditionContext(workflow, slots, selections = {}) {
+  const context = { ...slots };
+  workflow.outputs.forEach((output, index) => {
+    const picker = workflow.steps.flatMap((s) => s.controls ?? []).find((c) => c.kind === "classificationPicker" && c.outputId === output.id);
+    let selected = selections[output.id] ?? (typeof slots[`${output.id}.Class`] === "string" ? { class: String(slots[`${output.id}.Class`]), kind: String(slots[`${output.id}.Kind`] ?? ""), skind: String(slots[`${output.id}.Skind`] ?? ""), skind2: String(slots[`${output.id}.Skind2`] ?? "") } : void 0) ?? output.classification;
+    if (!selected && picker) try {
+      selected = JSON.parse(String(slots[picker.slot ?? picker.id] ?? ""));
+    } catch {
+    }
+    const values2 = { Class: selected?.class ?? "", Kind: selected?.kind ?? "", Skind: selected?.skind ?? "", Skind2: selected?.skind2 ?? "" };
+    for (const [key2, value] of Object.entries(values2)) {
+      if (index === 0) context[key2] = value;
+      context[`${key2}_${index + 1}`] = value;
+      context[`${output.id}.${key2}`] = value;
+    }
+  });
+  return context;
+}
+function workflowControlActive(workflow, control, slots, selections = {}) {
+  return workflowConditionMatches(control.when, workflowConditionContext(workflow, slots, selections));
+}
+function activeWorkflowSlots(workflow, slots, selections = {}) {
+  const result = { ...slots };
+  for (const c of workflow.steps.flatMap((s) => s.controls ?? [])) if (c.slot && !workflowControlActive(workflow, c, slots, selections)) delete result[c.slot];
+  return result;
+}
+
+// src/core/workflow/workflowValues.ts
+function leafValue(field, value) {
+  if (value == null || typeof value === "object" || (field.kind === "featureSearch" || field.kind === "coarseSearch") && typeof value !== "string") return value;
+  if (field.kind === "select") return storedOptionValue(value, field.optionValueType);
+  if (field.kind === "json" && typeof value === "string" && value.trim()) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  if (field.valueNormalization === "abbr") return String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (field.valueNormalization === "trim") return String(value).replace(/\r\n?/g, "\n").trim();
+  if ((field.kind === "number" || field.valueNormalization === "number") && String(value).trim() && Number.isFinite(Number(value))) return Number(value);
+  return value;
+}
+function coerceWorkflowValues(workflow, raw) {
+  const slots = { ...raw };
+  for (const control of workflow.steps.flatMap(workflowControlsInOrder)) {
+    if (!control.slot || slots[control.slot] == null) continue;
+    const value = slots[control.slot];
+    if (control.kind === "select") {
+      slots[control.slot] = storedOptionValue(value, control.optionValueType);
+      continue;
+    }
+    if (control.kind === "group" && Array.isArray(value) && control.group) {
+      slots[control.slot] = value.map((row2) => control.group.storage === "scalar" ? control.group.itemFields[0] ? leafValue(control.group.itemFields[0], row2) : row2 : row2 && typeof row2 === "object" && !Array.isArray(row2) ? Object.fromEntries(Object.entries(row2).map(([key2, value2]) => [key2, control.group.itemFields.find((field) => field.key === key2) ? leafValue(control.group.itemFields.find((field) => field.key === key2), value2) : value2])) : row2);
+      continue;
+    }
+    if (control.kind === "json" && typeof value === "string" && value.trim()) {
+      try {
+        slots[control.slot] = JSON.parse(value);
+      } catch {
+      }
+      continue;
+    }
+    if (control.valueNormalization === "abbr") slots[control.slot] = String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
+    else if (control.valueNormalization === "trim") slots[control.slot] = String(value).replace(/\r\n?/g, "\n").trim();
+    else if ((control.valueNormalization === "number" || control.kind === "number") && String(value).trim()) {
+      const number4 = Number(value);
+      if (Number.isFinite(number4)) slots[control.slot] = number4;
+    }
+  }
+  return slots;
+}
+function storedOptionValue(value, kind) {
+  if (value == null || typeof value === "string" && !value.trim()) return value;
+  if (kind === "number") return Number(value);
+  if (kind === "boolean") return value === true || value === "true" ? true : value === false || value === "false" ? false : value;
+  if (kind === "string") return typeof value === "object" ? value : String(value);
+  return value;
+}
+
+// src/core/workflow/clone.ts
+function clone(value) {
+  if (Array.isArray(value)) return value.map(clone);
+  if (value === null || typeof value !== "object") return value;
+  if (value instanceof Date) return new Date(value.getTime());
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)]));
+}
+
+// src/core/workflow/workflowAnnotations.ts
+var plain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+function annotationEqual(left, right) {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((value, index) => annotationEqual(value, right[index]));
+  if (plain(left) && plain(right)) return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every((key2) => Object.prototype.hasOwnProperty.call(right, key2) && annotationEqual(left[key2], right[key2]));
+  return false;
+}
+function mergeAnnotations(target, incoming, prefix = "") {
+  for (const [key2, value] of Object.entries(incoming)) {
+    const path2 = prefix ? `${prefix}.${key2}` : key2;
+    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u65E0\u6548\u6807\u7B7E/\u6269\u5C55\u8DEF\u5F84\uFF1A${path2}`);
+    validateAnnotationValue(value);
+    if (!Object.prototype.hasOwnProperty.call(target, key2)) {
+      target[key2] = clone(value);
+      continue;
+    }
+    if (plain(target[key2]) && plain(value)) {
+      mergeAnnotations(target[key2], value, path2);
+      continue;
+    }
+    if (!annotationEqual(target[key2], value)) throw new Error(`\u6807\u7B7E/\u6269\u5C55 ${path2} \u5B58\u5728\u4E0D\u540C\u503C\uFF1A\u8BF7\u7F16\u8F91\u5DF2\u6709\u8F93\u5165\u6216\u5220\u9664\u91CD\u590D\u884C\u3002`);
+  }
+}
+function rowValue(row2) {
+  if (row2.type === "null") return null;
+  if (row2.type === "bool") {
+    if (![true, false, "true", "false"].includes(row2.value)) throw new Error("\u5E03\u5C14\u503C\u5FC5\u987B\u9009\u62E9\u662F\u6216\u5426\u3002");
+    return row2.value === true || row2.value === "true";
+  }
+  if (row2.type === "number") {
+    if (row2.value == null || String(row2.value).trim() === "" || !Number.isFinite(Number(row2.value))) throw new Error("\u6570\u503C\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\u3002");
+    return Number(row2.value);
+  }
+  if (row2.type === "json") return typeof row2.value === "string" ? JSON.parse(row2.value) : clone(row2.value);
+  return String(row2.value ?? "");
+}
+function assembleAnnotations(value) {
+  const result = { tags: {}, extensions: {} };
+  for (const namespace of ["tags", "extensions"]) {
+    const text3 = value?.advancedText?.[namespace];
+    const advanced = text3?.trim() ? JSON.parse(text3) : value?.advanced?.[namespace];
+    if (advanced !== void 0) {
+      if (!plain(advanced)) throw new Error(`${namespace} \u9AD8\u7EA7\u6570\u636E\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
+      if (namespace === "extensions" && Object.values(advanced).some((group) => !plain(group))) throw new Error("\u6269\u5C55\u9AD8\u7EA7\u5BF9\u8C61\u7684\u6BCF\u4E2A\u7EC4\u5FC5\u987B\u662F\u5B57\u6BB5\u5BF9\u8C61\u3002");
+      mergeAnnotations(result[namespace], advanced, namespace);
+    }
+    for (const [index, row2] of (value?.[namespace] ?? []).entries()) {
+      const key2 = row2.key.trim(), group = row2.group?.trim() ?? "";
+      if (row2.type !== "null" && (row2.value == null || String(row2.value).trim() === "")) continue;
+      if (!key2 && !group && row2.type === "text" && !row2.value) continue;
+      if (!key2 || namespace === "extensions" && !group) throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\u7F3A\u5C11${!key2 ? "\u5B57\u6BB5\u540D" : "\u7EC4\u540D"}\u3002`);
+      try {
+        mergeAnnotations(result[namespace], namespace === "tags" ? { [key2]: rowValue(row2) } : { [group]: { [key2]: rowValue(row2) } }, namespace);
+      } catch (error) {
+        throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\uFF1A${error instanceof Error ? error.message : "\u503C\u65E0\u6548"}`);
+      }
+    }
+  }
+  return result;
+}
+function annotationsForOutput(workflow, slots, outputId) {
+  const result = assembleAnnotations(void 0);
+  for (const control of workflow.steps.flatMap((step) => step.controls ?? []).filter((control2) => control2.kind === "tagsExtensions" && (!control2.outputId || control2.outputId === outputId))) {
+    const stored = slots[control.id];
+    const next = assembleAnnotations(stored?.[outputId]);
+    if (workflow.steps.some((step) => step.controls?.some((c) => c.kind === "dataset" && c.outputId === outputId)) && Object.prototype.hasOwnProperty.call(next.tags, "dataset")) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u7531\u7CFB\u7EDF\u5355\u5143\u586B\u5199\uFF0C\u8BF7\u5220\u9664\u6807\u7B7E\u6269\u5C55\u4E2D\u7684 dataset \u91CD\u590D\u9879\u3002");
+    mergeAnnotations(result.tags, next.tags, "tags");
+    mergeAnnotations(result.extensions, next.extensions, "extensions");
+  }
+  return result;
+}
+function annotationPaths(value, prefix) {
+  return Object.entries(value).flatMap(([key2, value2]) => {
+    const path2 = `${prefix}.${key2}`;
+    return [path2, ...plain(value2) ? annotationPaths(value2, path2) : []];
+  });
+}
+function validateAnnotationValue(value, depth = 0) {
+  if (depth > 64) throw new Error("\u6807\u7B7E/\u6269\u5C55\u6570\u636E\u5D4C\u5957\u8FC7\u6DF1\u3002");
+  if (typeof value === "number" && !Number.isFinite(value)) throw new Error("\u6807\u7B7E/\u6269\u5C55\u5FC5\u987B\u4F7F\u7528\u6709\u9650\u6570\u503C\u3002");
+  if (Array.isArray(value)) for (const item of value) validateAnnotationValue(item, depth + 1);
+  else if (plain(value)) for (const [key2, item] of Object.entries(value)) {
+    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u5371\u9669\u6807\u7B7E/\u6269\u5C55\u952E\uFF1A${key2}`);
+    validateAnnotationValue(item, depth + 1);
+  }
+}
+
+// src/core/workflow/workflowDrawing.ts
+var drawingKey = (step) => step.geometryRole === "auxiliary" ? step.id : step.outputId;
+function enabledDrawing(step, workflow, slots) {
+  if (step.geometryRole === "auxiliary" && step.drawing?.bindings?.length && !step.drawing.bindings.some((binding) => activeOutputIds(workflow, slots).includes(binding.outputId))) return false;
+  return workflowConditionMatches(step.when, slots) && (step.geometryRole === "auxiliary" || workflowConditionMatches(workflow.outputs.find((output) => output.id === step.outputId)?.when, slots));
+}
+function activeOutputIds(workflow, slots) {
+  return workflow.outputs.filter((output) => workflowConditionMatches(output.when, slots) && workflow.steps.filter((step) => step.kind === "geometry" && step.geometryRole !== "auxiliary" && step.outputId === output.id).every((step) => enabledDrawing(step, workflow, slots))).map((output) => output.id);
+}
+function serializeDrawingCapture(step, capture, slots) {
+  for (const point of capture.coordinates) if (!Number.isFinite(point.x) || !Number.isFinite(point.z) || point.y != null && !Number.isFinite(point.y)) throw new Error("\u5750\u6807\u5FC5\u987B\u4E3A\u6709\u9650\u6570\u503C\u3002");
+  const type = step.geometry?.[0];
+  if (!type) throw new Error("\u7ED8\u5236\u5FC5\u987B\u6307\u5B9A\u51E0\u4F55\u7C7B\u578B\u3002");
+  const geometry = capture.geometry ?? multipartGeometryFromSinglePath(type, capture.coordinates);
+  const error = validateMultipartGeometry(geometry);
+  if (error) throw new Error(error);
+  if (geometry.type !== type) throw new Error("\u91C7\u96C6\u51E0\u4F55\u4E0E\u7ED8\u5236\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
+  if (step.drawing?.returnFormat === "pointObject" && geometry.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
+  if (step.drawing?.multiple === false && geometry.parts.length > 1) throw new Error("\u6B64\u7ED8\u5236\u53EA\u5141\u8BB8\u4E00\u4E2A\u90E8\u4EF6\u3002");
+  const entered = step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
+  const rawHeight = capture.point?.y;
+  const height = typeof rawHeight === "number" && Number.isFinite(rawHeight) ? rawHeight : entered !== "" && entered != null && Number.isFinite(Number(entered)) ? Number(entered) : void 0;
+  const selected = clone(geometry);
+  if (type === "Point" && step.geometryRole === "auxiliary" && height !== void 0) for (const point of selected.parts) point.y = height;
+  if (step.drawing?.returnFormat === "pointObject") {
+    if (selected.type !== "Point" || selected.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
+    return { value: { ...selected.parts[0] }, height, geometry: selected };
+  }
+  return { value: serializeMultipartGeometry(selected), height, geometry: selected };
+}
+function captureDrawingSnapshot(workflow, rawSlots, previous, capture) {
+  const slots = coerceWorkflowValues(workflow, rawSlots);
+  const captures = { ...previous };
+  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) {
+    const key2 = drawingKey(step);
+    if (!enabledDrawing(step, workflow, slots)) {
+      for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const token of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[token];
+      for (const control of step.controls ?? []) if (control.slot) delete slots[control.slot];
+      continue;
+    }
+    if (capture) {
+      const next = capture(key2, step.geometry[0]);
+      captures[key2] = Array.isArray(next) ? { coordinates: next } : next;
+    }
+    const result = serializeDrawingCapture(step, captures[key2] ?? { coordinates: [] }, slots);
+    if (step.drawing?.captureSlot) {
+      slots[step.drawing.captureSlot] = result.value;
+      slots[`${step.drawing.captureSlot}_RAW_POINT`] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    }
+    if (step.drawing?.pointSlot) slots[step.drawing.pointSlot] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    if (step.drawing?.captureSlot) slots[`${step.drawing.captureSlot}_HEIGHT`] = result.height;
+    const rawPoint = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const axis of ["x", "y", "z"]) slots[`${slot}_${axis.toUpperCase()}`] = typeof rawPoint?.[axis] === "number" ? rawPoint[axis] : void 0;
+  }
+  return { slots, captures };
+}
+
+// src/core/workflow/fields.ts
+function empty2(value) {
+  return value === void 0 || value === null || typeof value === "string" && !value.trim() || Array.isArray(value) && value.length === 0;
+}
+
+// src/core/foundation/diagnostics.ts
+function pointer(...parts) {
+  return parts.map((p) => "/" + String(p).replace(/~/g, "~0").replace(/\//g, "~1")).join("");
+}
+function diagnostic(code2, path2, recoverability) {
+  return { code: code2, path: path2, recoverability, severity: "error" };
+}
+
+// src/core/foundation/world.ts
+function selectWorld(worlds, dimensions, selector, intent) {
+  if (!selector || selector.by !== "default" && (selector.value === "" || selector.value == null)) {
+    return { error: "WORLD_REQUIRED" };
+  }
+  const matches = worlds.filter((world) => {
+    switch (selector.by) {
+      case "default":
+        return world.enabled && world.default;
+      case "id":
+        return world.id === selector.value;
+      case "prefix":
+        return world.prefix === selector.value;
+      case "dimension":
+        return world.id === dimensions.get(selector.value);
+      case "numericCode":
+        return Number.isSafeInteger(selector.value) && world.numericCode === selector.value;
+      case "label":
+        return Object.prototype.hasOwnProperty.call(world.label, selector.locale) && world.label[selector.locale] === selector.value;
+    }
+  });
+  if (!matches.length) return { error: "WORLD_UNKNOWN" };
+  if (matches.length > 1) return { error: "WORLD_AMBIGUOUS" };
+  if (!matches[0].enabled && intent !== "history") return { error: "WORLD_DISABLED" };
+  return { world: matches[0] };
+}
+function legacyWorldId(worlds, value) {
+  const raw = String(value ?? "").trim();
+  const folded = raw.toLowerCase();
+  return worlds.find((w) => w.id.toLowerCase() === folded || w.prefix.toLowerCase() === folded || String(w.numericCode) === raw || w.label.zh === raw || w.label.en && w.label.en === raw)?.id ?? (raw || worlds.find((w) => w.enabled && w.default)?.id || worlds.find((w) => w.enabled)?.id || "");
+}
+
+// src/core/foundation/context.ts
+var CONTEXT_API_VERSION = "1.0.0";
+var sequence = 0;
+function createContext(input, bindings, selection = input.selection) {
+  return createGeneration(input, bindings, selection, "context-" + ++sequence, 0);
+}
+function createProjectLifetime() {
+  let identity2;
+  return (input, bindings) => {
+    const previous = identity2;
+    const result = previous && previous.projectId === input.projectId && previous.environmentId === input.environmentId ? createGeneration(input, bindings, input.selection, previous.instanceId, previous.generation + 1) : createContext(input, bindings);
+    if (result.status === "ok") {
+      const { instanceId, projectId, environmentId, generation } = result.value;
+      identity2 = { instanceId, projectId, environmentId, generation };
+    }
+    return result;
+  };
+}
+function createGeneration(input, bindings, selection, instanceId, generation) {
+  const { projectId, environmentId, locale } = input;
+  let request = 0;
+  const receipt = (operation, worldId2) => {
+    const scope = { module: "context", operation, contextRef: instanceId };
+    if (worldId2 !== void 0) scope.worldId = worldId2;
+    return {
+      format: "operation.result/1",
+      requestId: instanceId + "/" + generation + "/" + ++request,
+      scope,
+      diagnostics: [],
+      allowedOperations: []
+    };
+  };
+  const failure = (operation, code2, path2) => ({
+    ...receipt(operation),
+    status: "unavailable",
+    diagnostics: [diagnostic(code2, path2, "rebind")]
+  });
+  if (input.hostApiVersion !== CONTEXT_API_VERSION) return failure("createContext", "API_INCOMPATIBLE", "/hostApiVersion");
+  if (![projectId, environmentId, locale].every((v) => typeof v === "string" && v.length > 0) || !Array.isArray(input.selection) || !Array.isArray(selection) || typeof bindings.clock?.now !== "function") {
+    return failure("createContext", "CONTEXT_INVALID", "");
+  }
+  const worlds = (bindings.worlds ?? []).map(({ id: id2, prefix, numericCode, label, enabled, default: primary }) => ({ id: id2, prefix, numericCode, label: { ...label }, enabled, default: primary }));
+  for (const [i, w] of worlds.entries()) {
+    if (typeof w.id !== "string" || !w.id || typeof w.prefix !== "string" || !w.prefix || typeof w.enabled !== "boolean" || !Number.isSafeInteger(w.numericCode)) {
+      return failure("createContext", "WORLD_INVALID", pointer("worlds", i));
+    }
+  }
+  const dimensions = new Map(Object.entries(bindings.dimensions ?? {}));
+  const selected = new Set(selection.filter((operation) => input.selection.includes(operation)));
+  const supported = new Set(bindings.supportedOperations ?? []);
+  const now = bindings.clock.now.bind(bindings.clock);
+  const listeners = /* @__PURE__ */ new Set();
+  const requests = /* @__PURE__ */ new Set();
+  let disposed = false;
+  let closing = false;
+  function assertLive() {
+    if (closing || disposed) throw Error("CONTEXT_DISPOSED");
+  }
+  const handle = {
+    instanceId,
+    projectId,
+    environmentId,
+    locale,
+    generation,
+    get disposed() {
+      return disposed;
+    },
+    now() {
+      assertLive();
+      const t = now();
+      if (!Number.isSafeInteger(t) || Math.abs(t) > 864e13) throw Error("CLOCK_INVALID");
+      return t;
+    },
+    resolveWorld(selector, intent) {
+      if (closing || disposed) return failure("resolveWorld", "CONTEXT_DISPOSED", "");
+      const found = selectWorld(worlds, dimensions, selector, intent);
+      if ("error" in found) {
+        if (found.error === "WORLD_REQUIRED") return {
+          ...receipt("resolveWorld"),
+          status: "missing",
+          missing: ["worldId"],
+          diagnostics: [diagnostic(found.error, "/selector", "supply")]
+        };
+        return failure("resolveWorld", found.error, "/selector");
+      }
+      const { id: id2, prefix, numericCode } = found.world;
+      return { ...receipt("resolveWorld", id2), status: "ok", value: { projectId, worldId: id2, prefix, numericCode } };
+    },
+    describeCapabilities(intent) {
+      if (closing || disposed) return failure("describeCapabilities", "CONTEXT_DISPOSED", "");
+      const value = (intent === void 0 ? [...selected] : [intent]).map((operation) => {
+        const reason = !selected.has(operation) ? "NOT_SELECTED" : !supported.has(operation) ? "DEPENDENCY_MISSING" : void 0;
+        return { operation, status: reason ? "unavailable" : "available", reasons: reason ? [reason] : [] };
+      });
+      return {
+        ...receipt("describeCapabilities"),
+        status: "ok",
+        value,
+        allowedOperations: value.filter((s) => s.status === "available").map((s) => s.operation)
+      };
+    },
+    begin(cancel) {
+      assertLive();
+      const stop = () => {
+        if (requests.delete(stop)) cancel();
+      };
+      requests.add(stop);
+      return {
+        get active() {
+          return !closing && !disposed && requests.has(stop);
+        },
+        cancel: stop,
+        finish(deliver) {
+          if (closing || disposed || !requests.delete(stop)) return false;
+          deliver();
+          return true;
+        }
+      };
+    },
+    onDispose(release) {
+      assertLive();
+      const stop = () => {
+        if (listeners.delete(stop)) release();
+      };
+      listeners.add(stop);
+      return stop;
+    },
+    resources: () => ({ subscriptions: listeners.size, requests: requests.size }),
+    dispose() {
+      if (closing || disposed) return;
+      closing = true;
+      let failed = false;
+      for (const stop of [...listeners, ...requests]) {
+        try {
+          stop();
+        } catch {
+          failed = true;
+        }
+      }
+      dimensions.clear();
+      worlds.length = 0;
+      selected.clear();
+      supported.clear();
+      disposed = true;
+      if (failed) throw Error("CONTEXT_RELEASE_FAILED");
+    }
+  };
+  return {
+    ...receipt("createContext"),
+    status: "ok",
+    value: Object.freeze(handle),
+    allowedOperations: ["resolveWorld", "describeCapabilities", "dispose"]
+  };
+}
+
+// src/core/project/applicationInstance.ts
+function createApplicationRuntime(host, initial) {
+  const createContext2 = createProjectLifetime();
+  const listeners = /* @__PURE__ */ new Set();
+  const guards = /* @__PURE__ */ new Set();
+  function bind(projectId, value) {
+    const definition = structuredClone(value);
+    const settings = resolveApplicationSettings(definition);
+    const operations = ["context.resolveWorld", "context.describeCapabilities"];
+    const result = createContext2({
+      projectId,
+      environmentId: host.environmentId,
+      locale: settings.preferences.language,
+      hostApiVersion: CONTEXT_API_VERSION,
+      selection: operations
+    }, { clock: host.clock, worlds: settings.worlds, supportedOperations: operations });
+    if (result.status !== "ok") throw Error(result.diagnostics[0].code);
+    return { context: result.value, definition, settings };
+  }
+  let current = bind(host.projectId, initial ?? host.defaults());
+  let generation = 0;
+  let closed = false;
+  function active() {
+    if (closed) throw Error("CONTEXT_DISPOSED");
+    return current;
+  }
+  function subscribe(items, value) {
+    active();
+    items.add(value);
+    return () => {
+      items.delete(value);
+    };
+  }
+  function applicationWorld2(id2) {
+    const { worlds } = active().settings;
+    const world = worlds.find((w) => w.id === id2) ?? worlds.find((w) => w.enabled && w.default) ?? worlds.find((w) => w.enabled);
+    if (!world) throw Error("\u6CA1\u6709\u5DF2\u542F\u7528\u4E16\u754C\u3002");
+    return world;
+  }
+  async function checkApplicationTransition2(next) {
+    const before = active();
+    if (JSON.stringify(next) === JSON.stringify(before.definition)) return;
+    for (const guard of guards) {
+      if (!await guard(next)) throw Error("\u603B\u4F53\u89C4\u5219\u5E94\u7528\u5DF2\u53D6\u6D88\uFF0C\u5F53\u524D\u5DE5\u4F5C\u533A\u8349\u7A3F\u4FDD\u6301\u539F\u72B6\u3002");
+      if (before !== active()) throw Error("STALE_GENERATION");
+    }
+  }
+  function stageApplicationSettings2(next, projectId = host.projectId) {
+    const value = next ?? host.defaults();
+    const before = active();
+    const issues = validateApplication(value);
+    if (issues.length) throw Error(issues.map((issue2) => issue2.message).join("\uFF1B"));
+    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition))
+      return () => {
+        if (before !== active()) throw Error("STALE_GENERATION");
+      };
+    const candidate = structuredClone(value);
+    resolveApplicationSettings(candidate);
+    return (deferred) => {
+      if (before !== active()) throw Error("STALE_GENERATION");
+      current = bind(projectId, candidate);
+      const revision = ++generation;
+      if (deferred) {
+        deferred.push(() => before.context.dispose());
+        for (const listener of listeners) deferred.push(() => {
+          if (!closed && revision === generation) listener();
+        });
+        deferred.push(() => {
+          if (!closed && revision === generation) host.onChange?.(revision);
+        });
+        return;
+      }
+      let teardownError;
+      try {
+        before.context.dispose();
+      } catch (error) {
+        teardownError = error;
+      }
+      for (const listener of listeners) {
+        if (closed || revision !== generation) return;
+        listener();
+      }
+      if (!closed && revision === generation) host.onChange?.(revision);
+      if (teardownError) throw teardownError;
+    };
+  }
+  function applyApplicationSettings2(next, projectId = host.projectId) {
+    stageApplicationSettings2(next, projectId)();
+  }
+  return {
+    getContext: () => active().context,
+    getApplicationSettings: () => active().settings,
+    getApplicationDefinition: () => active().definition,
+    getApplicationGeneration: () => generation,
+    subscribeApplication: (listener) => subscribe(listeners, listener),
+    registerApplicationGuard: (guard) => subscribe(guards, guard),
+    checkApplicationTransition: checkApplicationTransition2,
+    applyApplicationSettings: applyApplicationSettings2,
+    stageApplicationSettings: stageApplicationSettings2,
+    applicationWorld: applicationWorld2,
+    resources: () => ({ listeners: listeners.size, guards: guards.size, ...current.context.resources() }),
+    dispose() {
+      if (closed) return;
+      closed = true;
+      listeners.clear();
+      guards.clear();
+      current.context.dispose();
+    }
+  };
 }
 
 // project-config/packages/openriamap-ria/environment/ruleButtons.json
@@ -12866,7 +13522,7 @@ var worlds_default = {
   ]
 };
 
-// src/core/project/applicationDefaults.ts
+// src/hosts/ria/applicationDefaults.ts
 var centers = { zth: { x: -643, y: 35, z: -1562 }, laputa: { x: 272, y: 64, z: 104 } };
 var labels = { zth: "\u96F6\u6D32", eden: "\u4F0A\u7538", naraku: "\u5948\u843D\u6D32", houtu: "\u540E\u571F\u6D32", laputa: "\u62C9\u666E\u5854", yunduan: "\u4E91\u7AEF" };
 var prefixes = { zth: "Z", eden: "E", naraku: "N", houtu: "H", laputa: "L", yunduan: "Y" };
@@ -12902,20 +13558,37 @@ function defaultApplicationSettings() {
   };
 }
 
+// src/hosts/ria/host.ts
+var riaHost = {
+  projectId: "openriamap-ria",
+  environmentId: "web",
+  defaults: defaultApplicationSettings,
+  clock: { now: () => Date.now() }
+};
+
 // src/core/project/applicationRuntime.ts
-var current = defaultApplicationSettings();
-var resolved = resolveApplicationSettings(current);
-var getApplicationSettings = () => resolved;
-function applicationWorld(id2) {
-  const value = resolved.worlds.find((world) => world.id === id2) || resolved.worlds.find((world) => world.enabled && world.default) || resolved.worlds.find((world) => world.enabled);
-  if (!value) throw Error("\u6CA1\u6709\u5DF2\u542F\u7528\u4E16\u754C\u3002");
-  return value;
-}
+var page = createApplicationRuntime({
+  ...riaHost,
+  onChange(generation) {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("cairn:application-change", { detail: { generation } }));
+  }
+});
+var {
+  getContext: getApplicationContext,
+  getApplicationSettings,
+  getApplicationDefinition,
+  getApplicationGeneration,
+  subscribeApplication,
+  registerApplicationGuard,
+  checkApplicationTransition,
+  applyApplicationSettings,
+  stageApplicationSettings,
+  applicationWorld
+} = page;
 
 // src/core/project/worldIdentity.ts
-function normalizeRuleSourceWorldId(worldId2) {
-  const raw = String(worldId2 ?? "").trim(), worlds = getApplicationSettings().worlds;
-  return worlds.find((world) => world.id.toLowerCase() === raw.toLowerCase() || world.prefix.toLowerCase() === raw.toLowerCase() || String(world.numericCode) === raw || world.label.zh === raw || world.label.en && world.label.en === raw)?.id ?? (raw || applicationWorld("").id);
+function normalizeRuleSourceWorldId(worldId2, worlds) {
+  return legacyWorldId(worlds ?? getApplicationSettings().worlds, worldId2);
 }
 
 // src/configStudio/c21Workflow.ts
@@ -12926,32 +13599,6 @@ function datasetOptions(config, world, path2) {
     const entry = row2.functionValue;
     return entry && entry.world === normalizeRuleSourceWorldId(world) && entry.scope && matchesClassificationRange(entry.scope, path2);
   });
-}
-function workflowConditionContext(workflow, slots, selections = {}) {
-  const context = { ...slots };
-  workflow.outputs.forEach((output, index) => {
-    const picker = workflow.steps.flatMap((s) => s.controls ?? []).find((c) => c.kind === "classificationPicker" && c.outputId === output.id);
-    let selected = selections[output.id] ?? (typeof slots[`${output.id}.Class`] === "string" ? { class: String(slots[`${output.id}.Class`]), kind: String(slots[`${output.id}.Kind`] ?? ""), skind: String(slots[`${output.id}.Skind`] ?? ""), skind2: String(slots[`${output.id}.Skind2`] ?? "") } : void 0) ?? output.classification;
-    if (!selected && picker) try {
-      selected = JSON.parse(String(slots[picker.slot ?? picker.id] ?? ""));
-    } catch {
-    }
-    const values2 = { Class: selected?.class ?? "", Kind: selected?.kind ?? "", Skind: selected?.skind ?? "", Skind2: selected?.skind2 ?? "" };
-    for (const [key2, value] of Object.entries(values2)) {
-      if (index === 0) context[key2] = value;
-      context[`${key2}_${index + 1}`] = value;
-      context[`${output.id}.${key2}`] = value;
-    }
-  });
-  return context;
-}
-function workflowControlActive(workflow, control, slots, selections = {}) {
-  return workflowConditionMatches(control.when, workflowConditionContext(workflow, slots, selections));
-}
-function activeWorkflowSlots(workflow, slots, selections = {}) {
-  const result = { ...slots };
-  for (const c of workflow.steps.flatMap((s) => s.controls ?? [])) if (c.slot && !workflowControlActive(workflow, c, slots, selections)) delete result[c.slot];
-  return result;
 }
 
 // src/configStudio/standardTagFields.ts
@@ -12968,7 +13615,7 @@ function standardTagFields(config, path2) {
   const result = table.rows.map((row2) => {
     const meta = row2.functionValue;
     if (!meta || typeof meta !== "object" || !("kind" in meta) || meta.kind !== "tagField") throw Error(`\u6807\u7B7E ${row2.value} \u7F3A\u5C11\u53D7\u63A7\u7C7B\u578B\u3002`);
-    const options = meta.type === "select" ? effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
+    const options = meta.type === "select" ? effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
     return { fieldId: `tag-catalog-${row2.value}`, key: `tags.${row2.value}`, scope: "tags", type: meta.type === "select" ? "enum" : meta.type === "number" ? "number" : meta.type === "bool" ? "boolean" : "string", dynamicSource: meta.dynamicSource, input: meta.type === "select" ? "select" : meta.type === "bool" ? "toggle" : "text", cardinality: "single", labels: row2.label, description: { zh: "", en: "" }, format: meta.format, options: options?.rows, optionValueType: options?.valueType };
   });
   for (const field of fields) {
@@ -13010,7 +13657,7 @@ function standardTagTableErrors(config) {
         if (meta.valueTable && meta.valueTableId) fail(path2, "\u6807\u7B7E\u503C\u526F\u672C\u4E0E\u8868\u683C\u5F15\u7528\u4E0D\u80FD\u5E76\u5B58\u3002");
         const source = meta.valueTableId ? config.lookupTables?.find((table3) => table3.id === meta.valueTableId) : void 0;
         if (meta.valueTableId && (!source || source.functionKind === "tagField")) fail(path2, "\u6807\u7B7E\u503C\u5BF9\u7167\u4E0D\u80FD\u5F15\u7528\u540D\u79F0\u76EE\u5F55\u6216\u7F3A\u5931\u8868\u683C\uFF0C\u9632\u6B62\u5FAA\u73AF\u3002");
-        const values2 = effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId });
+        const values2 = effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId });
         if (!meta.dynamicSource && !values2.rows.length) fail(path2, "\u4E0B\u62C9\u6807\u7B7E\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6709\u6548\u503C\u9009\u9879\u3002");
         const keys = /* @__PURE__ */ new Set();
         for (const value of values2.rows) {
@@ -13025,11 +13672,86 @@ function standardTagTableErrors(config) {
   for (const node of config.nodes) for (const field of resolveEffectiveFields(config, node.path).filter((field2) => field2.key.startsWith("tags."))) {
     const row2 = table?.rows.find((row3) => row3.value === field.key.slice(5)), meta = row2?.functionValue;
     if (meta && typeof meta === "object" && "kind" in meta && meta.kind === "tagField") {
-      const definition = tagMetadata(field), dictionary = meta.type === "select" ? effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
+      const definition = tagMetadata(field), dictionary = meta.type === "select" ? effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
       if (meta.type !== definition.type || !meta.dynamicSource && dictionary && stable(dictionary) !== stable(definition.valueTable)) fail(`nodes/${node.nodeId}/fields/${field.fieldId}`, "\u5206\u7C7B\u4E13\u7528\u6807\u7B7E\u4E0E\u6807\u51C6\u76EE\u5F55\u7684\u7C7B\u578B\uFF0F\u503C\u9009\u9879\u5B58\u5728\u51B2\u7A81\uFF0C\u8BF7\u660E\u786E\u4FEE\u590D\u3002");
     }
   }
   return errors;
+}
+
+// src/configStudio/optionalFieldValues.ts
+function isBlankFieldValue(value) {
+  return value == null || typeof value === "string" && value.trim() === "";
+}
+function recordFieldRequired(field, record) {
+  const empty4 = (value) => isBlankFieldValue(value) || Array.isArray(value) && value.length === 0;
+  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record, condition.field) ?? ""))));
+}
+var plain2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+var safePath = (path2) => path2.split(".").every((key2) => key2 && !["__proto__", "prototype", "constructor"].includes(key2));
+function replacePath(record, path2, value) {
+  if (!safePath(path2)) return;
+  const keys = path2.split(".");
+  let node = record;
+  for (const key2 of keys.slice(0, -1)) {
+    if (!plain2(node[key2])) return;
+    node = node[key2];
+  }
+  if (value === void 0) delete node[keys[keys.length - 1]];
+  else node[keys[keys.length - 1]] = value;
+}
+function schemaBranches(schema, value) {
+  if (schema.type && (schema.type === "array" ? !Array.isArray(value) : schema.type === "object" ? !plain2(value) : typeof value !== schema.type)) return [];
+  return [schema, ...(schema.anyOf ?? []).flatMap((branch) => schemaBranches(branch, value))];
+}
+function cleanStructured(value, schemas, path2, protectedPaths) {
+  const branches2 = schemas.flatMap((schema) => schemaBranches(schema, value));
+  if (Array.isArray(value)) {
+    const items = branches2.flatMap((schema) => schema.items ? [schema.items] : []);
+    return items.length ? value.map((item) => cleanStructured(item, items, path2, protectedPaths)) : value;
+  }
+  if (!plain2(value)) return value;
+  const required = new Set(branches2.flatMap((schema) => schema.required ?? []));
+  for (const key2 of Object.keys(value)) {
+    const children = branches2.flatMap((schema) => schema.properties && Object.prototype.hasOwnProperty.call(schema.properties, key2) ? [schema.properties[key2]] : []);
+    if (!children.length) continue;
+    const childPath = `${path2}.${key2}`;
+    if (!required.has(key2) && !protectedPaths.has(childPath) && isBlankFieldValue(value[key2])) delete value[key2];
+    else value[key2] = cleanStructured(value[key2], children, childPath, protectedPaths);
+  }
+  return value;
+}
+function groupSchemas(config, path2) {
+  const schemas = /* @__PURE__ */ new Map();
+  for (const workflow of config.workflows) for (const output of workflow.outputs) {
+    if (config.contractRevision >= 15 ? !outputAcceptsClassification(config, output, path2) : !output.classification || !pathMatchesScope(path2, output.classification)) continue;
+    for (const assignment of output.assignments) {
+      const control = workflow.steps.flatMap((step) => step.controls ?? []).find((item) => item.kind === "group" && item.slot === assignment.expression.trim());
+      if (!control?.group || control.group.storage === "scalar") continue;
+      const properties = Object.fromEntries(control.group.itemFields.map((field) => [field.key, {}]));
+      const required = control.group.itemFields.filter((field) => field.required || field.requiredWhen?.length).map((field) => field.key);
+      const schema = { type: "array", items: { type: "object", properties, required } };
+      schemas.set(assignment.target, [...schemas.get(assignment.target) ?? [], schema]);
+    }
+  }
+  return schemas;
+}
+function omitOptionalFieldValues(config, path2, raw) {
+  const record = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
+  const protectedPaths = new Set(fields.filter((field) => field.emptyValue === "preserve" || recordFieldRequired(field, raw)).map((field) => field.key));
+  for (const field of fields) {
+    if (!safePath(field.key)) continue;
+    const value = readRecordPath(record, field.key), required = recordFieldRequired(field, raw);
+    if (required && field.requiredWhen?.length && isBlankFieldValue(readRecordPath(raw, field.key))) throw Error(`${field.key} \u4E3A\u5FC5\u586B\u9879\u3002`);
+    if (field.emptyValue === "preserve" && isBlankFieldValue(value)) continue;
+    if (!required && isBlankFieldValue(value)) {
+      replacePath(record, field.key, void 0);
+      continue;
+    }
+    const schemas = [...field.valueSchema ? [field.valueSchema] : [], ...groups.get(field.key) ?? []];
+    if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
+  }
+  return record;
 }
 
 // src/configStudio/workflowFieldControl.ts
@@ -13137,8 +13859,8 @@ function resolveImportedControl(config, workflow, control) {
 function resolveImportedGroupField(config, workflow, field) {
   if (!field.fieldSource) return field;
   const control = resolveImportedControl(config, workflow, { ...field, id: field.key, slot: "GROUP_VALUE", columns: 1 });
-  const { id: _id, slot: _slot, columns: _columns, ...resolved2 } = control;
-  return { ...field, ...resolved2, key: field.key };
+  const { id: _id, slot: _slot, columns: _columns, ...resolved } = control;
+  return { ...field, ...resolved, key: field.key };
 }
 function resolveWorkflowFields(config, workflow) {
   return { ...workflow, steps: workflow.steps.map((step) => ({ ...step, controls: step.controls?.map((raw) => {
@@ -13164,279 +13886,6 @@ function fieldImportErrors(config, workflow, control) {
     errors.push(error instanceof Error ? error.message : "\u5FC5\u586B\u4F9D\u8D56\u65E0\u6CD5\u8F6C\u6362\u3002");
   }
   return errors;
-}
-function storedOptionValue(value, kind) {
-  if (value == null || typeof value === "string" && !value.trim()) return value;
-  if (kind === "number") return Number(value);
-  if (kind === "boolean") return value === true || value === "true" ? true : value === false || value === "false" ? false : value;
-  if (kind === "string") return typeof value === "object" ? value : String(value);
-  return value;
-}
-
-// src/configStudio/workflowValues.ts
-function leafValue(field, value) {
-  if (value == null || typeof value === "object" || (field.kind === "featureSearch" || field.kind === "coarseSearch") && typeof value !== "string") return value;
-  if (field.kind === "select") return storedOptionValue(value, field.optionValueType);
-  if (field.kind === "json" && typeof value === "string" && value.trim()) {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
-    }
-  }
-  if (field.valueNormalization === "abbr") return String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
-  if (field.valueNormalization === "trim") return String(value).replace(/\r\n?/g, "\n").trim();
-  if ((field.kind === "number" || field.valueNormalization === "number") && String(value).trim() && Number.isFinite(Number(value))) return Number(value);
-  return value;
-}
-function coerceWorkflowValues(workflow, raw) {
-  const slots = { ...raw };
-  for (const control of workflow.steps.flatMap(workflowControlsInOrder)) {
-    if (!control.slot || slots[control.slot] == null) continue;
-    const value = slots[control.slot];
-    if (control.kind === "select") {
-      slots[control.slot] = storedOptionValue(value, control.optionValueType);
-      continue;
-    }
-    if (control.kind === "group" && Array.isArray(value) && control.group) {
-      slots[control.slot] = value.map((row2) => control.group.storage === "scalar" ? control.group.itemFields[0] ? leafValue(control.group.itemFields[0], row2) : row2 : row2 && typeof row2 === "object" && !Array.isArray(row2) ? Object.fromEntries(Object.entries(row2).map(([key2, value2]) => [key2, control.group.itemFields.find((field) => field.key === key2) ? leafValue(control.group.itemFields.find((field) => field.key === key2), value2) : value2])) : row2);
-      continue;
-    }
-    if (control.kind === "json" && typeof value === "string" && value.trim()) {
-      try {
-        slots[control.slot] = JSON.parse(value);
-      } catch {
-      }
-      continue;
-    }
-    if (control.valueNormalization === "abbr") slots[control.slot] = String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
-    else if (control.valueNormalization === "trim") slots[control.slot] = String(value).replace(/\r\n?/g, "\n").trim();
-    else if ((control.valueNormalization === "number" || control.kind === "number") && String(value).trim()) {
-      const number4 = Number(value);
-      if (Number.isFinite(number4)) slots[control.slot] = number4;
-    }
-  }
-  return slots;
-}
-
-// src/configStudio/optionalFieldValues.ts
-function isBlankFieldValue(value) {
-  return value == null || typeof value === "string" && value.trim() === "";
-}
-function recordFieldRequired(field, record) {
-  const empty4 = (value) => isBlankFieldValue(value) || Array.isArray(value) && value.length === 0;
-  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record, condition.field) ?? ""))));
-}
-var plain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-var safePath = (path2) => path2.split(".").every((key2) => key2 && !["__proto__", "prototype", "constructor"].includes(key2));
-function replacePath(record, path2, value) {
-  if (!safePath(path2)) return;
-  const keys = path2.split(".");
-  let node = record;
-  for (const key2 of keys.slice(0, -1)) {
-    if (!plain(node[key2])) return;
-    node = node[key2];
-  }
-  if (value === void 0) delete node[keys[keys.length - 1]];
-  else node[keys[keys.length - 1]] = value;
-}
-function schemaBranches(schema, value) {
-  if (schema.type && (schema.type === "array" ? !Array.isArray(value) : schema.type === "object" ? !plain(value) : typeof value !== schema.type)) return [];
-  return [schema, ...(schema.anyOf ?? []).flatMap((branch) => schemaBranches(branch, value))];
-}
-function cleanStructured(value, schemas, path2, protectedPaths) {
-  const branches2 = schemas.flatMap((schema) => schemaBranches(schema, value));
-  if (Array.isArray(value)) {
-    const items = branches2.flatMap((schema) => schema.items ? [schema.items] : []);
-    return items.length ? value.map((item) => cleanStructured(item, items, path2, protectedPaths)) : value;
-  }
-  if (!plain(value)) return value;
-  const required = new Set(branches2.flatMap((schema) => schema.required ?? []));
-  for (const key2 of Object.keys(value)) {
-    const children = branches2.flatMap((schema) => schema.properties && Object.prototype.hasOwnProperty.call(schema.properties, key2) ? [schema.properties[key2]] : []);
-    if (!children.length) continue;
-    const childPath = `${path2}.${key2}`;
-    if (!required.has(key2) && !protectedPaths.has(childPath) && isBlankFieldValue(value[key2])) delete value[key2];
-    else value[key2] = cleanStructured(value[key2], children, childPath, protectedPaths);
-  }
-  return value;
-}
-function groupSchemas(config, path2) {
-  const schemas = /* @__PURE__ */ new Map();
-  for (const workflow of config.workflows) for (const output of workflow.outputs) {
-    if (config.contractRevision >= 15 ? !outputAcceptsClassification(config, output, path2) : !output.classification || !pathMatchesScope(path2, output.classification)) continue;
-    for (const assignment of output.assignments) {
-      const control = workflow.steps.flatMap((step) => step.controls ?? []).find((item) => item.kind === "group" && item.slot === assignment.expression.trim());
-      if (!control?.group || control.group.storage === "scalar") continue;
-      const properties = Object.fromEntries(control.group.itemFields.map((field) => [field.key, {}]));
-      const required = control.group.itemFields.filter((field) => field.required || field.requiredWhen?.length).map((field) => field.key);
-      const schema = { type: "array", items: { type: "object", properties, required } };
-      schemas.set(assignment.target, [...schemas.get(assignment.target) ?? [], schema]);
-    }
-  }
-  return schemas;
-}
-function omitOptionalFieldValues(config, path2, raw) {
-  const record = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
-  const protectedPaths = new Set(fields.filter((field) => field.emptyValue === "preserve" || recordFieldRequired(field, raw)).map((field) => field.key));
-  for (const field of fields) {
-    if (!safePath(field.key)) continue;
-    const value = readRecordPath(record, field.key), required = recordFieldRequired(field, raw);
-    if (required && field.requiredWhen?.length && isBlankFieldValue(readRecordPath(raw, field.key))) throw Error(`${field.key} \u4E3A\u5FC5\u586B\u9879\u3002`);
-    if (field.emptyValue === "preserve" && isBlankFieldValue(value)) continue;
-    if (!required && isBlankFieldValue(value)) {
-      replacePath(record, field.key, void 0);
-      continue;
-    }
-    const schemas = [...field.valueSchema ? [field.valueSchema] : [], ...groups.get(field.key) ?? []];
-    if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
-  }
-  return record;
-}
-
-// src/configStudio/workflowAnnotations.ts
-var plain2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-function annotationEqual(left, right) {
-  if (Object.is(left, right)) return true;
-  if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((value, index) => annotationEqual(value, right[index]));
-  if (plain2(left) && plain2(right)) return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every((key2) => Object.prototype.hasOwnProperty.call(right, key2) && annotationEqual(left[key2], right[key2]));
-  return false;
-}
-function mergeAnnotations(target, incoming, prefix = "") {
-  for (const [key2, value] of Object.entries(incoming)) {
-    const path2 = prefix ? `${prefix}.${key2}` : key2;
-    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u65E0\u6548\u6807\u7B7E/\u6269\u5C55\u8DEF\u5F84\uFF1A${path2}`);
-    validateAnnotationValue(value);
-    if (!Object.prototype.hasOwnProperty.call(target, key2)) {
-      target[key2] = structuredClone(value);
-      continue;
-    }
-    if (plain2(target[key2]) && plain2(value)) {
-      mergeAnnotations(target[key2], value, path2);
-      continue;
-    }
-    if (!annotationEqual(target[key2], value)) throw new Error(`\u6807\u7B7E/\u6269\u5C55 ${path2} \u5B58\u5728\u4E0D\u540C\u503C\uFF1A\u8BF7\u7F16\u8F91\u5DF2\u6709\u8F93\u5165\u6216\u5220\u9664\u91CD\u590D\u884C\u3002`);
-  }
-}
-function rowValue(row2) {
-  if (row2.type === "null") return null;
-  if (row2.type === "bool") {
-    if (![true, false, "true", "false"].includes(row2.value)) throw new Error("\u5E03\u5C14\u503C\u5FC5\u987B\u9009\u62E9\u662F\u6216\u5426\u3002");
-    return row2.value === true || row2.value === "true";
-  }
-  if (row2.type === "number") {
-    if (row2.value == null || String(row2.value).trim() === "" || !Number.isFinite(Number(row2.value))) throw new Error("\u6570\u503C\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\u3002");
-    return Number(row2.value);
-  }
-  if (row2.type === "json") return typeof row2.value === "string" ? JSON.parse(row2.value) : structuredClone(row2.value);
-  return String(row2.value ?? "");
-}
-function assembleAnnotations(value) {
-  const result = { tags: {}, extensions: {} };
-  for (const namespace of ["tags", "extensions"]) {
-    const text3 = value?.advancedText?.[namespace];
-    const advanced = text3?.trim() ? JSON.parse(text3) : value?.advanced?.[namespace];
-    if (advanced !== void 0) {
-      if (!plain2(advanced)) throw new Error(`${namespace} \u9AD8\u7EA7\u6570\u636E\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
-      if (namespace === "extensions" && Object.values(advanced).some((group) => !plain2(group))) throw new Error("\u6269\u5C55\u9AD8\u7EA7\u5BF9\u8C61\u7684\u6BCF\u4E2A\u7EC4\u5FC5\u987B\u662F\u5B57\u6BB5\u5BF9\u8C61\u3002");
-      mergeAnnotations(result[namespace], advanced, namespace);
-    }
-    for (const [index, row2] of (value?.[namespace] ?? []).entries()) {
-      const key2 = row2.key.trim(), group = row2.group?.trim() ?? "";
-      if (row2.type !== "null" && (row2.value == null || String(row2.value).trim() === "")) continue;
-      if (!key2 && !group && row2.type === "text" && !row2.value) continue;
-      if (!key2 || namespace === "extensions" && !group) throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\u7F3A\u5C11${!key2 ? "\u5B57\u6BB5\u540D" : "\u7EC4\u540D"}\u3002`);
-      try {
-        mergeAnnotations(result[namespace], namespace === "tags" ? { [key2]: rowValue(row2) } : { [group]: { [key2]: rowValue(row2) } }, namespace);
-      } catch (error) {
-        throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\uFF1A${error instanceof Error ? error.message : "\u503C\u65E0\u6548"}`);
-      }
-    }
-  }
-  return result;
-}
-function annotationsForOutput(workflow, slots, outputId) {
-  const result = assembleAnnotations(void 0);
-  for (const control of workflow.steps.flatMap((step) => step.controls ?? []).filter((control2) => control2.kind === "tagsExtensions" && (!control2.outputId || control2.outputId === outputId))) {
-    const stored = slots[control.id];
-    const next = assembleAnnotations(stored?.[outputId]);
-    if (workflow.steps.some((step) => step.controls?.some((c) => c.kind === "dataset" && c.outputId === outputId)) && Object.prototype.hasOwnProperty.call(next.tags, "dataset")) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u7531\u7CFB\u7EDF\u5355\u5143\u586B\u5199\uFF0C\u8BF7\u5220\u9664\u6807\u7B7E\u6269\u5C55\u4E2D\u7684 dataset \u91CD\u590D\u9879\u3002");
-    mergeAnnotations(result.tags, next.tags, "tags");
-    mergeAnnotations(result.extensions, next.extensions, "extensions");
-  }
-  return result;
-}
-function annotationPaths(value, prefix) {
-  return Object.entries(value).flatMap(([key2, value2]) => {
-    const path2 = `${prefix}.${key2}`;
-    return [path2, ...plain2(value2) ? annotationPaths(value2, path2) : []];
-  });
-}
-function validateAnnotationValue(value, depth = 0) {
-  if (depth > 64) throw new Error("\u6807\u7B7E/\u6269\u5C55\u6570\u636E\u5D4C\u5957\u8FC7\u6DF1\u3002");
-  if (typeof value === "number" && !Number.isFinite(value)) throw new Error("\u6807\u7B7E/\u6269\u5C55\u5FC5\u987B\u4F7F\u7528\u6709\u9650\u6570\u503C\u3002");
-  if (Array.isArray(value)) for (const item of value) validateAnnotationValue(item, depth + 1);
-  else if (plain2(value)) for (const [key2, item] of Object.entries(value)) {
-    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u5371\u9669\u6807\u7B7E/\u6269\u5C55\u952E\uFF1A${key2}`);
-    validateAnnotationValue(item, depth + 1);
-  }
-}
-
-// src/configStudio/workflowDrawing.ts
-var drawingKey = (step) => step.geometryRole === "auxiliary" ? step.id : step.outputId;
-function enabledDrawing(step, workflow, slots) {
-  if (step.geometryRole === "auxiliary" && step.drawing?.bindings?.length && !step.drawing.bindings.some((binding) => activeOutputIds(workflow, slots).includes(binding.outputId))) return false;
-  return workflowConditionMatches(step.when, slots) && (step.geometryRole === "auxiliary" || workflowConditionMatches(workflow.outputs.find((output) => output.id === step.outputId)?.when, slots));
-}
-function activeOutputIds(workflow, slots) {
-  return workflow.outputs.filter((output) => workflowConditionMatches(output.when, slots) && workflow.steps.filter((step) => step.kind === "geometry" && step.geometryRole !== "auxiliary" && step.outputId === output.id).every((step) => enabledDrawing(step, workflow, slots))).map((output) => output.id);
-}
-function serializeDrawingCapture(step, capture, slots) {
-  for (const point of capture.coordinates) if (!Number.isFinite(point.x) || !Number.isFinite(point.z) || point.y != null && !Number.isFinite(point.y)) throw new Error("\u5750\u6807\u5FC5\u987B\u4E3A\u6709\u9650\u6570\u503C\u3002");
-  const type = step.geometry?.[0];
-  if (!type) throw new Error("\u7ED8\u5236\u5FC5\u987B\u6307\u5B9A\u51E0\u4F55\u7C7B\u578B\u3002");
-  const geometry = capture.geometry ?? multipartGeometryFromSinglePath(type, capture.coordinates);
-  const error = validateMultipartGeometry(geometry);
-  if (error) throw new Error(error);
-  if (geometry.type !== type) throw new Error("\u91C7\u96C6\u51E0\u4F55\u4E0E\u7ED8\u5236\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
-  if (step.drawing?.returnFormat === "pointObject" && geometry.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
-  if (step.drawing?.multiple === false && geometry.parts.length > 1) throw new Error("\u6B64\u7ED8\u5236\u53EA\u5141\u8BB8\u4E00\u4E2A\u90E8\u4EF6\u3002");
-  const entered = step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-  const rawHeight = capture.point?.y;
-  const height = typeof rawHeight === "number" && Number.isFinite(rawHeight) ? rawHeight : entered !== "" && entered != null && Number.isFinite(Number(entered)) ? Number(entered) : void 0;
-  const selected = structuredClone(geometry);
-  if (type === "Point" && step.geometryRole === "auxiliary" && height !== void 0) for (const point of selected.parts) point.y = height;
-  if (step.drawing?.returnFormat === "pointObject") {
-    if (selected.type !== "Point" || selected.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
-    return { value: { ...selected.parts[0] }, height, geometry: selected };
-  }
-  return { value: serializeMultipartGeometry(selected), height, geometry: selected };
-}
-function captureDrawingSnapshot(workflow, rawSlots, previous, capture) {
-  const slots = coerceWorkflowValues(workflow, rawSlots);
-  const captures = { ...previous };
-  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) {
-    const key2 = drawingKey(step);
-    if (!enabledDrawing(step, workflow, slots)) {
-      for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const token of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[token];
-      for (const control of step.controls ?? []) if (control.slot) delete slots[control.slot];
-      continue;
-    }
-    if (capture) {
-      const next = capture(key2, step.geometry[0]);
-      captures[key2] = Array.isArray(next) ? { coordinates: next } : next;
-    }
-    const result = serializeDrawingCapture(step, captures[key2] ?? { coordinates: [] }, slots);
-    if (step.drawing?.captureSlot) {
-      slots[step.drawing.captureSlot] = result.value;
-      slots[`${step.drawing.captureSlot}_RAW_POINT`] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    }
-    if (step.drawing?.pointSlot) slots[step.drawing.pointSlot] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    if (step.drawing?.captureSlot) slots[`${step.drawing.captureSlot}_HEIGHT`] = result.height;
-    const rawPoint = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const axis of ["x", "y", "z"]) slots[`${slot}_${axis.toUpperCase()}`] = typeof rawPoint?.[axis] === "number" ? rawPoint[axis] : void 0;
-  }
-  return { slots, captures };
 }
 
 // src/configStudio/workflowRecord.ts
@@ -13490,39 +13939,8 @@ function finalizeV3WorkflowRecord(config, output, raw, options) {
   return withCanonicalMultipartGeometry(record, options.geometry ?? multipartGeometryFromSinglePath(output.geometry.selected, options.coords));
 }
 
-// src/configStudio/workflowKernel.ts
-function resolveV3WorldPrefix(world) {
-  const raw = normalizeV3WorldId(world);
-  return applicationWorld(raw).prefix;
-}
-function normalizeV3WorldId(world) {
-  return normalizeRuleSourceWorldId(String(world ?? ""));
-}
+// src/core/workflow/assembly.ts
 var evaluateV3Expression = evaluateWorkflowExpression;
-function setPath(target, path2, value) {
-  if (!isSafeWorkflowTarget(path2)) throw new Error(`\u65E0\u6548\u7EC4\u88C5\u8DEF\u5F84\uFF1A${path2}`);
-  const parts = String(path2 ?? "").split(".").filter(Boolean);
-  if (!parts.length) return;
-  let cursor = target;
-  for (const key2 of parts.slice(0, -1)) {
-    if (!cursor[key2] || typeof cursor[key2] !== "object" || Array.isArray(cursor[key2])) cursor[key2] = {};
-    cursor = cursor[key2];
-  }
-  cursor[parts[parts.length - 1]] = value;
-}
-function resolvedClassification(output, selections, config) {
-  const paths = config && config.contractRevision >= 15 ? workflowClassificationGroup(config, output).paths : [];
-  return selections[output.id] ?? output.classification ?? (paths.length === 1 ? paths[0] : { class: "" });
-}
-function parseStructuredOutput(target, value) {
-  if (target !== "tags" && target !== "extensions") return value;
-  if (typeof value !== "string" || !value.trim()) return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-}
 function normalizeV3WorkflowSlots(workflow, raw) {
   const slots = coerceWorkflowValues(workflow, raw);
   for (const point of workflow.steps.flatMap((step) => step.drawing?.auxiliaryPoints ?? [])) if (!workflowConditionMatches(point.when, slots)) delete slots[point.slot];
@@ -13542,98 +13960,179 @@ function normalizeV3WorkflowSlots(workflow, raw) {
   }
   return slots;
 }
-function workflowOutputSystem(workflow, slots, options, outputId) {
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? "zth");
-  const values2 = (classification) => ({ World: world, WorldPrefix: resolveV3WorldPrefix(world), Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
-  const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
-  const system = selected ? values2(resolvedClassification(selected, options.classifications ?? {}, options.config)) : {};
-  workflow.outputs.forEach((output, index) => Object.entries(values2(resolvedClassification(output, options.classifications ?? {}, options.config))).forEach(([key2, value]) => {
-    system[`${key2}_${index + 1}`] = value;
-    system[`${output.id}.${key2}`] = value;
-  }));
-  return system;
+function createAssembler(services) {
+  const {
+    workflowWorld: workflowWorld2,
+    resolveWorkflowFields: resolveWorkflowFields2,
+    workflowClassificationGroup: workflowClassificationGroup2,
+    recordClassificationEligible: recordClassificationEligible2,
+    outputAcceptsClassification: outputAcceptsClassification2,
+    normalizeTableRows: normalizeTableRows2,
+    datasetOptions: datasetOptions2,
+    finalizeV3WorkflowRecord: finalizeV3WorkflowRecord2
+  } = services;
+  function setPath2(target, path2, value) {
+    if (!isSafeWorkflowTarget(path2)) throw new Error(`\u65E0\u6548\u7EC4\u88C5\u8DEF\u5F84\uFF1A${path2}`);
+    const parts = String(path2 ?? "").split(".").filter(Boolean);
+    if (!parts.length) return;
+    let cursor = target;
+    for (const key2 of parts.slice(0, -1)) {
+      if (!cursor[key2] || typeof cursor[key2] !== "object" || Array.isArray(cursor[key2])) cursor[key2] = {};
+      cursor = cursor[key2];
+    }
+    cursor[parts[parts.length - 1]] = value;
+  }
+  function resolvedClassification2(output, selections, config) {
+    const paths = config && config.contractRevision >= 15 ? workflowClassificationGroup2(config, output).paths : [];
+    return selections[output.id] ?? output.classification ?? (paths.length === 1 ? paths[0] : { class: "" });
+  }
+  function parseStructuredOutput(target, value) {
+    if (target !== "tags" && target !== "extensions") return value;
+    if (typeof value !== "string" || !value.trim()) return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  function workflowOutputSystem2(workflow, slots, options, outputId) {
+    const { id: world, prefix } = workflowWorld2(options, slots);
+    const values2 = (classification) => ({ World: world, WorldPrefix: prefix, Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
+    const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
+    const system = selected ? values2(resolvedClassification2(selected, options.classifications ?? {}, options.config)) : {};
+    workflow.outputs.forEach((output, index) => Object.entries(values2(resolvedClassification2(output, options.classifications ?? {}, options.config))).forEach(([key2, value]) => {
+      system[`${key2}_${index + 1}`] = value;
+      system[`${output.id}.${key2}`] = value;
+    }));
+    return system;
+  }
+  function evaluateV3WorkflowOutputs2(workflow, slots, options = {}) {
+    if (options.config) workflow = resolveWorkflowFields2(options.config, workflow);
+    slots = normalizeV3WorkflowSlots(workflow, slots);
+    if (options.config?.contractRevision && options.config.contractRevision >= 21) {
+      slots = activeWorkflowSlots(workflow, slots, options.classifications);
+      for (const c of workflow.steps.flatMap(workflowControlsInOrder)) if (c.kind === "table" && c.slot && Array.isArray(slots[c.slot])) slots[c.slot] = normalizeTableRows2(slots[c.slot]);
+    }
+    const { id: world } = workflowWorld2(options, slots);
+    const now = options.now ?? new Date(options.context?.now() ?? services.now());
+    const assembled = /* @__PURE__ */ new Map();
+    const active = new Set(activeOutputIds(workflow, slots));
+    for (const output of workflow.outputs.filter((item) => active.has(item.id))) for (const assignment of output.assignments) for (const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))) {
+      const index = /^(?:ID|Class|Kind|Skind|Skind2)_(\d+)$/.exec(token);
+      if (index && !active.has(workflow.outputs[Number(index[1]) - 1]?.id)) throw new Error(`\u8F93\u51FA ${output.id} \u4F9D\u8D56\u672A\u542F\u7528\u7684\u8F93\u51FA ${token}\u3002`);
+    }
+    for (const index of workflowOutputAssemblyOrder(workflow)) {
+      const output = workflow.outputs[index];
+      if (!active.has(output.id)) continue;
+      const classification = resolvedClassification2(output, options.classifications ?? {}, options.config);
+      const system = workflowOutputSystem2(workflow, slots, { ...options, world }, output.id);
+      for (const [otherIndex, result] of assembled) system[`ID_${otherIndex + 1}`] = result.record.ID ?? "";
+      if (options.config && (!recordClassificationEligible2(options.config, classification, output.geometry.selected) || !outputAcceptsClassification2(options.config, output, classification))) throw new Error(`\u8F93\u51FA ${output.id} \u5FC5\u987B\u9009\u62E9\u6700\u7EC8\u5206\u7C7B\u4E0E\u6709\u6548\u51E0\u4F55\u3002`);
+      const record = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
+      const actor = String(slots.actor ?? "").trim();
+      if (actor) record.Creator = actor;
+      for (const namespace of ["tags", "extensions"]) {
+        const value = parseStructuredOutput(namespace, slots[namespace]);
+        if (value && typeof value === "object" && !Array.isArray(value)) record[namespace] = clone(value);
+      }
+      const assignmentOrder = [...output.assignments.filter((assignment) => assignment.target === "ID"), ...output.assignments.filter((assignment) => assignment.target !== "ID")];
+      for (const assignment of assignmentOrder) {
+        if (!workflowConditionMatches(assignment.when, slots, system)) continue;
+        if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split(".")[0])) {
+          const source = assignment.target === "SKind" ? "Skind" : assignment.target === "SKind2" ? "Skind2" : assignment.target;
+          if (assignment.expression.trim() === source && source in system) continue;
+          throw new Error(`\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u7EC4\u88C5\u8986\u76D6\u3002`);
+        }
+        const value = parseStructuredOutput(assignment.target, evaluateV3Expression(assignment.expression, slots, system));
+        if (value !== void 0) setPath2(record, assignment.target, value);
+        system.ID = record.ID ?? "";
+        system[`ID_${index + 1}`] = record.ID ?? "";
+      }
+      const custom = annotationsForOutput(workflow, slots, output.id);
+      const dataset = workflow.steps.flatMap(workflowControlsInOrder).find((c) => c.kind === "dataset" && c.outputId === output.id);
+      if (dataset) {
+        const value = slots[dataset.slot ?? dataset.id];
+        if (typeof value === "string" && value) {
+          if (options.config && !datasetOptions2(options.config, world, classification).some((o) => o.value === value)) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u5DF2\u4E0D\u9002\u7528\u4E8E\u5F53\u524D\u4E16\u754C\u548C\u5206\u7C7B\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+          record.tags ??= {};
+          record.tags.dataset = value;
+        } else if (record.tags && typeof record.tags === "object") delete record.tags.dataset;
+      }
+      for (const namespace of ["tags", "extensions"]) if (Object.keys(custom[namespace]).length) {
+        if (record[namespace] != null && (typeof record[namespace] !== "object" || Array.isArray(record[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
+        record[namespace] ??= {};
+        mergeAnnotations(record[namespace], custom[namespace], namespace);
+      }
+      record.World = world;
+      for (const step of workflow.steps.filter((step2) => step2.kind === "geometry" && enabledDrawing(step2, workflow, slots))) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === output.id) {
+        const slot = step.drawing?.captureSlot;
+        let value = binding.value === "height" ? slot ? slots[`${slot}_HEIGHT`] : void 0 : slot ? slots[slot] : void 0;
+        if (binding.value === "height" && value == null && step.drawing?.heightSlot) {
+          const entered = slots[step.drawing.heightSlot];
+          if (entered !== "" && entered != null && Number.isFinite(Number(entered))) value = Number(entered);
+        }
+        if (binding.value === "geometry" && step.drawing?.returnFormat === "pointObject" && value && typeof value === "object" && !Array.isArray(value) && !(typeof value.y === "number")) {
+          const entered = step.drawing.heightSlot ? slots[step.drawing.heightSlot] : void 0;
+          value = { ...value, y: entered !== "" && entered != null ? Number(entered) : -64 };
+        }
+        if (value !== void 0) setPath2(record, binding.target, value);
+      }
+      const captured = options.coordinates?.[output.id];
+      const geometry = captured && !Array.isArray(captured) ? captured : void 0;
+      const finalized = options.config && captured ? finalizeV3WorkflowRecord2(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record;
+      assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
+    }
+    const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
+    return { outputs: results, slots: clone(slots) };
+  }
+  return { resolvedClassification: resolvedClassification2, workflowOutputSystem: workflowOutputSystem2, assemble: evaluateV3WorkflowOutputs2 };
 }
+
+// src/configStudio/workflowKernel.ts
+function resolveV3WorldPrefix(world, config) {
+  const raw = normalizeV3WorldId(world, config);
+  const worlds = config?.application?.worlds;
+  if (!worlds) return applicationWorld(raw).prefix;
+  const matched = worlds.find((w) => w.id === raw);
+  if (!matched) throw Error("WORLD_UNKNOWN");
+  return matched.prefix;
+}
+function normalizeV3WorldId(world, config) {
+  return normalizeRuleSourceWorldId(String(world ?? ""), config?.application?.worlds);
+}
+function workflowWorld(options, slots) {
+  const { config, context } = options;
+  const input = options.world ?? slots.World;
+  if (context) {
+    if (config && context.projectId !== config.projectId) throw Error("CONTEXT_MISMATCH");
+    const result = context.resolveWorld(input == null ? void 0 : { by: "id", value: String(input) }, "capture");
+    if (result.status !== "ok") throw Error(result.diagnostics[0].code);
+    const world = result.value;
+    if (config?.application && !config.application.worlds.some((w) => w.enabled && w.id === world.worldId && w.prefix === world.prefix && w.numericCode === world.numericCode)) {
+      throw Error("CONTEXT_MISMATCH");
+    }
+    return { id: world.worldId, prefix: world.prefix };
+  }
+  const id2 = normalizeV3WorldId(input ?? (config?.application ? "" : "zth"), config);
+  return { id: id2, prefix: resolveV3WorldPrefix(id2, config) };
+}
+var { resolvedClassification, workflowOutputSystem, assemble: assembleWorkflow } = createAssembler({
+  // Several RIA registries reference the editor during module initialization.
+  // Defer reads of their live exports until the first evaluation, irrespective of import order.
+  workflowWorld,
+  now: () => Date.now(),
+  resolveWorkflowFields: (...args) => resolveWorkflowFields(...args),
+  workflowClassificationGroup: (...args) => workflowClassificationGroup(...args),
+  recordClassificationEligible: (...args) => recordClassificationEligible(...args),
+  outputAcceptsClassification: (...args) => outputAcceptsClassification(...args),
+  normalizeTableRows: (value) => normalizeTableRows(value),
+  datasetOptions: (...args) => datasetOptions(...args),
+  finalizeV3WorkflowRecord: (...args) => finalizeV3WorkflowRecord(...args)
+});
 function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
-  if (options.config) workflow = resolveWorkflowFields(options.config, workflow);
-  slots = normalizeV3WorkflowSlots(workflow, slots);
-  if (options.config?.contractRevision && options.config.contractRevision >= 21) {
-    slots = activeWorkflowSlots(workflow, slots, options.classifications);
-    for (const c of workflow.steps.flatMap(workflowControlsInOrder)) if (c.kind === "table" && c.slot && Array.isArray(slots[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
-  }
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? "zth");
-  const assembled = /* @__PURE__ */ new Map();
-  const active = new Set(activeOutputIds(workflow, slots));
-  for (const output of workflow.outputs.filter((item) => active.has(item.id))) for (const assignment of output.assignments) for (const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))) {
-    const index = /^(?:ID|Class|Kind|Skind|Skind2)_(\d+)$/.exec(token);
-    if (index && !active.has(workflow.outputs[Number(index[1]) - 1]?.id)) throw new Error(`\u8F93\u51FA ${output.id} \u4F9D\u8D56\u672A\u542F\u7528\u7684\u8F93\u51FA ${token}\u3002`);
-  }
-  for (const index of workflowOutputAssemblyOrder(workflow)) {
-    const output = workflow.outputs[index];
-    if (!active.has(output.id)) continue;
-    const classification = resolvedClassification(output, options.classifications ?? {}, options.config);
-    const system = workflowOutputSystem(workflow, slots, { ...options, world }, output.id);
-    for (const [otherIndex, result] of assembled) system[`ID_${otherIndex + 1}`] = result.record.ID ?? "";
-    if (options.config && (!recordClassificationEligible(options.config, classification, output.geometry.selected) || !outputAcceptsClassification(options.config, output, classification))) throw new Error(`\u8F93\u51FA ${output.id} \u5FC5\u987B\u9009\u62E9\u6700\u7EC8\u5206\u7C7B\u4E0E\u6709\u6548\u51E0\u4F55\u3002`);
-    const record = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
-    const actor = String(slots.actor ?? "").trim();
-    if (actor) record.Creator = actor;
-    for (const namespace of ["tags", "extensions"]) {
-      const value = parseStructuredOutput(namespace, slots[namespace]);
-      if (value && typeof value === "object" && !Array.isArray(value)) record[namespace] = structuredClone(value);
-    }
-    const assignmentOrder = [...output.assignments.filter((assignment) => assignment.target === "ID"), ...output.assignments.filter((assignment) => assignment.target !== "ID")];
-    for (const assignment of assignmentOrder) {
-      if (!workflowConditionMatches(assignment.when, slots, system)) continue;
-      if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split(".")[0])) {
-        const source = assignment.target === "SKind" ? "Skind" : assignment.target === "SKind2" ? "Skind2" : assignment.target;
-        if (assignment.expression.trim() === source && source in system) continue;
-        throw new Error(`\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u7EC4\u88C5\u8986\u76D6\u3002`);
-      }
-      const value = parseStructuredOutput(assignment.target, evaluateV3Expression(assignment.expression, slots, system));
-      if (value !== void 0) setPath(record, assignment.target, value);
-      system.ID = record.ID ?? "";
-      system[`ID_${index + 1}`] = record.ID ?? "";
-    }
-    const custom = annotationsForOutput(workflow, slots, output.id);
-    const dataset = workflow.steps.flatMap(workflowControlsInOrder).find((c) => c.kind === "dataset" && c.outputId === output.id);
-    if (dataset) {
-      const value = slots[dataset.slot ?? dataset.id];
-      if (typeof value === "string" && value) {
-        if (options.config && !datasetOptions(options.config, world, classification).some((o) => o.value === value)) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u5DF2\u4E0D\u9002\u7528\u4E8E\u5F53\u524D\u4E16\u754C\u548C\u5206\u7C7B\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
-        record.tags ??= {};
-        record.tags.dataset = value;
-      } else if (record.tags && typeof record.tags === "object") delete record.tags.dataset;
-    }
-    for (const namespace of ["tags", "extensions"]) if (Object.keys(custom[namespace]).length) {
-      if (record[namespace] != null && (typeof record[namespace] !== "object" || Array.isArray(record[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
-      record[namespace] ??= {};
-      mergeAnnotations(record[namespace], custom[namespace], namespace);
-    }
-    record.World = world;
-    for (const step of workflow.steps.filter((step2) => step2.kind === "geometry" && enabledDrawing(step2, workflow, slots))) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === output.id) {
-      const slot = step.drawing?.captureSlot;
-      let value = binding.value === "height" ? slot ? slots[`${slot}_HEIGHT`] : void 0 : slot ? slots[slot] : void 0;
-      if (binding.value === "height" && value == null && step.drawing?.heightSlot) {
-        const entered = slots[step.drawing.heightSlot];
-        if (entered !== "" && entered != null && Number.isFinite(Number(entered))) value = Number(entered);
-      }
-      if (binding.value === "geometry" && step.drawing?.returnFormat === "pointObject" && value && typeof value === "object" && !Array.isArray(value) && !(typeof value.y === "number")) {
-        const entered = step.drawing.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-        value = { ...value, y: entered !== "" && entered != null ? Number(entered) : -64 };
-      }
-      if (value !== void 0) setPath(record, binding.target, value);
-    }
-    const captured = options.coordinates?.[output.id];
-    const geometry = captured && !Array.isArray(captured) ? captured : void 0;
-    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now: options.now ?? /* @__PURE__ */ new Date() }) : record;
-    assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
-  }
-  const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
-  Object.defineProperty(results, "executionSlots", { value: structuredClone(slots), enumerable: false });
-  return results;
-}
-function empty2(value) {
-  return value === void 0 || value === null || typeof value === "string" && !value.trim() || Array.isArray(value) && value.length === 0;
+  const { outputs, slots: actual } = assembleWorkflow(workflow, slots, options);
+  Object.defineProperty(outputs, "executionSlots", { value: actual, enumerable: false });
+  return outputs;
 }
 function recordPath(record) {
   return { class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.Skind ?? record.SKind ? { skind: String(record.Skind ?? record.SKind) } : {}, ...record.Skind2 ?? record.SKind2 ? { skind2: String(record.Skind2 ?? record.SKind2) } : {} };
@@ -13718,9 +14217,9 @@ function expandBindingGroup(config, group, geometry) {
   }
   const result = /* @__PURE__ */ new Map();
   for (const selector of group.selectors) {
-    if (!hasCategoryNode(config, selector.path)) throw Error("\u7ED1\u5B9A\u5206\u7C7B\u4E0D\u5B58\u5728\uFF1A" + classificationPathKey(selector.path));
+    if (!hasCategoryNode2(config, selector.path)) throw Error("\u7ED1\u5B9A\u5206\u7C7B\u4E0D\u5B58\u5728\uFF1A" + classificationPathKey(selector.path));
     if (!["self", "leafDescendants"].includes(selector.mode)) throw Error("\u672A\u77E5\u5206\u7C7B\u7ED1\u5B9A\u9009\u62E9\u65B9\u5F0F\u3002");
-    const paths = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
+    const paths = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants2(config, node.path)).map((node) => node.path);
     for (const path2 of paths) if (!geometry || resolveGeometryProfile(config, path2, geometry)?.enabled) result.set(classificationPathKey(path2), path2);
   }
   return [...result.values()];
@@ -13804,23 +14303,23 @@ function externalBindingIssues(config) {
       const at = base + "/referenceBindings/" + binding.bindingId;
       if (!binding.bindingId || ids.has(binding.bindingId)) throw Error("\u5F15\u7528\u952E\u4E3A\u7A7A\u6216\u91CD\u590D\u3002");
       ids.add(binding.bindingId);
-      const resolved2 = resolveExternalReference(config, workflow, binding.bindingId), paths = expandBindingGroup(config, resolved2.classificationGroup);
+      const resolved = resolveExternalReference(config, workflow, binding.bindingId), paths = expandBindingGroup(config, resolved.classificationGroup);
       if (!paths.length) throw Error("\u5F15\u7528\u8303\u56F4\u4E3A\u7A7A\u3002");
-      if (!["world", "loadedWorlds"].includes(resolved2.search.cacheScope)) throw Error("\u5F15\u7528\u4E16\u754C\u8303\u56F4\u65E0\u6548\u3002");
-      if (!resolved2.search.queryFields?.length || !resolved2.search.returnField) throw Error("\u5F15\u7528\u9700\u8981\u67E5\u8BE2\u5B57\u6BB5\u548C\u8FD4\u56DE\u5B57\u6BB5\u3002");
+      if (!["world", "loadedWorlds"].includes(resolved.search.cacheScope)) throw Error("\u5F15\u7528\u4E16\u754C\u8303\u56F4\u65E0\u6548\u3002");
+      if (!resolved.search.queryFields?.length || !resolved.search.returnField) throw Error("\u5F15\u7528\u9700\u8981\u67E5\u8BE2\u5B57\u6BB5\u548C\u8FD4\u56DE\u5B57\u6BB5\u3002");
       const geometry = { landUnit: "Polygon", settlementPoint: "Point", settlementArea: "Polygon" }[binding.bindingId];
       if (geometry && paths.some((path2) => !resolveGeometryProfile(config, path2, geometry)?.enabled)) throw Error("\u5F15\u7528\u8303\u56F4\u5305\u542B\u4E0D\u652F\u6301 " + geometry + " \u7684\u5206\u7C7B\u3002");
       for (const [key2, min, max] of [["minQueryLength", 0, 100], ["maxResults", 1, 500], ["debounceMs", 0, 5e3]]) {
-        const value = resolved2.search[key2];
+        const value = resolved.search[key2];
         if (value !== void 0 && (!Number.isInteger(value) || value < min || value > max)) throw Error("\u5F15\u7528\u68C0\u7D22\u53C2\u6570 " + key2 + " \u8D85\u51FA\u8303\u56F4\u3002");
       }
       for (const path2 of paths) {
         const fields = resolveEffectiveFields(config, path2);
-        const returned = resolved2.search.returnField;
+        const returned = resolved.search.returnField;
         if (returned !== "ID" && !fields.some((field) => field.key === returned && ["string", "reference"].includes(field.type))) throw Error("\u4E13\u7528\u5F15\u7528\u8FD4\u56DE\u5B57\u6BB5\u5FC5\u987B\u4E3A\u6587\u672C ID \u6216\u5F15\u7528\u5B57\u6BB5\u3002");
       }
-      const displayFields = [...(resolved2.search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
-      for (const path2 of paths) for (const key2 of [...resolved2.search.queryFields, resolved2.search.returnField, ...displayFields]) {
+      const displayFields = [...(resolved.search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
+      for (const path2 of paths) for (const key2 of [...resolved.search.queryFields, resolved.search.returnField, ...displayFields]) {
         if (!["ID", "World", "Class", "Kind", "SKind", "SKind2"].includes(key2) && !resolveEffectiveFields(config, path2).some((field) => field.key === key2)) fail(at, "\u5F15\u7528\u76EE\u6807\u7F3A\u5C11\u5B57\u6BB5 " + key2 + "\uFF1A" + classificationPathKey(path2));
       }
     } catch (error) {
@@ -13883,7 +14382,7 @@ function compileWorkflowEditPlan(workflow, config) {
   if (errors.length) throw Error(errors.join("\n"));
   const output = workflow.outputs[0], scope = workflow.editor?.scope ?? output.classification ?? { class: "" };
   const classifications = workflowClassificationGroup(config, output).paths.filter((path2) => workflow.editor?.range ? matchesClassificationRange(workflow.editor.range, path2) : pathMatchesScope(path2, scope));
-  if (workflow.editor?.scope && !hasCategoryNode(config, scope) || !classifications.length || config.contractRevision < 15 && (!output.classification || !pathMatchesScope(scope, output.classification) || !config.nodes.some((n) => classificationPathKey(n.path) === classificationPathKey(scope)))) throw Error("\u7F16\u8F91\u4F5C\u7528\u8303\u56F4\u5FC5\u987B\u4E3A\u8F93\u51FA\u8303\u56F4\u5185\u7684\u5B9E\u9645\u5206\u7C7B\u3002");
+  if (workflow.editor?.scope && !hasCategoryNode2(config, scope) || !classifications.length || config.contractRevision < 15 && (!output.classification || !pathMatchesScope(scope, output.classification) || !config.nodes.some((n) => classificationPathKey(n.path) === classificationPathKey(scope)))) throw Error("\u7F16\u8F91\u4F5C\u7528\u8303\u56F4\u5FC5\u987B\u4E3A\u8F93\u51FA\u8303\u56F4\u5185\u7684\u5B9E\u9645\u5206\u7C7B\u3002");
   const controls = workflow.steps.flatMap(workflowControlsInOrder), tokens = new Set(controls.flatMap((c) => c.slot ? [c.slot] : [])), needed = /* @__PURE__ */ new Set(), idOnly = /* @__PURE__ */ new Set(), bindings = [];
   for (const assignment of output.assignments) {
     const ast = parseWorkflowExpression(assignment.expression), used = workflowExpressionTokens(ast).filter((t) => tokens.has(t));
@@ -13916,7 +14415,7 @@ function compileWorkflowEditPlan(workflow, config) {
 function conditionTokens(condition) {
   return [condition.token, ...(condition.all ?? condition.any ?? []).flatMap(conditionTokens)].filter(Boolean);
 }
-function setPath2(record, path2, value) {
+function setPath(record, path2, value) {
   if (!isSafeWorkflowTarget(path2)) throw Error("\u975E\u6CD5\u5B57\u6BB5\u8DEF\u5F84");
   let node = record;
   const parts = path2.split(".");
@@ -14004,23 +14503,23 @@ function buildWorkflowEditRecord(plan, original, draft, options = {}) {
     }
     for (const c of managed) if (c.kind === "table" && c.slot && !annotationEqual(draft.slots[c.slot], initial[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
     const tokens = workflowExpressionTokens(parseWorkflowExpression(assignment.expression));
-    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath2(record, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
+    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath(record, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
   }
-  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath2(record, binding.target, slots[binding.slot]);
+  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath(record, binding.target, slots[binding.slot]);
   for (const step of plan.workflow.steps) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === plan.workflow.outputs[0].id && (geometryDirty || step.drawing?.heightSlot && !annotationEqual(draft.slots[step.drawing.heightSlot], initial[step.drawing.heightSlot]))) {
     const capture = step.drawing?.captureSlot, value = capture ? slots[binding.value === "height" ? `${capture}_HEIGHT` : capture] : binding.value === "height" && step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-    if (value !== void 0) setPath2(record, binding.target, value);
+    if (value !== void 0) setPath(record, binding.target, value);
   }
   for (const control of plan.controls.filter((c) => c.kind === "tagsExtensions")) if (!annotationEqual(draft.slots[control.id], initial[control.id])) {
     const before = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, initial, plan.workflow.outputs[0].id), after = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, draft.slots, plan.workflow.outputs[0].id);
     for (const namespace of ["tags", "extensions"]) {
       for (const [key2, value] of Object.entries(before[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const child of Object.keys(value)) removePath(record, `${namespace}.${key2}.${child}`);
       else removePath(record, `${namespace}.${key2}`);
-      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath2(record, `${namespace}.${key2}.${child}`, data);
-      else setPath2(record, `${namespace}.${key2}`, value);
+      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath(record, `${namespace}.${key2}.${child}`, data);
+      else setPath(record, `${namespace}.${key2}`, value);
     }
   }
-  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath2(record, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
+  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath(record, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
   return record;
 }
 
@@ -14051,7 +14550,7 @@ function testWorkflowEditConversion(config, workflow, records = []) {
   return { plan, report: [`\u4E09\u9875/\u5355\u8F93\u51FA/\u65E0\u989D\u5916\u7ED8\u5236/\u65E0\u542F\u7528\u6761\u4EF6\u901A\u8FC7`, `\u4FDD\u7559 ${plan.controls.length} \u4E2A\u6A21\u5757\uFF0C\u79FB\u9664 ${plan.removed.length} \u4E2A\u4EC5\u7528\u4E8E ID \u7684\u6A21\u5757`, `\u6837\u672C\u4E0E ${matching.length} \u6761\u73B0\u6709\u8BB0\u5F55\u5B9E\u9645\u56DE\u586B\u53CA\u65E0\u4FEE\u6539\u8F93\u51FA\u4E00\u81F4`] };
 }
 
-// src/configStudio/contract.ts
+// src/core/foundation/contract.ts
 var NATIVE_CONFIG_REVISION = 27;
 var CONTRACT_CAPABILITIES = {
   latest: NATIVE_CONFIG_REVISION,
@@ -14161,8 +14660,8 @@ function validatePrefillCopies(config, resolve, sourceConfig = config) {
       issues.push({ severity: config.contractRevision >= 11 ? "warning" : "error", code: "prefill-source-field-missing", path: path2, field: audit.source.key, message: `\u9884\u586B\u6765\u6E90 ${source} / ${audit.source.key} \u5DF2\u4E0D\u5B58\u5728\uFF1B\u5F53\u524D\u526F\u672C\u4ECD\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u9700\u8981\u66F4\u65B0\u3002` });
       return;
     }
-    const current2 = audit.fingerprint.startsWith("field-v2-") ? semanticField(field) : legacyFieldFingerprint(field);
-    if (audit.confirmedFingerprint || current2 !== audit.fingerprint) issues.push({ severity: "warning", code: audit.confirmedFingerprint && !audit.confirmedFingerprint.startsWith("copy-v2-") ? "prefill-confirmation-needs-refresh" : "prefill-copy-outdated", path: path2, field: field.key, message: `\u6765\u6E90 ${source} / ${field.key} \u7684\u5B9A\u4E49\u3001\u5F53\u524D\u526F\u672C\u6216\u786E\u8BA4\u4F9D\u636E\u9700\u91CD\u65B0\u6838\u5BF9\uFF1B${path2} \u4ECD\u4FDD\u7559\u72EC\u7ACB\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u9884\u586B\uFF0C\u6216\u786E\u8BA4\u4FDD\u7559\u672C\u6B21\u81EA\u5B9A\u4E49\u526F\u672C\u3002` });
+    const current = audit.fingerprint.startsWith("field-v2-") ? semanticField(field) : legacyFieldFingerprint(field);
+    if (audit.confirmedFingerprint || current !== audit.fingerprint) issues.push({ severity: "warning", code: audit.confirmedFingerprint && !audit.confirmedFingerprint.startsWith("copy-v2-") ? "prefill-confirmation-needs-refresh" : "prefill-copy-outdated", path: path2, field: field.key, message: `\u6765\u6E90 ${source} / ${field.key} \u7684\u5B9A\u4E49\u3001\u5F53\u524D\u526F\u672C\u6216\u786E\u8BA4\u4F9D\u636E\u9700\u91CD\u65B0\u6838\u5BF9\uFF1B${path2} \u4ECD\u4FDD\u7559\u72EC\u7ACB\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u9884\u586B\uFF0C\u6216\u786E\u8BA4\u4FDD\u7559\u672C\u6B21\u81EA\u5B9A\u4E49\u526F\u672C\u3002` });
   });
   return issues;
 }
@@ -14271,7 +14770,32 @@ function validateBusinessJsonRecords(config, records) {
   return result;
 }
 
-// src/core/project/navigationGeometry.ts
+// src/core/foundation/relations.ts
+var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
+function parseFieldPath(path2) {
+  if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
+  const parts = path2.replace(/\[(\*|\d+)\]/g, ".$1").split(".");
+  if (parts.some((p) => !p || unsafe.has(p) || p !== "*" && !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(p) && !/^\d+$/.test(p))) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E0D\u5B89\u5168\u6216\u683C\u5F0F\u65E0\u6548\uFF1A" + path2);
+  return parts.map((p) => /^\d+$/.test(p) ? Number(p) : p);
+}
+var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
+var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
+function rawFieldValue(record, path2) {
+  const tokens = parseFieldPath(path2);
+  const walk = (value, at) => {
+    if (at === tokens.length) return value;
+    const token = tokens[at];
+    if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
+    return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
+  };
+  return walk(record, 0);
+}
+function normalizedRecordWorld(config, record, hint = "") {
+  const raw = String(record.World ?? hint);
+  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
+}
+
+// src/core/navigation/navigationGeometry.ts
 function readNavigationGeometry(record, kind) {
   const aliases = (kind === "Point" ? ["center", "Coord", "coord"] : kind === "LineString" ? ["plpoints", "points"] : ["conpoints", "flrpoints", "points", "Points"]).filter((key2) => Object.prototype.hasOwnProperty.call(record, key2));
   const reads = [readMultipartGeometry(record, kind), ...aliases.map((key2) => readMultipartGeometry(record, kind, key2))];
@@ -14297,7 +14821,7 @@ function navigationLine(record) {
   return geometry.parts[0];
 }
 
-// src/core/project/railTurnouts.ts
+// src/core/navigation/railTurnouts.ts
 var turnoutMetrics = { geometryLocations: 0, geometryCacheHits: 0 };
 var lineGeometries = /* @__PURE__ */ new WeakMap();
 function turnoutLineGeometry(record) {
@@ -14482,8 +15006,8 @@ function railModelRecordIssues(config, records) {
         const id2 = rawFieldValue(row2, f.platformId);
         if (typeof id2 === "string" && seen.has(id2)) add(record, f.platforms + "[" + index + "]", "\u7AD9\u53F0\u91CD\u590D\u5217\u5165\u540C\u4E00\u5EFA\u7B51\u3002");
         if (typeof id2 === "string") seen.add(id2);
-        const resolved2 = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
-        if (resolved2) {
+        const resolved = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
+        if (resolved) {
           const key2 = world(record) + "/" + String(id2), list = owners.get(key2) ?? [];
           list.push(record);
           owners.set(key2, list);
@@ -14511,7 +15035,7 @@ function railModelRecordIssues(config, records) {
   return issues;
 }
 
-// src/core/project/teleportAvailability.ts
+// src/core/navigation/teleportAvailability.ts
 var teleportNodeAvailable = (record) => record.Situation !== false;
 
 // src/configStudio/navigationValidation.ts
@@ -14752,7 +15276,7 @@ var recordPath2 = (record) => {
   return { class: record.meta.Class ?? String(fi.Class ?? ""), kind: fi.Kind ?? sig.Kind, skind: fi.SKind ?? fi.Skind ?? sig.SKind ?? sig.Skind, skind2: fi.SKind2 ?? fi.Skind2 ?? sig.SKind2 ?? sig.Skind2 };
 };
 var recordValue = (record, key2) => key2 === "ID" ? record.featureInfo?.ID ?? record.meta.idValue : key2.split(".").reduce((value, key3) => value && typeof value === "object" ? value[key3] : void 0, record.featureInfo);
-var recordWorld = (record) => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? ""));
+var recordWorld = (record, config) => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? ""), config?.application?.worlds);
 var recordId = (record) => String(recordValue(record, "ID") ?? "").trim();
 var values = (record, key2) => {
   if (!key2) return [];
@@ -14764,7 +15288,7 @@ function buildStructureIndex(config, store) {
   const existing = cache4.get(store)?.get(config);
   if (existing) return existing;
   const result = { byUid: /* @__PURE__ */ new Map(), roles: /* @__PURE__ */ new Map(), hostsByMember: /* @__PURE__ */ new Map(), membersByHost: /* @__PURE__ */ new Map(), diagnostics: [] }, ids = /* @__PURE__ */ new Map();
-  const key2 = (record, id2 = recordId(record)) => `${recordWorld(record)}/${id2}`;
+  const key2 = (record, id2 = recordId(record)) => `${recordWorld(record, config)}/${id2}`;
   for (const record of store.all) {
     if (record.featureInfo?.__disabled || record.meta.disabled) continue;
     result.byUid.set(record.uid, record);
@@ -14849,9 +15373,9 @@ function validateMountedStructureRoles(config, records) {
   if (config.contractRevision < 10 || !records.length) return [];
   const all = records.map((record, index2) => ({ uid: `mounted:${index2}`, type: "Points", featureInfo: record, meta: { Class: String(record.Class ?? ""), Type: "Points", World: record.World, idField: "ID", idValue: String(record.ID ?? ""), sig: {}, signatureKey: `mounted:${index2}`, groups: {} } }));
   const index = buildStructureIndex(config, { all });
-  return index.diagnostics.map((diagnostic) => {
-    const record = index.byUid.get(diagnostic.record);
-    return { severity: diagnostic.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic.code}`, path: `mounted/${recordId(record)}`, message: diagnostic.message, count: 1, affectedFeatures: [{ id: recordId(record), name: String(record?.featureInfo?.Name ?? "") }] };
+  return index.diagnostics.map((diagnostic2) => {
+    const record = index.byUid.get(diagnostic2.record);
+    return { severity: diagnostic2.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic2.code}`, path: `mounted/${recordId(record)}`, message: diagnostic2.message, count: 1, affectedFeatures: [{ id: recordId(record), name: String(record?.featureInfo?.Name ?? "") }] };
   });
 }
 
@@ -14966,7 +15490,7 @@ function c25TextProblems(config) {
     if (text3.minCharsPerLine !== void 0 && text3.maxChars !== void 0 && text3.minCharsPerLine > text3.maxChars) issues.push({ path: path2 + "/minCharsPerLine", message: "\u6BCF\u884C\u6700\u5C11\u5B57\u7B26\u6570\u4E0D\u80FD\u5927\u4E8E\u6BCF\u884C\u6700\u591A\u5B57\u7B26\u6570\u3002" });
   };
   for (const template of config.engine?.renderTemplates ?? []) inspect(template.modules.text.labelText, "config/engine/renderTemplates/" + template.id + "/modules/text/labelText");
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) for (const rule of profile.zoomPriority.rules) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) for (const rule of profile2.zoomPriority.rules) {
     const path2 = `config/nodes/${node.nodeId}/geometryProfiles/${geometry}/rules/${rule.id}`;
     inspect(rule.extensions?.labelText, path2 + "/extensions/labelText");
     inspect(rule.logic?.overrides.text?.labelText, path2 + "/logic/overrides/text/labelText");
@@ -30012,7 +30536,7 @@ function visitC20RetiredSettings(source, visit) {
         }
       });
     }
-    for (const [geometry, profile] of Object.entries(node.geometryProfiles)) for (const rule of profile?.zoomPriority.rules ?? []) {
+    for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) for (const rule of profile2?.zoomPriority.rules ?? []) {
       const at = path2 + "/geometryProfiles/" + geometry + "/rules/" + rule.id;
       inspectPrecision(rule.logic?.overrides.visibility, at + "/logic/overrides/visibility");
       inspectPrecision(rule.extensions, at + "/extensions");
@@ -30089,10 +30613,10 @@ function validateNativeStructure(value, options = {}) {
     };
     scan(config, "config");
   }
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) {
     const at = "config/nodes/" + node.nodeId + "/geometryProfiles/" + geometry;
-    if (c15 && (profile.anchor !== void 0 || profile.interaction !== void 0)) issues.push({ path: at, message: "c15 \u951A\u70B9\u4E0E\u4EA4\u4E92\u5FC5\u987B\u4F4D\u4E8E\u6BCF\u6761\u6E32\u67D3\u89C4\u5219\uFF0C\u4E0D\u80FD\u6B8B\u7559\u51E0\u4F55\u7EA7\u6743\u5A01\u8BBE\u7F6E\u3002" });
-    for (const rule of profile.zoomPriority.rules) {
+    if (c15 && (profile2.anchor !== void 0 || profile2.interaction !== void 0)) issues.push({ path: at, message: "c15 \u951A\u70B9\u4E0E\u4EA4\u4E92\u5FC5\u987B\u4F4D\u4E8E\u6BCF\u6761\u6E32\u67D3\u89C4\u5219\uFF0C\u4E0D\u80FD\u6B8B\u7559\u51E0\u4F55\u7EA7\u6743\u5A01\u8BBE\u7F6E\u3002" });
+    for (const rule of profile2.zoomPriority.rules) {
       if (c15 && (!["featureBbox", "perPart"].includes(rule.multipartAnchor ?? "") || !rule.interaction?.triggers)) issues.push({ path: at + "/rules/" + rule.id, message: "\u7F3A\u5C11 c15 \u89C4\u5219\u7EA7\u591A\u90E8\u4EF6\u951A\u70B9\u6216\u4EA4\u4E92\u89E6\u53D1\u3002" });
       if (!c15 && rule.multipartAnchor !== void 0) issues.push({ path: at + "/rules/" + rule.id, message: "\u89C4\u5219\u7EA7\u591A\u90E8\u4EF6\u951A\u70B9\u6700\u4F4E\u8981\u6C42 c15\u3002" });
       for (const [style, representation] of [[rule.style, rule.representation], ...(rule.conditionalOverrides ?? []).map((branch) => [branch.style, branch.representation ?? rule.representation])]) if (style?.halo) {
@@ -30138,7 +30662,7 @@ function validateNativeStructure(value, options = {}) {
     }
     if (style?.pointSymbol && style.halo) issues.push({ path: path2 + "/halo", message: "\u70B9\u72B6\u663E\u793A\u7684 Halo \u5FC5\u987B\u653E\u5728\u5177\u4F53\u5F62\u72B6\uFF0F\u56FE\u6807\uFF0F\u56FE\u7247\u5B9A\u4E49\u4E2D\uFF0C\u4E0D\u80FD\u540C\u65F6\u8BBE\u7F6E\u9876\u5C42 Halo\u3002" });
   };
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) for (const rule of profile.zoomPriority.rules) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) for (const rule of profile2.zoomPriority.rules) {
     const path2 = `config/nodes/${node.nodeId}/geometryProfiles/${geometry}/rules/${rule.id}/style`;
     check(rule.style, path2, config.contractRevision >= 14 && geometry !== "Point" && rule.representation !== "point" && rule.representation !== "hidden" && rule.representation !== "labelOnly");
     for (const branch of rule.conditionalOverrides ?? []) check(branch.style, `${path2}/conditionalOverrides/${branch.id}`, false);
@@ -30186,19 +30710,6 @@ function cachedPathValue(map, key2, value) {
   if (map.size < 1024) map.set(key2, value);
   return value;
 }
-function classificationPathKey(path2) {
-  return [path2.class, path2.kind, path2.skind, path2.skind2].filter((value) => Boolean(value)).join("/");
-}
-function fieldScope(field) {
-  if (field.scope) return field.scope;
-  if (field.key === "tags" || field.key.startsWith("tags.")) return "tags";
-  if (field.key === "extensions" || field.key.startsWith("extensions.")) return "extensions";
-  return "root";
-}
-function readRecordPath(record, path2) {
-  if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
-  return path2.split(".").reduce((current2, part) => current2 && typeof current2 === "object" && Object.prototype.hasOwnProperty.call(current2, part) ? current2[part] : void 0, record);
-}
 function normalizeSearchProfile(search) {
   if (!search) return void 0;
   const coarse = search.coarse;
@@ -30222,32 +30733,6 @@ function normalizeSearchProfile(search) {
     cacheScope: search.cacheScope
   };
 }
-function pathDepth(path2) {
-  return [path2.class, path2.kind, path2.skind, path2.skind2].filter(Boolean).length;
-}
-function isContinuousPath(path2) {
-  return Boolean(path2.class) && (!path2.skind || Boolean(path2.kind)) && (!path2.skind2 || Boolean(path2.skind));
-}
-function nodeMatchesPath(node, path2) {
-  return Object.entries(node.path).every(([key2, value]) => !value || path2[key2] === value);
-}
-function pathMatchesScope(candidate, scope) {
-  return Object.entries(scope).every(([key2, value]) => !value || candidate[key2] === value);
-}
-function parentClassificationPath(path2) {
-  if (path2.skind2) return { class: path2.class, kind: path2.kind, skind: path2.skind };
-  if (path2.skind) return { class: path2.class, kind: path2.kind };
-  if (path2.kind) return { class: path2.class };
-  return void 0;
-}
-function inheritanceControls(node) {
-  if (node.inheritDown) return node.inheritDown;
-  return {
-    fields: node.policies?.fields !== "localOnly",
-    display: node.policies?.display !== "localOnly",
-    card: node.policies?.card !== "localOnly"
-  };
-}
 function resolveCategoryNodes(config, path2) {
   const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) {
@@ -30265,10 +30750,10 @@ function resolveCategoryNodes(config, path2) {
 function listCategoryPaths(config, scope = { class: "" }) {
   return config.nodes.map((node) => node.path).filter((path2) => pathMatchesScope(path2, scope)).sort((a, b) => pathDepth(a) - pathDepth(b) || classificationPathKey(a).localeCompare(classificationPathKey(b)));
 }
-function hasCategoryNode(config, path2) {
+function hasCategoryNode2(config, path2) {
   return config.nodes.some((node) => classificationPathKey(node.path) === classificationPathKey(path2));
 }
-function hasDescendants(config, path2) {
+function hasDescendants2(config, path2) {
   const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) return compiled.descendants.has(compiledPathKey(path2));
   return config.nodes.some((node) => pathDepth(node.path) > pathDepth(path2) && pathMatchesScope(node.path, path2));
@@ -30281,33 +30766,7 @@ function resolveEffectiveFields(config, path2) {
     compiled.hits++;
     return cached;
   }
-  const values2 = /* @__PURE__ */ new Map();
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-    if (index > 0 && !inherited) {
-      if (config.contractRevision >= 18) values2.clear();
-      else if (config.contractRevision >= 10) {
-        for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
-      } else values2.clear();
-    }
-    if (index > 0 && config.contractRevision >= 10 && inherited) {
-      for (const [key2, field] of values2) if (field.inheritance !== "localOnly") values2.set(key2, { ...field, inheritance: "sealed" });
-    }
-    if (index > 0 && config.contractRevision >= 9 && node.receiveFromParent?.fields === false) {
-      if (config.contractRevision >= 18) values2.clear();
-      else for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
-    }
-    if (index > 0) {
-      for (const [key2, field] of values2) if (field.inheritance === "localOnly") values2.delete(key2);
-    }
-    for (const field of node.fields) {
-      const key2 = field.overrideOf || field.key;
-      if (values2.get(key2)?.inheritance === "sealed") continue;
-      values2.set(key2, effectiveOptionsOwner(config, { ...field, key: key2, ...field.optionSource ? { options: config.registries.optionSets?.find((set) => set.id === field.optionSource?.registryKey)?.options ?? field.options } : {} }));
-    }
-    inherited = inheritanceControls(node).fields;
-  }
-  const result = [...values2.values()];
+  const result = inheritFields(config, resolveCategoryNodes(config, path2), effectiveOptionsOwner);
   return compiled ? cachedPathValue(compiled.fields, cacheKey, validationIndexes.has(config) ? result : freezeData(result)) : result;
 }
 function resolveIncomingFields(config, path2) {
@@ -30346,7 +30805,7 @@ function resolveSelectableFields(config, scope, options = {}) {
     compiled.hits++;
     return cached;
   }
-  const concrete = config.nodes.filter((node) => pathMatchesScope(node.path, scope) && !hasDescendants(config, node.path));
+  const concrete = config.nodes.filter((node) => pathMatchesScope(node.path, scope) && !hasDescendants2(config, node.path));
   const candidates = concrete.length ? concrete : config.nodes.filter((node) => pathMatchesScope(node.path, scope));
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
@@ -30377,21 +30836,13 @@ function workflowSearchFields(config, search) {
   const paths = search.targetRole === "main" ? config.nodes.filter((n) => {
     const role = resolveNodeFieldSettings(config, n.path).value.structure;
     return role?.enabled && role.role === "main";
-  }).map((n) => n.path) : search.scope ? resolveClassificationScope(config, search.scope) : search.target.class && hasCategoryNode(config, search.target) ? [search.target] : [];
+  }).map((n) => n.path) : search.scope ? resolveClassificationScope(config, search.scope) : search.target.class && hasCategoryNode2(config, search.target) ? [search.target] : [];
   const sets = paths.map((p) => resolveSelectableFields(config, p).map((f) => f.fieldId.startsWith("system-Coord") ? { ...f, type: "json", input: "json" } : f));
   const signature = (f) => stableConfigText([f.type, f.cardinality, f.optionValueType, f.coordinateFormat, f.valueSchema]);
   return sets.length ? sets[0].filter((f) => sets.every((set) => set.some((other) => other.key === f.key && signature(other) === signature(f)))) : [];
 }
 function resolveInheritedValue(config, path2, branch, read) {
-  let result;
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-    if (index > 0 && (!inherited || config.contractRevision >= 9 && node.receiveFromParent?.[branch] === false)) result = void 0;
-    const candidate = read(node);
-    if (candidate !== void 0) result = candidate;
-    inherited = inheritanceControls(node)[branch];
-  }
-  return result;
+  return inheritedValue(config, resolveCategoryNodes(config, path2), branch, read);
 }
 function resolveGeometryProfile(config, path2, geometry) {
   const compiled = compiledConfigs.get(config);
@@ -30527,9 +30978,9 @@ function validateRenderColorBinding(binding, config, sourcePath, path2, issues) 
     return;
   }
   if (value.mode === "external") {
-    if (value.targetScope ? classificationScopeProblems(value.targetScope, config).length > 0 || !resolveClassificationScope(config, value.targetScope).length : !value.target || !isContinuousPath(value.target) || !hasCategoryNode(config, value.target)) issue(issues, "error", "render-color-target-classification-invalid", path2, "\u5916\u90E8\u989C\u8272\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
+    if (value.targetScope ? classificationScopeProblems(value.targetScope, config).length > 0 || !resolveClassificationScope(config, value.targetScope).length : !value.target || !isContinuousPath(value.target) || !hasCategoryNode2(config, value.target)) issue(issues, "error", "render-color-target-classification-invalid", path2, "\u5916\u90E8\u989C\u8272\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
     if (!value.targetIdField || !sourceFields.has(value.targetIdField) && !SYSTEM_FIELD_KEYS.has(value.targetIdField)) issue(issues, "error", "render-color-target-id-field-invalid", path2, "\u989C\u8272\u76EE\u6807\u8981\u7D20 ID \u5B57\u6BB5\u5FC5\u987B\u662F\u5F53\u524D\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u3002", { field: value.targetIdField });
-    const targetFields = value.targetScope ? new Set(scopeCommonFields(config, value.targetScope).map((field) => field.key)) : value.target && isContinuousPath(value.target) && hasCategoryNode(config, value.target) ? new Set(resolveSelectableFields(config, value.target).map((field) => field.key)) : /* @__PURE__ */ new Set();
+    const targetFields = value.targetScope ? new Set(scopeCommonFields(config, value.targetScope).map((field) => field.key)) : value.target && isContinuousPath(value.target) && hasCategoryNode2(config, value.target) ? new Set(resolveSelectableFields(config, value.target).map((field) => field.key)) : /* @__PURE__ */ new Set();
     if (!value.targetColorField || !targetFields.has(value.targetColorField)) issue(issues, "error", "render-color-target-field-invalid", path2, "\u76EE\u6807\u8981\u7D20\u989C\u8272\u5B57\u6BB5\u5FC5\u987B\u5728\u76EE\u6807\u5206\u7C7B\u4E2D\u6709\u6548\u3002", { field: value.targetColorField });
     return;
   }
@@ -30697,17 +31148,17 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
     if (!["inherit", "always", "sameId", "coincidentPoint", "lineContainmentChoice", "classificationLineChoice", "activeContextMember"].includes(visibility.mode)) issue(issues, "error", "visibility-extension-mode-invalid", rulePath, "\u53EF\u89C1\u6027\u6269\u5C55\u6A21\u5F0F\u65E0\u6548\u3002");
     if (visibility.mode === "sameId") {
       const spec = visibility.sameId;
-      if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-same-id-target-invalid", rulePath, "\u540C ID \u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
+      if (!spec || !spec.target || !hasCategoryNode2(config, spec.target)) issue(issues, "error", "visibility-same-id-target-invalid", rulePath, "\u540C ID \u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
       const fields = new Set(resolveEffectiveFields(config, sourcePath).map((field) => field.key));
       if (spec?.sourceField && !sourceExists(spec.sourceField, fields)) issue(issues, "error", "visibility-same-id-source-invalid", rulePath, "\u540C ID \u6765\u6E90\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.sourceField });
-      if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-same-id-target-field-invalid", rulePath, "\u540C ID \u76EE\u6807\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
+      if (spec?.target && hasCategoryNode2(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-same-id-target-field-invalid", rulePath, "\u540C ID \u76EE\u6807\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
     }
     if (visibility.mode === "coincidentPoint") {
       const spec = visibility.coincidentPoint;
       if (geometry !== "Point") issue(issues, "error", "visibility-coincident-geometry-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u53EA\u80FD\u7528\u4E8E\u70B9\u8981\u7D20\u3002");
-      if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
+      if (!spec || !spec.target || !hasCategoryNode2(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
       if (spec && (spec.targetEquals !== void 0 || spec.targetNotEquals !== void 0) && !spec.targetField) issue(issues, "error", "visibility-coincident-filter-field-missing", rulePath, "\u91CD\u5408\u70B9\u5C5E\u6027\u6BD4\u8F83\u5FC5\u987B\u6307\u5B9A\u76EE\u6807\u5B57\u6BB5\uFF1B\u4EC5\u5750\u6807\u6BD4\u8F83\u65E0\u9700\u586B\u5199\u5B57\u6BB5\u3002");
-      if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
+      if (spec?.target && hasCategoryNode2(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
     }
     if (visibility.mode === "classificationLineChoice") {
       const spec = visibility.classificationLineChoice;
@@ -30729,27 +31180,27 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
     }
   }
 }
-function validateProfile(profile, geometry, path2, config, sourcePath, issues) {
-  if (isNativeConfigRevision(config.contractRevision) && (profile.color !== void 0 || profile.style !== void 0 || profile.geometryStack !== void 0 || profile.label !== void 0 || profile.legacyDisplay !== void 0)) {
+function validateProfile(profile2, geometry, path2, config, sourcePath, issues) {
+  if (isNativeConfigRevision(config.contractRevision) && (profile2.color !== void 0 || profile2.style !== void 0 || profile2.geometryStack !== void 0 || profile2.label !== void 0 || profile2.legacyDisplay !== void 0)) {
     issue(issues, "error", "legacy-profile-field-forbidden", path2, "V3.2 \u7684\u663E\u793A\u503C\u5FC5\u987B\u4F4D\u4E8E\u5404 Zoom \u6E32\u67D3\u89C4\u5219\u5185\uFF0C\u4E0D\u80FD\u4F7F\u7528\u65E7\u51E0\u4F55\u5C42\u7EA7\u6216 label \u914D\u7F6E\u5B57\u6BB5\u3002");
   }
-  if (config.contractRevision < 15 && !profile.allowMultipleParts && profile.anchor === "perPart") issue(issues, "error", "anchor-requires-multipart", path2, "\u4EC5\u5141\u8BB8\u591A\u90E8\u4EF6\u65F6\u624D\u80FD\u9009\u62E9\u201C\u5404\u90E8\u4EF6\u201D\u951A\u70B9\u3002");
+  if (config.contractRevision < 15 && !profile2.allowMultipleParts && profile2.anchor === "perPart") issue(issues, "error", "anchor-requires-multipart", path2, "\u4EC5\u5141\u8BB8\u591A\u90E8\u4EF6\u65F6\u624D\u80FD\u9009\u62E9\u201C\u5404\u90E8\u4EF6\u201D\u951A\u70B9\u3002");
   const allowed = new Set(allowedTriggerKeys(geometry));
   if (config.contractRevision < 15) {
-    const triggers = profile.interaction?.triggers ?? {};
+    const triggers = profile2.interaction?.triggers ?? {};
     for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !allowed.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", path2, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
-    if (profile.enabled && !Object.values(triggers).some(Boolean)) issue(issues, "warning", "interaction-trigger-none", path2, "\u5DF2\u542F\u7528\u7684\u51E0\u4F55\u7C7B\u578B\u6CA1\u6709\u4EA4\u4E92\u89E6\u53D1\u5668\uFF0C\u5C06\u4E0D\u80FD\u901A\u8FC7\u5730\u56FE\u6253\u5F00\u4FE1\u606F\u5361\u3002");
+    if (profile2.enabled && !Object.values(triggers).some(Boolean)) issue(issues, "warning", "interaction-trigger-none", path2, "\u5DF2\u542F\u7528\u7684\u51E0\u4F55\u7C7B\u578B\u6CA1\u6709\u4EA4\u4E92\u89E6\u53D1\u5668\uFF0C\u5C06\u4E0D\u80FD\u901A\u8FC7\u5730\u56FE\u6253\u5F00\u4FE1\u606F\u5361\u3002");
   }
-  if (!profile.zoomPriority.rules.length && !(config.contractRevision >= 9 && profile.renderState === "unconfigured")) issue(issues, "error", "render-rule-missing", path2, "\u6BCF\u79CD\u5DF2\u542F\u7528\u51E0\u4F55\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6E32\u67D3\u89C4\u5219\u3002");
-  if (config.contractRevision >= 9 && profile.renderState === "unconfigured" && profile.zoomPriority.rules.length) issue(issues, "error", "unconfigured-render-has-rules", path2, "\u672A\u914D\u7F6E\u663E\u793A\u72B6\u6001\u4E0D\u80FD\u542B\u6709\u6D3B\u52A8\u89C4\u5219\u3002");
+  if (!profile2.zoomPriority.rules.length && !(config.contractRevision >= 9 && profile2.renderState === "unconfigured")) issue(issues, "error", "render-rule-missing", path2, "\u6BCF\u79CD\u5DF2\u542F\u7528\u51E0\u4F55\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6E32\u67D3\u89C4\u5219\u3002");
+  if (config.contractRevision >= 9 && profile2.renderState === "unconfigured" && profile2.zoomPriority.rules.length) issue(issues, "error", "unconfigured-render-has-rules", path2, "\u672A\u914D\u7F6E\u663E\u793A\u72B6\u6001\u4E0D\u80FD\u542B\u6709\u6D3B\u52A8\u89C4\u5219\u3002");
   const intervals = [];
-  for (const [index, rule] of profile.zoomPriority.rules.entries()) {
+  for (const [index, rule] of profile2.zoomPriority.rules.entries()) {
     const rulePath = `${path2}/renderRules/${rule.id || index + 1}`;
     if (config.contractRevision >= 15) {
       const triggers = rule.interaction?.triggers ?? {}, permitted = /* @__PURE__ */ new Set([...allowed, "point"]);
       for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !permitted.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", rulePath, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
       const active = rule.representation === "labelOnly" ? ["label"] : geometry === "Point" || rule.representation === "point" ? ["point", "label"] : [...allowed];
-      if (profile.enabled && rule.representation !== "hidden" && !active.some((key2) => triggers[key2])) issue(issues, "warning", "interaction-trigger-none", rulePath, "\u672C\u89C4\u5219\u672A\u542F\u7528\u5F53\u524D\u663E\u793A\u79CD\u7C7B\u7684\u4EA4\u4E92\u89E6\u53D1\u5668\u3002");
+      if (profile2.enabled && rule.representation !== "hidden" && !active.some((key2) => triggers[key2])) issue(issues, "warning", "interaction-trigger-none", rulePath, "\u672C\u89C4\u5219\u672A\u542F\u7528\u5F53\u524D\u663E\u793A\u79CD\u7C7B\u7684\u4EA4\u4E92\u89E6\u53D1\u5668\u3002");
     }
     const min = rule.when?.zoom.min ?? rule.minZoom;
     const max = rule.when?.zoom.max ?? rule.maxZoom;
@@ -30877,14 +31328,14 @@ function validateProfile(profile, geometry, path2, config, sourcePath, issues) {
       const value = rule.advanced?.[key2];
       return value !== void 0 && (typeof value !== "object" || value === null || Object.keys(value).length > 0);
     })) issue(issues, "error", "legacy-advanced-forbidden", rulePath, "V3.2 \u539F\u751F\u89C4\u5219\u53EA\u80FD\u4F7F\u7528\u7C7B\u578B\u5316\u201C\u6269\u5C55\u89C4\u5219\u201D\uFF0C\u4E0D\u5F97\u4FDD\u7559 V1 advanced/JSON \u56DE\u9000\u3002");
-    if (!rule.id || profile.zoomPriority.rules.slice(0, index).some((prior) => prior.id === rule.id)) issue(issues, "error", "render-rule-id-required", rulePath, "\u6E32\u67D3\u89C4\u5219\u5FC5\u987B\u5177\u6709\u552F\u4E00 ID\u3002");
+    if (!rule.id || profile2.zoomPriority.rules.slice(0, index).some((prior) => prior.id === rule.id)) issue(issues, "error", "render-rule-id-required", rulePath, "\u6E32\u67D3\u89C4\u5219\u5FC5\u987B\u5177\u6709\u552F\u4E00 ID\u3002");
   }
   for (let left = 0; left < intervals.length; left += 1) for (let right = left + 1; right < intervals.length; right += 1) {
     const a = intervals[left];
     const b = intervals[right];
     if (config.contractRevision >= 7) {
-      if (a.min === b.min && a.max === b.max && canonicalRenderFields(profile.zoomPriority.rules[left].when?.fields) === canonicalRenderFields(profile.zoomPriority.rules[right].when?.fields)) issue(issues, "error", "render-match-duplicate", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u5B8C\u6574\u6761\u4EF6\u91CD\u590D\u3002`);
-      else if (a.min >= b.min && a.max <= b.max && !profile.zoomPriority.rules[right].when?.fields) issue(issues, "warning", "render-match-shadowed", path2, `\u89C4\u5219 ${a.id} \u88AB\u540E\u9879 ${b.id} \u5B8C\u5168\u8986\u76D6\u3002`);
+      if (a.min === b.min && a.max === b.max && canonicalRenderFields(profile2.zoomPriority.rules[left].when?.fields) === canonicalRenderFields(profile2.zoomPriority.rules[right].when?.fields)) issue(issues, "error", "render-match-duplicate", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u5B8C\u6574\u6761\u4EF6\u91CD\u590D\u3002`);
+      else if (a.min >= b.min && a.max <= b.max && !profile2.zoomPriority.rules[right].when?.fields) issue(issues, "warning", "render-match-shadowed", path2, `\u89C4\u5219 ${a.id} \u88AB\u540E\u9879 ${b.id} \u5B8C\u5168\u8986\u76D6\u3002`);
     } else if (a.min <= b.max && b.min <= a.max) issue(issues, "error", "render-zoom-interval-overlap", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u95ED\u533A\u95F4\u91CD\u53E0\u3002`);
   }
 }
@@ -30958,7 +31409,7 @@ function validateCard(node, config, issues) {
       issue(issues, "error", "relation-target-required", itemPath, "\u8BF7\u8BBE\u7F6E\u5173\u7CFB\u76EE\u6807\u3002");
       continue;
     }
-    if (relation.targetScope ? classificationScopeProblems(relation.targetScope, config).length > 0 || !resolveClassificationScope(config, relation.targetScope).length : !relation?.targetClassification || !isContinuousPath(relation.targetClassification) || !hasCategoryNode(config, relation.targetClassification)) {
+    if (relation.targetScope ? classificationScopeProblems(relation.targetScope, config).length > 0 || !resolveClassificationScope(config, relation.targetScope).length : !relation?.targetClassification || !isContinuousPath(relation.targetClassification) || !hasCategoryNode2(config, relation.targetClassification)) {
       issue(issues, "error", "relation-target-classification-invalid", itemPath, "\u5173\u7CFB\u5361\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
       continue;
     }
@@ -30973,7 +31424,7 @@ function controlsFor(workflow) {
 }
 function validateSearch(control, config, path2, issues) {
   const search = normalizeSearchProfile(control.search);
-  if (!search || !search.targetRole && (search.scope ? classificationScopeProblems(search.scope, config).length > 0 || !resolveClassificationScope(config, search.scope).length : !isContinuousPath(search.target) || !hasCategoryNode(config, search.target))) {
+  if (!search || !search.targetRole && (search.scope ? classificationScopeProblems(search.scope, config).length > 0 || !resolveClassificationScope(config, search.scope).length : !isContinuousPath(search.target) || !hasCategoryNode2(config, search.target))) {
     issue(issues, "error", "workflow-search-target-invalid", path2, "\u641C\u7D22\u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u8303\u56F4\u3002");
     return;
   }
@@ -30995,7 +31446,7 @@ function validateSearch(control, config, path2, issues) {
   if (!Number.isInteger(search.minQueryLength) || Number(search.minQueryLength) < 0 || !Number.isInteger(search.maxResults) || Number(search.maxResults) < 1) issue(issues, "error", "workflow-search-options-invalid", path2, "\u641C\u7D22\u5FC5\u987B\u914D\u7F6E\u6709\u6548\u7684\u6700\u77ED\u8F93\u5165\u957F\u5EA6\u548C\u7ED3\u679C\u4E0A\u9650\u3002");
 }
 function targetSupportsClassificationPicker(config, target) {
-  return hasDescendants(config, target);
+  return hasDescendants2(config, target);
 }
 function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, issues, concrete) {
   const base = `workflows/${workflow.id}/outputs/${output.id}`;
@@ -31016,9 +31467,9 @@ function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, i
     return;
   }
   const classification = concrete ?? output.classification ?? { class: "" };
-  if (!isContinuousPath(classification) || !hasCategoryNode(config, classification)) issue(issues, "error", "workflow-output-classification-invalid", base, "\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
+  if (!isContinuousPath(classification) || !hasCategoryNode2(config, classification)) issue(issues, "error", "workflow-output-classification-invalid", base, "\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
   if (!output.geometry.selected) issue(issues, "error", "workflow-output-geometry-required", base, "\u6BCF\u4E2A\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u3002");
-  else if (!(config.contractRevision >= 15 ? resolveGeometryProfile(config, classification, output.geometry.selected)?.enabled : listCategoryPaths(config, classification).some((path2) => !hasDescendants(config, path2) && resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled))) issue(issues, "error", "workflow-output-geometry-disabled", base, `\u8F93\u51FA\u8303\u56F4\u6CA1\u6709\u6700\u7EC8\u5206\u7C7B\u542F\u7528 ${output.geometry.selected} \u7ED8\u5236\u7C7B\u578B\u3002`);
+  else if (!(config.contractRevision >= 15 ? resolveGeometryProfile(config, classification, output.geometry.selected)?.enabled : listCategoryPaths(config, classification).some((path2) => !hasDescendants2(config, path2) && resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled))) issue(issues, "error", "workflow-output-geometry-disabled", base, `\u8F93\u51FA\u8303\u56F4\u6CA1\u6709\u6700\u7EC8\u5206\u7C7B\u542F\u7528 ${output.geometry.selected} \u7ED8\u5236\u7C7B\u578B\u3002`);
   const fields = new Set(resolveEffectiveFields(config, classification).map((field) => field.key));
   const tokens = /* @__PURE__ */ new Set([...WORKFLOW_SYSTEM_TOKENS, ...workflow.outputs.flatMap((_, index) => WORKFLOW_SYSTEM_TOKENS.map((item) => `${item}_${index + 1}`)), ...slots, ...workflowDerivedPointTokens(workflow)]);
   const assignmentIds = /* @__PURE__ */ new Set();
@@ -31123,7 +31574,7 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
       if (workflow.external?.purpose === "edit") {
         for (const message of validateExternalEditBinding(workflow)) issue(issues, "error", "external-editor-invalid", base, message);
         const scope = workflow.editor?.scope ?? workflow.target;
-        if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
+        if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode2(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
       } else {
         const components = { "railway-integrated": "railwayWorkflow", "station-integrated": "stationWorkflow", "trp-integrated": "tradePointWorkflow" };
         if (!workflow.external || components[workflow.external.reason] !== workflow.external.componentKey || workflow.external.purpose && workflow.external.purpose !== "capture" || workflow.editor?.enabled) issue(issues, "error", "external-workflow-invalid", base, "\u5916\u90E8\u91C7\u96C6\u7EC4\u4EF6\u3001\u7528\u9014\u6216\u767B\u8BB0\u7406\u7531\u4E0D\u7B26\u3002");
@@ -31133,14 +31584,14 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
     if (workflow.external?.purpose === "edit") {
       for (const message of validateExternalEditBinding(workflow)) issue(issues, "error", "external-editor-invalid", base, message);
       const scope = workflow.editor?.scope ?? workflow.target;
-      if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u5206\u7C7B\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
+      if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode2(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u5206\u7C7B\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
       else for (const node of config.nodes.filter((n) => workflow.editor?.range ? matchesClassificationRange(workflow.editor.range, n.path) : !!scope && pathMatchesScope(n.path, scope))) {
         const fields = resolveSelectableFields(config, node.path);
         for (const [key2, type] of [["Name", "string"], ["Interaction", "string"], ["Situation", "string"], ["Trade", "json"], ["elevation", "number"], ["tags.Land", "string"], ["tags.UAdm", "string"], ["tags.UAdmG", "string"], ["extensions.link.wiki", "string"], ["extensions.character.brief", "string"]]) {
           const field = fields.find((f) => f.key === key2);
           if (!field && !key2.includes(".") || field && (field.cardinality !== "single" || field.type !== type && !(type === "string" && field.type === "reference"))) issue(issues, "error", "external-editor-field-contract-conflict", base, `TRP \u7F16\u8F91\u6210\u54C1\u9700\u8981 ${classificationPathKey(node.path)} \u7684 ${key2} \u4E3A\u5355\u503C ${type} \u5B57\u6BB5\u3002`);
         }
-        if (!hasDescendants(config, node.path) && !resolveGeometryProfile(config, node.path, "Point")?.enabled) issue(issues, "error", "external-editor-geometry-conflict", base, `TRP \u7F16\u8F91\u8303\u56F4 ${classificationPathKey(node.path)} \u672A\u542F\u7528\u70B9\u51E0\u4F55\u3002`);
+        if (!hasDescendants2(config, node.path) && !resolveGeometryProfile(config, node.path, "Point")?.enabled) issue(issues, "error", "external-editor-geometry-conflict", base, `TRP \u7F16\u8F91\u8303\u56F4 ${classificationPathKey(node.path)} \u672A\u542F\u7528\u70B9\u51E0\u4F55\u3002`);
       }
       return;
     }
@@ -31244,7 +31695,7 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
     if (control.kind === "featureSearch" || control.kind === "coarseSearch") validateSearch(control, config, controlPath, issues);
     if (control.kind === "classificationPicker") {
       if (!control.outputId || !workflow.outputs.some((output) => output.id === control.outputId)) issue(issues, "error", "workflow-classification-output-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u7CBE\u786E\u7ED1\u5B9A\u4E00\u4E2A\u5DE5\u4F5C\u6D41\u8F93\u51FA\u3002");
-      if (config.contractRevision < 15 && (!control.classificationScope || !isContinuousPath(control.classificationScope) || !hasCategoryNode(config, control.classificationScope))) issue(issues, "error", "workflow-classification-scope-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u5206\u7C7B\u8303\u56F4\u3002");
+      if (config.contractRevision < 15 && (!control.classificationScope || !isContinuousPath(control.classificationScope) || !hasCategoryNode2(config, control.classificationScope))) issue(issues, "error", "workflow-classification-scope-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u5206\u7C7B\u8303\u56F4\u3002");
     }
     if (control.kind === "group") {
       const group = control.group;
@@ -31256,11 +31707,11 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
       if (group.storage !== void 0 && !["object", "scalar"].includes(group.storage)) issue(issues, "error", "workflow-repeat-group-storage-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u4FDD\u5B58\u5F62\u5F0F\u65E0\u6548\u3002");
       if (group.storage === "scalar" && group.itemFields.length !== 1) issue(issues, "error", "workflow-repeat-group-scalar-shape-invalid", controlPath, "\u7EAF\u503C\u6570\u7EC4\u5FC5\u987B\u4E14\u53EA\u80FD\u5B9A\u4E49\u4E00\u4E2A\u7EC4\u5B57\u6BB5\u3002");
       for (const field of group.itemFields) {
-        const fieldPath = `${controlPath}/group/${field.key}`;
-        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
+        const fieldPath2 = `${controlPath}/group/${field.key}`;
+        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath2, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
         keys.add(field.key);
-        validateOptions(field, fieldPath);
-        if (field.kind === "featureSearch" || field.kind === "coarseSearch") validateSearch(field, config, fieldPath, issues);
+        validateOptions(field, fieldPath2);
+        if (field.kind === "featureSearch" || field.kind === "coarseSearch") validateSearch(field, config, fieldPath2, issues);
       }
       if (group.minItems !== void 0 && (!Number.isInteger(group.minItems) || group.minItems < 0)) issue(issues, "error", "workflow-repeat-group-min-items-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u7684\u6700\u5C0F\u9879\u76EE\u6570\u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570\u3002");
     }
@@ -31446,7 +31897,7 @@ function validateContextBindings(config, issues) {
     ids.add(binding.id);
     if (!binding.label.zh.trim()) issue(issues, "error", "context-binding-label-required", base, "\u4E0A\u4E0B\u6587\u7ED1\u5B9A\u5FC5\u987B\u63D0\u4F9B\u4E2D\u6587\u540D\u79F0\u3002");
     for (const [side, endpoint] of [["host", binding.host], ["member", binding.member]]) {
-      if (!endpoint || !isContinuousPath(endpoint.classification) || !hasCategoryNode(config, endpoint.classification)) {
+      if (!endpoint || !isContinuousPath(endpoint.classification) || !hasCategoryNode2(config, endpoint.classification)) {
         issue(issues, "error", "context-binding-classification-invalid", `${base}/${side}`, "\u4E0A\u4E0B\u6587\u7ED1\u5B9A\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u5206\u7C7B\u3002");
         continue;
       }
@@ -31459,7 +31910,7 @@ function validateContextBindings(config, issues) {
     const pair = `${hostKey}|${binding.host?.referenceField ?? ""}|${memberKey}|${binding.member?.referenceField ?? ""}`;
     if (seenPairs.has(pair)) issue(issues, "error", "context-binding-duplicate", base, "\u540C\u4E00\u4E0A\u4E0B\u6587\u5173\u7CFB\u4E0D\u80FD\u91CD\u590D\u4FDD\u5B58\u3002");
     seenPairs.add(pair);
-    if (binding.memberSelectorField && binding.member && hasCategoryNode(config, binding.member.classification)) {
+    if (binding.memberSelectorField && binding.member && hasCategoryNode2(config, binding.member.classification)) {
       const memberFields = endpointFields(config, binding.member);
       if (!memberFields.has(binding.memberSelectorField)) issue(issues, "error", "context-binding-selector-field-invalid", base, "\u5355\u5143/\u697C\u5C42\u9009\u62E9\u5B57\u6BB5\u5FC5\u987B\u5C5E\u4E8E\u9644\u5C5E\u7ED3\u6784\u5206\u7C7B\u3002", { field: binding.memberSelectorField });
     }
@@ -31527,7 +31978,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     }
     if (!rows) issue(issues, "error", "button-path-migration-required", `application/buttons/${button.id}`, "c11 \u53CA\u4EE5\u4E0A\u7684\u6309\u94AE\u9700\u8981\u5B8C\u6574\u5206\u7C7B\u8DEF\u5F84\u3002");
     else for (const [index2, row2] of rows.entries()) {
-      if (!hasCategoryNode(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index2}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
+      if (!hasCategoryNode2(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index2}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
       if (rows.some((other, at) => at !== index2 && Object.entries(other).every(([key2, value]) => !value || row2[key2] === value))) issue(issues, "warning", "button-path-redundant", `application/buttons/${button.id}/${index2}`, "\u8BE5\u8303\u56F4\u5DF2\u88AB\u53E6\u4E00\u6761\u4E0A\u7EA7\u6216\u91CD\u590D\u8303\u56F4\u5305\u542B\uFF0C\u53EF\u5220\u9664\u5197\u4F59\u884C\u3002");
     }
   }
@@ -31574,7 +32025,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
       if (field.optionSource && !config.registries.optionSets?.some((set) => set.id === field.optionSource?.registryKey)) issue(issues, "error", "field-option-source-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5171\u4EAB\u9009\u9879\u6765\u6E90\u4E0D\u5B58\u5728\u3002`);
       if (field.reference) {
         const target = { class: field.reference.classCode };
-        if (!hasCategoryNode(config, target) || !resolveSelectableFields(config, target).some((candidate) => candidate.key === field.reference?.matchField)) issue(issues, "error", "field-reference-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5F15\u7528\u5206\u7C7B\u6216\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002`);
+        if (!hasCategoryNode2(config, target) || !resolveSelectableFields(config, target).some((candidate) => candidate.key === field.reference?.matchField)) issue(issues, "error", "field-reference-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5F15\u7528\u5206\u7C7B\u6216\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002`);
       }
     }
     const pathKey = classificationPathKey(node.path);
@@ -31584,7 +32035,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     if (paths.has(pathKey)) issue(issues, "error", "classification-path-duplicate", base, "\u5206\u7C7B\u8DEF\u5F84\u91CD\u590D\u3002");
     paths.add(pathKey);
     const parent = parentClassificationPath(node.path);
-    if (parent && !hasCategoryNode(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
+    if (parent && !hasCategoryNode2(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
     const keys = /* @__PURE__ */ new Set();
     node.fields.forEach((field, index2) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index2}`, keys, issues));
     const identities = /* @__PURE__ */ new Map();
@@ -31594,10 +32045,10 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
       identities.set(field.fieldId, field.key);
     }
     for (const geometry of GEOMETRIES) {
-      const profile = node.geometryProfiles[geometry];
-      if (config.contractRevision >= 7 && profile?.enabled && resolveCategoryNodes(config, node.path).some((ancestor) => ancestor.nodeId !== node.nodeId && ancestor.geometryType && ancestor.geometryType !== geometry)) issue(issues, "error", "geometry-type-inheritance-invalid", `${base}/geometry/${geometry}`, "\u672C\u7EA7\u51E0\u4F55\u4E0E\u7956\u5148\u5DF2\u6307\u5B9A\u7684\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
-      if (profile) validateProfile(profile, geometry, `${base}/geometry/${geometry}`, config, node.path, issues);
-      if (node.geometryType && geometry !== node.geometryType && profile?.enabled) issue(issues, "error", "geometry-type-multiple-enabled", `${base}/geometry/${geometry}`, "\u540C\u4E00\u5206\u7C7B\u8282\u70B9\u53EA\u80FD\u542F\u7528\u4E00\u79CD\u51E0\u4F55\u7C7B\u578B\u3002");
+      const profile2 = node.geometryProfiles[geometry];
+      if (config.contractRevision >= 7 && profile2?.enabled && resolveCategoryNodes(config, node.path).some((ancestor) => ancestor.nodeId !== node.nodeId && ancestor.geometryType && ancestor.geometryType !== geometry)) issue(issues, "error", "geometry-type-inheritance-invalid", `${base}/geometry/${geometry}`, "\u672C\u7EA7\u51E0\u4F55\u4E0E\u7956\u5148\u5DF2\u6307\u5B9A\u7684\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
+      if (profile2) validateProfile(profile2, geometry, `${base}/geometry/${geometry}`, config, node.path, issues);
+      if (node.geometryType && geometry !== node.geometryType && profile2?.enabled) issue(issues, "error", "geometry-type-multiple-enabled", `${base}/geometry/${geometry}`, "\u540C\u4E00\u5206\u7C7B\u8282\u70B9\u53EA\u80FD\u542F\u7528\u4E00\u79CD\u51E0\u4F55\u7C7B\u578B\u3002");
     }
     if (node.geometryType && !node.geometryProfiles[node.geometryType]?.enabled) issue(issues, "error", "geometry-type-profile-missing", `${base}/geometry`, "\u5DF2\u9009\u62E9\u7684\u51E0\u4F55\u7C7B\u578B\u5FC5\u987B\u5177\u6709\u542F\u7528\u7684\u51E0\u4F55\u914D\u7F6E\u3002");
     if (parent) {
@@ -31796,25 +32247,6 @@ function validateNodeFieldSettings(config, resolveFields) {
 
 // src/configStudio/featureRelations.ts
 var mainRoleTargets = /* @__PURE__ */ new WeakSet();
-var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
-function parseFieldPath(path2) {
-  if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
-  const parts = path2.replace(/\[(\*|\d+)\]/g, ".$1").split(".");
-  if (parts.some((p) => !p || unsafe.has(p) || p !== "*" && !/^[A-Za-z_][A-Za-z0-9_-]*$/.test(p) && !/^\d+$/.test(p))) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E0D\u5B89\u5168\u6216\u683C\u5F0F\u65E0\u6548\uFF1A" + path2);
-  return parts.map((p) => /^\d+$/.test(p) ? Number(p) : p);
-}
-var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
-var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
-function rawFieldValue(record, path2) {
-  const tokens = parseFieldPath(path2);
-  const walk = (value, at) => {
-    if (at === tokens.length) return value;
-    const token = tokens[at];
-    if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
-    return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
-  };
-  return walk(record, 0);
-}
 function schemaReferenceDeclarations(schema, path2) {
   if (!schema) return [];
   return [
@@ -31845,10 +32277,6 @@ function declarationsFor(config, record) {
     cache6.set(key2, rows);
   }
   return rows;
-}
-function normalizedRecordWorld(config, record, hint = "") {
-  const raw = String(record.World ?? hint);
-  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
 }
 function slotsAt(record, declaration) {
   const out = [];
@@ -32448,7 +32876,7 @@ var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
   const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw;
-  if (!hasCategoryNode(config, path2)) return {};
+  if (!hasCategoryNode2(config, path2)) return {};
   return Object.fromEntries(resolveEffectiveFields(config, path2).map((field) => [field.key, { required: recordFieldRequired(field, record), type: field.type, format: field.format ?? null, source: "frozen-configuration" }]));
 }
 async function validateConfigurationArchive(bytes) {
@@ -32464,14 +32892,14 @@ function validatePublishedRecords(config, records) {
 }
 function validateRecordGeometry(config, record) {
   const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw, node = config.nodes.find((node2) => JSON.stringify(node2.path) === JSON.stringify(path2));
-  if (!hasCategoryNode(config, path2) || !node) return ["configuration-unknown-final-classification"];
+  if (!hasCategoryNode2(config, path2) || !node) return ["configuration-unknown-final-classification"];
   const type = node.geometryType ?? geometryTypeFromFeatureType(record.Type);
   if (!type) return ["configuration-geometry-not-defined"];
   if (!recordClassificationEligible(config, path2, type)) return ["configuration-unknown-final-classification"];
   if (geometryTypeFromFeatureType(record.Type) !== type) return ["configuration-record-type-mismatch"];
-  const profile = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record, type);
+  const profile2 = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record, type);
   const error = read.error ?? validateMultipartGeometry(read.geometry);
-  return [...!profile?.enabled ? ["configuration-geometry-disabled"] : [], ...error ? [error] : [], ...read.geometry && read.geometry.parts.length > 1 && !profile?.allowMultipleParts ? ["configuration-single-part-required"] : []];
+  return [...!profile2?.enabled ? ["configuration-geometry-disabled"] : [], ...error ? [error] : [], ...read.geometry && read.geometry.parts.length > 1 && !profile2?.allowMultipleParts ? ["configuration-single-part-required"] : []];
 }
 function worldId(config, value) {
   return config.application?.worlds.find((world) => [world.id, String(world.numericCode), world.prefix, world.label.zh, world.label.en].includes(String(value)))?.id;
@@ -32497,15 +32925,15 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   const resolvedTargets = /* @__PURE__ */ new Map();
   const resolvedRemoved = /* @__PURE__ */ new Set();
   if (options.resolved) {
-    const current2 = /* @__PURE__ */ new Map();
+    const current = /* @__PURE__ */ new Map();
     for (const record of existing) {
       if (record.OID === void 0) continue;
       const key2 = JSON.stringify([worldId(config, record.World), record.OID]);
-      if (current2.has(key2)) throw Error("configuration-batch-oid-ambiguous");
-      current2.set(key2, record);
+      if (current.has(key2)) throw Error("configuration-batch-oid-ambiguous");
+      current.set(key2, record);
     }
     for (const target of options.resolved) {
-      const original = current2.get(JSON.stringify([target.worldId, target.oid]));
+      const original = current.get(JSON.stringify([target.worldId, target.oid]));
       if (!original || resolvedRemoved.has(original)) throw Error("configuration-batch-oid-target-invalid");
       if (target.recordIndex !== void 0) {
         const after = created[target.recordIndex];

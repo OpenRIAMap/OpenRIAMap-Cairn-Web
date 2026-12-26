@@ -1,4 +1,7 @@
-import { subscribeApplication } from '@/core/project/applicationRuntime';
+import {ruleViewSource} from './ruleView';
+import type {RuleWorldDataset} from './sourceTypes';
+import {datasetMatchesSource,ruleDatasetSourceKey} from './worldRuleDatasetLoader';
+import { getApplicationContext, subscribeApplication } from '@/core/project/applicationRuntime';
 import { getOpenRIAMapDataSourcesConfig } from '../../../core/project/openriamapRiaEnvironment';
 import { loadWorldRuleDataset } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { getRuleDataSourceSnapshot } from './formalDataSourceRuntime';
@@ -48,12 +51,21 @@ export let RULE_DATA_SOURCES: Record<string, WorldRuleDataSource> = buildRuleDat
 export {normalizeRuleSourceWorldId} from '@/core/project/worldIdentity';
 import {normalizeRuleSourceWorldId} from '@/core/project/worldIdentity';
 export async function loadRuleItemsForWorld(worldId:string,_opt?:{fetcher?:(url:string)=>Promise<any[]>}):Promise<any[]> {
-  return (await loadWorldRuleDataset(normalizeRuleSourceWorldId(worldId))).features;
+  return (await loadRuleDataSnapshotForWorld(worldId)).items;
+}
+// Optional in-memory provider. The data layer must not import the Zustand store.
+let currentDataset: ((worldId:string)=>RuleWorldDataset|undefined)|undefined;
+export function registerCurrentRuleDataset(provider:(worldId:string)=>RuleWorldDataset|undefined){
+  currentDataset=provider;
 }
 export async function loadRuleDataSnapshotForWorld(worldId:string){
   const wid=normalizeRuleSourceWorldId(worldId),source=getRuleDataSourceSnapshot(wid);
-  const dataset=await loadWorldRuleDataset(wid,undefined,source);
-  return {items:dataset.features,signature:JSON.stringify({source:dataset.sourceId,transport:source.transportId,generation:source.generation,release:dataset.releaseId,version:dataset.formalVersion,reader:dataset.readerSchemaVersion,group:dataset.resourceGroupId,world:dataset.worldId})};
+  const current=currentDataset?.(wid), context=getApplicationContext();
+  const dataset=datasetMatchesSource(current,wid,source)?current:await loadWorldRuleDataset(wid,undefined,source);
+  if(context.disposed||context!==getApplicationContext()||
+    ruleDatasetSourceKey(wid,source)!==ruleDatasetSourceKey(wid,getRuleDataSourceSnapshot(wid))||
+    (currentDataset?.(wid)!==current&&currentDataset?.(wid)!==dataset))throw Error('VIEW_STALE');
+  return {dataset,items:dataset.features,signature:JSON.stringify(ruleViewSource(dataset,wid))};
 }
 
 subscribeApplication(()=>{RULE_DATA_SOURCES=buildRuleDataSources();});

@@ -1,21 +1,15 @@
-import type { CardItem, ConfigPackageV3, ConfigValidationIssue, FieldDefinition, FieldDefinitionRef, LookupTable, OptionTable, PrefillAudit, SelectOption } from './types';
+import type { CardItem, ConfigPackageV3, ConfigValidationIssue, FieldDefinition, FieldDefinitionRef, LookupTable, OptionTable, SelectOption } from './types';
 import { resolveEffectiveFields } from './runtime';
 
-export type OptionsOwner = { options?: SelectOption[]; optionTable?:OptionTable; optionsFieldRef?:FieldDefinitionRef; optionsTableId?: string; optionValueType?: FieldDefinition['optionValueType'];prefillAudit?:PrefillAudit };
+import {effectiveOptionTable as lookup, type OptionsOwner} from '../core/foundation/lookup';
+export type {OptionsOwner};
 export function referencedField(config:ConfigPackageV3,ref:FieldDefinitionRef):FieldDefinition|undefined {
   const node=config.nodes.find(node=>node.nodeId===ref.nodeId);
   const matches=node?resolveEffectiveFields(config,node.path).filter(field=>field.fieldId===ref.fieldId):[];
   return matches.length===1?matches[0]:undefined;
 }
 export function effectiveOptionTable(config:Pick<ConfigPackageV3,'lookupTables'>,owner:OptionsOwner):OptionTable {
-  if(owner.optionsFieldRef){
-    if(!('nodes' in config))return {valueType:owner.optionValueType??'string',rows:[]};
-    const field=referencedField(config as ConfigPackageV3,owner.optionsFieldRef);
-    return field?effectiveOptionTable(config,{...field,optionsFieldRef:undefined}):{valueType:owner.optionValueType??'string',rows:[]};
-  }
-  const table=owner.optionsTableId?config.lookupTables?.find(table=>table.id===owner.optionsTableId):undefined;
-  if(owner.optionsTableId)return {valueType:table?.valueType??owner.optionValueType??'string',rows:table?.rows??[]};
-  return owner.optionTable??{valueType:owner.optionValueType??'string',rows:owner.options??[]};
+  return lookup(config,owner,'nodes' in config ? ref=>referencedField(config as ConfigPackageV3,ref) : undefined);
 }
 export function effectiveOptions(config: Pick<ConfigPackageV3,'lookupTables'>, owner: OptionsOwner): SelectOption[] {
   const rows = effectiveOptionTable(config,owner).rows;

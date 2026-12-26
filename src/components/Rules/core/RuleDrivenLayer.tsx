@@ -1,3 +1,5 @@
+import {hitTolerance as nativeHitTolerance} from '../../../core/display/hit';
+import {screenVisible} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {recordMetric} from '../../../feedback/performance';
 import {isCompiledConfigRuntime} from '@/configStudio/runtime';
@@ -7,7 +9,7 @@ import { disposeSymbolLayer } from '../rendering/symbolObjectUrls';
 import {FeatureStateLayers,type FeatureStateLayerRequest} from '../rendering/featureStateLayers';
 import {isConfigRuntimeSelectionEligible} from '../configRuntime/configPackageAdapter';
 import {RoadContinuousRenderer,type RoadRenderInput} from '../rendering/roadContinuousRenderer';
-import {loadRoadNetwork,roadNetworkFromRecords} from '@/core/project/roadNetwork';
+import {roadNetworkFromRecords} from '@/core/project/roadNetwork';
 import {createNavigationContext} from '@/core/project/navigationRuntime';
 import {polygonLabelContainment} from '../rendering/label/polygonLabelBounds';
 import {formatMapLabelText} from '../rendering/label/labelTextFormat';
@@ -39,13 +41,8 @@ import type { DynmapProjection } from "@/lib/DynmapProjection";
 
 import { FeatureStore } from "@/components/Rules/data/featureStore";
 import {
-  readTemporaryRuleDeleteIdsForWorld,
-  readTemporaryRuleOverrideIdsForWorld,
-  readTemporaryRuleSourcesForWorld,
-} from "@/components/Rules/data/temporaryRuleSession";
-import {
   DEFAULT_FLOOR_VIEW,
-  toZoomLevel,
+  toZoomLevel as zoomLevelFor,
   type FeatureRecord,
   type RenderContext,
 } from "@/components/Rules/rendering/renderPrimitives";
@@ -140,7 +137,9 @@ import {
 import { flattenMultipartCoordinates } from "@/core/geometry/multipartGeometry";
 
 import { filterRecordsByRuleButtons } from "@/components/Rules/ButtonRule/buttonRuleFilter";
-import { setRuleSearchPool } from "@/components/Rules/search/ruleSearchRegistry";
+import {ruleView,ruleId} from '../data/ruleView';
+import type {RuleWorldDataset} from '../data/sourceTypes';
+import { setRuleSearchPool, releaseRuleSearchPool } from "@/components/Rules/search/ruleSearchRegistry";
 import { useRuleDataStore, WORLD_LOADING_STAGES } from "@/store/ruleDataStore";
 import { useLoadingStore } from "@/store/loadingStore";
 import { configHostFloorViewEligible, configRuntimeViewportReach, resolveConfigInteractionVisual, resolveConfigRuntimeContextForHost, resolveConfigRuntimeContextForRecord, resolveConfigRuntimeRule, resolveConfigRuntimeScreenGate, resolveConfigRuntimeStackOrder } from "@/components/Rules/configRuntime/configPackageAdapter";
@@ -263,8 +262,31 @@ function setNativeSymbolVisible(root: L.LayerGroup, bundle: LayerBundle, visible
   }
 }
 
+// A hidden part can be absent from its Leaflet group but still belong to
+// this bundle. Dispose each part only when the bundle is permanently retired.
+function disposeMainSymbols(bundle: LayerBundle) {
+  disposeSymbolLayer(bundle.main);
+  if (bundle.nativeMainRoot === bundle.main && bundle.main instanceof L.LayerGroup) {
+    for (const part of bundle.nativeMainParts ?? []) {
+      if (!bundle.main.hasLayer(part)) disposeSymbolLayer(part);
+    }
+  }
+  bundle.nativeMainRoot = undefined;
+  bundle.nativeMainParts = undefined;
+}
+
+function disposeSymbolCache(cache: Map<string, LayerBundle>) {
+  for (const bundle of cache.values()) {
+    disposeMainSymbols(bundle);
+    if (bundle.midpoint) disposeMainSymbols(bundle.midpoint);
+    if (bundle.label) disposeSymbolLayer(bundle.label);
+  }
+  cache.clear();
+}
+
 function removeMidpoint(root:L.LayerGroup, bundle:LayerBundle) {
   if (!bundle.midpoint) return;
+  disposeMainSymbols(bundle.midpoint);
   root.removeLayer(bundle.midpoint.main);
   if (bundle.midpoint.hitProxy) root.removeLayer(bundle.midpoint.hitProxy);
   bundle.midpoint = undefined;
@@ -836,11 +858,6 @@ function createDeletePickPointHitProxy(latlng: L.LatLng): L.CircleMarker {
  * created for an authored V3 display plan; legacy V1 layers keep their exact
  * original event surface.
  */
-function nativeHitTolerance(displayPlan?: FeatureDisplayPlan | null): number {
-  const value = Number(displayPlan?.geometry?.hitTolerancePx);
-  return Number.isFinite(value) ? Math.min(80, Math.max(0, value)) : 0;
-}
-
 function nativeHitProxySignature(kind: string, tolerance: number, baseSize: number, enabled: boolean): string | undefined {
   // Halo cutouts also use a proxy when tolerance is zero. Its signature must
   // survive refreshes so clicks remain bound to the interactive proxy.
@@ -952,9 +969,7 @@ function passesConfigRuntimeScreenGate(
   const gate = resolveConfigRuntimeScreenGate(config, record, context);
   if (!gate || (!gate.minScreenAreaPx && !gate.minScreenLengthPx)) return true;
   const metrics = getNativeScreenMetrics(record, projection, map);
-  if (gate.minScreenAreaPx !== undefined && metrics.areaPx < gate.minScreenAreaPx) return false;
-  if (gate.minScreenLengthPx !== undefined && metrics.lengthPx < gate.minScreenLengthPx) return false;
-  return true;
+  return screenVisible(gate,metrics);
 }
 
 function configIconSignature(plan: any, url: string | undefined): string | undefined {
@@ -1628,6 +1643,7 @@ export default function RuleDrivenLayer(props: Props) {
     bypassButtonFilter = false,
   } = props;
 
+  const toZoomLevel = (zoom: number) => zoomLevelFor(zoom, configRuntime?.application?.preferences.map.leafletOffset);
   const ruleLoadingFlow=useLoadingStore(state=>manageWorldLoading&&state.activeRuleWorldId===worldId?state.activeFlowId:null);
   const symbolAssetsRevision = useSyncExternalStore(subscribeSymbolAssets, symbolAssetEpoch);
   const fontRevision=useSyncExternalStore(subscribeFontMeasurement,fontMeasurementEpoch);
@@ -1684,9 +1700,16 @@ export default function RuleDrivenLayer(props: Props) {
   }, []);
 
   const cacheRef = useRef<Map<string, LayerBundle>>(new Map());
+  // Visibility toggles only detach the root. Unmount retires its icons.
+  useEffect(() => {
+    const cache = cacheRef.current;
+    return () => disposeSymbolCache(cache);
+  }, []);
   const nativePlacementRef = useRef(new Map<string, { signature: string; placed: PlacedLabel; anchor: L.LatLng; center: L.LatLng; zoom: number; size?: { x: number; y: number; w: number; h: number }; labelSize?: { x: number; y: number; w: number; h: number } }>());
   const livePlacementRef = useRef(false);
   const allRecordsRef = useRef<FeatureRecord[]>([]);
+  const selectedView = useRef<ReturnType<typeof ruleView>>();
+  const effectiveRecords = useRef<FeatureRecord[]>([]);
   const recordsRef = useRef<FeatureRecord[]>([]);
   const storeRef = useRef<FeatureStore | null>(null);
   const pendingRuleFirstPaintWorldRef = useRef<string | null>(null);
@@ -1914,9 +1937,8 @@ export default function RuleDrivenLayer(props: Props) {
     picturesById?: Record<string, FeaturePictureEntry[]>;
   };
 
-  function readTempSources(worldId: string): TempRuleSource[] {
+  function readTempSources(worldId: string, list: TempRuleSource[]): TempRuleSource[] {
     try {
-      const list = readTemporaryRuleSourcesForWorld(worldId) as any[];
       if (!Array.isArray(list)) return [];
       return list
         .filter((x) => x && typeof x === "object")
@@ -1952,12 +1974,7 @@ export default function RuleDrivenLayer(props: Props) {
     }
   }
 
-  function readTempOverrideIds(worldId: string): Set<string> {
-    return readTemporaryRuleOverrideIdsForWorld(worldId);
-  }
-  function readTempDeleteIds(worldId: string): Set<string> {
-    return readTemporaryRuleDeleteIdsForWorld(worldId);
-  }
+
 
   useEffect(() => {
     if (!mapReady) return;
@@ -2031,6 +2048,7 @@ export default function RuleDrivenLayer(props: Props) {
   // (1) 加载数据（当前 world 数据集 + 临时挂载）
   useEffect(() => {
     let cancelled = false;
+    let publishedRecords: FeatureRecord[]|undefined;
 
     async function load() {
       if (!mapReady) return;
@@ -2058,15 +2076,10 @@ export default function RuleDrivenLayer(props: Props) {
       const all: FeatureRecord[] = [];
 
       // 覆盖屏蔽列表：仅当“临时挂载源”处于启用状态时才生效。
-      const enabledTemps = disableTransientSources ? [] : readTempSources(worldId).filter((t) => t.enabled);
-      const overrideIds =
-        enabledTemps.length > 0
-          ? readTempOverrideIds(worldId)
-          : new Set<string>();
-      const deleteIds =
-        enabledTemps.length > 0
-          ? readTempDeleteIds(worldId)
-          : new Set<string>();
+      const selected = ruleView((dataset??{}) as Partial<RuleWorldDataset>,worldId,
+        runtimeDataset?'standalone':disableTransientSources?'formal':'active',configRuntime??undefined);
+      const enabledTemps = readTempSources(worldId,selected.enabled);
+      const {overrideIds,deleteIds} = selected;
       const tempPicturesById: Record<string, FeaturePictureEntry[]> = {};
       for (const temp of enabledTemps) {
         const mapping = temp.picturesById ?? {};
@@ -2074,8 +2087,9 @@ export default function RuleDrivenLayer(props: Props) {
           if (Array.isArray(entries) && entries.length > 0) tempPicturesById[id] = entries;
         }
       }
-      setTempMountedPictureEntries(worldId, tempPicturesById);
-      const excludeIds = new Set<string>([...overrideIds, ...deleteIds]);
+      if(!runtimeDataset)setTempMountedPictureEntries(worldId, tempPicturesById);
+      // A configured deletion marker is a visual aid, never a search or graph candidate.
+      const excludeIds = new Set(selected.excluded);
       transientInteractionRef.current = { editing: overrideIds, deletion: deleteIds };
       if (configRuntime) for (const id of deleteIds) {
         const source = dataset?.features?.find((item: any) => String(item.ID ?? '') === id);
@@ -2099,10 +2113,10 @@ export default function RuleDrivenLayer(props: Props) {
 
       // (B) 临时挂载数据源（来自 MeasuringModule，本地存储）
       try {
-        for (const t of enabledTemps) {
+        for (const [index,t] of enabledTemps.entries()) {
           try {
             const label = t.label ?? t.uid;
-            all.push(...buildRecordsFromJson(t.items, label));
+            all.push(...buildRecordsFromJson(selected.groups[index], label));
           } catch (e) {
             console.warn(
               "[RuleDrivenLayer] failed to load temp source",
@@ -2118,7 +2132,12 @@ export default function RuleDrivenLayer(props: Props) {
       if (cancelled) return;
 
       allRecordsRef.current = all;
-      setRuleSearchPool(worldId, all);
+      selectedView.current=selected;
+      effectiveRecords.current=deleteIds.size?all.filter(r=>!deleteIds.has(ruleId(r.featureInfo))):all;
+      if(!runtimeDataset){
+        publishedRecords=effectiveRecords.current;
+        setRuleSearchPool(worldId, publishedRecords, selected.key);
+      }
       if (isActiveRuleLoading(worldId)) {
         const loadingState = useLoadingStore.getState();
         pendingRuleFirstPaintWorldRef.current = worldId;
@@ -2137,6 +2156,7 @@ export default function RuleDrivenLayer(props: Props) {
     load();
     return () => {
       cancelled = true;
+      if(publishedRecords)releaseRuleSearchPool(worldId,publishedRecords);
     };
   }, [mapReady, worldId, worldDataset, ensureWorldLoaded, tempSourceVersion, runtimeDataset, disableTransientSources, manageWorldLoading, configRuntime, ruleLoadingFlow]);
 
@@ -2259,7 +2279,9 @@ export default function RuleDrivenLayer(props: Props) {
     const filtered = bypassButtonFilter ? all : filterRecordsByRuleButtons(all, activeButtonIds);
 
     recordsRef.current = filtered;
-    const store = new FeatureStore(filtered,{configuration:configRuntime,railwaySelectors:configRuntime?.application?.preferences.railwayRoles?.selectors,railwayRecords:all});
+    const semantic=effectiveRecords.current;
+    const indexed=semantic===all?filtered:filtered.filter(r=>!transientInteractionRef.current.deletion.has(ruleId(r.featureInfo)));
+    const store = new FeatureStore(indexed,{configuration:configRuntime,railwaySelectors:configRuntime?.application?.preferences.railwayRoles?.selectors,railwayRecords:semantic});
     storeRef.current = store;
 
     // 重复 key 排查：Class|idField=idValue（仅对“进入渲染池”的集合做报告）
@@ -2273,8 +2295,7 @@ export default function RuleDrivenLayer(props: Props) {
     }
 
     // 新的筛选结果 → 清空缓存，让渲染逻辑重新建 layer（避免旧 layer 残留）
-    for(const bundle of cacheRef.current.values()){disposeSymbolLayer(bundle.main);if(bundle.midpoint)disposeSymbolLayer(bundle.midpoint.main);if(bundle.label)disposeSymbolLayer(bundle.label);}
-    cacheRef.current.clear();
+    disposeSymbolCache(cacheRef.current);
     rootRef.current?.clearLayers();
 
     // ✅ 保持高亮图层组始终挂载（clearLayers 会移除它）
@@ -2490,7 +2511,7 @@ export default function RuleDrivenLayer(props: Props) {
       return String(value ?? "").trim() === key;
     };
 
-    if(configRuntime&&configRuntime.contractRevision>=10){const matches=candidates.filter(record=>recordWorld(record)===normalizeRuleSourceWorldId(worldId)&&matchRecord(record)&&(!linkTarget?.structureRole||resolveNodeFieldSettings(configRuntime,recordPath(record)).value.structure?.role===linkTarget.structureRole));return matches.length===1?matches[0]:undefined;}
+    if(configRuntime&&configRuntime.contractRevision>=10){const matches=candidates.filter(record=>recordWorld(record,configRuntime)===normalizeRuleSourceWorldId(worldId,configRuntime.application?.worlds)&&matchRecord(record)&&(!linkTarget?.structureRole||resolveNodeFieldSettings(configRuntime,recordPath(record)).value.structure?.role===linkTarget.structureRole));return matches.length===1?matches[0]:undefined;}
     const constrained = candidates.find(matchRecord);
     if (constrained) return constrained;
 
@@ -2908,8 +2929,10 @@ export default function RuleDrivenLayer(props: Props) {
     let continuity:RoadContinuousRenderer|undefined;
     if(configRuntime&&configRuntime.contractRevision>=24&&configRuntime.application?.preferences.roadContinuousRendering&&configRuntime.application.navigation){
       const navigationContext=createNavigationContext(configRuntime.application,configRuntime);
-      const snapshot=runtimeDataset||disableTransientSources;
-      const network=snapshot?Promise.resolve().then(()=>roadNetworkFromRecords(`preview:${worldId}`,allRecordsRef.current.map(record=>record.featureInfo),navigationContext,JSON.stringify(allRecordsRef.current.map(record=>record.featureInfo)))):loadRoadNetwork(worldId,{navigationContext});
+      const view=selectedView.current;
+      if(!view||view.identity.worldId!==worldId)return;
+      const network=Promise.resolve().then(()=>roadNetworkFromRecords(
+        view.identity.purpose+':'+worldId,view.records,navigationContext,view.key));
       continuity=new RoadContinuousRenderer(map,projection,network,setRoadDisplayError);
     }else setRoadDisplayError(null);
     roadRendererRef.current=continuity;
@@ -5025,6 +5048,7 @@ function updateLayerBundle(
     if (bundle.hitProxy && root.hasLayer(bundle.hitProxy)) root.removeLayer(bundle.hitProxy);
     const fresh = createLayerBundle(r, symbol, ctx, store, projection, onLabelClick, viewportWorldRectXZ, assistPickActive, deletePickActive, displayPlan, featureInteractionSuppressed);
     if (!fresh) return false;
+    disposeMainSymbols(bundle);
     bundle.main = fresh.main;
     bundle.label = fresh.label;
     bundle.kind = fresh.kind;
@@ -5187,6 +5211,7 @@ function updateLayerBundle(
         featureInteractionSuppressed,
       );
       if (!newBundle) return;
+      disposeMainSymbols(bundle);
       bundle.main = newBundle.main;
       bundle.label = newBundle.label;
       bundle.kind = newBundle.kind;
@@ -5300,6 +5325,7 @@ function updateLayerBundle(
       featureInteractionSuppressed,
     );
     if (!newBundle) return;
+    disposeMainSymbols(bundle);
     bundle.main = newBundle.main;
     bundle.label = newBundle.label;
     bundle.kind = newBundle.kind;

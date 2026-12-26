@@ -12,22 +12,30 @@ import { normalizeRuleSourceWorldId } from '@/components/Rules/data/ruleDataSour
 type RuleSearchSnapshot = {
   records: FeatureRecord[];
   updatedAt: number;
+  viewKey?: string;
 };
 
 const POOL_BY_WORLD = new Map<string, RuleSearchSnapshot>();
 const versions=new Map<string,number>();
 const listeners=new Map<string,Set<()=>void>>();
 
-export function setRuleSearchPool(worldId: string, records: FeatureRecord[]) {
+export function setRuleSearchPool(worldId: string, records: FeatureRecord[], viewKey?: string) {
   const key = normalizeRuleSourceWorldId(worldId);
   if (!key) return;
   const previous=POOL_BY_WORLD.get(key)?.records;
-  if(previous===records||previous&&previous.length===records.length&&previous.every((record,index)=>record===records[index]))return;
+  if(POOL_BY_WORLD.get(key)?.viewKey===viewKey&&(previous===records||previous&&previous.length===records.length&&previous.every((record,index)=>record===records[index])))return;
   POOL_BY_WORLD.set(key, {
     records: Array.isArray(records) ? records : [],
-    updatedAt: Date.now(),
+    updatedAt: Date.now(),viewKey,
   });
   versions.set(key,(versions.get(key)??0)+1);listeners.get(key)?.forEach(listener=>listener());
+}
+export function releaseRuleSearchPool(worldId:string,records:FeatureRecord[]){
+  const key=normalizeRuleSourceWorldId(worldId);
+  if(POOL_BY_WORLD.get(key)?.records!==records)return;
+  POOL_BY_WORLD.delete(key);
+  versions.set(key,(versions.get(key)??0)+1);
+  listeners.get(key)?.forEach(listener=>listener());
 }
 export function subscribeRuleSearchPool(worldId:string,listener:()=>void):()=>void {
   const key=normalizeRuleSourceWorldId(worldId),group=listeners.get(key)??new Set();group.add(listener);listeners.set(key,group);return ()=>{group.delete(listener);if(!group.size)listeners.delete(key);};

@@ -1,0 +1,208 @@
+import {pointer} from '../foundation/diagnostics';
+import type {ConfigPackageV3} from '../foundation/types';
+import {compareStableId} from '../foundation/values';
+import {identifier,record,owns,keys,copy,equal} from './material';
+import {moduleKey,type ModuleKey} from './modules';
+
+export type Change = {op:'set'|'removeOverride'|'inherit'|'delete'|'replaceModule';targetId:string;
+  path:string;value?:unknown;groupId?:string;afterId?:string};
+export interface Patch {
+  format:'config.patch/1';packageId:string;projectId:string;baseSha256:string;
+  module:ModuleKey;scope:string;dependsOn:string[];operations:Change[];
+}
+export type Decisions = {
+  items?:Record<string,string>;groups?:Record<string,string>;modules?:Partial<Record<ModuleKey,string>>;
+};
+export type Conflict = {path:string;reason:string;sources:string[];choices:Change[]};
+type Write = {patch:Patch;change:Change;parts:string[];path:string};
+export type PatchPolicy = {
+  /** A non-project scope must be checked by its host against the resolved absolute address. */
+  permits?:(scope:string,path:string)=>boolean;
+  parent?:(config:ConfigPackageV3,path:string)=>unknown;
+};
+const forbidden=['__proto__','constructor','prototype'];
+const stable=(item:unknown)=>record(item)?item.id??item.nodeId??item.fieldId??item.value:undefined;
+function parse(path:string){
+  if(!path)return [];
+  if(!path.startsWith('/')||/~(?![01])/.test(path))throw Error('POINTER_INVALID');
+  return path.slice(1).split('/').map(part=>part.replace(/~1/g,'/').replace(/~0/g,'~'));
+}
+function partition(module:ModuleKey,id:string,whole:boolean):string[] {
+  switch(module){
+    case 'settings':if(id==='map')return ['application'];break;
+    case 'workflow':return whole&&id==='workflows'?['workflows']:['workflows',id];
+    case 'display.rules':return whole&&id==='engine'?['engine']:['engine','renderTemplates',id];
+    case 'navigation':if(id==='navigation')return ['application','navigation'];break;
+    case 'configuration':
+      if(whole&&['nodes','lookupTables','registries'].includes(id))return [id];
+      if(id.startsWith('table:'))return ['lookupTables',id.slice(6)];
+      return ['nodes',id];
+  }
+  throw Error('PARTITION_UNSUPPORTED');
+}
+export function isPatch(v:unknown):v is Patch {
+  return record(v)&&keys(v,['format','packageId','projectId','baseSha256','module','scope','dependsOn','operations'])&&
+    v.format==='config.patch/1'&&identifier(v.packageId)&&v.packageId!=='$base'&&identifier(v.projectId)&&
+    identifier(v.baseSha256)&&/^[a-f0-9]{64}$/.test(v.baseSha256)&&identifier(v.scope)&&moduleKey(v.module)&&
+    Array.isArray(v.dependsOn)&&v.dependsOn.every(identifier)&&new Set(v.dependsOn).size===v.dependsOn.length&&
+    Array.isArray(v.operations)&&!!v.operations.length&&v.operations.every(op=>record(op)&&
+      keys(op,['op','path','targetId'],['value','groupId','afterId'])&&identifier(op.targetId)&&typeof op.path==='string'&&
+      (!owns(op,'groupId')||identifier(op.groupId))&&(!owns(op,'afterId')||identifier(op.afterId))&&
+      identifier(op.op)&&['set','removeOverride','inherit','delete','replaceModule'].includes(op.op)&&
+      owns(op,'value')===(op.op==='set'||op.op==='replaceModule'));
+}
+function position(list:unknown[],id:string){
+  const index=list.findIndex(item=>stable(item)===id);
+  if(index<0||list.some((item,i)=>i!==index&&stable(item)===id))throw Error('TARGET_NOT_UNIQUE');
+  return index;
+}
+function at(root:unknown,path:string[]):unknown {
+  let node=root;
+  for(const id of path){
+    if(Array.isArray(node))node=node[position(node,id)];
+    else if(record(node)&&owns(node,id))node=node[id];
+    else throw Error('TARGET_MISSING');
+  }
+  return node;
+}
+const same=(a:Write,b:Write)=>(a===b||a.change.op!=='replaceModule')&&a.path===b.path&&a.change.op===b.change.op&&
+  a.change.afterId===b.change.afterId&&equal(a.change.value,b.change.value);
+const contains=(a:string,b:string)=>a===b||b.startsWith(a+'/');
+const replacement=(w:Write)=>w.change.op==='replaceModule';
+
+function writes(patches:Patch[],config:ConfigPackageV3,sha:string,policy:PatchPolicy){
+  const packages=new Map<string,Patch>(),output:Write[]=[];
+  for(const patch of patches){
+    if(!isPatch(patch))throw Error('PATCH_INVALID');
+    if(patch.projectId!==config.projectId||patch.baseSha256!==sha)throw Error('PATCH_BASE_MISMATCH');
+    if(packages.has(patch.packageId))throw Error('PACKAGE_DUPLICATE');
+    packages.set(patch.packageId,patch);
+    const local=new Map<string,Write>();
+    for(const change of patch.operations){
+      const whole=change.op==='replaceModule';
+      if(whole&&(change.path||patch.operations.length!==1))throw Error('REPLACEMENT_INVALID');
+      const parts=[...partition(patch.module,change.targetId,whole),...parse(change.path)];
+      const path=pointer(...parts);
+      if(parts.some(k=>!k||forbidden.includes(k)))throw Error('POINTER_INVALID');
+      if(patch.scope!=='project'&&!policy.permits?.(patch.scope,path))throw Error('SCOPE_MISMATCH');
+      if(change.op==='removeOverride'){local.delete(path);continue;}
+      if(local.has(path))throw Error('DUPLICATE_WRITE');
+      local.set(path,{patch,change,parts,path});
+    }
+    output.push(...local.values());
+  }
+  const done=new Set<string>();
+  function walk(id:string,chain:string[]){
+    if(chain.includes(id))throw Error('DEPENDENCY_CYCLE');
+    if(done.has(id))return;
+    const p=packages.get(id);
+    if(!p)throw Error('DEPENDENCY_MISSING');
+    for(const dep of p.dependsOn)walk(dep,[...chain,id]);
+    done.add(id);
+  }
+  for(const key of packages.keys())walk(key,[]);
+  return output.sort((a,b)=>Number(replacement(b))-Number(replacement(a))||
+    compareStableId(a.path,b.path)||compareStableId(a.patch.packageId,b.patch.packageId));
+}
+
+function select(all:Write[],decisions:Decisions){
+  const conflicts:Conflict[]=[],skip=new Set<Write>();
+  function discard(w:Write){
+    for(const item of all)if(item===w||w.change.groupId&&item.patch===w.patch&&item.change.groupId===w.change.groupId)skip.add(item);
+  }
+  for(let i=0;i<all.length;i++){
+    const a=all[i];
+    if(skip.has(a))continue;
+    const competing=all.slice(i+1).filter(b=>!skip.has(b)&&(contains(a.path,b.path)||contains(b.path,a.path))&&
+      !(replacement(a)&&!replacement(b)&&b.patch.dependsOn.includes(a.patch.packageId)&&a.path!==b.path));
+    if(!competing.some(b=>!same(a,b)))continue;
+    const items=[a,...competing];
+    const sources=items.map(w=>w.patch.packageId);
+    const groups=new Set(items.flatMap(w=>w.change.groupId?[w.change.groupId]:[]));
+    const groupChoices=new Set([...groups].map(id=>decisions.groups?.[id]).filter(identifier));
+    const preferred=groupChoices.size>1?undefined:[...groupChoices][0]
+      ??decisions.items?.[a.path]??decisions.modules?.[a.patch.module];
+    const winner=items.find(w=>w.patch.packageId===preferred);
+    if(new Set(sources).size!==sources.length&&sources.every(id=>id===a.patch.packageId)||
+      !winner&&preferred!=='$base'){
+      conflicts.push({path:a.path,reason:items.some(replacement)?'replacement':'overlap',sources,choices:items.map(w=>w.change)});
+      items.forEach(discard);
+    }else for(const item of items)if(!winner||!same(winner,item))discard(item);
+  }
+  // Whole replacements are decided before applying any independent local edits.
+  // A later priority choice cannot silently discard another edit in an atomic group.
+  const selected=all.filter(w=>!skip.has(w));
+  for(const w of selected)for(const id of w.patch.dependsOn){
+    if(all.some(x=>x.patch.packageId===id&&skip.has(x)))throw Error('PATCH_DEPENDENCY_DISABLED');
+  }
+  return {selected,conflicts};
+}
+
+function update(config:ConfigPackageV3,w:Write,policy:PatchPolicy){
+  const {parts,path,change}=w;
+  const parent=at(config,parts.slice(0,-1)),key=parts[parts.length-1];
+  const value=change.op==='inherit'?policy.parent?.(config,path):change.value;
+  if(change.op==='inherit'&&value===undefined)throw Error('PARENT_REQUIRED');
+  if(Array.isArray(parent)){
+    const index=position(parent,key);
+    if(change.op==='delete')parent.splice(index,1);
+    else{
+      if(stable(value)!==key)throw Error('TARGET_ID_CHANGED');
+      parent[index]=copy(value);
+    }
+  }else if(record(parent)){
+    if(['id','nodeId','fieldId'].includes(key)&&owns(parent,key)&&parent[key]!==value)throw Error('TARGET_ID_CHANGED');
+    if(change.op==='delete'){
+      if(!owns(parent,key))throw Error('TARGET_MISSING');
+      delete parent[key];
+    }else{
+      if(!owns(parent,key)&&parts.length===1)throw Error('TARGET_MISSING');
+      parent[key]=copy(value);
+    }
+  }else throw Error('TARGET_MISSING');
+}
+
+function reorder(config:ConfigPackageV3,selected:Write[]){
+  const ordered=new Set<string>(),visiting=new Set<string>();
+  function move(w:Write){
+    const {change,parts,path}=w;
+    if(!change.afterId||ordered.has(path))return;
+    if(visiting.has(path))throw Error('ORDER_CYCLE');
+    visiting.add(path);
+    const prefix=parts.slice(0,-1),list=at(config,prefix);
+    if(!Array.isArray(list)||change.op==='delete')throw Error('ORDER_INVALID');
+    const predecessor=selected.find(item=>item.path===pointer(...prefix,change.afterId!));
+    if(predecessor)move(predecessor);
+    const [item]=list.splice(position(list,parts[parts.length-1]),1);
+    list.splice(position(list,change.afterId)+1,0,item);
+    visiting.delete(path);ordered.add(path);
+  }
+  for(const w of selected)move(w);
+}
+
+export function compose(config:ConfigPackageV3,sha:string,patches:Patch[],decisions:Decisions,policy:PatchPolicy){
+  const all=writes(patches,config,sha,policy);
+  const {selected,conflicts}=select(all,decisions);
+  // A conflict is a preview, never an instruction to apply a half-selected group.
+  if(conflicts.length && conflicts.some(item=>item.reason==='replacement')){
+    return {effective:config,provenance:Object.create(null) as Record<string,string[]>,conflicts};
+  }
+  const effective=selected.length?copy(config):config;
+  const provenance:Record<string,string[]>=Object.create(null);
+  for(const w of selected){
+    if(!provenance[w.path]){
+      update(effective,w,policy);
+      provenance[w.path]=[];
+    }
+    provenance[w.path].push(w.patch.packageId);
+  }
+  try{reorder(effective,selected);}
+  catch(error){
+    if(!(error instanceof Error)||error.message!=='ORDER_CYCLE')throw error;
+    const ordered=selected.filter(w=>w.change.afterId);
+    conflicts.push({reason:'order',path:pointer(...ordered[0].parts.slice(0,-1)),
+      sources:ordered.map(w=>w.patch.packageId),choices:ordered.map(w=>w.change)});
+    return {effective:config,provenance:Object.create(null) as Record<string,string[]>,conflicts};
+  }
+  return {effective,provenance,conflicts};
+}

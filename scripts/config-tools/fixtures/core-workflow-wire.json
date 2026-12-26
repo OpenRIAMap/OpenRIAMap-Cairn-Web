@@ -1,0 +1,516 @@
+[
+  {
+    "name": "base-part",
+    "profile": "part",
+    "valid": true,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          64,
+          4.5
+        ],
+        [
+          0.5,
+          64,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "base-session",
+    "profile": "session",
+    "valid": true,
+    "example": {
+      "format": "workflow.session/1",
+      "sessionId": "demo-17",
+      "revision": 7,
+      "taskId": "demo-rail",
+      "contextRef": "demo-scope-4",
+      "worldId": "zth",
+      "flowRef": "rail-demo/1",
+      "intent": "create",
+      "hostId": "web-demo",
+      "evaluationTime": "2026-10-07T00:00:00.000Z",
+      "locale": "zh-CN",
+      "fields": {
+        "num": {
+          "state": "value",
+          "value": 0
+        },
+        "no": {
+          "state": "value",
+          "value": false
+        },
+        "empty": {
+          "state": "value",
+          "value": ""
+        },
+        "nullable": {
+          "state": "value",
+          "value": null
+        },
+        "todo": {
+          "state": "unset"
+        }
+      },
+      "parts": [
+        {
+          "partId": "leg-up",
+          "role": "rail-up",
+          "state": "open"
+        },
+        {
+          "partId": "leg-down",
+          "role": "rail-down",
+          "state": "open"
+        }
+      ],
+      "geometryRefs": [],
+      "referenceRefs": [],
+      "pending": [
+        "leg-up",
+        "leg-down"
+      ],
+      "accepted": []
+    }
+  },
+  {
+    "name": "planar",
+    "profile": "part",
+    "valid": true,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "z"
+      ],
+      "points": [
+        [
+          -0.01,
+          4
+        ],
+        [
+          -1,
+          4
+        ]
+      ]
+    }
+  },
+  {
+    "name": "axes",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          64,
+          4.5
+        ],
+        [
+          0.5,
+          64,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "old-format",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/2",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          64,
+          4.5
+        ],
+        [
+          0.5,
+          64,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "missing-context",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          64,
+          4.5
+        ],
+        [
+          0.5,
+          64,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "empty-path",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": []
+    }
+  },
+  {
+    "name": "unsafe-integer",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 9007199254740992,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          64,
+          4.5
+        ],
+        [
+          0.5,
+          64,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "null-y",
+    "profile": "part",
+    "valid": false,
+    "example": {
+      "format": "workflow.part/1",
+      "sessionId": "demo-17",
+      "baseRevision": 7,
+      "partId": "leg-up",
+      "resultId": "capture-03",
+      "contextRef": "demo-scope-4",
+      "role": "rail-up",
+      "source": "block-centre",
+      "axes": [
+        "x",
+        "y",
+        "z"
+      ],
+      "points": [
+        [
+          -2.5,
+          null,
+          4.5
+        ]
+      ]
+    }
+  },
+  {
+    "name": "extra-token",
+    "profile": "session",
+    "valid": false,
+    "example": {
+      "format": "workflow.session/1",
+      "sessionId": "demo-17",
+      "revision": 7,
+      "taskId": "demo-rail",
+      "contextRef": "demo-scope-4",
+      "worldId": "zth",
+      "flowRef": "rail-demo/1",
+      "intent": "create",
+      "hostId": "web-demo",
+      "evaluationTime": "2026-10-07T00:00:00.000Z",
+      "locale": "zh-CN",
+      "fields": {
+        "num": {
+          "state": "value",
+          "value": 0
+        },
+        "no": {
+          "state": "value",
+          "value": false
+        },
+        "empty": {
+          "state": "value",
+          "value": ""
+        },
+        "nullable": {
+          "state": "value",
+          "value": null
+        },
+        "todo": {
+          "state": "unset"
+        }
+      },
+      "parts": [
+        {
+          "partId": "leg-up",
+          "role": "rail-up",
+          "state": "open"
+        },
+        {
+          "partId": "leg-down",
+          "role": "rail-down",
+          "state": "open"
+        }
+      ],
+      "geometryRefs": [],
+      "referenceRefs": [],
+      "pending": [
+        "leg-up",
+        "leg-down"
+      ],
+      "accepted": [],
+      "token": "forbidden-demo"
+    }
+  },
+  {
+    "name": "missing-original",
+    "profile": "session",
+    "valid": false,
+    "example": {
+      "format": "workflow.session/1",
+      "sessionId": "demo-17",
+      "revision": 7,
+      "taskId": "demo-rail",
+      "contextRef": "demo-scope-4",
+      "worldId": "zth",
+      "flowRef": "rail-demo/1",
+      "intent": "edit",
+      "hostId": "web-demo",
+      "evaluationTime": "2026-10-07T00:00:00.000Z",
+      "locale": "zh-CN",
+      "fields": {
+        "num": {
+          "state": "value",
+          "value": 0
+        },
+        "no": {
+          "state": "value",
+          "value": false
+        },
+        "empty": {
+          "state": "value",
+          "value": ""
+        },
+        "nullable": {
+          "state": "value",
+          "value": null
+        },
+        "todo": {
+          "state": "unset"
+        }
+      },
+      "parts": [
+        {
+          "partId": "leg-up",
+          "role": "rail-up",
+          "state": "open"
+        },
+        {
+          "partId": "leg-down",
+          "role": "rail-down",
+          "state": "open"
+        }
+      ],
+      "geometryRefs": [],
+      "referenceRefs": [],
+      "pending": [
+        "leg-up",
+        "leg-down"
+      ],
+      "accepted": []
+    }
+  },
+  {
+    "name": "edit",
+    "profile": "session",
+    "valid": true,
+    "example": {
+      "format": "workflow.session/1",
+      "sessionId": "demo-17",
+      "revision": 7,
+      "taskId": "demo-rail",
+      "contextRef": "demo-scope-4",
+      "worldId": "zth",
+      "flowRef": "rail-demo/1",
+      "intent": "edit",
+      "hostId": "web-demo",
+      "evaluationTime": "2026-10-07T00:00:00.000Z",
+      "locale": "zh-CN",
+      "fields": {
+        "num": {
+          "state": "value",
+          "value": 0
+        },
+        "no": {
+          "state": "value",
+          "value": false
+        },
+        "empty": {
+          "state": "value",
+          "value": ""
+        },
+        "nullable": {
+          "state": "value",
+          "value": null
+        },
+        "todo": {
+          "state": "unset"
+        }
+      },
+      "parts": [
+        {
+          "partId": "leg-up",
+          "role": "rail-up",
+          "state": "open"
+        },
+        {
+          "partId": "leg-down",
+          "role": "rail-down",
+          "state": "open"
+        }
+      ],
+      "geometryRefs": [],
+      "referenceRefs": [],
+      "pending": [
+        "leg-up",
+        "leg-down"
+      ],
+      "accepted": [],
+      "originalRefs": [
+        "o1"
+      ]
+    }
+  },
+  {
+    "name": "bad-field",
+    "profile": "session",
+    "valid": false,
+    "example": {
+      "format": "workflow.session/1",
+      "sessionId": "demo-17",
+      "revision": 7,
+      "taskId": "demo-rail",
+      "contextRef": "demo-scope-4",
+      "worldId": "zth",
+      "flowRef": "rail-demo/1",
+      "intent": "create",
+      "hostId": "web-demo",
+      "evaluationTime": "2026-10-07T00:00:00.000Z",
+      "locale": "zh-CN",
+      "fields": {
+        "x": {
+          "state": "unset",
+          "value": false
+        }
+      },
+      "parts": [
+        {
+          "partId": "leg-up",
+          "role": "rail-up",
+          "state": "open"
+        },
+        {
+          "partId": "leg-down",
+          "role": "rail-down",
+          "state": "open"
+        }
+      ],
+      "geometryRefs": [],
+      "referenceRefs": [],
+      "pending": [
+        "leg-up",
+        "leg-down"
+      ],
+      "accepted": []
+    }
+  }
+]

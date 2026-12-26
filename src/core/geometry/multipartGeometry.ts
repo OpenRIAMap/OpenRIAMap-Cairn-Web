@@ -9,12 +9,8 @@
 export const MULTIPART_GEOMETRY_SCHEMA = 'openriamap.multipart-geometry.v1';
 export const DEFAULT_GEOMETRY_Y = -64;
 
-export type MultipartGeometryKind = 'Point' | 'LineString' | 'Polygon';
-export type MultipartCoord = { x: number; y: number; z: number };
-export type MultipartPointGeometry = { type: 'Point'; parts: MultipartCoord[] };
-export type MultipartLineGeometry = { type: 'LineString'; parts: MultipartCoord[][] };
-export type MultipartPolygonGeometry = { type: 'Polygon'; parts: MultipartCoord[][][] };
-export type MultipartGeometry = MultipartPointGeometry | MultipartLineGeometry | MultipartPolygonGeometry;
+import {flattenMultipartCoordinates, type MultipartGeometryKind, type MultipartCoord, type MultipartGeometry} from '../foundation/geometry';
+export * from '../foundation/geometry';
 export type MultipartGeometryRead = {
   geometry: MultipartGeometry | null;
   source: 'canonical' | 'legacy' | 'none';
@@ -205,20 +201,6 @@ export function multipartGeometryFromSinglePath(
   if (type === 'Point') return { type, parts: normalized };
   if (type === 'LineString') return { type, parts: [normalized] };
   return { type, parts: [[normalized]] };
-}
-
-export function firstMultipartCoordinate(geometry: MultipartGeometry | null): MultipartCoord | null {
-  if (!geometry) return null;
-  if (geometry.type === 'Point') return geometry.parts[0] ?? null;
-  if (geometry.type === 'LineString') return geometry.parts[0]?.[0] ?? null;
-  return geometry.parts[0]?.[0]?.[0] ?? null;
-}
-
-export function flattenMultipartCoordinates(geometry: MultipartGeometry | null): MultipartCoord[] {
-  if (!geometry) return [];
-  if (geometry.type === 'Point') return geometry.parts;
-  if (geometry.type === 'LineString') return geometry.parts.flat();
-  return geometry.parts.flat(2);
 }
 
 function signedArea(ring: MultipartCoord[]): number {

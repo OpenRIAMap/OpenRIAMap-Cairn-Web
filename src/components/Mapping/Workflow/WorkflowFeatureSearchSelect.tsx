@@ -1,5 +1,7 @@
 import {coreMessage} from '../../../i18n/web';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {ruleView} from '@/components/Rules/data/ruleView';
+import {subscribeTemporaryView,temporaryViewRevision} from '@/components/Rules/data/temporaryRuleSession';
+import { useSyncExternalStore, useEffect, useMemo, useRef, useState } from 'react';
 import { normalizeRuleSourceWorldId } from '@/core/project/worldIdentity';
 import type { WorkflowBridge } from './WorkflowHost';
 import { useRuleDataStore } from '@/store/ruleDataStore';
@@ -21,6 +23,7 @@ export default function WorkflowFeatureSearchSelect({ bridge, label, value, onCh
   const source = getRuleDataSourceSnapshot(worldId), sourceKey = ruleDatasetSourceKey(worldId,source);
   const committed = bridge.getCommittedLayerJsonInfos?.().map(item=>item.featureInfo) ?? [];
   const deleted = bridge.getDeleteMarkedFeatureIds?.() ?? [];
+  const revision=useSyncExternalStore(subscribeTemporaryView,temporaryViewRevision);
   const overlayKey = JSON.stringify([committed,deleted]);
   const input = useRef({source,committed,deleted}); input.current={source,committed,deleted};
   const stop = useRef<() => void>();
@@ -47,13 +50,16 @@ export default function WorkflowFeatureSearchSelect({ bridge, label, value, onCh
       abort.signal.throwIfAborted();
       if (ruleDatasetSourceKey(worldId,getRuleDataSourceSnapshot(worldId))!==sourceKey) throw Error(coreMessage('core.WorkflowFeatureSearchSelect.6eb6a5e497d6'));
       progress('正在合并图层管理要素和删除标记');
-      const records=config.worldScope==='loadedWorlds'?[...Object.values(loadedDatasets).filter(item=>datasetMatchesSource(item,item.worldId,getRuleDataSourceSnapshot(item.worldId))).flatMap(item=>item.features),...loaded.features]:loaded.features;
-      const list=mergeWorkflowSearchPool(records,snapshot.committed,snapshot.deleted,config,worldId);
+      const view=ruleView(loaded,worldId,'edit');
+      const records=config.worldScope==='loadedWorlds'?[...Object.values(loadedDatasets)
+        .filter(item=>item.worldId!==worldId&&datasetMatchesSource(item,item.worldId,getRuleDataSourceSnapshot(item.worldId)))
+        .flatMap(item=>ruleView(item,item.worldId,'edit').records),...view.records]:view.records;
+      const list=mergeWorkflowSearchPool(records,snapshot.committed,[...snapshot.deleted,...view.deleteIds],config,worldId);
       if(active){setPool(list);setStatus('ready');}
     })().catch(reason=>{if(active){setPool([]);setStatus('error');setError(reason instanceof Error?reason.message:String(reason));}}).finally(()=>{clearTimeout(hint);clearTimeout(timeout);if(active)setVisible(false);});
     const cancel=()=>{active=false;clearTimeout(hint);clearTimeout(timeout);abort.abort(Error(coreMessage('core.WorkflowFeatureSearchSelect.8d5791882303')));};
     stop.current=cancel; return cancel;
-  },[requested,disabled,worldId,sourceKey,dataset,loadedDatasets,overlayKey,config,retry]);
+  },[requested,disabled,worldId,sourceKey,dataset,loadedDatasets,overlayKey,revision,config,retry]);
   const [query,setQuery]=useState(String(value??''));
   useEffect(()=>{const timer=setTimeout(()=>setQuery(String(value??'')),config.debounceMs??0);return()=>clearTimeout(timer);},[value,config.debounceMs]);
   const suggestions=useMemo(()=>filterWorkflowSearchOptions(pool,query,50,config),[pool,query,config]);

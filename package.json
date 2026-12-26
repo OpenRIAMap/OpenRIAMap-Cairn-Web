@@ -77,6 +77,7 @@
     "test:multipart-geometry": "node scripts/ci/ci.mjs alias test:multipart-geometry",
     "test:config-studio-v3": "node scripts/ci/ci.mjs alias test:config-studio-v3",
     "audit:eol": "node ./scripts/quality/check-eol.mjs",
+    "ria:assemble": "node scripts/ria/assemble-validation.mjs",
     "prebuild": "npm run verify:production-build",
     "test:deployment-finalization": "node scripts/ci/ci.mjs alias test:deployment-finalization",
     "validate:review-contract-boundary": "node ./scripts/review/validate-review-contract-boundary.mjs",

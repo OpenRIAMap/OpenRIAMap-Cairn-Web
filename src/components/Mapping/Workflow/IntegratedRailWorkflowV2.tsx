@@ -1,3 +1,4 @@
+import {requiredRailParts,invalidatedPart,appendPlatformRefs} from '../../../hosts/ria/workflowParts';
 import {coreMessage} from '../../../i18n/web';
 import {scopeRows} from '@/configStudio/classificationScope';
 import {useState} from 'react';
@@ -17,20 +18,25 @@ export function IntegratedRailWorkflowV2({config,workflow,bridge,onExit}:{config
   const [task,setTask]=useState<RailwayTask>(),[firstDirection,setFirstDirection]=useState<0|1>(0),[drafts,setDrafts]=useState<PrivateRailFeature[]>([]),[active,setActive]=useState<string>(),[revision,setRevision]=useState(0),[error,setError]=useState(''),[buildingId,setBuildingId]=useState(''),[group,setGroup]=useState<boolean>(),[platformMode,setPlatformMode]=useState<'standard'|'manual'>(),[platformKeys,setPlatformKeys]=useState(['plf-1','plf-2']),[sequence,setSequence]=useState(2);
   const records=(bridge.getEffectiveRecords?.()??[]) as MountedFeatureRecord[],world=bridge.getCurrentWorldId();
   const roles=new Map<string,ExternalRole>(station?[['sta','stationArea'],['pfb','platformFootprint'],...platformKeys.map(key=>[key,'platform'] as [string,ExternalRole])]:[['dpl','displayLine'],['down','railLine'],['up','railLine'],['running','railLine']]);
-  const required=station?[...(group?['sta','pfb']:[]),...platformKeys]:task==='running'?['running']:task==='display'?['dpl']:['dpl','down','up'];
+  const required=requiredRailParts(station,group,platformKeys,task);
   const building=records.find(record=>String(record.ID)===buildingId),area=drafts.find(d=>d.key==='sta'),dpl=drafts.find(d=>d.key==='dpl');
   const reset=()=>{if(drafts.length&&!window.confirm(coreMessage('core.IntegratedRailWorkflowV2.19aafec9a71b')))return;bridge.suspendDrawMode();bridge.clearTempPoints();setDrafts([]);setPages({});setTask(undefined);setActive(undefined);setGroup(undefined);setPlatformMode(undefined);setError('');};
   const complete=(value:PrivateRailFeature)=>{
-    let next=drafts.filter(d=>d.key!==value.key);
-    if(value.key==='dpl'&&task==='unified')next=next.filter(d=>!['down','up'].includes(d.key));
-    if(value.key==='sta'&&area&&String(area.record.ID)!==String(value.record.ID))next=next.filter(d=>d.key!=='pfb'&&!d.key.startsWith('plf-'));
-    setDrafts([...next,value]);setPages(prior=>{const result={...prior};delete result[value.key];if(value.key==='dpl'&&task==='unified'){delete result.down;delete result.up;}if(value.key==='sta'&&area&&area.record.ID!==value.record.ID)for(const key of Object.keys(result))if(key==='pfb'||key.startsWith('plf-'))delete result[key];return result;});setActive(undefined);
+    const renamed=!!area&&String(area.record.ID)!==String(value.record.ID);
+    const discard=(key:string)=>invalidatedPart(key,value.key,task,renamed);
+    setDrafts([...drafts.filter(d=>!discard(d.key)),value]);
+    setPages(prior=>{
+      const result={...prior};
+      for(const key of Object.keys(result))if(discard(key))delete result[key];
+      return result;
+    });
+    setActive(undefined);
   };
   const publish=()=>{try{
     if(!bridge.commitBatch)throw Error(coreMessage('core.IntegratedRailWorkflowV2.9fe57f994d60'));if(required.some(key=>!drafts.some(d=>d.key===key)))throw Error(coreMessage('core.IntegratedRailWorkflowV2.3a574ee37ab1'));
     const writes:WorkflowBatchArgs['writes']=drafts.filter(d=>required.includes(d.key)).map(d=>({role:d.role,record:d.record,geometry:d.geometry}));
-    if(station){if(!building)throw Error(coreMessage('core.IntegratedRailWorkflowV2.6d1cbc4da142'));const f=model.fields.stations,old=rawFieldValue(building,f.platforms),items=Array.isArray(old)?structuredClone(old):[],ids=new Set(items.map(row=>String(rawFieldValue(row,f.platformId))));
-      for(const d of drafts.filter(d=>platformKeys.includes(d.key)))if(!ids.has(String(d.record.ID))){items.push({[f.platformId]:d.record.ID});ids.add(String(d.record.ID));}
+    if(station){if(!building)throw Error(coreMessage('core.IntegratedRailWorkflowV2.6d1cbc4da142'));const f=model.fields.stations,old=rawFieldValue(building,f.platforms);
+      const items=appendPlatformRefs(old,f.platformId,drafts.filter(d=>platformKeys.includes(d.key)).map(d=>d.record.ID));
       // Field paths are resolved through the same exact path writer as other references.
       const after=structuredClone(building);setPath(after,f.platforms,items);const isPoint=building.Type==='Points';
       writes.push({role:isPoint?'stationBuildingPoint':'stationBuilding',record:after,before:building,geometry:readMultipartGeometry(building,isPoint?'Point':'Polygon').geometry!});

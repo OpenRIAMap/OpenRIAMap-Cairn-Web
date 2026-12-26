@@ -1,0 +1,551 @@
+[
+  {
+    "original": "2cd87c6bff98a5b5500941151a3566a63210800685b2730d56549d650dff2fbb",
+    "id": "v3-tpp_teleport",
+    "mode": "warp",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"NOM\",\"skind2\":\"NOM\"}",
+      "F": "ZWRPZTHLAKz_DEMO"
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "NOM",
+        "skind2": "NOM"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "NOM",
+        "SKind2": "NOM",
+        "ID": "ZTPPNOMNOM_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "TGTWarp": "ZWRPZTHLAKz_DEMO",
+        "elevation": 64,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "39e847e99a8a6f9ffee42f74cefc024afa25b04633c552b028024f5296c8455b",
+    "id": "v3-tpp_teleport",
+    "mode": "coordinate",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"NOM\",\"skind2\":\"NOM\"}",
+      "F": ""
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "NOM",
+        "skind2": "NOM"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "NOM",
+        "SKind2": "NOM",
+        "ID": "ZTPPNOMNOM_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "elevation": 64,
+        "TGTcoordinate": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "TGTelevation": 76,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "445189e88cb2dece5865c7d06a15c44cb98efd95cef5684fbc500e52fe7bb14e",
+    "id": "v3-tpp-sbp",
+    "mode": "warp",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"SBP\"}",
+      "M": "interact",
+      "F": "ZWRPZTHLAKz_DEMO"
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "SBP"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "SBP",
+        "ID": "ZTPPSBP_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "TGTWarp": "ZWRPZTHLAKz_DEMO",
+        "Mode": "interact",
+        "elevation": 64,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "3e8140ea130e8b04049c74052a618c81c7358ee8678561a6446f2e630ce93ec5",
+    "id": "v3-tpp-sbp",
+    "mode": "coordinate",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"SBP\"}",
+      "M": "interact",
+      "F": ""
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "SBP"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "SBP",
+        "ID": "ZTPPSBP_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "Mode": "interact",
+        "elevation": 64,
+        "TGTcoordinate": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "TGTelevation": 76,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "339439739338b373be78ba6379c21c82b9c6f11121fa4dcad24e2fdd8ce7193c",
+    "id": "v3-tpp-cmi",
+    "mode": "warp",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"CMI\"}",
+      "M": "Enter",
+      "F": "ZWRPZTHLAKz_DEMO"
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "CMI"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "CMI",
+        "ID": "ZTPPCMI_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "TGTWarp": "ZWRPZTHLAKz_DEMO",
+        "Mode": "Enter",
+        "elevation": 64,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "4314c10d0a561934a42a5b53e5ec1ef9f2841ddfb9cdf30ab4532fc5ae98c8fc",
+    "id": "v3-tpp-cmi",
+    "mode": "coordinate",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "tpp_teleport-classification": "{\"class\":\"TPT\",\"kind\":\"TPP\",\"skind\":\"CMI\"}",
+      "M": "Enter",
+      "F": ""
+    },
+    "captures": {
+      "tpp_teleport-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      },
+      "extra-tpp_teleport-target-point": {
+        "point": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "coordinates": [
+          {
+            "x": 31,
+            "y": 76,
+            "z": 72
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "tpp_teleport-output-1": {
+        "class": "TPT",
+        "kind": "TPP",
+        "skind": "CMI"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "TPP",
+        "SKind": "CMI",
+        "ID": "ZTPPCMI_DEMO",
+        "Name": "demo",
+        "hub": "sample",
+        "Mode": "Enter",
+        "elevation": 64,
+        "TGTcoordinate": {
+          "x": 31,
+          "y": 76,
+          "z": 72
+        },
+        "TGTelevation": 76,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "original": "55ed409ecac598ea5a37e91dfead0dcc2416b5352d2454b33578eef1bde3fb85",
+    "id": "v3-landmark-standard",
+    "mode": "control",
+    "inputs": {
+      "actor": "sample",
+      "H": "DEMO",
+      "A": "demo",
+      "B": "sample",
+      "World": "zth",
+      "system-classification-wrp_warp-output-1": "{\"class\":\"TPT\",\"kind\":\"WRP\",\"skind\":\"ZTH\",\"skind2\":\"LAKz\"}",
+      "I": 0,
+      "J": true
+    },
+    "captures": {
+      "wrp_warp-output-1": {
+        "point": {
+          "x": 11,
+          "y": 64,
+          "z": 21
+        },
+        "coordinates": [
+          {
+            "x": 11,
+            "y": 64,
+            "z": 21
+          }
+        ]
+      }
+    },
+    "classifications": {
+      "wrp_warp-output-1": {
+        "class": "TPT",
+        "kind": "WRP",
+        "skind": "ZTH",
+        "skind2": "LAKz"
+      }
+    },
+    "fixed": "2026-12-20T07:00:00Z",
+    "world": "zth",
+    "expectedRecords": [
+      {
+        "World": "zth",
+        "Class": "TPT",
+        "Kind": "WRP",
+        "SKind": "ZTH",
+        "SKind2": "LAKz",
+        "ID": "ZWRPZTHLAKz_DEMO",
+        "WRPointI2D": "demo",
+        "Name": "sample",
+        "Level": 0,
+        "Situation": true,
+        "elevation": 64,
+        "CreateBy": "sample",
+        "CreateTime": "20261220",
+        "Type": "Points",
+        "CoordP": [
+          [
+            11,
+            64,
+            21
+          ]
+        ]
+      }
+    ]
+  }
+]

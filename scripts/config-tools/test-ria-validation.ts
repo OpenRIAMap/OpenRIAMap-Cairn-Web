@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFileSync} from 'node:fs';
+import {runRiaValidation} from '../../src/hosts/ria/validation';
+import {riaConfigurationChecks} from '../../src/hosts/ria/configuration';
+import {validateConfigPackage} from '../../src/configStudio/runtime';
+import {validateConfiguration, rulesVersion} from '../../vendor/configuration-r11/r11-validation.mjs';
+import {readFormalRelayContext} from '../relay/formal-configuration-context.mjs';
+
+const hash=(p:string)=>createHash('sha256').update(readFileSync(p)).digest('hex');
+const read=(p:string)=>JSON.parse(readFileSync(p,'utf8'));
+const identity=read('public/configuration/current.json');
+const source=read('public'+identity.configUrl);
+const release=read('vendor/ria-validation.json');
+const relay=readFormalRelayContext(identity.projectId);
+assert.equal(relay.validationRelease,hash('vendor/ria-validation.json'));
+assert.equal(hash('vendor/configuration-r11/manifest.json'),release.validator.manifestSha256);
+assert.equal(hash('vendor/configuration-r11/r11-validation.mjs'),release.validator.sha256);
+assert.equal(hash('src/core/audit/contributionContract.mjs'),release.audit.sha256);
+assert.equal(release.validator.rulesVersion,rulesVersion);
+assert.equal(relay.rulesVersion,rulesVersion);
+assert.equal(relay.configurationIdentity.configSha256,identity.configSha256);
+assert.notEqual(identity.manifestSha256,release.validator.manifestSha256);
+
+const scope={module:'validation',operation:'validation.inspect',contextRef:'local-review'};
+let sends=0;
+const pending=await runRiaValidation({requestId:'write-1',scope,effect:'submit',operationRef:'job-1'},async()=>{
+  sends++; throw new Error('timeout');
+});
+assert.equal(pending.status,'pending');
+assert.equal(pending.operationRef,'job-1');
+assert.equal(pending.diagnostics[0].recoverability,'observe');
+assert.equal(sends,1);
+const cancelled=await runRiaValidation({requestId:'read-1',scope,effect:'read'},async()=>{
+  throw Object.assign(new Error('cancelled'),{name:'AbortError'});
+});
+assert.equal(cancelled.status,'cancelled');
+assert(!('operationRef' in cancelled));
+assert.equal((await runRiaValidation({requestId:'read-2',scope,effect:'read'},async()=>false)).status,'ok');
+assert.equal((await runRiaValidation({requestId:'read-3',scope,effect:'read'},async()=>{throw Error()})).status,'unavailable');
+
+function compare(config:typeof source, valid:boolean) {
+  const web=validateConfigPackage(config);
+  const program=validateConfiguration(config);
+  assert.equal(web.valid,valid);
+  assert.equal(program.valid,valid);
+  const keys=(issues:typeof web.issues)=>issues.filter(i=>i.severity==='error').map(i=>[i.code,i.path]).sort();
+  const errors=keys(web.issues);
+  assert.deepEqual(keys(program.issues),errors);
+  assert.deepEqual(riaConfigurationChecks.check(config).map(i=>[i.code,i.path.slice(1)]).sort(),errors);
+  if(!valid)assert(errors.length>0);
+  return errors;
+}
+compare(source,true);
+const bad=structuredClone(source);
+bad.nodes.find((n:any)=>n.nodeId==='node-8341eb57-e237-4f82-a575-4d4c1f207fe9').geometryProfiles.LineString.zoomPriority.rules[0].logic.templateId='missing-template';
+const errors=compare(bad,false);
+assert(errors.some(([code])=>code==='render-template-reference'));
+console.log(JSON.stringify({pending,cancelled,errors,validationRelease:relay.validationRelease}));

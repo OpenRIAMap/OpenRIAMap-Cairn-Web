@@ -230,9 +230,9 @@ export class DynmapTileLayer extends L.TileLayer {
 export function createDynmapTileLayer(
   worldId: string,
   mapName: string = 'flat',
-  options?: Partial<DynmapTileLayerOptions>
+  options?: Partial<DynmapTileLayerOptions>,
+  configured = applicationWorld(worldId).tiles
 ): DynmapTileLayer {
-  const configured=applicationWorld(worldId).tiles;
   const defaultOptions: DynmapTileLayerOptions = {
     // 正确的 URL 格式: https://satellite.ria.red/map/_zth/tiles/world/flat/5_-1/zzzzz_160_-32.jpg
     baseUrl: `https://satellite.ria.red/map/_${worldId}/tiles/world/`,

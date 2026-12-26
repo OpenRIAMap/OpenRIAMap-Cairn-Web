@@ -4,7 +4,7 @@ import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
 import { create } from 'zustand';
-import { normalizeRuleSourceWorldId } from '@/components/Rules/data/ruleDataSources';
+import { normalizeRuleSourceWorldId, registerCurrentRuleDataset } from '@/components/Rules/data/ruleDataSources';
 import {
   createDataSourceSelectionFailure,
   type DataSourceSelectionContext,
@@ -142,7 +142,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
   },
   refreshWorlds: async (worldIds: string[]) => {
     assertOnlineOperation('refresh-worlds');
-    const ids = Array.from(new Set((worldIds ?? []).map((id) => String(id ?? '').trim()).filter(Boolean).map(normalizeRuleSourceWorldId)));
+    const ids = Array.from(new Set((worldIds ?? []).map((id) => String(id ?? '').trim()).filter(Boolean).map(id => normalizeRuleSourceWorldId(id))));
     if (ids.length === 0) return;
 
     const currentWorld = currentWorldId();
@@ -287,3 +287,5 @@ let appliedSources=sourceFingerprints();
 subscribeApplication(()=>{const next=sourceFingerprints(),affected=[...new Set([...appliedSources.keys(),...next.keys()])].filter(world=>next.get(world)!==appliedSources.get(world));appliedSources=next;if(!affected.length)return;abortActiveRuleDatasetRequests(affected);for(const world of affected)nextEpoch(world);const state=useRuleDataStore.getState();useRuleDataStore.setState({...dropWorldState(state,affected),...(state.loadingWorld&&affected.includes(state.loadingWorld)?{loadingWorld:null}:{}),dataSource:getRuleDataSourceSnapshot(currentWorldId()),dataSourceFailure:null});});
 
 subscribeRuntimeConfiguration(()=>{useRuleDataStore.setState(state=>({datasets:Object.fromEntries(Object.entries(state.datasets).map(([key,dataset])=>[key,runtimeDatasetView(dataset)]))}));});
+
+registerCurrentRuleDataset(worldId=>useRuleDataStore.getState().datasets[worldId]);

@@ -1,3 +1,5 @@
+import {detachedWorkspace} from './workspaceStorage';
+import {isOfflineMode} from '../offline/mode';
 import {webMessage} from '../i18n/web';
 import { Component, createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ConfigDialog } from './ConfigDialog';
@@ -26,7 +28,7 @@ class WorkspaceBoundary extends Component<{children:ReactNode;onReset:()=>void},
 export function ConfigBootstrap({children,onClose}:{children:ReactNode;onClose:()=>void}){
   const [ready,setReady]=useState(false),[pending,setPending]=useState<WorkspaceCheckpoint>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[formal,setFormal]=useState<ConfigurationIdentity>();
   const [leaving,setLeaving]=useState(false),after=useRef<()=>void>(()=>undefined),workspace=useWorkspaceState();
-  useEffect(()=>{let live=true;void initializeWorkspace().then(async stored=>{if(!live)return;if(stored.checkpoint){setPending(stored.checkpoint);void readFormalIdentity().then(value=>{if(live)setFormal(value);}).catch(()=>undefined);}else {await startDefaultWorkspace();if(live)setReady(true);}}).catch(reason=>{if(live)setError(String(reason));});return()=>{live=false;};},[]);
+  useEffect(()=>{let live=true;void initializeWorkspace().then(async stored=>{if(!live)return;if(stored.checkpoint){setPending(stored.checkpoint);if(!detachedWorkspace&&!isOfflineMode())void readFormalIdentity().then(value=>{if(live)setFormal(value);}).catch(()=>undefined);}else {await startDefaultWorkspace();if(live)setReady(true);}}).catch(reason=>{if(live)setError(String(reason));});return()=>{live=false;};},[]);
   useEffect(()=>{
     const hide=()=>{if(document.visibilityState==='hidden')void flushWorkspace().catch(()=>undefined);};
     const pagehide=()=>{void flushWorkspace().catch(()=>undefined);};
@@ -52,7 +54,7 @@ export function ConfigBootstrap({children,onClose}:{children:ReactNode;onClose:(
       <p>{webMessage('web.WorkspaceHost.3cdda3c8b64c')}{metadataText(pending.config?.packageId,'未知配置')}{webMessage('web.WorkspaceHost.a665b7a74d12')}{metadataText(pending.config?.revision,'?')}{webMessage('web.WorkspaceHost.9c348ee2ed0b')}{metadataText(pending.config?.contractRevision,'?')}{pending.baselineSource ? webMessage('web.WorkspaceHost.ece0f01ec262',{value0:String(configurationSourceLabel(pending.baselineSource))}) : ''}</p>
       <p>{webMessage('web.WorkspaceHost.2bdf401cc2d1')}{metadataText(pending.updatedAt)} · {status}</p><p>{webMessage('web.WorkspaceHost.843088520f6f')}{formal?webMessage('web.WorkspaceHost.56027b9bb14d',{value0:String(formal.revision),value1:String(formal.contractRevision)}):webMessage('web.WorkspaceHost.54abfef95965')}</p>
       <p className="text-sm text-slate-600">{webMessage('web.WorkspaceHost.8a4e72ea3dac')}</p>
-      <div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void choose(true)}>{webMessage('web.WorkspaceHost.fd4b9e3b6c68')}</button><button disabled={busy} className="rounded border px-3 py-2" onClick={()=>void choose(false)}>{webMessage('web.WorkspaceHost.ba2e93e73037')}</button></div>{error?<p role="alert" className="break-words text-rose-700">{error}</p>:null}
+      <div className="flex flex-wrap gap-2"><button disabled={busy} className="rounded bg-violet-600 px-3 py-2 text-white" onClick={()=>void choose(true)}>{webMessage('web.WorkspaceHost.fd4b9e3b6c68')}</button><button hidden={detachedWorkspace} disabled={busy} className="rounded border px-3 py-2" onClick={()=>void choose(false)}>{webMessage('web.WorkspaceHost.ba2e93e73037')}</button></div>{error?<p role="alert" className="break-words text-rose-700">{error}</p>:null}
     </ConfigDialog>:<div role="status" className="rounded border bg-white p-5">{error||'正在加载当前正式配置…'}{error?<button className="ml-3 rounded border px-3 py-2" onClick={()=>location.reload()}>{webMessage('web.WorkspaceHost.7bdd5ce1e298')}</button>:null}</div>}
   </div>;
   return <Navigation.Provider value={navigate}>{error&&!leaving?<div role="alert" className="fixed left-2 top-2 z-[5100] rounded border bg-white p-3 text-rose-800">{error}</div>:null}<WorkspaceBoundary onReset={()=>void startDefaultWorkspace().then(()=>location.reload()).catch(reason=>setError(String(reason)))}>{children}</WorkspaceBoundary>

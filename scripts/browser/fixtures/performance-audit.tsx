@@ -1,3 +1,4 @@
+import {installSvgPanReuse} from '../../../src/components/Rules/rendering/svgPanReuse';
 /** Manual, frozen production-data comparison fixture. CI uses deterministic
  * small fixtures; this entry deliberately accepts only an explicit local server. */
 import {useEffect,useState} from 'react';
@@ -24,7 +25,7 @@ if(params.get('mode')==='studio'){
   globals.performanceAudit={config};
 }else{
   const runtime=compileConfigRuntime(config);applyApplicationSettings(config.application);
-  function Ready({setMap}:{setMap:(map:L.Map)=>void}){const map=useMap();useEffect(()=>{setMap(map);globals.performanceAudit={map,config,projection};
+  function Ready({setMap}:{setMap:(map:L.Map)=>void}){const map=useMap();useEffect(()=>{installSvgPanReuse(map);setMap(map);globals.performanceAudit={map,config,projection};
     if(params.get('tiles')==='1'){const layer=createDynmapTileLayer('zth','flat',{});layer.addTo(map);return()=>{layer.remove();};}
   },[map,setMap]);return null;}
   function Audit(){const [map,setMap]=useState<L.Map|null>(null);return <MapContainer style={{position:'fixed',inset:0}} center={projection.locationToLatLng(8792,-64,8352)} zoom={toLeafletZoom(6)} {...MAP_ZOOM_BOUNDS} crs={createDynmapCRS(getWorldConfig('zth'))}>
