@@ -10019,7 +10019,7 @@ function inheritedValue(config, ancestors, branch, read) {
   return result;
 }
 
-// src/configStudio/workflowLayout.ts
+// src/core/workflow/workflowLayout.ts
 function legacyWorkflowLayout(step) {
   const result = [], seen = /* @__PURE__ */ new Set();
   for (const control of step.controls ?? []) {
@@ -10046,6 +10046,8 @@ function orderedWorkflowControls(step) {
   });
 }
 var workflowControlsInOrder = (step) => step.layout ? orderedWorkflowControls(step) : step.controls ?? [];
+
+// src/configStudio/workflowLayout.ts
 function workflowLayoutProblems(step) {
   const errors = [], controls = new Map((step.controls ?? []).map((c) => [c.id, c])), sections = new Set((step.sections ?? []).map((s) => s.id)), seen = /* @__PURE__ */ new Set(), seenSections = /* @__PURE__ */ new Set();
   if (!Array.isArray(step.layout)) return ["c22 \u4FE1\u606F\u9875\u5FC5\u987B\u5305\u542B layout\u3002"];
@@ -10199,7 +10201,7 @@ function stableConfigText(value) {
   return JSON.stringify(value);
 }
 
-// src/configStudio/workflowExpression.ts
+// src/core/workflow/workflowExpression.ts
 var WORKFLOW_FUNCTIONS = [
   { name: "join", label: "\u53EF\u9009\u6BB5\u62FC\u63A5", signature: 'join("_",A,B)', description: "\u4EE5\u5206\u9694\u7B26\u8FDE\u63A5\u975E\u7A7A\u7247\u6BB5\uFF0C\u4FDD\u7559 0 \u548C false\u3002", min: 2, max: 4096 },
   { name: "coalesce", label: "\u9996\u4E2A\u975E\u7A7A\u503C", signature: "coalesce(A,B)", description: "\u53D6\u9996\u4E2A\u975E\u7A7A\u503C\uFF0C0 \u548C false \u4E0D\u8DF3\u8FC7\u3002", min: 1, max: 4096 },
@@ -12634,6 +12636,245 @@ function legacyExternalRoleBindings(config, workflow) {
   });
 }
 
+// src/core/workflow/conditions.ts
+function workflowConditionContext(workflow, slots, selections = {}) {
+  const context = { ...slots };
+  workflow.outputs.forEach((output, index) => {
+    const picker = workflow.steps.flatMap((s) => s.controls ?? []).find((c) => c.kind === "classificationPicker" && c.outputId === output.id);
+    let selected = selections[output.id] ?? (typeof slots[`${output.id}.Class`] === "string" ? { class: String(slots[`${output.id}.Class`]), kind: String(slots[`${output.id}.Kind`] ?? ""), skind: String(slots[`${output.id}.Skind`] ?? ""), skind2: String(slots[`${output.id}.Skind2`] ?? "") } : void 0) ?? output.classification;
+    if (!selected && picker) try {
+      selected = JSON.parse(String(slots[picker.slot ?? picker.id] ?? ""));
+    } catch {
+    }
+    const values2 = { Class: selected?.class ?? "", Kind: selected?.kind ?? "", Skind: selected?.skind ?? "", Skind2: selected?.skind2 ?? "" };
+    for (const [key2, value] of Object.entries(values2)) {
+      if (index === 0) context[key2] = value;
+      context[`${key2}_${index + 1}`] = value;
+      context[`${output.id}.${key2}`] = value;
+    }
+  });
+  return context;
+}
+function workflowControlActive(workflow, control, slots, selections = {}) {
+  return workflowConditionMatches(control.when, workflowConditionContext(workflow, slots, selections));
+}
+function activeWorkflowSlots(workflow, slots, selections = {}) {
+  const result = { ...slots };
+  for (const c of workflow.steps.flatMap((s) => s.controls ?? [])) if (c.slot && !workflowControlActive(workflow, c, slots, selections)) delete result[c.slot];
+  return result;
+}
+
+// src/core/workflow/workflowValues.ts
+function leafValue(field, value) {
+  if (value == null || typeof value === "object" || (field.kind === "featureSearch" || field.kind === "coarseSearch") && typeof value !== "string") return value;
+  if (field.kind === "select") return storedOptionValue(value, field.optionValueType);
+  if (field.kind === "json" && typeof value === "string" && value.trim()) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  if (field.valueNormalization === "abbr") return String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (field.valueNormalization === "trim") return String(value).replace(/\r\n?/g, "\n").trim();
+  if ((field.kind === "number" || field.valueNormalization === "number") && String(value).trim() && Number.isFinite(Number(value))) return Number(value);
+  return value;
+}
+function coerceWorkflowValues(workflow, raw) {
+  const slots = { ...raw };
+  for (const control of workflow.steps.flatMap(workflowControlsInOrder)) {
+    if (!control.slot || slots[control.slot] == null) continue;
+    const value = slots[control.slot];
+    if (control.kind === "select") {
+      slots[control.slot] = storedOptionValue(value, control.optionValueType);
+      continue;
+    }
+    if (control.kind === "group" && Array.isArray(value) && control.group) {
+      slots[control.slot] = value.map((row2) => control.group.storage === "scalar" ? control.group.itemFields[0] ? leafValue(control.group.itemFields[0], row2) : row2 : row2 && typeof row2 === "object" && !Array.isArray(row2) ? Object.fromEntries(Object.entries(row2).map(([key2, value2]) => [key2, control.group.itemFields.find((field) => field.key === key2) ? leafValue(control.group.itemFields.find((field) => field.key === key2), value2) : value2])) : row2);
+      continue;
+    }
+    if (control.kind === "json" && typeof value === "string" && value.trim()) {
+      try {
+        slots[control.slot] = JSON.parse(value);
+      } catch {
+      }
+      continue;
+    }
+    if (control.valueNormalization === "abbr") slots[control.slot] = String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
+    else if (control.valueNormalization === "trim") slots[control.slot] = String(value).replace(/\r\n?/g, "\n").trim();
+    else if ((control.valueNormalization === "number" || control.kind === "number") && String(value).trim()) {
+      const number4 = Number(value);
+      if (Number.isFinite(number4)) slots[control.slot] = number4;
+    }
+  }
+  return slots;
+}
+function storedOptionValue(value, kind) {
+  if (value == null || typeof value === "string" && !value.trim()) return value;
+  if (kind === "number") return Number(value);
+  if (kind === "boolean") return value === true || value === "true" ? true : value === false || value === "false" ? false : value;
+  if (kind === "string") return typeof value === "object" ? value : String(value);
+  return value;
+}
+
+// src/core/workflow/clone.ts
+function clone(value) {
+  if (Array.isArray(value)) return value.map(clone);
+  if (value === null || typeof value !== "object") return value;
+  if (value instanceof Date) return new Date(value.getTime());
+  return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clone(v)]));
+}
+
+// src/core/workflow/workflowAnnotations.ts
+var plain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+function annotationEqual(left, right) {
+  if (Object.is(left, right)) return true;
+  if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((value, index) => annotationEqual(value, right[index]));
+  if (plain(left) && plain(right)) return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every((key2) => Object.prototype.hasOwnProperty.call(right, key2) && annotationEqual(left[key2], right[key2]));
+  return false;
+}
+function mergeAnnotations(target, incoming, prefix = "") {
+  for (const [key2, value] of Object.entries(incoming)) {
+    const path2 = prefix ? `${prefix}.${key2}` : key2;
+    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u65E0\u6548\u6807\u7B7E/\u6269\u5C55\u8DEF\u5F84\uFF1A${path2}`);
+    validateAnnotationValue(value);
+    if (!Object.prototype.hasOwnProperty.call(target, key2)) {
+      target[key2] = clone(value);
+      continue;
+    }
+    if (plain(target[key2]) && plain(value)) {
+      mergeAnnotations(target[key2], value, path2);
+      continue;
+    }
+    if (!annotationEqual(target[key2], value)) throw new Error(`\u6807\u7B7E/\u6269\u5C55 ${path2} \u5B58\u5728\u4E0D\u540C\u503C\uFF1A\u8BF7\u7F16\u8F91\u5DF2\u6709\u8F93\u5165\u6216\u5220\u9664\u91CD\u590D\u884C\u3002`);
+  }
+}
+function rowValue(row2) {
+  if (row2.type === "null") return null;
+  if (row2.type === "bool") {
+    if (![true, false, "true", "false"].includes(row2.value)) throw new Error("\u5E03\u5C14\u503C\u5FC5\u987B\u9009\u62E9\u662F\u6216\u5426\u3002");
+    return row2.value === true || row2.value === "true";
+  }
+  if (row2.type === "number") {
+    if (row2.value == null || String(row2.value).trim() === "" || !Number.isFinite(Number(row2.value))) throw new Error("\u6570\u503C\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\u3002");
+    return Number(row2.value);
+  }
+  if (row2.type === "json") return typeof row2.value === "string" ? JSON.parse(row2.value) : clone(row2.value);
+  return String(row2.value ?? "");
+}
+function assembleAnnotations(value) {
+  const result = { tags: {}, extensions: {} };
+  for (const namespace of ["tags", "extensions"]) {
+    const text3 = value?.advancedText?.[namespace];
+    const advanced = text3?.trim() ? JSON.parse(text3) : value?.advanced?.[namespace];
+    if (advanced !== void 0) {
+      if (!plain(advanced)) throw new Error(`${namespace} \u9AD8\u7EA7\u6570\u636E\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
+      if (namespace === "extensions" && Object.values(advanced).some((group) => !plain(group))) throw new Error("\u6269\u5C55\u9AD8\u7EA7\u5BF9\u8C61\u7684\u6BCF\u4E2A\u7EC4\u5FC5\u987B\u662F\u5B57\u6BB5\u5BF9\u8C61\u3002");
+      mergeAnnotations(result[namespace], advanced, namespace);
+    }
+    for (const [index, row2] of (value?.[namespace] ?? []).entries()) {
+      const key2 = row2.key.trim(), group = row2.group?.trim() ?? "";
+      if (row2.type !== "null" && (row2.value == null || String(row2.value).trim() === "")) continue;
+      if (!key2 && !group && row2.type === "text" && !row2.value) continue;
+      if (!key2 || namespace === "extensions" && !group) throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\u7F3A\u5C11${!key2 ? "\u5B57\u6BB5\u540D" : "\u7EC4\u540D"}\u3002`);
+      try {
+        mergeAnnotations(result[namespace], namespace === "tags" ? { [key2]: rowValue(row2) } : { [group]: { [key2]: rowValue(row2) } }, namespace);
+      } catch (error) {
+        throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\uFF1A${error instanceof Error ? error.message : "\u503C\u65E0\u6548"}`);
+      }
+    }
+  }
+  return result;
+}
+function annotationsForOutput(workflow, slots, outputId) {
+  const result = assembleAnnotations(void 0);
+  for (const control of workflow.steps.flatMap((step) => step.controls ?? []).filter((control2) => control2.kind === "tagsExtensions" && (!control2.outputId || control2.outputId === outputId))) {
+    const stored = slots[control.id];
+    const next = assembleAnnotations(stored?.[outputId]);
+    if (workflow.steps.some((step) => step.controls?.some((c) => c.kind === "dataset" && c.outputId === outputId)) && Object.prototype.hasOwnProperty.call(next.tags, "dataset")) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u7531\u7CFB\u7EDF\u5355\u5143\u586B\u5199\uFF0C\u8BF7\u5220\u9664\u6807\u7B7E\u6269\u5C55\u4E2D\u7684 dataset \u91CD\u590D\u9879\u3002");
+    mergeAnnotations(result.tags, next.tags, "tags");
+    mergeAnnotations(result.extensions, next.extensions, "extensions");
+  }
+  return result;
+}
+function annotationPaths(value, prefix) {
+  return Object.entries(value).flatMap(([key2, value2]) => {
+    const path2 = `${prefix}.${key2}`;
+    return [path2, ...plain(value2) ? annotationPaths(value2, path2) : []];
+  });
+}
+function validateAnnotationValue(value, depth = 0) {
+  if (depth > 64) throw new Error("\u6807\u7B7E/\u6269\u5C55\u6570\u636E\u5D4C\u5957\u8FC7\u6DF1\u3002");
+  if (typeof value === "number" && !Number.isFinite(value)) throw new Error("\u6807\u7B7E/\u6269\u5C55\u5FC5\u987B\u4F7F\u7528\u6709\u9650\u6570\u503C\u3002");
+  if (Array.isArray(value)) for (const item of value) validateAnnotationValue(item, depth + 1);
+  else if (plain(value)) for (const [key2, item] of Object.entries(value)) {
+    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u5371\u9669\u6807\u7B7E/\u6269\u5C55\u952E\uFF1A${key2}`);
+    validateAnnotationValue(item, depth + 1);
+  }
+}
+
+// src/core/workflow/workflowDrawing.ts
+var drawingKey = (step) => step.geometryRole === "auxiliary" ? step.id : step.outputId;
+function enabledDrawing(step, workflow, slots) {
+  if (step.geometryRole === "auxiliary" && step.drawing?.bindings?.length && !step.drawing.bindings.some((binding) => activeOutputIds(workflow, slots).includes(binding.outputId))) return false;
+  return workflowConditionMatches(step.when, slots) && (step.geometryRole === "auxiliary" || workflowConditionMatches(workflow.outputs.find((output) => output.id === step.outputId)?.when, slots));
+}
+function activeOutputIds(workflow, slots) {
+  return workflow.outputs.filter((output) => workflowConditionMatches(output.when, slots) && workflow.steps.filter((step) => step.kind === "geometry" && step.geometryRole !== "auxiliary" && step.outputId === output.id).every((step) => enabledDrawing(step, workflow, slots))).map((output) => output.id);
+}
+function serializeDrawingCapture(step, capture, slots) {
+  for (const point of capture.coordinates) if (!Number.isFinite(point.x) || !Number.isFinite(point.z) || point.y != null && !Number.isFinite(point.y)) throw new Error("\u5750\u6807\u5FC5\u987B\u4E3A\u6709\u9650\u6570\u503C\u3002");
+  const type = step.geometry?.[0];
+  if (!type) throw new Error("\u7ED8\u5236\u5FC5\u987B\u6307\u5B9A\u51E0\u4F55\u7C7B\u578B\u3002");
+  const geometry = capture.geometry ?? multipartGeometryFromSinglePath(type, capture.coordinates);
+  const error = validateMultipartGeometry(geometry);
+  if (error) throw new Error(error);
+  if (geometry.type !== type) throw new Error("\u91C7\u96C6\u51E0\u4F55\u4E0E\u7ED8\u5236\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
+  if (step.drawing?.returnFormat === "pointObject" && geometry.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
+  if (step.drawing?.multiple === false && geometry.parts.length > 1) throw new Error("\u6B64\u7ED8\u5236\u53EA\u5141\u8BB8\u4E00\u4E2A\u90E8\u4EF6\u3002");
+  const entered = step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
+  const rawHeight = capture.point?.y;
+  const height = typeof rawHeight === "number" && Number.isFinite(rawHeight) ? rawHeight : entered !== "" && entered != null && Number.isFinite(Number(entered)) ? Number(entered) : void 0;
+  const selected = clone(geometry);
+  if (type === "Point" && step.geometryRole === "auxiliary" && height !== void 0) for (const point of selected.parts) point.y = height;
+  if (step.drawing?.returnFormat === "pointObject") {
+    if (selected.type !== "Point" || selected.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
+    return { value: { ...selected.parts[0] }, height, geometry: selected };
+  }
+  return { value: serializeMultipartGeometry(selected), height, geometry: selected };
+}
+function captureDrawingSnapshot(workflow, rawSlots, previous, capture) {
+  const slots = coerceWorkflowValues(workflow, rawSlots);
+  const captures = { ...previous };
+  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) {
+    const key2 = drawingKey(step);
+    if (!enabledDrawing(step, workflow, slots)) {
+      for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const token of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[token];
+      for (const control of step.controls ?? []) if (control.slot) delete slots[control.slot];
+      continue;
+    }
+    if (capture) {
+      const next = capture(key2, step.geometry[0]);
+      captures[key2] = Array.isArray(next) ? { coordinates: next } : next;
+    }
+    const result = serializeDrawingCapture(step, captures[key2] ?? { coordinates: [] }, slots);
+    if (step.drawing?.captureSlot) {
+      slots[step.drawing.captureSlot] = result.value;
+      slots[`${step.drawing.captureSlot}_RAW_POINT`] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    }
+    if (step.drawing?.pointSlot) slots[step.drawing.pointSlot] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    if (step.drawing?.captureSlot) slots[`${step.drawing.captureSlot}_HEIGHT`] = result.height;
+    const rawPoint = captures[key2]?.point ?? captures[key2]?.coordinates[0];
+    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const axis of ["x", "y", "z"]) slots[`${slot}_${axis.toUpperCase()}`] = typeof rawPoint?.[axis] === "number" ? rawPoint[axis] : void 0;
+  }
+  return { slots, captures };
+}
+
+// src/core/workflow/fields.ts
+function empty2(value) {
+  return value === void 0 || value === null || typeof value === "string" && !value.trim() || Array.isArray(value) && value.length === 0;
+}
+
 // src/core/foundation/diagnostics.ts
 function pointer(...parts) {
   return parts.map((p) => "/" + String(p).replace(/~/g, "~0").replace(/\//g, "~1")).join("");
@@ -13357,32 +13598,6 @@ function datasetOptions(config, world, path2) {
     return entry && entry.world === normalizeRuleSourceWorldId(world) && entry.scope && matchesClassificationRange(entry.scope, path2);
   });
 }
-function workflowConditionContext(workflow, slots, selections = {}) {
-  const context = { ...slots };
-  workflow.outputs.forEach((output, index) => {
-    const picker = workflow.steps.flatMap((s) => s.controls ?? []).find((c) => c.kind === "classificationPicker" && c.outputId === output.id);
-    let selected = selections[output.id] ?? (typeof slots[`${output.id}.Class`] === "string" ? { class: String(slots[`${output.id}.Class`]), kind: String(slots[`${output.id}.Kind`] ?? ""), skind: String(slots[`${output.id}.Skind`] ?? ""), skind2: String(slots[`${output.id}.Skind2`] ?? "") } : void 0) ?? output.classification;
-    if (!selected && picker) try {
-      selected = JSON.parse(String(slots[picker.slot ?? picker.id] ?? ""));
-    } catch {
-    }
-    const values2 = { Class: selected?.class ?? "", Kind: selected?.kind ?? "", Skind: selected?.skind ?? "", Skind2: selected?.skind2 ?? "" };
-    for (const [key2, value] of Object.entries(values2)) {
-      if (index === 0) context[key2] = value;
-      context[`${key2}_${index + 1}`] = value;
-      context[`${output.id}.${key2}`] = value;
-    }
-  });
-  return context;
-}
-function workflowControlActive(workflow, control, slots, selections = {}) {
-  return workflowConditionMatches(control.when, workflowConditionContext(workflow, slots, selections));
-}
-function activeWorkflowSlots(workflow, slots, selections = {}) {
-  const result = { ...slots };
-  for (const c of workflow.steps.flatMap((s) => s.controls ?? [])) if (c.slot && !workflowControlActive(workflow, c, slots, selections)) delete result[c.slot];
-  return result;
-}
 
 // src/configStudio/standardTagFields.ts
 function tagMetadata(field) {
@@ -13460,6 +13675,81 @@ function standardTagTableErrors(config) {
     }
   }
   return errors;
+}
+
+// src/configStudio/optionalFieldValues.ts
+function isBlankFieldValue(value) {
+  return value == null || typeof value === "string" && value.trim() === "";
+}
+function recordFieldRequired(field, record) {
+  const empty4 = (value) => isBlankFieldValue(value) || Array.isArray(value) && value.length === 0;
+  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record, condition.field) ?? ""))));
+}
+var plain2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+var safePath = (path2) => path2.split(".").every((key2) => key2 && !["__proto__", "prototype", "constructor"].includes(key2));
+function replacePath(record, path2, value) {
+  if (!safePath(path2)) return;
+  const keys = path2.split(".");
+  let node = record;
+  for (const key2 of keys.slice(0, -1)) {
+    if (!plain2(node[key2])) return;
+    node = node[key2];
+  }
+  if (value === void 0) delete node[keys[keys.length - 1]];
+  else node[keys[keys.length - 1]] = value;
+}
+function schemaBranches(schema, value) {
+  if (schema.type && (schema.type === "array" ? !Array.isArray(value) : schema.type === "object" ? !plain2(value) : typeof value !== schema.type)) return [];
+  return [schema, ...(schema.anyOf ?? []).flatMap((branch) => schemaBranches(branch, value))];
+}
+function cleanStructured(value, schemas, path2, protectedPaths) {
+  const branches2 = schemas.flatMap((schema) => schemaBranches(schema, value));
+  if (Array.isArray(value)) {
+    const items = branches2.flatMap((schema) => schema.items ? [schema.items] : []);
+    return items.length ? value.map((item) => cleanStructured(item, items, path2, protectedPaths)) : value;
+  }
+  if (!plain2(value)) return value;
+  const required = new Set(branches2.flatMap((schema) => schema.required ?? []));
+  for (const key2 of Object.keys(value)) {
+    const children = branches2.flatMap((schema) => schema.properties && Object.prototype.hasOwnProperty.call(schema.properties, key2) ? [schema.properties[key2]] : []);
+    if (!children.length) continue;
+    const childPath = `${path2}.${key2}`;
+    if (!required.has(key2) && !protectedPaths.has(childPath) && isBlankFieldValue(value[key2])) delete value[key2];
+    else value[key2] = cleanStructured(value[key2], children, childPath, protectedPaths);
+  }
+  return value;
+}
+function groupSchemas(config, path2) {
+  const schemas = /* @__PURE__ */ new Map();
+  for (const workflow of config.workflows) for (const output of workflow.outputs) {
+    if (config.contractRevision >= 15 ? !outputAcceptsClassification(config, output, path2) : !output.classification || !pathMatchesScope(path2, output.classification)) continue;
+    for (const assignment of output.assignments) {
+      const control = workflow.steps.flatMap((step) => step.controls ?? []).find((item) => item.kind === "group" && item.slot === assignment.expression.trim());
+      if (!control?.group || control.group.storage === "scalar") continue;
+      const properties = Object.fromEntries(control.group.itemFields.map((field) => [field.key, {}]));
+      const required = control.group.itemFields.filter((field) => field.required || field.requiredWhen?.length).map((field) => field.key);
+      const schema = { type: "array", items: { type: "object", properties, required } };
+      schemas.set(assignment.target, [...schemas.get(assignment.target) ?? [], schema]);
+    }
+  }
+  return schemas;
+}
+function omitOptionalFieldValues(config, path2, raw) {
+  const record = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
+  const protectedPaths = new Set(fields.filter((field) => field.emptyValue === "preserve" || recordFieldRequired(field, raw)).map((field) => field.key));
+  for (const field of fields) {
+    if (!safePath(field.key)) continue;
+    const value = readRecordPath(record, field.key), required = recordFieldRequired(field, raw);
+    if (required && field.requiredWhen?.length && isBlankFieldValue(readRecordPath(raw, field.key))) throw Error(`${field.key} \u4E3A\u5FC5\u586B\u9879\u3002`);
+    if (field.emptyValue === "preserve" && isBlankFieldValue(value)) continue;
+    if (!required && isBlankFieldValue(value)) {
+      replacePath(record, field.key, void 0);
+      continue;
+    }
+    const schemas = [...field.valueSchema ? [field.valueSchema] : [], ...groups.get(field.key) ?? []];
+    if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
+  }
+  return record;
 }
 
 // src/configStudio/workflowFieldControl.ts
@@ -13595,279 +13885,6 @@ function fieldImportErrors(config, workflow, control) {
   }
   return errors;
 }
-function storedOptionValue(value, kind) {
-  if (value == null || typeof value === "string" && !value.trim()) return value;
-  if (kind === "number") return Number(value);
-  if (kind === "boolean") return value === true || value === "true" ? true : value === false || value === "false" ? false : value;
-  if (kind === "string") return typeof value === "object" ? value : String(value);
-  return value;
-}
-
-// src/configStudio/workflowValues.ts
-function leafValue(field, value) {
-  if (value == null || typeof value === "object" || (field.kind === "featureSearch" || field.kind === "coarseSearch") && typeof value !== "string") return value;
-  if (field.kind === "select") return storedOptionValue(value, field.optionValueType);
-  if (field.kind === "json" && typeof value === "string" && value.trim()) {
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
-    }
-  }
-  if (field.valueNormalization === "abbr") return String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
-  if (field.valueNormalization === "trim") return String(value).replace(/\r\n?/g, "\n").trim();
-  if ((field.kind === "number" || field.valueNormalization === "number") && String(value).trim() && Number.isFinite(Number(value))) return Number(value);
-  return value;
-}
-function coerceWorkflowValues(workflow, raw) {
-  const slots = { ...raw };
-  for (const control of workflow.steps.flatMap(workflowControlsInOrder)) {
-    if (!control.slot || slots[control.slot] == null) continue;
-    const value = slots[control.slot];
-    if (control.kind === "select") {
-      slots[control.slot] = storedOptionValue(value, control.optionValueType);
-      continue;
-    }
-    if (control.kind === "group" && Array.isArray(value) && control.group) {
-      slots[control.slot] = value.map((row2) => control.group.storage === "scalar" ? control.group.itemFields[0] ? leafValue(control.group.itemFields[0], row2) : row2 : row2 && typeof row2 === "object" && !Array.isArray(row2) ? Object.fromEntries(Object.entries(row2).map(([key2, value2]) => [key2, control.group.itemFields.find((field) => field.key === key2) ? leafValue(control.group.itemFields.find((field) => field.key === key2), value2) : value2])) : row2);
-      continue;
-    }
-    if (control.kind === "json" && typeof value === "string" && value.trim()) {
-      try {
-        slots[control.slot] = JSON.parse(value);
-      } catch {
-      }
-      continue;
-    }
-    if (control.valueNormalization === "abbr") slots[control.slot] = String(value).trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9_-]/g, "");
-    else if (control.valueNormalization === "trim") slots[control.slot] = String(value).replace(/\r\n?/g, "\n").trim();
-    else if ((control.valueNormalization === "number" || control.kind === "number") && String(value).trim()) {
-      const number4 = Number(value);
-      if (Number.isFinite(number4)) slots[control.slot] = number4;
-    }
-  }
-  return slots;
-}
-
-// src/configStudio/optionalFieldValues.ts
-function isBlankFieldValue(value) {
-  return value == null || typeof value === "string" && value.trim() === "";
-}
-function recordFieldRequired(field, record) {
-  const empty4 = (value) => isBlankFieldValue(value) || Array.isArray(value) && value.length === 0;
-  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record, condition.field) ?? ""))));
-}
-var plain = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-var safePath = (path2) => path2.split(".").every((key2) => key2 && !["__proto__", "prototype", "constructor"].includes(key2));
-function replacePath(record, path2, value) {
-  if (!safePath(path2)) return;
-  const keys = path2.split(".");
-  let node = record;
-  for (const key2 of keys.slice(0, -1)) {
-    if (!plain(node[key2])) return;
-    node = node[key2];
-  }
-  if (value === void 0) delete node[keys[keys.length - 1]];
-  else node[keys[keys.length - 1]] = value;
-}
-function schemaBranches(schema, value) {
-  if (schema.type && (schema.type === "array" ? !Array.isArray(value) : schema.type === "object" ? !plain(value) : typeof value !== schema.type)) return [];
-  return [schema, ...(schema.anyOf ?? []).flatMap((branch) => schemaBranches(branch, value))];
-}
-function cleanStructured(value, schemas, path2, protectedPaths) {
-  const branches2 = schemas.flatMap((schema) => schemaBranches(schema, value));
-  if (Array.isArray(value)) {
-    const items = branches2.flatMap((schema) => schema.items ? [schema.items] : []);
-    return items.length ? value.map((item) => cleanStructured(item, items, path2, protectedPaths)) : value;
-  }
-  if (!plain(value)) return value;
-  const required = new Set(branches2.flatMap((schema) => schema.required ?? []));
-  for (const key2 of Object.keys(value)) {
-    const children = branches2.flatMap((schema) => schema.properties && Object.prototype.hasOwnProperty.call(schema.properties, key2) ? [schema.properties[key2]] : []);
-    if (!children.length) continue;
-    const childPath = `${path2}.${key2}`;
-    if (!required.has(key2) && !protectedPaths.has(childPath) && isBlankFieldValue(value[key2])) delete value[key2];
-    else value[key2] = cleanStructured(value[key2], children, childPath, protectedPaths);
-  }
-  return value;
-}
-function groupSchemas(config, path2) {
-  const schemas = /* @__PURE__ */ new Map();
-  for (const workflow of config.workflows) for (const output of workflow.outputs) {
-    if (config.contractRevision >= 15 ? !outputAcceptsClassification(config, output, path2) : !output.classification || !pathMatchesScope(path2, output.classification)) continue;
-    for (const assignment of output.assignments) {
-      const control = workflow.steps.flatMap((step) => step.controls ?? []).find((item) => item.kind === "group" && item.slot === assignment.expression.trim());
-      if (!control?.group || control.group.storage === "scalar") continue;
-      const properties = Object.fromEntries(control.group.itemFields.map((field) => [field.key, {}]));
-      const required = control.group.itemFields.filter((field) => field.required || field.requiredWhen?.length).map((field) => field.key);
-      const schema = { type: "array", items: { type: "object", properties, required } };
-      schemas.set(assignment.target, [...schemas.get(assignment.target) ?? [], schema]);
-    }
-  }
-  return schemas;
-}
-function omitOptionalFieldValues(config, path2, raw) {
-  const record = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
-  const protectedPaths = new Set(fields.filter((field) => field.emptyValue === "preserve" || recordFieldRequired(field, raw)).map((field) => field.key));
-  for (const field of fields) {
-    if (!safePath(field.key)) continue;
-    const value = readRecordPath(record, field.key), required = recordFieldRequired(field, raw);
-    if (required && field.requiredWhen?.length && isBlankFieldValue(readRecordPath(raw, field.key))) throw Error(`${field.key} \u4E3A\u5FC5\u586B\u9879\u3002`);
-    if (field.emptyValue === "preserve" && isBlankFieldValue(value)) continue;
-    if (!required && isBlankFieldValue(value)) {
-      replacePath(record, field.key, void 0);
-      continue;
-    }
-    const schemas = [...field.valueSchema ? [field.valueSchema] : [], ...groups.get(field.key) ?? []];
-    if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
-  }
-  return record;
-}
-
-// src/configStudio/workflowAnnotations.ts
-var plain2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
-function annotationEqual(left, right) {
-  if (Object.is(left, right)) return true;
-  if (Array.isArray(left) && Array.isArray(right)) return left.length === right.length && left.every((value, index) => annotationEqual(value, right[index]));
-  if (plain2(left) && plain2(right)) return Object.keys(left).length === Object.keys(right).length && Object.keys(left).every((key2) => Object.prototype.hasOwnProperty.call(right, key2) && annotationEqual(left[key2], right[key2]));
-  return false;
-}
-function mergeAnnotations(target, incoming, prefix = "") {
-  for (const [key2, value] of Object.entries(incoming)) {
-    const path2 = prefix ? `${prefix}.${key2}` : key2;
-    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u65E0\u6548\u6807\u7B7E/\u6269\u5C55\u8DEF\u5F84\uFF1A${path2}`);
-    validateAnnotationValue(value);
-    if (!Object.prototype.hasOwnProperty.call(target, key2)) {
-      target[key2] = structuredClone(value);
-      continue;
-    }
-    if (plain2(target[key2]) && plain2(value)) {
-      mergeAnnotations(target[key2], value, path2);
-      continue;
-    }
-    if (!annotationEqual(target[key2], value)) throw new Error(`\u6807\u7B7E/\u6269\u5C55 ${path2} \u5B58\u5728\u4E0D\u540C\u503C\uFF1A\u8BF7\u7F16\u8F91\u5DF2\u6709\u8F93\u5165\u6216\u5220\u9664\u91CD\u590D\u884C\u3002`);
-  }
-}
-function rowValue(row2) {
-  if (row2.type === "null") return null;
-  if (row2.type === "bool") {
-    if (![true, false, "true", "false"].includes(row2.value)) throw new Error("\u5E03\u5C14\u503C\u5FC5\u987B\u9009\u62E9\u662F\u6216\u5426\u3002");
-    return row2.value === true || row2.value === "true";
-  }
-  if (row2.type === "number") {
-    if (row2.value == null || String(row2.value).trim() === "" || !Number.isFinite(Number(row2.value))) throw new Error("\u6570\u503C\u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\u3002");
-    return Number(row2.value);
-  }
-  if (row2.type === "json") return typeof row2.value === "string" ? JSON.parse(row2.value) : structuredClone(row2.value);
-  return String(row2.value ?? "");
-}
-function assembleAnnotations(value) {
-  const result = { tags: {}, extensions: {} };
-  for (const namespace of ["tags", "extensions"]) {
-    const text3 = value?.advancedText?.[namespace];
-    const advanced = text3?.trim() ? JSON.parse(text3) : value?.advanced?.[namespace];
-    if (advanced !== void 0) {
-      if (!plain2(advanced)) throw new Error(`${namespace} \u9AD8\u7EA7\u6570\u636E\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
-      if (namespace === "extensions" && Object.values(advanced).some((group) => !plain2(group))) throw new Error("\u6269\u5C55\u9AD8\u7EA7\u5BF9\u8C61\u7684\u6BCF\u4E2A\u7EC4\u5FC5\u987B\u662F\u5B57\u6BB5\u5BF9\u8C61\u3002");
-      mergeAnnotations(result[namespace], advanced, namespace);
-    }
-    for (const [index, row2] of (value?.[namespace] ?? []).entries()) {
-      const key2 = row2.key.trim(), group = row2.group?.trim() ?? "";
-      if (row2.type !== "null" && (row2.value == null || String(row2.value).trim() === "")) continue;
-      if (!key2 && !group && row2.type === "text" && !row2.value) continue;
-      if (!key2 || namespace === "extensions" && !group) throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\u7F3A\u5C11${!key2 ? "\u5B57\u6BB5\u540D" : "\u7EC4\u540D"}\u3002`);
-      try {
-        mergeAnnotations(result[namespace], namespace === "tags" ? { [key2]: rowValue(row2) } : { [group]: { [key2]: rowValue(row2) } }, namespace);
-      } catch (error) {
-        throw new Error(`${namespace} \u7B2C ${index + 1} \u884C\uFF1A${error instanceof Error ? error.message : "\u503C\u65E0\u6548"}`);
-      }
-    }
-  }
-  return result;
-}
-function annotationsForOutput(workflow, slots, outputId) {
-  const result = assembleAnnotations(void 0);
-  for (const control of workflow.steps.flatMap((step) => step.controls ?? []).filter((control2) => control2.kind === "tagsExtensions" && (!control2.outputId || control2.outputId === outputId))) {
-    const stored = slots[control.id];
-    const next = assembleAnnotations(stored?.[outputId]);
-    if (workflow.steps.some((step) => step.controls?.some((c) => c.kind === "dataset" && c.outputId === outputId)) && Object.prototype.hasOwnProperty.call(next.tags, "dataset")) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u7531\u7CFB\u7EDF\u5355\u5143\u586B\u5199\uFF0C\u8BF7\u5220\u9664\u6807\u7B7E\u6269\u5C55\u4E2D\u7684 dataset \u91CD\u590D\u9879\u3002");
-    mergeAnnotations(result.tags, next.tags, "tags");
-    mergeAnnotations(result.extensions, next.extensions, "extensions");
-  }
-  return result;
-}
-function annotationPaths(value, prefix) {
-  return Object.entries(value).flatMap(([key2, value2]) => {
-    const path2 = `${prefix}.${key2}`;
-    return [path2, ...plain2(value2) ? annotationPaths(value2, path2) : []];
-  });
-}
-function validateAnnotationValue(value, depth = 0) {
-  if (depth > 64) throw new Error("\u6807\u7B7E/\u6269\u5C55\u6570\u636E\u5D4C\u5957\u8FC7\u6DF1\u3002");
-  if (typeof value === "number" && !Number.isFinite(value)) throw new Error("\u6807\u7B7E/\u6269\u5C55\u5FC5\u987B\u4F7F\u7528\u6709\u9650\u6570\u503C\u3002");
-  if (Array.isArray(value)) for (const item of value) validateAnnotationValue(item, depth + 1);
-  else if (plain2(value)) for (const [key2, item] of Object.entries(value)) {
-    if (["__proto__", "prototype", "constructor"].includes(key2)) throw new Error(`\u5371\u9669\u6807\u7B7E/\u6269\u5C55\u952E\uFF1A${key2}`);
-    validateAnnotationValue(item, depth + 1);
-  }
-}
-
-// src/configStudio/workflowDrawing.ts
-var drawingKey = (step) => step.geometryRole === "auxiliary" ? step.id : step.outputId;
-function enabledDrawing(step, workflow, slots) {
-  if (step.geometryRole === "auxiliary" && step.drawing?.bindings?.length && !step.drawing.bindings.some((binding) => activeOutputIds(workflow, slots).includes(binding.outputId))) return false;
-  return workflowConditionMatches(step.when, slots) && (step.geometryRole === "auxiliary" || workflowConditionMatches(workflow.outputs.find((output) => output.id === step.outputId)?.when, slots));
-}
-function activeOutputIds(workflow, slots) {
-  return workflow.outputs.filter((output) => workflowConditionMatches(output.when, slots) && workflow.steps.filter((step) => step.kind === "geometry" && step.geometryRole !== "auxiliary" && step.outputId === output.id).every((step) => enabledDrawing(step, workflow, slots))).map((output) => output.id);
-}
-function serializeDrawingCapture(step, capture, slots) {
-  for (const point of capture.coordinates) if (!Number.isFinite(point.x) || !Number.isFinite(point.z) || point.y != null && !Number.isFinite(point.y)) throw new Error("\u5750\u6807\u5FC5\u987B\u4E3A\u6709\u9650\u6570\u503C\u3002");
-  const type = step.geometry?.[0];
-  if (!type) throw new Error("\u7ED8\u5236\u5FC5\u987B\u6307\u5B9A\u51E0\u4F55\u7C7B\u578B\u3002");
-  const geometry = capture.geometry ?? multipartGeometryFromSinglePath(type, capture.coordinates);
-  const error = validateMultipartGeometry(geometry);
-  if (error) throw new Error(error);
-  if (geometry.type !== type) throw new Error("\u91C7\u96C6\u51E0\u4F55\u4E0E\u7ED8\u5236\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
-  if (step.drawing?.returnFormat === "pointObject" && geometry.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
-  if (step.drawing?.multiple === false && geometry.parts.length > 1) throw new Error("\u6B64\u7ED8\u5236\u53EA\u5141\u8BB8\u4E00\u4E2A\u90E8\u4EF6\u3002");
-  const entered = step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-  const rawHeight = capture.point?.y;
-  const height = typeof rawHeight === "number" && Number.isFinite(rawHeight) ? rawHeight : entered !== "" && entered != null && Number.isFinite(Number(entered)) ? Number(entered) : void 0;
-  const selected = structuredClone(geometry);
-  if (type === "Point" && step.geometryRole === "auxiliary" && height !== void 0) for (const point of selected.parts) point.y = height;
-  if (step.drawing?.returnFormat === "pointObject") {
-    if (selected.type !== "Point" || selected.parts.length !== 1) throw new Error("\u5355\u70B9\u5750\u6807\u5BF9\u8C61\u683C\u5F0F\u5FC5\u987B\u4E14\u53EA\u80FD\u91C7\u96C6\u4E00\u4E2A\u70B9\u3002");
-    return { value: { ...selected.parts[0] }, height, geometry: selected };
-  }
-  return { value: serializeMultipartGeometry(selected), height, geometry: selected };
-}
-function captureDrawingSnapshot(workflow, rawSlots, previous, capture) {
-  const slots = coerceWorkflowValues(workflow, rawSlots);
-  const captures = { ...previous };
-  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) {
-    const key2 = drawingKey(step);
-    if (!enabledDrawing(step, workflow, slots)) {
-      for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const token of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[token];
-      for (const control of step.controls ?? []) if (control.slot) delete slots[control.slot];
-      continue;
-    }
-    if (capture) {
-      const next = capture(key2, step.geometry[0]);
-      captures[key2] = Array.isArray(next) ? { coordinates: next } : next;
-    }
-    const result = serializeDrawingCapture(step, captures[key2] ?? { coordinates: [] }, slots);
-    if (step.drawing?.captureSlot) {
-      slots[step.drawing.captureSlot] = result.value;
-      slots[`${step.drawing.captureSlot}_RAW_POINT`] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    }
-    if (step.drawing?.pointSlot) slots[step.drawing.pointSlot] = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    if (step.drawing?.captureSlot) slots[`${step.drawing.captureSlot}_HEIGHT`] = result.height;
-    const rawPoint = captures[key2]?.point ?? captures[key2]?.coordinates[0];
-    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot]) if (slot) for (const axis of ["x", "y", "z"]) slots[`${slot}_${axis.toUpperCase()}`] = typeof rawPoint?.[axis] === "number" ? rawPoint[axis] : void 0;
-  }
-  return { slots, captures };
-}
 
 // src/configStudio/workflowRecord.ts
 function finalizeV3WorkflowRecord(config, output, raw, options) {
@@ -13920,6 +13937,155 @@ function finalizeV3WorkflowRecord(config, output, raw, options) {
   return withCanonicalMultipartGeometry(record, options.geometry ?? multipartGeometryFromSinglePath(output.geometry.selected, options.coords));
 }
 
+// src/core/workflow/assembly.ts
+var evaluateV3Expression = evaluateWorkflowExpression;
+function normalizeV3WorkflowSlots(workflow, raw) {
+  const slots = coerceWorkflowValues(workflow, raw);
+  for (const point of workflow.steps.flatMap((step) => step.drawing?.auxiliaryPoints ?? [])) if (!workflowConditionMatches(point.when, slots)) delete slots[point.slot];
+  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) if (!enabledDrawing(step, workflow, slots)) {
+    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot].filter(Boolean)) for (const key2 of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[key2];
+    for (const control of workflowControlsInOrder(step)) if (control.slot) delete slots[control.slot];
+  }
+  for (const slot of workflowCaptureSlots(workflow)) {
+    let raw2 = slots[`${slot}_RAW_POINT`] ?? slots[slot];
+    while (Array.isArray(raw2) && Array.isArray(raw2[0])) raw2 = raw2[0];
+    const point = Array.isArray(raw2) ? { x: raw2[0], y: raw2[1], z: raw2[2] } : raw2;
+    if (!Object.prototype.hasOwnProperty.call(slots, `${slot}_HEIGHT`)) slots[`${slot}_HEIGHT`] = typeof point?.y === "number" && Number.isFinite(point.y) ? point.y : void 0;
+    for (const axis of ["x", "y", "z"]) {
+      const value = point?.[axis];
+      slots[`${slot}_${axis.toUpperCase()}`] = typeof value === "number" && Number.isFinite(value) ? value : void 0;
+    }
+  }
+  return slots;
+}
+function createAssembler(services) {
+  const {
+    workflowWorld: workflowWorld2,
+    resolveWorkflowFields: resolveWorkflowFields2,
+    workflowClassificationGroup: workflowClassificationGroup2,
+    recordClassificationEligible: recordClassificationEligible2,
+    outputAcceptsClassification: outputAcceptsClassification2,
+    normalizeTableRows: normalizeTableRows2,
+    datasetOptions: datasetOptions2,
+    finalizeV3WorkflowRecord: finalizeV3WorkflowRecord2
+  } = services;
+  function setPath2(target, path2, value) {
+    if (!isSafeWorkflowTarget(path2)) throw new Error(`\u65E0\u6548\u7EC4\u88C5\u8DEF\u5F84\uFF1A${path2}`);
+    const parts = String(path2 ?? "").split(".").filter(Boolean);
+    if (!parts.length) return;
+    let cursor = target;
+    for (const key2 of parts.slice(0, -1)) {
+      if (!cursor[key2] || typeof cursor[key2] !== "object" || Array.isArray(cursor[key2])) cursor[key2] = {};
+      cursor = cursor[key2];
+    }
+    cursor[parts[parts.length - 1]] = value;
+  }
+  function resolvedClassification2(output, selections, config) {
+    const paths = config && config.contractRevision >= 15 ? workflowClassificationGroup2(config, output).paths : [];
+    return selections[output.id] ?? output.classification ?? (paths.length === 1 ? paths[0] : { class: "" });
+  }
+  function parseStructuredOutput(target, value) {
+    if (target !== "tags" && target !== "extensions") return value;
+    if (typeof value !== "string" || !value.trim()) return value;
+    try {
+      return JSON.parse(value);
+    } catch {
+      return value;
+    }
+  }
+  function workflowOutputSystem2(workflow, slots, options, outputId) {
+    const { id: world, prefix } = workflowWorld2(options, slots);
+    const values2 = (classification) => ({ World: world, WorldPrefix: prefix, Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
+    const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
+    const system = selected ? values2(resolvedClassification2(selected, options.classifications ?? {}, options.config)) : {};
+    workflow.outputs.forEach((output, index) => Object.entries(values2(resolvedClassification2(output, options.classifications ?? {}, options.config))).forEach(([key2, value]) => {
+      system[`${key2}_${index + 1}`] = value;
+      system[`${output.id}.${key2}`] = value;
+    }));
+    return system;
+  }
+  function evaluateV3WorkflowOutputs2(workflow, slots, options = {}) {
+    if (options.config) workflow = resolveWorkflowFields2(options.config, workflow);
+    slots = normalizeV3WorkflowSlots(workflow, slots);
+    if (options.config?.contractRevision && options.config.contractRevision >= 21) {
+      slots = activeWorkflowSlots(workflow, slots, options.classifications);
+      for (const c of workflow.steps.flatMap(workflowControlsInOrder)) if (c.kind === "table" && c.slot && Array.isArray(slots[c.slot])) slots[c.slot] = normalizeTableRows2(slots[c.slot]);
+    }
+    const { id: world } = workflowWorld2(options, slots);
+    const now = options.now ?? new Date(options.context?.now() ?? services.now());
+    const assembled = /* @__PURE__ */ new Map();
+    const active = new Set(activeOutputIds(workflow, slots));
+    for (const output of workflow.outputs.filter((item) => active.has(item.id))) for (const assignment of output.assignments) for (const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))) {
+      const index = /^(?:ID|Class|Kind|Skind|Skind2)_(\d+)$/.exec(token);
+      if (index && !active.has(workflow.outputs[Number(index[1]) - 1]?.id)) throw new Error(`\u8F93\u51FA ${output.id} \u4F9D\u8D56\u672A\u542F\u7528\u7684\u8F93\u51FA ${token}\u3002`);
+    }
+    for (const index of workflowOutputAssemblyOrder(workflow)) {
+      const output = workflow.outputs[index];
+      if (!active.has(output.id)) continue;
+      const classification = resolvedClassification2(output, options.classifications ?? {}, options.config);
+      const system = workflowOutputSystem2(workflow, slots, { ...options, world }, output.id);
+      for (const [otherIndex, result] of assembled) system[`ID_${otherIndex + 1}`] = result.record.ID ?? "";
+      if (options.config && (!recordClassificationEligible2(options.config, classification, output.geometry.selected) || !outputAcceptsClassification2(options.config, output, classification))) throw new Error(`\u8F93\u51FA ${output.id} \u5FC5\u987B\u9009\u62E9\u6700\u7EC8\u5206\u7C7B\u4E0E\u6709\u6548\u51E0\u4F55\u3002`);
+      const record = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
+      const actor = String(slots.actor ?? "").trim();
+      if (actor) record.Creator = actor;
+      for (const namespace of ["tags", "extensions"]) {
+        const value = parseStructuredOutput(namespace, slots[namespace]);
+        if (value && typeof value === "object" && !Array.isArray(value)) record[namespace] = clone(value);
+      }
+      const assignmentOrder = [...output.assignments.filter((assignment) => assignment.target === "ID"), ...output.assignments.filter((assignment) => assignment.target !== "ID")];
+      for (const assignment of assignmentOrder) {
+        if (!workflowConditionMatches(assignment.when, slots, system)) continue;
+        if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split(".")[0])) {
+          const source = assignment.target === "SKind" ? "Skind" : assignment.target === "SKind2" ? "Skind2" : assignment.target;
+          if (assignment.expression.trim() === source && source in system) continue;
+          throw new Error(`\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u7EC4\u88C5\u8986\u76D6\u3002`);
+        }
+        const value = parseStructuredOutput(assignment.target, evaluateV3Expression(assignment.expression, slots, system));
+        if (value !== void 0) setPath2(record, assignment.target, value);
+        system.ID = record.ID ?? "";
+        system[`ID_${index + 1}`] = record.ID ?? "";
+      }
+      const custom = annotationsForOutput(workflow, slots, output.id);
+      const dataset = workflow.steps.flatMap(workflowControlsInOrder).find((c) => c.kind === "dataset" && c.outputId === output.id);
+      if (dataset) {
+        const value = slots[dataset.slot ?? dataset.id];
+        if (typeof value === "string" && value) {
+          if (options.config && !datasetOptions2(options.config, world, classification).some((o) => o.value === value)) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u5DF2\u4E0D\u9002\u7528\u4E8E\u5F53\u524D\u4E16\u754C\u548C\u5206\u7C7B\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+          record.tags ??= {};
+          record.tags.dataset = value;
+        } else if (record.tags && typeof record.tags === "object") delete record.tags.dataset;
+      }
+      for (const namespace of ["tags", "extensions"]) if (Object.keys(custom[namespace]).length) {
+        if (record[namespace] != null && (typeof record[namespace] !== "object" || Array.isArray(record[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
+        record[namespace] ??= {};
+        mergeAnnotations(record[namespace], custom[namespace], namespace);
+      }
+      record.World = world;
+      for (const step of workflow.steps.filter((step2) => step2.kind === "geometry" && enabledDrawing(step2, workflow, slots))) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === output.id) {
+        const slot = step.drawing?.captureSlot;
+        let value = binding.value === "height" ? slot ? slots[`${slot}_HEIGHT`] : void 0 : slot ? slots[slot] : void 0;
+        if (binding.value === "height" && value == null && step.drawing?.heightSlot) {
+          const entered = slots[step.drawing.heightSlot];
+          if (entered !== "" && entered != null && Number.isFinite(Number(entered))) value = Number(entered);
+        }
+        if (binding.value === "geometry" && step.drawing?.returnFormat === "pointObject" && value && typeof value === "object" && !Array.isArray(value) && !(typeof value.y === "number")) {
+          const entered = step.drawing.heightSlot ? slots[step.drawing.heightSlot] : void 0;
+          value = { ...value, y: entered !== "" && entered != null ? Number(entered) : -64 };
+        }
+        if (value !== void 0) setPath2(record, binding.target, value);
+      }
+      const captured = options.coordinates?.[output.id];
+      const geometry = captured && !Array.isArray(captured) ? captured : void 0;
+      const finalized = options.config && captured ? finalizeV3WorkflowRecord2(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record;
+      assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
+    }
+    const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
+    return { outputs: results, slots: clone(slots) };
+  }
+  return { resolvedClassification: resolvedClassification2, workflowOutputSystem: workflowOutputSystem2, assemble: evaluateV3WorkflowOutputs2 };
+}
+
 // src/configStudio/workflowKernel.ts
 function resolveV3WorldPrefix(world, config) {
   const raw = normalizeV3WorldId(world, config);
@@ -13948,143 +14114,21 @@ function workflowWorld(options, slots) {
   const id2 = normalizeV3WorldId(input ?? (config?.application ? "" : "zth"), config);
   return { id: id2, prefix: resolveV3WorldPrefix(id2, config) };
 }
-var evaluateV3Expression = evaluateWorkflowExpression;
-function setPath(target, path2, value) {
-  if (!isSafeWorkflowTarget(path2)) throw new Error(`\u65E0\u6548\u7EC4\u88C5\u8DEF\u5F84\uFF1A${path2}`);
-  const parts = String(path2 ?? "").split(".").filter(Boolean);
-  if (!parts.length) return;
-  let cursor = target;
-  for (const key2 of parts.slice(0, -1)) {
-    if (!cursor[key2] || typeof cursor[key2] !== "object" || Array.isArray(cursor[key2])) cursor[key2] = {};
-    cursor = cursor[key2];
-  }
-  cursor[parts[parts.length - 1]] = value;
-}
-function resolvedClassification(output, selections, config) {
-  const paths = config && config.contractRevision >= 15 ? workflowClassificationGroup(config, output).paths : [];
-  return selections[output.id] ?? output.classification ?? (paths.length === 1 ? paths[0] : { class: "" });
-}
-function parseStructuredOutput(target, value) {
-  if (target !== "tags" && target !== "extensions") return value;
-  if (typeof value !== "string" || !value.trim()) return value;
-  try {
-    return JSON.parse(value);
-  } catch {
-    return value;
-  }
-}
-function normalizeV3WorkflowSlots(workflow, raw) {
-  const slots = coerceWorkflowValues(workflow, raw);
-  for (const point of workflow.steps.flatMap((step) => step.drawing?.auxiliaryPoints ?? [])) if (!workflowConditionMatches(point.when, slots)) delete slots[point.slot];
-  for (const step of workflow.steps.filter((step2) => step2.kind === "geometry")) if (!enabledDrawing(step, workflow, slots)) {
-    for (const slot of [step.drawing?.captureSlot, step.drawing?.pointSlot].filter(Boolean)) for (const key2 of [slot, `${slot}_RAW_POINT`, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]) delete slots[key2];
-    for (const control of workflowControlsInOrder(step)) if (control.slot) delete slots[control.slot];
-  }
-  for (const slot of workflowCaptureSlots(workflow)) {
-    let raw2 = slots[`${slot}_RAW_POINT`] ?? slots[slot];
-    while (Array.isArray(raw2) && Array.isArray(raw2[0])) raw2 = raw2[0];
-    const point = Array.isArray(raw2) ? { x: raw2[0], y: raw2[1], z: raw2[2] } : raw2;
-    if (!Object.prototype.hasOwnProperty.call(slots, `${slot}_HEIGHT`)) slots[`${slot}_HEIGHT`] = typeof point?.y === "number" && Number.isFinite(point.y) ? point.y : void 0;
-    for (const axis of ["x", "y", "z"]) {
-      const value = point?.[axis];
-      slots[`${slot}_${axis.toUpperCase()}`] = typeof value === "number" && Number.isFinite(value) ? value : void 0;
-    }
-  }
-  return slots;
-}
-function workflowOutputSystem(workflow, slots, options, outputId) {
-  const { id: world, prefix } = workflowWorld(options, slots);
-  const values2 = (classification) => ({ World: world, WorldPrefix: prefix, Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
-  const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
-  const system = selected ? values2(resolvedClassification(selected, options.classifications ?? {}, options.config)) : {};
-  workflow.outputs.forEach((output, index) => Object.entries(values2(resolvedClassification(output, options.classifications ?? {}, options.config))).forEach(([key2, value]) => {
-    system[`${key2}_${index + 1}`] = value;
-    system[`${output.id}.${key2}`] = value;
-  }));
-  return system;
-}
+var { resolvedClassification, workflowOutputSystem, assemble: assembleWorkflow } = createAssembler({
+  workflowWorld,
+  resolveWorkflowFields,
+  workflowClassificationGroup,
+  recordClassificationEligible,
+  outputAcceptsClassification,
+  normalizeTableRows,
+  datasetOptions,
+  finalizeV3WorkflowRecord,
+  now: Date.now
+});
 function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
-  if (options.config) workflow = resolveWorkflowFields(options.config, workflow);
-  slots = normalizeV3WorkflowSlots(workflow, slots);
-  if (options.config?.contractRevision && options.config.contractRevision >= 21) {
-    slots = activeWorkflowSlots(workflow, slots, options.classifications);
-    for (const c of workflow.steps.flatMap(workflowControlsInOrder)) if (c.kind === "table" && c.slot && Array.isArray(slots[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
-  }
-  const { id: world } = workflowWorld(options, slots);
-  const now = options.now ?? (options.context ? new Date(options.context.now()) : /* @__PURE__ */ new Date());
-  const assembled = /* @__PURE__ */ new Map();
-  const active = new Set(activeOutputIds(workflow, slots));
-  for (const output of workflow.outputs.filter((item) => active.has(item.id))) for (const assignment of output.assignments) for (const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))) {
-    const index = /^(?:ID|Class|Kind|Skind|Skind2)_(\d+)$/.exec(token);
-    if (index && !active.has(workflow.outputs[Number(index[1]) - 1]?.id)) throw new Error(`\u8F93\u51FA ${output.id} \u4F9D\u8D56\u672A\u542F\u7528\u7684\u8F93\u51FA ${token}\u3002`);
-  }
-  for (const index of workflowOutputAssemblyOrder(workflow)) {
-    const output = workflow.outputs[index];
-    if (!active.has(output.id)) continue;
-    const classification = resolvedClassification(output, options.classifications ?? {}, options.config);
-    const system = workflowOutputSystem(workflow, slots, { ...options, world }, output.id);
-    for (const [otherIndex, result] of assembled) system[`ID_${otherIndex + 1}`] = result.record.ID ?? "";
-    if (options.config && (!recordClassificationEligible(options.config, classification, output.geometry.selected) || !outputAcceptsClassification(options.config, output, classification))) throw new Error(`\u8F93\u51FA ${output.id} \u5FC5\u987B\u9009\u62E9\u6700\u7EC8\u5206\u7C7B\u4E0E\u6709\u6548\u51E0\u4F55\u3002`);
-    const record = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
-    const actor = String(slots.actor ?? "").trim();
-    if (actor) record.Creator = actor;
-    for (const namespace of ["tags", "extensions"]) {
-      const value = parseStructuredOutput(namespace, slots[namespace]);
-      if (value && typeof value === "object" && !Array.isArray(value)) record[namespace] = structuredClone(value);
-    }
-    const assignmentOrder = [...output.assignments.filter((assignment) => assignment.target === "ID"), ...output.assignments.filter((assignment) => assignment.target !== "ID")];
-    for (const assignment of assignmentOrder) {
-      if (!workflowConditionMatches(assignment.when, slots, system)) continue;
-      if (PROTECTED_WORKFLOW_TARGETS.has(assignment.target.split(".")[0])) {
-        const source = assignment.target === "SKind" ? "Skind" : assignment.target === "SKind2" ? "Skind2" : assignment.target;
-        if (assignment.expression.trim() === source && source in system) continue;
-        throw new Error(`\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u7EC4\u88C5\u8986\u76D6\u3002`);
-      }
-      const value = parseStructuredOutput(assignment.target, evaluateV3Expression(assignment.expression, slots, system));
-      if (value !== void 0) setPath(record, assignment.target, value);
-      system.ID = record.ID ?? "";
-      system[`ID_${index + 1}`] = record.ID ?? "";
-    }
-    const custom = annotationsForOutput(workflow, slots, output.id);
-    const dataset = workflow.steps.flatMap(workflowControlsInOrder).find((c) => c.kind === "dataset" && c.outputId === output.id);
-    if (dataset) {
-      const value = slots[dataset.slot ?? dataset.id];
-      if (typeof value === "string" && value) {
-        if (options.config && !datasetOptions(options.config, world, classification).some((o) => o.value === value)) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u5DF2\u4E0D\u9002\u7528\u4E8E\u5F53\u524D\u4E16\u754C\u548C\u5206\u7C7B\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
-        record.tags ??= {};
-        record.tags.dataset = value;
-      } else if (record.tags && typeof record.tags === "object") delete record.tags.dataset;
-    }
-    for (const namespace of ["tags", "extensions"]) if (Object.keys(custom[namespace]).length) {
-      if (record[namespace] != null && (typeof record[namespace] !== "object" || Array.isArray(record[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
-      record[namespace] ??= {};
-      mergeAnnotations(record[namespace], custom[namespace], namespace);
-    }
-    record.World = world;
-    for (const step of workflow.steps.filter((step2) => step2.kind === "geometry" && enabledDrawing(step2, workflow, slots))) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === output.id) {
-      const slot = step.drawing?.captureSlot;
-      let value = binding.value === "height" ? slot ? slots[`${slot}_HEIGHT`] : void 0 : slot ? slots[slot] : void 0;
-      if (binding.value === "height" && value == null && step.drawing?.heightSlot) {
-        const entered = slots[step.drawing.heightSlot];
-        if (entered !== "" && entered != null && Number.isFinite(Number(entered))) value = Number(entered);
-      }
-      if (binding.value === "geometry" && step.drawing?.returnFormat === "pointObject" && value && typeof value === "object" && !Array.isArray(value) && !(typeof value.y === "number")) {
-        const entered = step.drawing.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-        value = { ...value, y: entered !== "" && entered != null ? Number(entered) : -64 };
-      }
-      if (value !== void 0) setPath(record, binding.target, value);
-    }
-    const captured = options.coordinates?.[output.id];
-    const geometry = captured && !Array.isArray(captured) ? captured : void 0;
-    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record;
-    assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
-  }
-  const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
-  Object.defineProperty(results, "executionSlots", { value: structuredClone(slots), enumerable: false });
-  return results;
-}
-function empty2(value) {
-  return value === void 0 || value === null || typeof value === "string" && !value.trim() || Array.isArray(value) && value.length === 0;
+  const { outputs, slots: actual } = assembleWorkflow(workflow, slots, options);
+  Object.defineProperty(outputs, "executionSlots", { value: actual, enumerable: false });
+  return outputs;
 }
 function recordPath(record) {
   return { class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.Skind ?? record.SKind ? { skind: String(record.Skind ?? record.SKind) } : {}, ...record.Skind2 ?? record.SKind2 ? { skind2: String(record.Skind2 ?? record.SKind2) } : {} };
@@ -14367,7 +14411,7 @@ function compileWorkflowEditPlan(workflow, config) {
 function conditionTokens(condition) {
   return [condition.token, ...(condition.all ?? condition.any ?? []).flatMap(conditionTokens)].filter(Boolean);
 }
-function setPath2(record, path2, value) {
+function setPath(record, path2, value) {
   if (!isSafeWorkflowTarget(path2)) throw Error("\u975E\u6CD5\u5B57\u6BB5\u8DEF\u5F84");
   let node = record;
   const parts = path2.split(".");
@@ -14455,23 +14499,23 @@ function buildWorkflowEditRecord(plan, original, draft, options = {}) {
     }
     for (const c of managed) if (c.kind === "table" && c.slot && !annotationEqual(draft.slots[c.slot], initial[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
     const tokens = workflowExpressionTokens(parseWorkflowExpression(assignment.expression));
-    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath2(record, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
+    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath(record, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
   }
-  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath2(record, binding.target, slots[binding.slot]);
+  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath(record, binding.target, slots[binding.slot]);
   for (const step of plan.workflow.steps) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === plan.workflow.outputs[0].id && (geometryDirty || step.drawing?.heightSlot && !annotationEqual(draft.slots[step.drawing.heightSlot], initial[step.drawing.heightSlot]))) {
     const capture = step.drawing?.captureSlot, value = capture ? slots[binding.value === "height" ? `${capture}_HEIGHT` : capture] : binding.value === "height" && step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-    if (value !== void 0) setPath2(record, binding.target, value);
+    if (value !== void 0) setPath(record, binding.target, value);
   }
   for (const control of plan.controls.filter((c) => c.kind === "tagsExtensions")) if (!annotationEqual(draft.slots[control.id], initial[control.id])) {
     const before = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, initial, plan.workflow.outputs[0].id), after = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, draft.slots, plan.workflow.outputs[0].id);
     for (const namespace of ["tags", "extensions"]) {
       for (const [key2, value] of Object.entries(before[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const child of Object.keys(value)) removePath(record, `${namespace}.${key2}.${child}`);
       else removePath(record, `${namespace}.${key2}`);
-      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath2(record, `${namespace}.${key2}.${child}`, data);
-      else setPath2(record, `${namespace}.${key2}`, value);
+      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath(record, `${namespace}.${key2}.${child}`, data);
+      else setPath(record, `${namespace}.${key2}`, value);
     }
   }
-  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath2(record, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
+  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath(record, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
   return record;
 }
 

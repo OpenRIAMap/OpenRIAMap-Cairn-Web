@@ -84,10 +84,4 @@ export function fieldImportErrors(config: ConfigPackageV3, workflow: WorkflowDef
   try { requiredConditions(field,workflow); } catch(error) { errors.push(error instanceof Error ? error.message : '必填依赖无法转换。'); }
   return errors;
 }
-export function storedOptionValue(value: unknown, kind: FieldDefinition['optionValueType']): unknown {
-  if (value == null || typeof value==='string'&&!value.trim()) return value;
-  if (kind === 'number') return Number(value);
-  if (kind === 'boolean') return value===true||value==='true'?true:value===false||value==='false'?false:value;
-  if (kind === 'string') return typeof value==='object'?value:String(value);
-  return value;
-}
+export {storedOptionValue} from '../core/workflow/workflowValues';

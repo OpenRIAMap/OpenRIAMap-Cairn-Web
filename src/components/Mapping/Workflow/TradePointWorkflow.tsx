@@ -1,3 +1,4 @@
+import {confirmedTrades} from '../../../hosts/ria/workflowParts';
 import {coreMessage} from '../../../i18n/web';
 import {DatasetInput} from '@/configStudio/DatasetInput';
 import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplication } from '@/core/project/applicationRuntime';
@@ -295,20 +296,7 @@ export default function TradePointWorkflow(props: WorkflowComponentProps) {
 
   const canGoNextFromTrade = useMemo(() => {
     if (!canGoNextFromInfo) return false;
-    for (const tg of tradeGroups ?? []) {
-      if (!Number.isFinite(tg.TradeNum)) return false;
-      if (!Array.isArray(tg.OfferItems) || tg.OfferItems.length < 1) return false;
-      if (!Array.isArray(tg.ReceiveItems) || tg.ReceiveItems.length < 1) return false;
-      for (const it of tg.OfferItems) {
-        if (!nonEmpty(it.Name)) return false;
-        if (!nonEmpty(it.Count)) return false;
-      }
-      for (const it of tg.ReceiveItems) {
-        if (!nonEmpty(it.Name)) return false;
-        if (!nonEmpty(it.Count)) return false;
-      }
-    }
-    return true;
+    return !tradeGroups?.length || confirmedTrades(tradeGroups);
   }, [tradeGroups, canGoNextFromInfo]);
 
   const hasDraftPoint = useMemo(() => Array.isArray(draftPoint) && draftPoint.length >= 1, [draftPoint.length]);

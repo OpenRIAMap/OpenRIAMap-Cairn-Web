@@ -6,9 +6,9 @@ import {omitOptionalFieldValues} from './optionalFieldValues';
 import { readMultipartGeometry, validateMultipartGeometry } from '../core/geometry/multipartGeometry';
 
 /** Prepare the complete batch before the map mutates any layer. */
-export function prepareNativeWorkflowCommit(config: ConfigPackageV3, workflow: WorkflowDefinition, outputs: V3WorkflowRunResult, world: string) {
-  if ((workflow.outputs.some(output=>output.when)||workflow.steps.some(step=>step.when))&&!outputs.executionSlots) throw new Error('条件输出缺少实际求值上下文。');
-  const expected=activeOutputIds(workflow,outputs.executionSlots??{});
+export function prepareNativeWorkflowCommit(config: ConfigPackageV3, workflow: WorkflowDefinition, outputs: V3WorkflowRunResult, world: string, slots = outputs.executionSlots) {
+  if ((workflow.outputs.some(output=>output.when)||workflow.steps.some(step=>step.when))&&!slots) throw new Error('条件输出缺少实际求值上下文。');
+  const expected=activeOutputIds(workflow,slots??{});
   if (!expected.length || outputs.length !== expected.length || outputs.some(output=>!expected.includes(output.outputId)) || new Set(outputs.map(output => output.outputId)).size !== outputs.length) throw new Error('工作流输出数量/身份不完整。');
   const cleaned=outputs.map(output=>({...output,record:omitOptionalFieldValues(config,output.classification,output.record)}));
   const issues = validateV3WorkflowRecords(config, workflow, cleaned);

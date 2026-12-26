@@ -12,13 +12,15 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
   assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,44);
-  const original=actual.coverage.filter(x=>!['test-core-configuration','test-core-data-view'].includes(x.testId));
+  const original=actual.coverage.filter(x=>!['test-core-configuration','test-core-data-view','test-core-workflow'].includes(x.testId));
   assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
     ['scripts/config-tools/test-core-configuration.ts']);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-data-view').map(x=>x.path),
     ['scripts/config-tools/test-core-data-view.ts']);
-  for(const path of ['src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-workflow').map(x=>x.path),
+    ['scripts/config-tools/test-core-workflow.ts']);
+  for(const path of ['src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
     const plan=select(actual,[{status:'M',path}]);
     assert.equal(plan.tests.length,actual.tests.length);
   }
