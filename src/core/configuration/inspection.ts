@@ -5,7 +5,7 @@ import {operationParts} from './modules';
 import type {Base} from './material';
 import {identifier} from './material';
 import type {Conflict,Decisions,Patch} from './patches';
-import {enabled} from './availability';
+import {enabled} from '../foundation/workflowAvailability';
 import {requiredDefinitions,type Graph} from './dependencies';
 
 export interface Candidate {

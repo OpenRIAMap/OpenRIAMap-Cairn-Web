@@ -36,6 +36,13 @@ function ok<T>(r:Result<T>):T {
 function error(r:Result<unknown>,code:string){
   assert(r.diagnostics.some(x=>x.code===code),JSON.stringify(r.diagnostics));
 }
+if(process.argv[2]==='--reopen-plan'){
+  const other=createConfigurationRuntime(project,host);
+  const reopened=ok(await other.reopenLocalPlan(readFileSync(0,'utf8'),choice));
+  assert.equal(reopened.effectiveSha256,process.argv[3]);
+  assert.equal(other.current,undefined);
+  process.exit(0);
+}
 function patch(packageId:string,module:Patch['module'],...operations:Change[]):Patch{
   return {format:'config.patch/1',baseSha256:identity.configSha256,projectId:project.projectId,scope:'project',packageId,module,dependsOn:[],operations};
 }
@@ -201,6 +208,16 @@ assert.equal(grouped.effective.application?.titles?.tabTitle,original.applicatio
 assert.equal(grouped.effective.application?.titles?.mapTitle,'same');
 const tab=(id:string,value:string)=>patch(id,'settings',{op:'set',targetId:'map',path:'/titles/tabTitle',value});
 const tabC=tab('c','charlie');
+{
+  const edited=structuredClone(group);edited.operations[1]={...edited.operations[1],value:'changed'};
+  const invalidated=ok(await runtime.prepare(base,[edited,left],choice,grouped.decisions));
+  assert.equal(invalidated.conflicts[0].reason,'review-required');
+  const dependent={...left,dependsOn:['c']};
+  const picked=ok(await runtime.prepare(base,[dependent,title('b','other'),tabC],choice,{modules:{settings:'left'}}));
+  assert.equal(picked.conflicts.length,0);
+  const updated=ok(await runtime.prepare(base,[dependent,title('b','other'),tab('c','changed')],choice,picked.decisions));
+  assert.equal(updated.conflicts[0].reason,'review-required');
+}
 const parent=patch('parent','settings',{op:'set',targetId:'map',path:'/titles',value:{mapTitle:'parent',tabTitle:'parent'}});
 const pathMap='/application/titles/mapTitle',pathTab='/application/titles/tabTitle';
 for(const [a,b,c] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
@@ -222,13 +239,7 @@ for(const [a,b,c] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
   const plan=ok(await source.prepare(base,pair,choice,{items:{[pathMap]:'left',[pathTab]:'c'}}));
   ok(source.activate(plan,ok(source.inspect(plan,scope)),0));
   const raw=source.exportLocalPlan();
-  if(process.argv.includes('--reopen-plan')){
-    const reopened=ok(await other.reopenLocalPlan(readFileSync(0,'utf8'),choice));
-    assert.equal(reopened.effectiveSha256,plan.effectiveSha256);
-    assert.equal(other.current,undefined);
-    process.exit(0);
-  }
-  const child=spawnSync(process.execPath,['--import','tsx',process.argv[1],'--reopen-plan'],{input:raw,encoding:'utf8'});
+  const child=spawnSync(process.execPath,['--import','tsx',process.argv[1],'--reopen-plan',plan.effectiveSha256],{input:raw,encoding:'utf8'});
   assert.equal(child.status,0,child.stderr);
   const again=ok(await other.reopenLocalPlan(raw,choice));
   assert.equal(again.effectiveSha256,plan.effectiveSha256);

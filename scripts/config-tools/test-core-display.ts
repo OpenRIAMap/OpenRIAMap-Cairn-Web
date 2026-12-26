@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {createContext} from '../../src/core/foundation/context';
 import type {Result} from '../../src/core/foundation/diagnostics';
 import {createDisplay,displaySource,contains,tradeRows,floorVisible,screenVisible,applyOverrides,
-  type Feature,type Measures,type State} from '../../src/core/display';
+  placementPayload,type Feature,type Measures,type State} from '../../src/core/display';
 import {compareDisplay} from '../../src/hosts/ria/display';
 
 const read=(path:string)=>JSON.parse(readFileSync(path,'utf8'));
@@ -162,7 +162,10 @@ const reopened=ok(api.layout([plan],m));
 assert.deepEqual(reopened.accepted,first.accepted);
 assert(dense.rejected.some(d=>d.reason==='densityLimit'));
 for(const frame of [first,tied,isolated,dense,blank,reopened]){
-  const copy=JSON.parse(JSON.stringify(frame)) as typeof first;
+  const wire=JSON.parse(JSON.stringify(placementPayload(frame)));
+  const {hits,nextState,...properties}=wire;
+  const copy={...properties,next:nextState,targets:hits} as typeof first;
+  assert.deepEqual(copy,JSON.parse(JSON.stringify(frame)));
   assert.deepEqual([...new Set(copy.accepted.map(d=>d.uid))],copy.drawn);
   assert.equal(new Set([...copy.accepted,...copy.rejected].map(d=>d.uid+'/'+d.part)).size,
     (new Set([...copy.accepted,...copy.rejected].map(d=>d.uid)).size)*3);

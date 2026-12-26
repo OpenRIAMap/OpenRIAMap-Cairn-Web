@@ -1,4 +1,4 @@
-import {enabled,inScope} from '../configuration/availability';
+import {enabled,inScope} from '../foundation/workflowAvailability';
 import type {Result} from '../foundation/diagnostics';
 import type {ClassificationPath,ConfigPackageV3,WorkflowDefinition,WorkflowStep} from '../foundation/types';
 import type {MultipartGeometry,MultipartCoord} from '../foundation/geometry';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {bindWorkflowScope} from '../../src/core/configuration/availability';
+import {bindWorkflowScope} from '../../src/core/foundation/workflowAvailability';
 import {createContext} from '../../src/core/foundation/context';
 import type {Result} from '../../src/core/foundation/diagnostics';
 import type {ConfigPackageV3} from '../../src/core/foundation/types';
@@ -140,6 +140,16 @@ function readGroup(group:typeof multiResult){
   return result;
 }
 assert.deepEqual(readGroup(multiResult).byId.second.record,records[1]);
+{
+  // Inserting a disabled output ahead of two same-class outputs cannot shift their IDs.
+  const optional=structuredClone(dual),definition=optional.workflows.find(w=>w.id===task.flowRef)!;
+  definition.outputs.unshift({...structuredClone(output),id:'not-selected',when:{token:'NEVER_ENTERED',operator:'present'}});
+  const filtered=createWorkflow(binding,optional,riaWorkflowRules(optional));
+  const evaluated=ok(filtered.evaluate(task,both));
+  const result=ok(filtered.complete(task,both));
+  assert.deepEqual(evaluated.outputs,[flow.outputs[0].id,'second']);
+  assert.deepEqual(Object.keys(readGroup(result).byId),evaluated.outputs);
+}
 assert.equal(records.length,2);
 assert.notEqual(records[0].ID,records[1].ID);
 assert.deepEqual(records[1].CoordP,[[1,62,3]]);
@@ -261,8 +271,8 @@ const saved=ok(sessions.save(task,progress));
   disabled.application!.workflowAvailability!.zth=disabled.application!.workflowAvailability!.zth.filter(id=>id!==task.flowRef);
   const handle=ok(createContext({projectId:config.projectId,environmentId:'test',locale:'zh-CN',
     hostApiVersion:'1.0.0',selection:ops},{clock:{now:()=>0},worlds:config.application!.worlds,supportedOperations:ops}));
-  bindWorkflowScope(handle,{mode:'partial',operations:ops,worldIds:['zth'],objects:{},requireCompleteData:false},disabled);
-  const paused=createSessions({...binding,context:handle},port);
+  const scoped=bindWorkflowScope(handle,{worldIds:['zth'],objects:{}},disabled);
+  const paused=createSessions({...binding,context:scoped},port);
   const raw=JSON.stringify(saved);
   assert.equal(ok(paused.resume(raw,task,'archive')).original,raw);
   const limited=paused.resume(raw,task,'continue');
@@ -319,6 +329,20 @@ const expected=new Map([
   ['external-trp-integrated',['create','L0 L1 L2','L0 L1','L2']],
   ['v3-editor-trp-external',['edit','L0 L2','L0','L2']],
 ]);
+function verifyLevels(flowId:string,direction:string,levels:readonly string[]){
+  const oracle=expected.get(flowId);
+  const index=['intent','send','receive','takeover'].indexOf(direction);
+  assert(oracle&&index>0);
+  assert.deepEqual([...levels].sort(),oracle[index].split(' ').filter(Boolean),flowId+' / '+direction);
+}
+function verifyPoint(step:{kind:string;pending?:string[]}){
+  assert.equal(step.kind,'next');
+  assert.deepEqual(step.pending,['a']);
+}
+assert.throws(()=>verifyLevels('external-trp-integrated','send',['L0','L2']),assert.AssertionError);
+assert.throws(()=>verifyLevels('external-trp-integrated','receive',['L2']),assert.AssertionError);
+assert.throws(()=>verifyLevels('v3-editor-trp-external','send',['L0','L1','L2']),assert.AssertionError);
+assert.throws(()=>verifyPoint({kind:'next',pending:[]}),assert.AssertionError);
 const matrix=[];
 const seen=new Set<string>();
 for(const flow of config.workflows.filter(x=>x.mode==='external')){
@@ -333,7 +357,8 @@ for(const flow of config.workflows.filter(x=>x.mode==='external')){
   for(const direction of ['send','receive','takeover'] as const){
     const actual=ok(ext.describeSupport(flow.id,intent,direction));
     const required=oracle[index++].split(' ').filter(Boolean);
-    assert.deepEqual([...actual.levels].sort(),required,flow.id+' / '+direction);
+    assert.equal(actual.direction,direction);
+    verifyLevels(flow.id,direction,actual.levels);
     for(const level of ['L0','L1','L2','L3'] as const)if(!required.includes(level))
       denied(ext.invoke({...request,direction,level}),'EXTERNAL_STATE_UNSUPPORTED');
     matrix.push(actual);
@@ -352,7 +377,7 @@ for(const flow of config.workflows.filter(x=>x.mode==='external')){
     const reply=ok(ext.invoke(send));
     if(reply.kind!=='next')throw Error('point step missing');
     assert.equal(reply.partText,pointText);
-    assert.deepEqual(reply.pending,['a']);
+    verifyPoint(reply);
     if(process.argv.includes('--send-point')){
       console.log('TRP_PART='+reply.partText);
       process.exit(0);

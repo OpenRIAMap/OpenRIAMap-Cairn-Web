@@ -1,4 +1,4 @@
-import {inScope} from '../configuration/availability';
+import {inScope} from '../foundation/workflowAvailability';
 import type {Result} from '../foundation/diagnostics';
 import {copy,freeze} from '../configuration/material';
 import {reply,permitted,text,instant,type Binding,type Intent,type RecordData,type Task} from './operation';

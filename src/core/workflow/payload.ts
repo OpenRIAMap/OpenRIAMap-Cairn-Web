@@ -33,7 +33,7 @@ export function formDetails(flow:WorkflowDefinition){
   for(const output of flow.outputs)for(const a of output.assignments){
     const tokens=[...workflowExpressionTokens(parseWorkflowExpression(a.expression)),...(a.when?[a.when.token]:[])];
     for(const token of new Set(tokens)){
-      const id=/^ID_(\d+)$/.exec(token);
+      const id=/^(?:ID|Class|Kind|Skind|Skind2)_(\d+)$/.exec(token);
       const source=id?flow.outputs[Number(id[1])-1]:flow.outputs.find(o=>token===o.id+'.ID');
       if(source&&source.id!==output.id)dependencies.push({outputId:output.id,target:a.target,sourceOutputId:source.id});
     }

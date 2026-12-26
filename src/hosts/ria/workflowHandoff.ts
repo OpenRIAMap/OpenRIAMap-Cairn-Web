@@ -1,4 +1,4 @@
-import {enabled} from '../../core/configuration/availability';
+import {enabled} from '../../core/foundation/workflowAvailability';
 import {isPart,type Session} from '../../core/workflow/exchange';
 import type {createSessions} from '../../core/workflow/session';
 import {copy,equal,record,readJson} from '../../core/configuration/material';

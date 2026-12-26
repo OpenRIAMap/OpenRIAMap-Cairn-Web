@@ -1,7 +1,7 @@
 import {copy,digest,equal,freeze,readJson,record} from '../configuration/material';
 import type {Result} from '../foundation/diagnostics';
 import {isSession,isPart,safeRef,type Fields,type Attachment,type Session,type Part} from './exchange';
-import {inScope} from '../configuration/availability';
+import {inScope} from '../foundation/workflowAvailability';
 import {text,permitted,reply,type Binding,type Task} from './operation';
 
 export interface Dispatch {

@@ -24,6 +24,11 @@ export interface Placement {
   frameRef:string; viewRef:string; projectionRef:string; fontRef:string; measurementRef:string;
   drawn:string[]; targets:Target[];
 }
+/** Wire names for S01. Reuse the existing collections instead of duplicating
+ * hit shapes and placement history in every frame. */
+export function placementPayload({targets,next,...frame}:Placement){
+  return {...frame,hits:targets,nextState:next};
+}
 type Request=SolverRequest<XY,XY,never>;
 class Pending extends Error {
   constructor(readonly item:string){super('MEASUREMENT_PENDING');}
@@ -134,7 +139,8 @@ const realm=Math.random().toString(36).slice(2);
 let serial=0;
 export function createLayout(binding:Binding) {
   const owner=[realm,binding.context.instanceId,binding.context.generation,++serial].join('/');
-  let frame=0,active:Placement|undefined,closed=false;
+  type Active=Pick<Placement,'frame'|'frameRef'|'viewRef'|'measurementRef'|'projectionRef'|'fontRef'|'targets'>&{basis:string};
+  let frame=0,active:Active|undefined,closed=false;
   const release=()=>{active=undefined;closed=true;};
   const detach=binding.context.onDispose(release);
   const result=(op:string)=>reply('display.layout',op,binding.contextRef,binding.worldId);
@@ -165,7 +171,8 @@ export function createLayout(binding:Binding) {
       const placed=copyData<Placement>({format:'display.placement/1',frame:frame+1,frameRef,
         viewRef:m.viewRef,projectionRef:m.projectionRef,fontRef:m.fontRef,measurementRef:m.measurementRef??frameRef,
         next:{basis,history},...data});
-      active=copyData(placed);
+      active={frame:placed.frame,frameRef,basis,viewRef:placed.viewRef,measurementRef:placed.measurementRef,
+        projectionRef:placed.projectionRef,fontRef:placed.fontRef,targets:copyData(placed.targets)};
       frame++;
       return r.ok(placed);
     }catch(e){
@@ -177,7 +184,7 @@ export function createLayout(binding:Binding) {
     if(closed||!active||!permitted(binding,'display.layout.hit')||placement?.frame!==active.frame||
        placement.frameRef!==active.frameRef||placement.measurementRef!==active.measurementRef||
        placement.viewRef!==active.viewRef||placement.projectionRef!==active.projectionRef||placement.fontRef!==active.fontRef||
-       placement.next?.basis!==active.next.basis||!finitePoint(pointPx))return r.fail('LAYOUT_CONTEXT_MISMATCH');
+       placement.next?.basis!==active.basis||!finitePoint(pointPx))return r.fail('LAYOUT_CONTEXT_MISMATCH');
     return r.ok(hits(active.targets,pointPx));
   }
   return {layout,hit,dispose(){detach();release();}};

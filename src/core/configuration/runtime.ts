@@ -1,4 +1,4 @@
-import {bindWorkflowScope,inScope} from './availability';
+import {bindWorkflowScope,inScope} from '../foundation/workflowAvailability';
 import {createProjectLifetime,CONTEXT_API_VERSION,type ProjectInput,type ContextHandle} from '../foundation/context';
 import type {ConfigPackageV3} from '../foundation/types';
 import type {ContextBinding} from '../foundation/binding';
@@ -204,8 +204,7 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       live(candidate);
       const advanced=lifetime({...project,selection:binding.scope},{clock:host.clock,worlds:app?.worlds,supportedOperations:binding.scope});
       if(advanced.status!=='ok')throw Error('CONTEXT_INVALID');
-      context=advanced.value;
-      bindWorkflowScope(context,report.scope,candidate.effective);
+      context=bindWorkflowScope(advanced.value,report.scope,candidate.effective);
       active=Object.freeze({binding,context,candidate,report,settings});
       busy=true;
       try{
