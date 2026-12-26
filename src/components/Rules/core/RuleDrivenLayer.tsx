@@ -262,8 +262,31 @@ function setNativeSymbolVisible(root: L.LayerGroup, bundle: LayerBundle, visible
   }
 }
 
+// A hidden part can be absent from its Leaflet group but still belong to
+// this bundle. Dispose each part only when the bundle is permanently retired.
+function disposeMainSymbols(bundle: LayerBundle) {
+  disposeSymbolLayer(bundle.main);
+  if (bundle.nativeMainRoot === bundle.main && bundle.main instanceof L.LayerGroup) {
+    for (const part of bundle.nativeMainParts ?? []) {
+      if (!bundle.main.hasLayer(part)) disposeSymbolLayer(part);
+    }
+  }
+  bundle.nativeMainRoot = undefined;
+  bundle.nativeMainParts = undefined;
+}
+
+function disposeSymbolCache(cache: Map<string, LayerBundle>) {
+  for (const bundle of cache.values()) {
+    disposeMainSymbols(bundle);
+    if (bundle.midpoint) disposeMainSymbols(bundle.midpoint);
+    if (bundle.label) disposeSymbolLayer(bundle.label);
+  }
+  cache.clear();
+}
+
 function removeMidpoint(root:L.LayerGroup, bundle:LayerBundle) {
   if (!bundle.midpoint) return;
+  disposeMainSymbols(bundle.midpoint);
   root.removeLayer(bundle.midpoint.main);
   if (bundle.midpoint.hitProxy) root.removeLayer(bundle.midpoint.hitProxy);
   bundle.midpoint = undefined;
@@ -1677,6 +1700,11 @@ export default function RuleDrivenLayer(props: Props) {
   }, []);
 
   const cacheRef = useRef<Map<string, LayerBundle>>(new Map());
+  // Visibility toggles only detach the root. Unmount retires its icons.
+  useEffect(() => {
+    const cache = cacheRef.current;
+    return () => disposeSymbolCache(cache);
+  }, []);
   const nativePlacementRef = useRef(new Map<string, { signature: string; placed: PlacedLabel; anchor: L.LatLng; center: L.LatLng; zoom: number; size?: { x: number; y: number; w: number; h: number }; labelSize?: { x: number; y: number; w: number; h: number } }>());
   const livePlacementRef = useRef(false);
   const allRecordsRef = useRef<FeatureRecord[]>([]);
@@ -2267,8 +2295,7 @@ export default function RuleDrivenLayer(props: Props) {
     }
 
     // 新的筛选结果 → 清空缓存，让渲染逻辑重新建 layer（避免旧 layer 残留）
-    for(const bundle of cacheRef.current.values()){disposeSymbolLayer(bundle.main);if(bundle.midpoint)disposeSymbolLayer(bundle.midpoint.main);if(bundle.label)disposeSymbolLayer(bundle.label);}
-    cacheRef.current.clear();
+    disposeSymbolCache(cacheRef.current);
     rootRef.current?.clearLayers();
 
     // ✅ 保持高亮图层组始终挂载（clearLayers 会移除它）
@@ -5021,6 +5048,7 @@ function updateLayerBundle(
     if (bundle.hitProxy && root.hasLayer(bundle.hitProxy)) root.removeLayer(bundle.hitProxy);
     const fresh = createLayerBundle(r, symbol, ctx, store, projection, onLabelClick, viewportWorldRectXZ, assistPickActive, deletePickActive, displayPlan, featureInteractionSuppressed);
     if (!fresh) return false;
+    disposeMainSymbols(bundle);
     bundle.main = fresh.main;
     bundle.label = fresh.label;
     bundle.kind = fresh.kind;
@@ -5183,6 +5211,7 @@ function updateLayerBundle(
         featureInteractionSuppressed,
       );
       if (!newBundle) return;
+      disposeMainSymbols(bundle);
       bundle.main = newBundle.main;
       bundle.label = newBundle.label;
       bundle.kind = newBundle.kind;
@@ -5296,6 +5325,7 @@ function updateLayerBundle(
       featureInteractionSuppressed,
     );
     if (!newBundle) return;
+    disposeMainSymbols(bundle);
     bundle.main = newBundle.main;
     bundle.label = newBundle.label;
     bundle.kind = newBundle.kind;
