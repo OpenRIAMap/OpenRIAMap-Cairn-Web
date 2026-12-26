@@ -19,6 +19,7 @@ export type EffectiveRuleItemsResult = {
   overrideIds: Set<string>;
   deleteIds: Set<string>;
   signature: string;
+  sharedIndexKey: string;
   view: ViewIdentity;
   sourceRevision: string;
   overrideRevision: string;
@@ -33,7 +34,7 @@ export async function loadEffectiveRuleItemsForWorld(
   const view=ruleView(dataset,wid,opt?.purpose);
   const {enabled,overrideIds,deleteIds,revisions}=view;
   return {
-    worldId:wid,items:view.records,signature:view.key,view:view.identity,
+    worldId:wid,items:view.records,signature:view.key,sharedIndexKey:view.sharedIndexKey,view:view.identity,
     enabledTempSources:enabled,overrideIds,deleteIds,
     sourceRevision:enabled.length?revisions.sourceRevision:'',
     overrideRevision:enabled.length?revisions.overrideRevision:'',

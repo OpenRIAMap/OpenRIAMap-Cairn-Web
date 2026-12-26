@@ -1,7 +1,7 @@
 import {compareStableId} from '../foundation/values';
 import type {Result} from '../foundation/diagnostics';
 import {canUse, immutable, isSlice, receipts, sameSnapshot, text,
-  type Binding, type Cancellation, type DataSlice, type Purpose, type Row, type ViewIdentity} from './contract';
+  type Binding, type Snapshot, type Cancellation, type DataSlice, type Purpose, type Row, type ViewIdentity} from './contract';
 import {selectRecords} from './selection';
 
 export interface Ref {id?:string; oid?:string}
@@ -9,7 +9,7 @@ export interface RecordKey extends Ref {
   id:string; worldId:string; category?:string; label?:string; references?:readonly string[];
 }
 export type Describe=(row:Row,worldId:string)=>RecordKey;
-export type Overlay={id:string;revision:number;records:readonly Row[];remove:readonly Ref[];replace:readonly Ref[]};
+export type Overlay={base:Snapshot;id:string;revision:number;records:readonly Row[];remove:readonly Ref[];replace:readonly Ref[]};
 export type Filter={category?:string;search?:string;references?:string;order?:'source'|'id';limit?:number};
 export type Page={records:readonly Row[];nextCursor?:string};
 export type Match={record?:Row;deleted:boolean};
@@ -71,6 +71,7 @@ export function createViews(input:Binding,describe:Describe){
       if(overlay){
         if(purpose==='formal'||!Array.isArray(overlay.remove)||!Array.isArray(overlay.replace)||!Array.isArray(overlay.records))
           return r.fail('VIEW_INVALID');
+        if(!overlay.base||!sameSnapshot(slice,overlay.base))return r.fail('SNAPSHOT_MISMATCH');
         for(const [refs,target]of [[overlay.remove,removed],[overlay.replace,replaced]] as const){
           for(const ref of refs){
             const position=original.locate(ref);

@@ -51,8 +51,12 @@ const first=ok(formal.query({order:'id',limit:1}));
 assert.equal(first.records[0].ID,'a');
 assert.equal(ok(formal.query({order:'id',limit:1},first.nextCursor)).records[0].ID,'b');
 rejected(formal.query({limit:1},first.nextCursor),'VIEW_STALE');
-const overlay={id:'draft',revision:1,remove:[{id:'road-main',oid:'Z1'}],replace:[],records:[]};
+const overlay={base:{contextRef:source.contextRef,worldId:'zth',sourceRef:'origin',snapshotRef:'release73',
+  scope:'roads',worldVersion:69},id:'draft',revision:1,remove:[{id:'road-main',oid:'Z1'}],replace:[],records:[]};
 rejected(views.openView(source,overlay,'formal'),'VIEW_INVALID');
+for(const drift of [{sourceRef:'backup'},{worldVersion:70},{scope:'other'},{snapshotRef:'release74'},
+  {worldId:'eden'},{contextRef:'other'}])
+  rejected(views.openView(source,{...overlay,base:{...overlay.base,...drift}},'preview'),'SNAPSHOT_MISMATCH');
 const preview=ok(views.openView(source,overlay,'preview'));
 assert(ok(preview.lookup({oid:'Z1'})).deleted);
 assert.equal(ok(preview.query({search:'测试道路'})).records.length,0);

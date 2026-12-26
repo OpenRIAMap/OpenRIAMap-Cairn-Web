@@ -46,7 +46,13 @@ export function ruleView(dataset:Partial<RuleWorldDataset>,worldId:string,
     id:JSON.stringify([enabled.map(t=>t.uid),revisions]),revision:temporaryViewRevision(),
     groups:enabled.map(t=>t.items as Row[]),overrides:overrideIds,deleted:deleteIds,
   }:undefined;
-  const selection=selectRecords(ruleViewSource(dataset,worldId,configuration),
-    dataset.features??[],overlay,purpose,ruleId);
-  return {...selection,overrideIds,deleteIds,revisions,enabled};
+  const source=ruleViewSource(dataset,worldId,configuration);
+  const selection=selectRecords(source,dataset.features??[],overlay,purpose,ruleId);
+  // Only for derived indices paired with a signature of their configuration dependencies.
+  // A navigation toggle alone must not invalidate the shared station/line relationships.
+  const sharedIndexKey=source.snapshotRef.startsWith('local/')?selection.key:JSON.stringify([
+    source.projectId,source.environmentId,source.sourceRef,
+    {...selection.identity,contextRef:getApplicationContext().instanceId},
+  ]);
+  return {...selection,sharedIndexKey,overrideIds,deleteIds,revisions,enabled};
 }

@@ -93,8 +93,6 @@ export type RailNewIndex = {
 // Internal helpers
 // ------------------------------
 
-const RULE_ITEMS_CACHE = new Map<string, any[]>();
-const RULE_ITEMS_PENDING = new Map<string, Promise<any[]>>();
 const RAIL_INDEX_CACHE = new Map<string, RailNewIndex>();
 
 function str(v: any): string {
@@ -199,25 +197,8 @@ async function loadRuleItems(worldId: string): Promise<{ items: any[]; cacheKey:
   };
 
   const effective = await loadEffectiveRuleItemsForWorld(wid);
-  const cacheKey = makeRuleCacheKey(wid, merged, effective.signature);
-  const cached = RULE_ITEMS_CACHE.get(cacheKey);
-  if (cached) return { items: cached, cacheKey };
-
-  const pending = RULE_ITEMS_PENDING.get(cacheKey);
-  if (pending) return { items: await pending, cacheKey };
-
-  const p = (async () => {
-    const items = effective.items;
-    RULE_ITEMS_CACHE.set(cacheKey, items);
-    return items;
-  })();
-
-  RULE_ITEMS_PENDING.set(cacheKey, p);
-  try {
-    return { items: await p, cacheKey };
-  } finally {
-    RULE_ITEMS_PENDING.delete(cacheKey);
-  }
+  const cacheKey = makeRuleCacheKey(wid, merged, effective.sharedIndexKey);
+  return {items:effective.items,cacheKey};
 }
 
 function normalizeCssColor(input: any, fallback = '#999999'): string {
