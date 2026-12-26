@@ -43,6 +43,7 @@ export class FeatureStore {
   public readonly lineColorIndex: Record<string, string> = {};
   private readonly railway:Record<RailwayRole,FeatureRecord[]>={lines:[],platforms:[],stationAreas:[],stations:[],turnouts:[],displayLines:[],platformFootprints:[]};
   private readonly configuration?:ConfigPackageV3;
+  get worlds() { return this.configuration?.application?.worlds; }
 
   constructor(records: FeatureRecord[], options?:{configuration?:ConfigPackageV3;railwaySelectors?:RailwaySelectors;railwayRecords?:FeatureRecord[]}) {
     this.all = records;

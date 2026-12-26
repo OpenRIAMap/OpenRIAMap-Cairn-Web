@@ -496,11 +496,11 @@ var require_stream_writable = __commonJS({
       this.corkedRequestsFree = new CorkedRequest(this);
     }
     WritableState.prototype.getBuffer = function getBuffer() {
-      var current2 = this.bufferedRequest;
+      var current = this.bufferedRequest;
       var out = [];
-      while (current2) {
-        out.push(current2);
-        current2 = current2.next;
+      while (current) {
+        out.push(current);
+        current = current.next;
       }
       return out;
     };
@@ -2464,7 +2464,7 @@ var require_lib2 = __commonJS({
         return this.resolve([]);
       }
       var values2 = new Array(len);
-      var resolved2 = 0;
+      var resolved = 0;
       var i = -1;
       var promise = new this(INTERNAL);
       while (++i < len) {
@@ -2480,7 +2480,7 @@ var require_lib2 = __commonJS({
         });
         function resolveFromAll(outValue) {
           values2[i2] = outValue;
-          if (++resolved2 === len && !called) {
+          if (++resolved === len && !called) {
             called = true;
             handlers.resolve(promise, values2);
           }
@@ -9776,8 +9776,8 @@ function parseFeatureOid(value) {
   if (typeof value !== "string") return void 0;
   const match = /^([A-Z]+)([1-9][0-9]*)$/.exec(value);
   if (!match) return void 0;
-  const sequence = Number(match[2]);
-  if (Number.isSafeInteger(sequence)) return { prefix: match[1], sequence };
+  const sequence2 = Number(match[2]);
+  if (Number.isSafeInteger(sequence2)) return { prefix: match[1], sequence: sequence2 };
 }
 function indexFeatureIdentity(rows) {
   const byOid = /* @__PURE__ */ new Map(), byId = /* @__PURE__ */ new Map();
@@ -9875,7 +9875,7 @@ function railwayModel(config) {
   return model?.version === "rail-v2" ? model : void 0;
 }
 
-// src/configStudio/classificationScope.ts
+// src/core/foundation/classificationScope.ts
 var levels = ["class", "kind", "skind", "skind2"];
 function classificationContains(parent, child) {
   return levels.every((level) => !parent[level] || parent[level] === child[level]);
@@ -10504,6 +10504,14 @@ function tableValueErrors(table, value, required = false) {
   return errors;
 }
 
+// src/core/foundation/geometry.ts
+function flattenMultipartCoordinates(geometry) {
+  if (!geometry) return [];
+  if (geometry.type === "Point") return geometry.parts;
+  if (geometry.type === "LineString") return geometry.parts.flat();
+  return geometry.parts.flat(2);
+}
+
 // src/core/geometry/multipartGeometry.ts
 var DEFAULT_GEOMETRY_Y = -64;
 var isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
@@ -10642,12 +10650,6 @@ function multipartGeometryFromSinglePath(type, coords) {
   if (type === "Point") return { type, parts: normalized };
   if (type === "LineString") return { type, parts: [normalized] };
   return { type, parts: [[normalized]] };
-}
-function flattenMultipartCoordinates(geometry) {
-  if (!geometry) return [];
-  if (geometry.type === "Point") return geometry.parts;
-  if (geometry.type === "LineString") return geometry.parts.flat();
-  return geometry.parts.flat(2);
 }
 function signedArea(ring) {
   let area = 0;
@@ -11267,10 +11269,12 @@ function recordClassificationEligible(config, path2, geometry) {
   return hasCategoryNode(config, path2) && (config.contractRevision >= 15 || !hasDescendants(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
 }
 
+// src/hosts/ria/tileProxies.ts
+var REGISTERED_TILE_PROXIES = [{ id: "ria-satellite", name: "RIA Satellite \u540C\u6E90\u4EE3\u7406", target: "https://satellite.ria.red/map/", path: "/api/dynmap/" }];
+
 // src/core/project/applicationResources.ts
 var DYNMAP_FLAT_PRESET = { id: "dynmap-flat", worldToMap: [4, 0, 0, 0, 0, -4, 0, 1, 0], mapToWorld: [0.25, 0, 0, 0, 0, 1, 0, -0.25, 0], mapzoomin: 2, mapzoomout: 3, tileSize: 128, tilescale: 0 };
 var DEFAULT_TILE_SETTINGS = { prefix: "flat", imageFormat: "jpg", extraZoomLevels: 2, minNativeZoom: -2, maxNativeZoom: 3, maxRetries: 3, retryDelay: 1e3 };
-var REGISTERED_TILE_PROXIES = [{ id: "ria-satellite", name: "RIA Satellite \u540C\u6E90\u4EE3\u7406", target: "https://satellite.ria.red/map/", path: "/api/dynmap/" }];
 var isWorldGroups = (sources) => "kind" in sources && sources.kind === "world-groups";
 var escape = (value) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 function attributionMarkup(value) {
@@ -12117,7 +12121,7 @@ function richTextProblems(value) {
   return [...new Set(errors)];
 }
 
-// src/core/project/buttonVisualCatalog.ts
+// src/core/foundation/buttonVisualCatalog.ts
 var BUTTON_ICONS = [
   ["train", "\u94C1\u8DEF"],
   ["route", "\u9053\u8DEF"],
@@ -12371,29 +12375,34 @@ function validateExternalEditBinding(workflow) {
   return [];
 }
 
-// src/configStudio/lookupTables.ts
-function referencedField(config, ref) {
-  const node = config.nodes.find((node2) => node2.nodeId === ref.nodeId);
-  const matches = node ? resolveEffectiveFields(config, node.path).filter((field) => field.fieldId === ref.fieldId) : [];
-  return matches.length === 1 ? matches[0] : void 0;
-}
-function effectiveOptionTable(config, owner) {
+// src/core/foundation/lookup.ts
+function effectiveOptionTable(config, owner, resolveField) {
   if (owner.optionsFieldRef) {
-    if (!("nodes" in config)) return { valueType: owner.optionValueType ?? "string", rows: [] };
-    const field = referencedField(config, owner.optionsFieldRef);
+    if (!resolveField) return { valueType: owner.optionValueType ?? "string", rows: [] };
+    const field = resolveField(owner.optionsFieldRef);
     return field ? effectiveOptionTable(config, { ...field, optionsFieldRef: void 0 }) : { valueType: owner.optionValueType ?? "string", rows: [] };
   }
   const table = owner.optionsTableId ? config.lookupTables?.find((table2) => table2.id === owner.optionsTableId) : void 0;
   if (owner.optionsTableId) return { valueType: table?.valueType ?? owner.optionValueType ?? "string", rows: table?.rows ?? [] };
   return owner.optionTable ?? { valueType: owner.optionValueType ?? "string", rows: owner.options ?? [] };
 }
+
+// src/configStudio/lookupTables.ts
+function referencedField(config, ref) {
+  const node = config.nodes.find((node2) => node2.nodeId === ref.nodeId);
+  const matches = node ? resolveEffectiveFields(config, node.path).filter((field) => field.fieldId === ref.fieldId) : [];
+  return matches.length === 1 ? matches[0] : void 0;
+}
+function effectiveOptionTable2(config, owner) {
+  return effectiveOptionTable(config, owner, "nodes" in config ? (ref) => referencedField(config, ref) : void 0);
+}
 function effectiveOptions(config, owner) {
-  const rows = effectiveOptionTable(config, owner).rows;
+  const rows = effectiveOptionTable2(config, owner).rows;
   return rows.map(({ value, label }) => ({ value, label }));
 }
 function effectiveOptionsOwner(config, owner) {
   if (!owner.optionsFieldRef && !owner.optionsTableId && !owner.optionTable) return owner;
-  const table = effectiveOptionTable(config, owner);
+  const table = effectiveOptionTable2(config, owner);
   return { ...owner, options: effectiveOptions(config, owner), optionValueType: table.valueType };
 }
 function cardOptionsOwner(item) {
@@ -12454,7 +12463,7 @@ function validateLookupTables(config, includeNodes = true) {
     const check = (owner, path2, expected, defaultValue) => {
       if ([Boolean(owner.optionsFieldRef), Boolean(owner.optionsTableId), Boolean(owner.optionTable)].filter(Boolean).length > 1) error(path2, "\u526F\u672C\u3001\u5B57\u6BB5\u5BF9\u7167\u548C\u516C\u5171\u8868\u53EA\u80FD\u9009\u62E9\u4E00\u79CD\u6765\u6E90\u3002");
       if ((owner.optionsTableId || owner.optionsFieldRef || owner.optionTable) && owner.options?.length) error(path2, "\u5BF9\u7167\u4E3B\u4F53\u6216\u7ED1\u5B9A\u4E0D\u80FD\u540C\u65F6\u4FDD\u5B58\u65E7\u5F0F\u72EC\u7ACB\u884C\u3002");
-      const table = effectiveOptionTable(config, owner), binding = owner.optionsTableId || owner.optionsFieldRef;
+      const table = effectiveOptionTable2(config, owner), binding = owner.optionsTableId || owner.optionsFieldRef;
       if (owner.optionsFieldRef && !referencedField(config, owner.optionsFieldRef)) error(path2, "\u7ED1\u5B9A\u5B57\u6BB5\u4E0D\u5B58\u5728\u6216\u5728\u8BE5\u5206\u7C7B\u4E2D\u4E0D\u518D\u6709\u6548\u3002", "lookup-field-reference-missing");
       if (binding && !table.rows.length) error(path2, "\u7ED1\u5B9A\u6765\u6E90\u4E3A\u7A7A\uFF0C\u5FC5\u987B\u624B\u52A8\u4FEE\u590D\u3002", "lookup-binding-empty");
       if (binding && owner.optionValueType && table.valueType !== owner.optionValueType) error(path2, "\u7ED1\u5B9A\u6765\u6E90\u7C7B\u578B\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u7ED1\u5B9A\u786E\u8BA4\u3002", "lookup-binding-type-changed");
@@ -12525,6 +12534,290 @@ function legacyExternalRoleBindings(config, workflow) {
     const hasChildren = Boolean(config?.nodes.some((node) => node.path.class === path2.class && (!path2.kind || node.path.kind === path2.kind) && Object.values(node.path).filter(Boolean).length > Object.values(path2).filter(Boolean).length));
     return [{ role, classificationGroup: { selectors: [{ id: "migrated-" + role, mode: role === "tradePoint" && hasChildren ? "leafDescendants" : "self", path: path2 }] } }];
   });
+}
+
+// src/core/foundation/diagnostics.ts
+function pointer(...parts) {
+  return parts.map((p) => "/" + String(p).replace(/~/g, "~0").replace(/\//g, "~1")).join("");
+}
+function diagnostic(code2, path2, recoverability) {
+  return { code: code2, path: path2, recoverability, severity: "error" };
+}
+
+// src/core/foundation/world.ts
+function selectWorld(worlds, dimensions, selector, intent) {
+  if (!selector || selector.by !== "default" && (selector.value === "" || selector.value == null)) {
+    return { error: "WORLD_REQUIRED" };
+  }
+  const matches = worlds.filter((world) => {
+    switch (selector.by) {
+      case "default":
+        return world.enabled && world.default;
+      case "id":
+        return world.id === selector.value;
+      case "prefix":
+        return world.prefix === selector.value;
+      case "dimension":
+        return world.id === dimensions.get(selector.value);
+      case "numericCode":
+        return Number.isSafeInteger(selector.value) && world.numericCode === selector.value;
+      case "label":
+        return Object.prototype.hasOwnProperty.call(world.label, selector.locale) && world.label[selector.locale] === selector.value;
+    }
+  });
+  if (!matches.length) return { error: "WORLD_UNKNOWN" };
+  if (matches.length > 1) return { error: "WORLD_AMBIGUOUS" };
+  if (!matches[0].enabled && intent !== "history") return { error: "WORLD_DISABLED" };
+  return { world: matches[0] };
+}
+function legacyWorldId(worlds, value) {
+  const raw = String(value ?? "").trim();
+  const folded = raw.toLowerCase();
+  return worlds.find((w) => w.id.toLowerCase() === folded || w.prefix.toLowerCase() === folded || String(w.numericCode) === raw || w.label.zh === raw || w.label.en && w.label.en === raw)?.id ?? (raw || worlds.find((w) => w.enabled && w.default)?.id || worlds.find((w) => w.enabled)?.id || "");
+}
+
+// src/core/foundation/context.ts
+var CONTEXT_API_VERSION = "1.0.0";
+var sequence = 0;
+function createContext(input, bindings, selection = input.selection) {
+  return createGeneration(input, bindings, selection, "context-" + ++sequence, 0);
+}
+function createProjectLifetime() {
+  let identity2;
+  return (input, bindings) => {
+    const previous = identity2;
+    const result = previous && previous.projectId === input.projectId && previous.environmentId === input.environmentId ? createGeneration(input, bindings, input.selection, previous.instanceId, previous.generation + 1) : createContext(input, bindings);
+    if (result.status === "ok") {
+      const { instanceId, projectId, environmentId, generation } = result.value;
+      identity2 = { instanceId, projectId, environmentId, generation };
+    }
+    return result;
+  };
+}
+function createGeneration(input, bindings, selection, instanceId, generation) {
+  const { projectId, environmentId, locale } = input;
+  let request = 0;
+  const receipt = (operation, worldId2) => {
+    const scope = { module: "context", operation, contextRef: instanceId };
+    if (worldId2 !== void 0) scope.worldId = worldId2;
+    return {
+      format: "operation.result/1",
+      requestId: instanceId + "/" + generation + "/" + ++request,
+      scope,
+      diagnostics: [],
+      allowedOperations: []
+    };
+  };
+  const failure = (operation, code2, path2) => ({
+    ...receipt(operation),
+    status: "unavailable",
+    diagnostics: [diagnostic(code2, path2, "rebind")]
+  });
+  if (input.hostApiVersion !== CONTEXT_API_VERSION) return failure("createContext", "API_INCOMPATIBLE", "/hostApiVersion");
+  if (![projectId, environmentId, locale].every((v) => typeof v === "string" && v.length > 0) || !Array.isArray(input.selection) || !Array.isArray(selection) || typeof bindings.clock?.now !== "function") {
+    return failure("createContext", "CONTEXT_INVALID", "");
+  }
+  const worlds = (bindings.worlds ?? []).map(({ id: id2, prefix, numericCode, label, enabled, default: primary }) => ({ id: id2, prefix, numericCode, label: { ...label }, enabled, default: primary }));
+  for (const [i, w] of worlds.entries()) {
+    if (typeof w.id !== "string" || !w.id || typeof w.prefix !== "string" || !w.prefix || typeof w.enabled !== "boolean" || !Number.isSafeInteger(w.numericCode)) {
+      return failure("createContext", "WORLD_INVALID", pointer("worlds", i));
+    }
+  }
+  const dimensions = new Map(Object.entries(bindings.dimensions ?? {}));
+  const selected = new Set(selection.filter((operation) => input.selection.includes(operation)));
+  const supported = new Set(bindings.supportedOperations ?? []);
+  const now = bindings.clock.now.bind(bindings.clock);
+  const listeners = /* @__PURE__ */ new Set();
+  const requests = /* @__PURE__ */ new Set();
+  let disposed = false;
+  let closing = false;
+  function assertLive() {
+    if (closing || disposed) throw Error("CONTEXT_DISPOSED");
+  }
+  const handle = {
+    instanceId,
+    projectId,
+    environmentId,
+    locale,
+    generation,
+    get disposed() {
+      return disposed;
+    },
+    now() {
+      assertLive();
+      const t = now();
+      if (!Number.isSafeInteger(t) || Math.abs(t) > 864e13) throw Error("CLOCK_INVALID");
+      return t;
+    },
+    resolveWorld(selector, intent) {
+      if (closing || disposed) return failure("resolveWorld", "CONTEXT_DISPOSED", "");
+      const found = selectWorld(worlds, dimensions, selector, intent);
+      if ("error" in found) {
+        if (found.error === "WORLD_REQUIRED") return {
+          ...receipt("resolveWorld"),
+          status: "missing",
+          missing: ["worldId"],
+          diagnostics: [diagnostic(found.error, "/selector", "supply")]
+        };
+        return failure("resolveWorld", found.error, "/selector");
+      }
+      const { id: id2, prefix, numericCode } = found.world;
+      return { ...receipt("resolveWorld", id2), status: "ok", value: { projectId, worldId: id2, prefix, numericCode } };
+    },
+    describeCapabilities(intent) {
+      if (closing || disposed) return failure("describeCapabilities", "CONTEXT_DISPOSED", "");
+      const value = (intent === void 0 ? [...selected] : [intent]).map((operation) => {
+        const reason = !selected.has(operation) ? "NOT_SELECTED" : !supported.has(operation) ? "DEPENDENCY_MISSING" : void 0;
+        return { operation, status: reason ? "unavailable" : "available", reasons: reason ? [reason] : [] };
+      });
+      return {
+        ...receipt("describeCapabilities"),
+        status: "ok",
+        value,
+        allowedOperations: value.filter((s) => s.status === "available").map((s) => s.operation)
+      };
+    },
+    begin(cancel) {
+      assertLive();
+      const stop = () => {
+        if (requests.delete(stop)) cancel();
+      };
+      requests.add(stop);
+      return {
+        get active() {
+          return !closing && !disposed && requests.has(stop);
+        },
+        cancel: stop,
+        finish(deliver) {
+          if (closing || disposed || !requests.delete(stop)) return false;
+          deliver();
+          return true;
+        }
+      };
+    },
+    onDispose(release) {
+      assertLive();
+      const stop = () => {
+        if (listeners.delete(stop)) release();
+      };
+      listeners.add(stop);
+      return stop;
+    },
+    resources: () => ({ subscriptions: listeners.size, requests: requests.size }),
+    dispose() {
+      if (closing || disposed) return;
+      closing = true;
+      let failed = false;
+      for (const stop of [...listeners, ...requests]) {
+        try {
+          stop();
+        } catch {
+          failed = true;
+        }
+      }
+      dimensions.clear();
+      worlds.length = 0;
+      selected.clear();
+      supported.clear();
+      disposed = true;
+      if (failed) throw Error("CONTEXT_RELEASE_FAILED");
+    }
+  };
+  return {
+    ...receipt("createContext"),
+    status: "ok",
+    value: Object.freeze(handle),
+    allowedOperations: ["resolveWorld", "describeCapabilities", "dispose"]
+  };
+}
+
+// src/core/project/applicationInstance.ts
+function createApplicationRuntime(host, initial) {
+  const createContext2 = createProjectLifetime();
+  const listeners = /* @__PURE__ */ new Set();
+  const guards = /* @__PURE__ */ new Set();
+  function bind(projectId, value) {
+    const definition = structuredClone(value);
+    const settings = resolveApplicationSettings(definition);
+    const operations = ["context.resolveWorld", "context.describeCapabilities"];
+    const result = createContext2({
+      projectId,
+      environmentId: host.environmentId,
+      locale: settings.preferences.language,
+      hostApiVersion: CONTEXT_API_VERSION,
+      selection: operations
+    }, { clock: host.clock, worlds: settings.worlds, supportedOperations: operations });
+    if (result.status !== "ok") throw Error(result.diagnostics[0].code);
+    return { context: result.value, definition, settings };
+  }
+  let current = bind(host.projectId, initial ?? host.defaults());
+  let generation = 0;
+  let closed = false;
+  function active() {
+    if (closed) throw Error("CONTEXT_DISPOSED");
+    return current;
+  }
+  function subscribe(items, value) {
+    active();
+    items.add(value);
+    return () => {
+      items.delete(value);
+    };
+  }
+  function applicationWorld2(id2) {
+    const { worlds } = active().settings;
+    const world = worlds.find((w) => w.id === id2) ?? worlds.find((w) => w.enabled && w.default) ?? worlds.find((w) => w.enabled);
+    if (!world) throw Error("\u6CA1\u6709\u5DF2\u542F\u7528\u4E16\u754C\u3002");
+    return world;
+  }
+  async function checkApplicationTransition2(next) {
+    const before = active();
+    if (JSON.stringify(next) === JSON.stringify(before.definition)) return;
+    for (const guard of guards) {
+      if (!await guard(next)) throw Error("\u603B\u4F53\u89C4\u5219\u5E94\u7528\u5DF2\u53D6\u6D88\uFF0C\u5F53\u524D\u5DE5\u4F5C\u533A\u8349\u7A3F\u4FDD\u6301\u539F\u72B6\u3002");
+      if (before !== active()) throw Error("STALE_GENERATION");
+    }
+  }
+  function applyApplicationSettings2(next, projectId = host.projectId) {
+    const value = next ?? host.defaults();
+    const before = active();
+    const issues = validateApplication(value);
+    if (issues.length) throw Error(issues.map((issue2) => issue2.message).join("\uFF1B"));
+    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition)) return;
+    current = bind(projectId, value);
+    const revision = ++generation;
+    let teardownError;
+    try {
+      before.context.dispose();
+    } catch (error) {
+      teardownError = error;
+    }
+    for (const listener of listeners) {
+      if (closed || revision !== generation) return;
+      listener();
+    }
+    if (!closed && revision === generation) host.onChange?.(revision);
+    if (teardownError) throw teardownError;
+  }
+  return {
+    getContext: () => active().context,
+    getApplicationSettings: () => active().settings,
+    getApplicationDefinition: () => active().definition,
+    getApplicationGeneration: () => generation,
+    subscribeApplication: (listener) => subscribe(listeners, listener),
+    registerApplicationGuard: (guard) => subscribe(guards, guard),
+    checkApplicationTransition: checkApplicationTransition2,
+    applyApplicationSettings: applyApplicationSettings2,
+    applicationWorld: applicationWorld2,
+    resources: () => ({ listeners: listeners.size, guards: guards.size, ...current.context.resources() }),
+    dispose() {
+      if (closed) return;
+      closed = true;
+      listeners.clear();
+      guards.clear();
+      current.context.dispose();
+    }
+  };
 }
 
 // project-config/packages/openriamap-ria/environment/ruleButtons.json
@@ -12866,7 +13159,7 @@ var worlds_default = {
   ]
 };
 
-// src/core/project/applicationDefaults.ts
+// src/hosts/ria/applicationDefaults.ts
 var centers = { zth: { x: -643, y: 35, z: -1562 }, laputa: { x: 272, y: 64, z: 104 } };
 var labels = { zth: "\u96F6\u6D32", eden: "\u4F0A\u7538", naraku: "\u5948\u843D\u6D32", houtu: "\u540E\u571F\u6D32", laputa: "\u62C9\u666E\u5854", yunduan: "\u4E91\u7AEF" };
 var prefixes = { zth: "Z", eden: "E", naraku: "N", houtu: "H", laputa: "L", yunduan: "Y" };
@@ -12902,20 +13195,36 @@ function defaultApplicationSettings() {
   };
 }
 
+// src/hosts/ria/host.ts
+var riaHost = {
+  projectId: "openriamap-ria",
+  environmentId: "web",
+  defaults: defaultApplicationSettings,
+  clock: { now: () => Date.now() }
+};
+
 // src/core/project/applicationRuntime.ts
-var current = defaultApplicationSettings();
-var resolved = resolveApplicationSettings(current);
-var getApplicationSettings = () => resolved;
-function applicationWorld(id2) {
-  const value = resolved.worlds.find((world) => world.id === id2) || resolved.worlds.find((world) => world.enabled && world.default) || resolved.worlds.find((world) => world.enabled);
-  if (!value) throw Error("\u6CA1\u6709\u5DF2\u542F\u7528\u4E16\u754C\u3002");
-  return value;
-}
+var page = createApplicationRuntime({
+  ...riaHost,
+  onChange(generation) {
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("cairn:application-change", { detail: { generation } }));
+  }
+});
+var {
+  getContext: getApplicationContext,
+  getApplicationSettings,
+  getApplicationDefinition,
+  getApplicationGeneration,
+  subscribeApplication,
+  registerApplicationGuard,
+  checkApplicationTransition,
+  applyApplicationSettings,
+  applicationWorld
+} = page;
 
 // src/core/project/worldIdentity.ts
-function normalizeRuleSourceWorldId(worldId2) {
-  const raw = String(worldId2 ?? "").trim(), worlds = getApplicationSettings().worlds;
-  return worlds.find((world) => world.id.toLowerCase() === raw.toLowerCase() || world.prefix.toLowerCase() === raw.toLowerCase() || String(world.numericCode) === raw || world.label.zh === raw || world.label.en && world.label.en === raw)?.id ?? (raw || applicationWorld("").id);
+function normalizeRuleSourceWorldId(worldId2, worlds) {
+  return legacyWorldId(worlds ?? getApplicationSettings().worlds, worldId2);
 }
 
 // src/configStudio/c21Workflow.ts
@@ -12968,7 +13277,7 @@ function standardTagFields(config, path2) {
   const result = table.rows.map((row2) => {
     const meta = row2.functionValue;
     if (!meta || typeof meta !== "object" || !("kind" in meta) || meta.kind !== "tagField") throw Error(`\u6807\u7B7E ${row2.value} \u7F3A\u5C11\u53D7\u63A7\u7C7B\u578B\u3002`);
-    const options = meta.type === "select" ? effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
+    const options = meta.type === "select" ? effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
     return { fieldId: `tag-catalog-${row2.value}`, key: `tags.${row2.value}`, scope: "tags", type: meta.type === "select" ? "enum" : meta.type === "number" ? "number" : meta.type === "bool" ? "boolean" : "string", dynamicSource: meta.dynamicSource, input: meta.type === "select" ? "select" : meta.type === "bool" ? "toggle" : "text", cardinality: "single", labels: row2.label, description: { zh: "", en: "" }, format: meta.format, options: options?.rows, optionValueType: options?.valueType };
   });
   for (const field of fields) {
@@ -13010,7 +13319,7 @@ function standardTagTableErrors(config) {
         if (meta.valueTable && meta.valueTableId) fail(path2, "\u6807\u7B7E\u503C\u526F\u672C\u4E0E\u8868\u683C\u5F15\u7528\u4E0D\u80FD\u5E76\u5B58\u3002");
         const source = meta.valueTableId ? config.lookupTables?.find((table3) => table3.id === meta.valueTableId) : void 0;
         if (meta.valueTableId && (!source || source.functionKind === "tagField")) fail(path2, "\u6807\u7B7E\u503C\u5BF9\u7167\u4E0D\u80FD\u5F15\u7528\u540D\u79F0\u76EE\u5F55\u6216\u7F3A\u5931\u8868\u683C\uFF0C\u9632\u6B62\u5FAA\u73AF\u3002");
-        const values2 = effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId });
+        const values2 = effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId });
         if (!meta.dynamicSource && !values2.rows.length) fail(path2, "\u4E0B\u62C9\u6807\u7B7E\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6709\u6548\u503C\u9009\u9879\u3002");
         const keys = /* @__PURE__ */ new Set();
         for (const value of values2.rows) {
@@ -13025,7 +13334,7 @@ function standardTagTableErrors(config) {
   for (const node of config.nodes) for (const field of resolveEffectiveFields(config, node.path).filter((field2) => field2.key.startsWith("tags."))) {
     const row2 = table?.rows.find((row3) => row3.value === field.key.slice(5)), meta = row2?.functionValue;
     if (meta && typeof meta === "object" && "kind" in meta && meta.kind === "tagField") {
-      const definition = tagMetadata(field), dictionary = meta.type === "select" ? effectiveOptionTable(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
+      const definition = tagMetadata(field), dictionary = meta.type === "select" ? effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId }) : void 0;
       if (meta.type !== definition.type || !meta.dynamicSource && dictionary && stable(dictionary) !== stable(definition.valueTable)) fail(`nodes/${node.nodeId}/fields/${field.fieldId}`, "\u5206\u7C7B\u4E13\u7528\u6807\u7B7E\u4E0E\u6807\u51C6\u76EE\u5F55\u7684\u7C7B\u578B\uFF0F\u503C\u9009\u9879\u5B58\u5728\u51B2\u7A81\uFF0C\u8BF7\u660E\u786E\u4FEE\u590D\u3002");
     }
   }
@@ -13137,8 +13446,8 @@ function resolveImportedControl(config, workflow, control) {
 function resolveImportedGroupField(config, workflow, field) {
   if (!field.fieldSource) return field;
   const control = resolveImportedControl(config, workflow, { ...field, id: field.key, slot: "GROUP_VALUE", columns: 1 });
-  const { id: _id, slot: _slot, columns: _columns, ...resolved2 } = control;
-  return { ...field, ...resolved2, key: field.key };
+  const { id: _id, slot: _slot, columns: _columns, ...resolved } = control;
+  return { ...field, ...resolved, key: field.key };
 }
 function resolveWorkflowFields(config, workflow) {
   return { ...workflow, steps: workflow.steps.map((step) => ({ ...step, controls: step.controls?.map((raw) => {
@@ -13491,12 +13800,32 @@ function finalizeV3WorkflowRecord(config, output, raw, options) {
 }
 
 // src/configStudio/workflowKernel.ts
-function resolveV3WorldPrefix(world) {
-  const raw = normalizeV3WorldId(world);
-  return applicationWorld(raw).prefix;
+function resolveV3WorldPrefix(world, config) {
+  const raw = normalizeV3WorldId(world, config);
+  const worlds = config?.application?.worlds;
+  if (!worlds) return applicationWorld(raw).prefix;
+  const matched = worlds.find((w) => w.id === raw);
+  if (!matched) throw Error("WORLD_UNKNOWN");
+  return matched.prefix;
 }
-function normalizeV3WorldId(world) {
-  return normalizeRuleSourceWorldId(String(world ?? ""));
+function normalizeV3WorldId(world, config) {
+  return normalizeRuleSourceWorldId(String(world ?? ""), config?.application?.worlds);
+}
+function workflowWorld(options, slots) {
+  const { config, context } = options;
+  const input = options.world ?? slots.World;
+  if (context) {
+    if (config && context.projectId !== config.projectId) throw Error("CONTEXT_MISMATCH");
+    const result = context.resolveWorld(input == null ? void 0 : { by: "id", value: String(input) }, "capture");
+    if (result.status !== "ok") throw Error(result.diagnostics[0].code);
+    const world = result.value;
+    if (config?.application && !config.application.worlds.some((w) => w.enabled && w.id === world.worldId && w.prefix === world.prefix && w.numericCode === world.numericCode)) {
+      throw Error("CONTEXT_MISMATCH");
+    }
+    return { id: world.worldId, prefix: world.prefix };
+  }
+  const id2 = normalizeV3WorldId(input ?? (config?.application ? "" : "zth"), config);
+  return { id: id2, prefix: resolveV3WorldPrefix(id2, config) };
 }
 var evaluateV3Expression = evaluateWorkflowExpression;
 function setPath(target, path2, value) {
@@ -13543,8 +13872,8 @@ function normalizeV3WorkflowSlots(workflow, raw) {
   return slots;
 }
 function workflowOutputSystem(workflow, slots, options, outputId) {
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? "zth");
-  const values2 = (classification) => ({ World: world, WorldPrefix: resolveV3WorldPrefix(world), Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
+  const { id: world, prefix } = workflowWorld(options, slots);
+  const values2 = (classification) => ({ World: world, WorldPrefix: prefix, Class: classification.class, Kind: classification.kind ?? "", Skind: classification.skind ?? "", Skind2: classification.skind2 ?? "", Creator: slots.actor ?? "", ID: slots.ID ?? "" });
   const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
   const system = selected ? values2(resolvedClassification(selected, options.classifications ?? {}, options.config)) : {};
   workflow.outputs.forEach((output, index) => Object.entries(values2(resolvedClassification(output, options.classifications ?? {}, options.config))).forEach(([key2, value]) => {
@@ -13560,7 +13889,8 @@ function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
     slots = activeWorkflowSlots(workflow, slots, options.classifications);
     for (const c of workflow.steps.flatMap(workflowControlsInOrder)) if (c.kind === "table" && c.slot && Array.isArray(slots[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
   }
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? "zth");
+  const { id: world } = workflowWorld(options, slots);
+  const now = options.now ?? (options.context ? new Date(options.context.now()) : /* @__PURE__ */ new Date());
   const assembled = /* @__PURE__ */ new Map();
   const active = new Set(activeOutputIds(workflow, slots));
   for (const output of workflow.outputs.filter((item) => active.has(item.id))) for (const assignment of output.assignments) for (const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))) {
@@ -13625,7 +13955,7 @@ function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
     }
     const captured = options.coordinates?.[output.id];
     const geometry = captured && !Array.isArray(captured) ? captured : void 0;
-    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now: options.now ?? /* @__PURE__ */ new Date() }) : record;
+    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record;
     assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
   }
   const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
@@ -13804,23 +14134,23 @@ function externalBindingIssues(config) {
       const at = base + "/referenceBindings/" + binding.bindingId;
       if (!binding.bindingId || ids.has(binding.bindingId)) throw Error("\u5F15\u7528\u952E\u4E3A\u7A7A\u6216\u91CD\u590D\u3002");
       ids.add(binding.bindingId);
-      const resolved2 = resolveExternalReference(config, workflow, binding.bindingId), paths = expandBindingGroup(config, resolved2.classificationGroup);
+      const resolved = resolveExternalReference(config, workflow, binding.bindingId), paths = expandBindingGroup(config, resolved.classificationGroup);
       if (!paths.length) throw Error("\u5F15\u7528\u8303\u56F4\u4E3A\u7A7A\u3002");
-      if (!["world", "loadedWorlds"].includes(resolved2.search.cacheScope)) throw Error("\u5F15\u7528\u4E16\u754C\u8303\u56F4\u65E0\u6548\u3002");
-      if (!resolved2.search.queryFields?.length || !resolved2.search.returnField) throw Error("\u5F15\u7528\u9700\u8981\u67E5\u8BE2\u5B57\u6BB5\u548C\u8FD4\u56DE\u5B57\u6BB5\u3002");
+      if (!["world", "loadedWorlds"].includes(resolved.search.cacheScope)) throw Error("\u5F15\u7528\u4E16\u754C\u8303\u56F4\u65E0\u6548\u3002");
+      if (!resolved.search.queryFields?.length || !resolved.search.returnField) throw Error("\u5F15\u7528\u9700\u8981\u67E5\u8BE2\u5B57\u6BB5\u548C\u8FD4\u56DE\u5B57\u6BB5\u3002");
       const geometry = { landUnit: "Polygon", settlementPoint: "Point", settlementArea: "Polygon" }[binding.bindingId];
       if (geometry && paths.some((path2) => !resolveGeometryProfile(config, path2, geometry)?.enabled)) throw Error("\u5F15\u7528\u8303\u56F4\u5305\u542B\u4E0D\u652F\u6301 " + geometry + " \u7684\u5206\u7C7B\u3002");
       for (const [key2, min, max] of [["minQueryLength", 0, 100], ["maxResults", 1, 500], ["debounceMs", 0, 5e3]]) {
-        const value = resolved2.search[key2];
+        const value = resolved.search[key2];
         if (value !== void 0 && (!Number.isInteger(value) || value < min || value > max)) throw Error("\u5F15\u7528\u68C0\u7D22\u53C2\u6570 " + key2 + " \u8D85\u51FA\u8303\u56F4\u3002");
       }
       for (const path2 of paths) {
         const fields = resolveEffectiveFields(config, path2);
-        const returned = resolved2.search.returnField;
+        const returned = resolved.search.returnField;
         if (returned !== "ID" && !fields.some((field) => field.key === returned && ["string", "reference"].includes(field.type))) throw Error("\u4E13\u7528\u5F15\u7528\u8FD4\u56DE\u5B57\u6BB5\u5FC5\u987B\u4E3A\u6587\u672C ID \u6216\u5F15\u7528\u5B57\u6BB5\u3002");
       }
-      const displayFields = [...(resolved2.search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
-      for (const path2 of paths) for (const key2 of [...resolved2.search.queryFields, resolved2.search.returnField, ...displayFields]) {
+      const displayFields = [...(resolved.search.displayTemplate ?? "").matchAll(/{{\s*([A-Za-z][A-Za-z0-9_.]*)\s*}}/g)].map((match) => match[1]);
+      for (const path2 of paths) for (const key2 of [...resolved.search.queryFields, resolved.search.returnField, ...displayFields]) {
         if (!["ID", "World", "Class", "Kind", "SKind", "SKind2"].includes(key2) && !resolveEffectiveFields(config, path2).some((field) => field.key === key2)) fail(at, "\u5F15\u7528\u76EE\u6807\u7F3A\u5C11\u5B57\u6BB5 " + key2 + "\uFF1A" + classificationPathKey(path2));
       }
     } catch (error) {
@@ -14051,7 +14381,7 @@ function testWorkflowEditConversion(config, workflow, records = []) {
   return { plan, report: [`\u4E09\u9875/\u5355\u8F93\u51FA/\u65E0\u989D\u5916\u7ED8\u5236/\u65E0\u542F\u7528\u6761\u4EF6\u901A\u8FC7`, `\u4FDD\u7559 ${plan.controls.length} \u4E2A\u6A21\u5757\uFF0C\u79FB\u9664 ${plan.removed.length} \u4E2A\u4EC5\u7528\u4E8E ID \u7684\u6A21\u5757`, `\u6837\u672C\u4E0E ${matching.length} \u6761\u73B0\u6709\u8BB0\u5F55\u5B9E\u9645\u56DE\u586B\u53CA\u65E0\u4FEE\u6539\u8F93\u51FA\u4E00\u81F4`] };
 }
 
-// src/configStudio/contract.ts
+// src/core/foundation/contract.ts
 var NATIVE_CONFIG_REVISION = 27;
 var CONTRACT_CAPABILITIES = {
   latest: NATIVE_CONFIG_REVISION,
@@ -14161,8 +14491,8 @@ function validatePrefillCopies(config, resolve, sourceConfig = config) {
       issues.push({ severity: config.contractRevision >= 11 ? "warning" : "error", code: "prefill-source-field-missing", path: path2, field: audit.source.key, message: `\u9884\u586B\u6765\u6E90 ${source} / ${audit.source.key} \u5DF2\u4E0D\u5B58\u5728\uFF1B\u5F53\u524D\u526F\u672C\u4ECD\u72EC\u7ACB\u4FDD\u5B58\uFF0C\u8BF7\u786E\u8BA4\u662F\u5426\u9700\u8981\u66F4\u65B0\u3002` });
       return;
     }
-    const current2 = audit.fingerprint.startsWith("field-v2-") ? semanticField(field) : legacyFieldFingerprint(field);
-    if (audit.confirmedFingerprint || current2 !== audit.fingerprint) issues.push({ severity: "warning", code: audit.confirmedFingerprint && !audit.confirmedFingerprint.startsWith("copy-v2-") ? "prefill-confirmation-needs-refresh" : "prefill-copy-outdated", path: path2, field: field.key, message: `\u6765\u6E90 ${source} / ${field.key} \u7684\u5B9A\u4E49\u3001\u5F53\u524D\u526F\u672C\u6216\u786E\u8BA4\u4F9D\u636E\u9700\u91CD\u65B0\u6838\u5BF9\uFF1B${path2} \u4ECD\u4FDD\u7559\u72EC\u7ACB\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u9884\u586B\uFF0C\u6216\u786E\u8BA4\u4FDD\u7559\u672C\u6B21\u81EA\u5B9A\u4E49\u526F\u672C\u3002` });
+    const current = audit.fingerprint.startsWith("field-v2-") ? semanticField(field) : legacyFieldFingerprint(field);
+    if (audit.confirmedFingerprint || current !== audit.fingerprint) issues.push({ severity: "warning", code: audit.confirmedFingerprint && !audit.confirmedFingerprint.startsWith("copy-v2-") ? "prefill-confirmation-needs-refresh" : "prefill-copy-outdated", path: path2, field: field.key, message: `\u6765\u6E90 ${source} / ${field.key} \u7684\u5B9A\u4E49\u3001\u5F53\u524D\u526F\u672C\u6216\u786E\u8BA4\u4F9D\u636E\u9700\u91CD\u65B0\u6838\u5BF9\uFF1B${path2} \u4ECD\u4FDD\u7559\u72EC\u7ACB\u526F\u672C\u3002\u8BF7\u91CD\u65B0\u9884\u586B\uFF0C\u6216\u786E\u8BA4\u4FDD\u7559\u672C\u6B21\u81EA\u5B9A\u4E49\u526F\u672C\u3002` });
   });
   return issues;
 }
@@ -14482,8 +14812,8 @@ function railModelRecordIssues(config, records) {
         const id2 = rawFieldValue(row2, f.platformId);
         if (typeof id2 === "string" && seen.has(id2)) add(record, f.platforms + "[" + index + "]", "\u7AD9\u53F0\u91CD\u590D\u5217\u5165\u540C\u4E00\u5EFA\u7B51\u3002");
         if (typeof id2 === "string") seen.add(id2);
-        const resolved2 = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
-        if (resolved2) {
+        const resolved = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
+        if (resolved) {
           const key2 = world(record) + "/" + String(id2), list = owners.get(key2) ?? [];
           list.push(record);
           owners.set(key2, list);
@@ -14752,7 +15082,7 @@ var recordPath2 = (record) => {
   return { class: record.meta.Class ?? String(fi.Class ?? ""), kind: fi.Kind ?? sig.Kind, skind: fi.SKind ?? fi.Skind ?? sig.SKind ?? sig.Skind, skind2: fi.SKind2 ?? fi.Skind2 ?? sig.SKind2 ?? sig.Skind2 };
 };
 var recordValue = (record, key2) => key2 === "ID" ? record.featureInfo?.ID ?? record.meta.idValue : key2.split(".").reduce((value, key3) => value && typeof value === "object" ? value[key3] : void 0, record.featureInfo);
-var recordWorld = (record) => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? ""));
+var recordWorld = (record, config) => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? ""), config?.application?.worlds);
 var recordId = (record) => String(recordValue(record, "ID") ?? "").trim();
 var values = (record, key2) => {
   if (!key2) return [];
@@ -14764,7 +15094,7 @@ function buildStructureIndex(config, store) {
   const existing = cache4.get(store)?.get(config);
   if (existing) return existing;
   const result = { byUid: /* @__PURE__ */ new Map(), roles: /* @__PURE__ */ new Map(), hostsByMember: /* @__PURE__ */ new Map(), membersByHost: /* @__PURE__ */ new Map(), diagnostics: [] }, ids = /* @__PURE__ */ new Map();
-  const key2 = (record, id2 = recordId(record)) => `${recordWorld(record)}/${id2}`;
+  const key2 = (record, id2 = recordId(record)) => `${recordWorld(record, config)}/${id2}`;
   for (const record of store.all) {
     if (record.featureInfo?.__disabled || record.meta.disabled) continue;
     result.byUid.set(record.uid, record);
@@ -14849,9 +15179,9 @@ function validateMountedStructureRoles(config, records) {
   if (config.contractRevision < 10 || !records.length) return [];
   const all = records.map((record, index2) => ({ uid: `mounted:${index2}`, type: "Points", featureInfo: record, meta: { Class: String(record.Class ?? ""), Type: "Points", World: record.World, idField: "ID", idValue: String(record.ID ?? ""), sig: {}, signatureKey: `mounted:${index2}`, groups: {} } }));
   const index = buildStructureIndex(config, { all });
-  return index.diagnostics.map((diagnostic) => {
-    const record = index.byUid.get(diagnostic.record);
-    return { severity: diagnostic.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic.code}`, path: `mounted/${recordId(record)}`, message: diagnostic.message, count: 1, affectedFeatures: [{ id: recordId(record), name: String(record?.featureInfo?.Name ?? "") }] };
+  return index.diagnostics.map((diagnostic2) => {
+    const record = index.byUid.get(diagnostic2.record);
+    return { severity: diagnostic2.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic2.code}`, path: `mounted/${recordId(record)}`, message: diagnostic2.message, count: 1, affectedFeatures: [{ id: recordId(record), name: String(record?.featureInfo?.Name ?? "") }] };
   });
 }
 
@@ -30197,7 +30527,7 @@ function fieldScope(field) {
 }
 function readRecordPath(record, path2) {
   if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
-  return path2.split(".").reduce((current2, part) => current2 && typeof current2 === "object" && Object.prototype.hasOwnProperty.call(current2, part) ? current2[part] : void 0, record);
+  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record);
 }
 function normalizeSearchProfile(search) {
   if (!search) return void 0;
@@ -31794,8 +32124,7 @@ function validateNodeFieldSettings(config, resolveFields) {
   return issues;
 }
 
-// src/configStudio/featureRelations.ts
-var mainRoleTargets = /* @__PURE__ */ new WeakSet();
+// src/core/foundation/relations.ts
 var unsafe = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 function parseFieldPath(path2) {
   if (!path2 || path2.length > 1024) throw Error("\u5B57\u6BB5\u8DEF\u5F84\u4E3A\u7A7A\u6216\u8FC7\u957F\u3002");
@@ -31815,6 +32144,13 @@ function rawFieldValue(record, path2) {
   };
   return walk(record, 0);
 }
+function normalizedRecordWorld(config, record, hint = "") {
+  const raw = String(record.World ?? hint);
+  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
+}
+
+// src/configStudio/featureRelations.ts
+var mainRoleTargets = /* @__PURE__ */ new WeakSet();
 function schemaReferenceDeclarations(schema, path2) {
   if (!schema) return [];
   return [
@@ -31845,10 +32181,6 @@ function declarationsFor(config, record) {
     cache6.set(key2, rows);
   }
   return rows;
-}
-function normalizedRecordWorld(config, record, hint = "") {
-  const raw = String(record.World ?? hint);
-  return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
 }
 function slotsAt(record, declaration) {
   const out = [];
@@ -32497,15 +32829,15 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   const resolvedTargets = /* @__PURE__ */ new Map();
   const resolvedRemoved = /* @__PURE__ */ new Set();
   if (options.resolved) {
-    const current2 = /* @__PURE__ */ new Map();
+    const current = /* @__PURE__ */ new Map();
     for (const record of existing) {
       if (record.OID === void 0) continue;
       const key2 = JSON.stringify([worldId(config, record.World), record.OID]);
-      if (current2.has(key2)) throw Error("configuration-batch-oid-ambiguous");
-      current2.set(key2, record);
+      if (current.has(key2)) throw Error("configuration-batch-oid-ambiguous");
+      current.set(key2, record);
     }
     for (const target of options.resolved) {
-      const original = current2.get(JSON.stringify([target.worldId, target.oid]));
+      const original = current.get(JSON.stringify([target.worldId, target.oid]));
       if (!original || resolvedRemoved.has(original)) throw Error("configuration-batch-oid-target-invalid");
       if (target.recordIndex !== void 0) {
         const after = created[target.recordIndex];

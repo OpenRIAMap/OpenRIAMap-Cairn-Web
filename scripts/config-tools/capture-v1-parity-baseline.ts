@@ -12,7 +12,7 @@ if (git('rev-parse', 'HEAD') !== frozenSha || git('diff', '--name-only')) throw 
 const files = git('ls-files', '-z', 'src', 'public', 'project-config', 'package.json', 'package-lock.json', 'vite.config.ts').split('\0').filter(Boolean);
 const sources = files.map(file => ({ path: file, sha256: crypto.createHash('sha256').update(fs.readFileSync(path.join(reference, file))).digest('hex') }));
 const config = createConfigPackageFromCurrentProject();
-const sourceFile = ts.createSourceFile('types.ts', fs.readFileSync('src/configStudio/types.ts', 'utf8'), ts.ScriptTarget.Latest, true);
+const sourceFile = ts.createSourceFile('types.ts', fs.readFileSync('src/core/foundation/types.ts', 'utf8'), ts.ScriptTarget.Latest, true);
 const parameters: Array<{ type: string; field: string; optional: boolean; state: string; evidenceRequired: string[] }> = [];
 for (const declaration of sourceFile.statements) {
   if (!ts.isTypeAliasDeclaration(declaration) || !ts.isTypeLiteralNode(declaration.type)) continue;

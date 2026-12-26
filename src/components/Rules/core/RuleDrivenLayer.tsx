@@ -45,7 +45,7 @@ import {
 } from "@/components/Rules/data/temporaryRuleSession";
 import {
   DEFAULT_FLOOR_VIEW,
-  toZoomLevel,
+  toZoomLevel as zoomLevelFor,
   type FeatureRecord,
   type RenderContext,
 } from "@/components/Rules/rendering/renderPrimitives";
@@ -1628,6 +1628,7 @@ export default function RuleDrivenLayer(props: Props) {
     bypassButtonFilter = false,
   } = props;
 
+  const toZoomLevel = (zoom: number) => zoomLevelFor(zoom, configRuntime?.application?.preferences.map.leafletOffset);
   const ruleLoadingFlow=useLoadingStore(state=>manageWorldLoading&&state.activeRuleWorldId===worldId?state.activeFlowId:null);
   const symbolAssetsRevision = useSyncExternalStore(subscribeSymbolAssets, symbolAssetEpoch);
   const fontRevision=useSyncExternalStore(subscribeFontMeasurement,fontMeasurementEpoch);
@@ -2490,7 +2491,7 @@ export default function RuleDrivenLayer(props: Props) {
       return String(value ?? "").trim() === key;
     };
 
-    if(configRuntime&&configRuntime.contractRevision>=10){const matches=candidates.filter(record=>recordWorld(record)===normalizeRuleSourceWorldId(worldId)&&matchRecord(record)&&(!linkTarget?.structureRole||resolveNodeFieldSettings(configRuntime,recordPath(record)).value.structure?.role===linkTarget.structureRole));return matches.length===1?matches[0]:undefined;}
+    if(configRuntime&&configRuntime.contractRevision>=10){const matches=candidates.filter(record=>recordWorld(record,configRuntime)===normalizeRuleSourceWorldId(worldId,configRuntime.application?.worlds)&&matchRecord(record)&&(!linkTarget?.structureRole||resolveNodeFieldSettings(configRuntime,recordPath(record)).value.structure?.role===linkTarget.structureRole));return matches.length===1?matches[0]:undefined;}
     const constrained = candidates.find(matchRecord);
     if (constrained) return constrained;
 

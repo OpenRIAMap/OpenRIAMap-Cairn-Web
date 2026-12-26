@@ -263,7 +263,7 @@ async function cachedVersion(onVerified?:(value:FormalConfiguration,bytes:Uint8A
 }
 function activate(value: FormalConfiguration): FormalConfiguration {
   activateProjectGallery(value.gallery);
-  setRuntimeConfiguration(value.config); applyApplicationSettings(value.config.application); snapshot = value;
+  setRuntimeConfiguration(value.config); applyApplicationSettings(value.config.application,value.config.projectId); snapshot = value;
   useLoadingStore.getState().configurationProgress('ready');
   performance.mark('cairn:formal-ready',{detail:{configSha256:value.identity.configSha256,revision:value.identity.revision,contractRevision:value.identity.contractRevision}}); notify(); return value;
 }

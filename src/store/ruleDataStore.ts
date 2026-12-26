@@ -142,7 +142,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
   },
   refreshWorlds: async (worldIds: string[]) => {
     assertOnlineOperation('refresh-worlds');
-    const ids = Array.from(new Set((worldIds ?? []).map((id) => String(id ?? '').trim()).filter(Boolean).map(normalizeRuleSourceWorldId)));
+    const ids = Array.from(new Set((worldIds ?? []).map((id) => String(id ?? '').trim()).filter(Boolean).map(id => normalizeRuleSourceWorldId(id))));
     if (ids.length === 0) return;
 
     const currentWorld = currentWorldId();

@@ -7,6 +7,7 @@ import {matchesSearchQuery} from './searchMatch';
 import {workflowClassificationGroup,outputAcceptsClassification,recordClassificationEligible} from './workflowClassificationGroup';
 import { tagRecordErrors } from './standardTagFields';
 import { validateStructuredValue } from './valueSchema';
+import type { ContextHandle } from '../core/foundation/context';
 import { applicationWorld } from '../core/project/applicationRuntime';
 import { coerceWorkflowValues } from './workflowValues';
 import {recordFieldRequired} from './optionalFieldValues';
@@ -29,16 +30,40 @@ export type V3WorkflowInputIssue = { stepId?: string; controlId?: string; messag
 export type V3SearchCandidate = { id: string; display: string; returned: unknown; record: MountedFeatureRecord };
 export type V3GeometryCapture = WorkflowDrawingCapture;
 
-export function resolveV3WorldPrefix(world: unknown): string {
-  const raw = normalizeV3WorldId(world);
-  return applicationWorld(raw).prefix;
+export function resolveV3WorldPrefix(world: unknown, config?: ConfigPackageV3): string {
+  const raw = normalizeV3WorldId(world, config);
+  const worlds = config?.application?.worlds;
+  if (!worlds) return applicationWorld(raw).prefix;
+  const matched = worlds.find(w => w.id === raw);
+  if (!matched) throw Error('WORLD_UNKNOWN');
+  return matched.prefix;
 }
 
 /** One canonical World value is used by workflow output, search, and the
  * map executor.  Imports may still carry legacy numeric, Chinese, or prefix
  * values, but they never create a second logical world namespace. */
-export function normalizeV3WorldId(world: unknown): string {
-  return normalizeRuleSourceWorldId(String(world ?? ''));
+export function normalizeV3WorldId(world: unknown, config?: ConfigPackageV3): string {
+  return normalizeRuleSourceWorldId(String(world ?? ''), config?.application?.worlds);
+}
+
+type WorldInput = {world?: string; config?: ConfigPackageV3; context?: ContextHandle};
+function workflowWorld(options: WorldInput, slots: V3WorkflowValueMap) {
+  const {config, context} = options;
+  const input = options.world ?? slots.World;
+  if (context) {
+    if (config && context.projectId !== config.projectId) throw Error('CONTEXT_MISMATCH');
+    const result = context.resolveWorld(input == null ? undefined : {by:'id',value:String(input)}, 'capture');
+    if (result.status !== 'ok') throw Error(result.diagnostics[0].code);
+    const world = result.value;
+    if (config?.application && !config.application.worlds.some(w => w.enabled &&
+      w.id === world.worldId && w.prefix === world.prefix && w.numericCode === world.numericCode)) {
+      throw Error('CONTEXT_MISMATCH');
+    }
+    return {id:world.worldId, prefix:world.prefix};
+  }
+  // Old configurations without an application retain the Web default and alias rules.
+  const id = normalizeV3WorldId(input ?? (config?.application ? '' : 'zth'), config);
+  return {id, prefix:resolveV3WorldPrefix(id, config)};
 }
 
 /** The editor and runner use exactly the same safe parser/evaluator. */
@@ -84,20 +109,21 @@ export function normalizeV3WorkflowSlots(workflow: WorkflowDefinition, raw: V3Wo
   return slots;
 }
 
-export function workflowOutputSystem(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, options: { world?: string; classifications?: Record<string, ClassificationPath | undefined>;config?:ConfigPackageV3 }, outputId: string): V3WorkflowValueMap {
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? 'zth');
-  const values = (classification: ClassificationPath) => ({ World: world, WorldPrefix: resolveV3WorldPrefix(world), Class: classification.class, Kind: classification.kind ?? '', Skind: classification.skind ?? '', Skind2: classification.skind2 ?? '', Creator: slots.actor ?? '', ID: slots.ID ?? '' });
+export function workflowOutputSystem(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, options: WorldInput & { classifications?: Record<string, ClassificationPath | undefined>;config?:ConfigPackageV3 }, outputId: string): V3WorkflowValueMap {
+  const {id:world, prefix} = workflowWorld(options, slots);
+  const values = (classification: ClassificationPath) => ({ World: world, WorldPrefix: prefix, Class: classification.class, Kind: classification.kind ?? '', Skind: classification.skind ?? '', Skind2: classification.skind2 ?? '', Creator: slots.actor ?? '', ID: slots.ID ?? '' });
   const selected = workflow.outputs.find((output) => output.id === outputId) ?? workflow.outputs[0];
   const system: V3WorkflowValueMap = selected ? values(resolvedClassification(selected, options.classifications ?? {},options.config)) : {};
   workflow.outputs.forEach((output, index) => Object.entries(values(resolvedClassification(output, options.classifications ?? {},options.config))).forEach(([key, value]) => { system[`${key}_${index + 1}`] = value; system[`${output.id}.${key}`]=value; }));
   return system;
 }
 
-export function evaluateV3WorkflowOutputs(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, options: { world?: string; classifications?: Record<string, ClassificationPath | undefined>; config?: ConfigPackageV3; coordinates?: Record<string, MultipartCoord[] | MultipartGeometry>; now?: Date } = {}): V3WorkflowRunResult {
+export function evaluateV3WorkflowOutputs(workflow: WorkflowDefinition, slots: V3WorkflowValueMap, options: WorldInput & { classifications?: Record<string, ClassificationPath | undefined>; config?: ConfigPackageV3; coordinates?: Record<string, MultipartCoord[] | MultipartGeometry>; now?: Date } = {}): V3WorkflowRunResult {
   if (options.config) workflow=resolveWorkflowFields(options.config,workflow);
   slots = normalizeV3WorkflowSlots(workflow, slots);
   if(options.config?.contractRevision&&options.config.contractRevision>=21){slots=activeWorkflowSlots(workflow,slots,options.classifications);for(const c of workflow.steps.flatMap(workflowControlsInOrder))if(c.kind==='table'&&c.slot&&Array.isArray(slots[c.slot]))slots[c.slot]=normalizeTableRows(slots[c.slot]);}
-  const world = normalizeV3WorldId(options.world ?? slots.World ?? 'zth');
+  const {id:world} = workflowWorld(options, slots);
+  const now = options.now ?? (options.context ? new Date(options.context.now()) : new Date());
   const assembled = new Map<number, V3WorkflowRunResult[number]>();
   const active=new Set(activeOutputIds(workflow,slots));
   for(const output of workflow.outputs.filter(item=>active.has(item.id)))for(const assignment of output.assignments)for(const token of workflowExpressionTokens(parseWorkflowExpression(assignment.expression))){
@@ -148,7 +174,7 @@ export function evaluateV3WorkflowOutputs(workflow: WorkflowDefinition, slots: V
     }
     const captured=options.coordinates?.[output.id];
     const geometry=captured&&!Array.isArray(captured)?captured:undefined;
-    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config,{...output,classification},record,{coords:Array.isArray(captured)?captured:[],geometry,preservePaths:[...annotationPaths(custom.tags,'tags'),...annotationPaths(custom.extensions,'extensions')],now:options.now??new Date()}) : record;
+    const finalized = options.config && captured ? finalizeV3WorkflowRecord(options.config,{...output,classification},record,{coords:Array.isArray(captured)?captured:[],geometry,preservePaths:[...annotationPaths(custom.tags,'tags'),...annotationPaths(custom.extensions,'extensions')],now}) : record;
     assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
   }
   const results=workflow.outputs.flatMap((_,index)=>assembled.has(index)?[assembled.get(index)!]:[]) as V3WorkflowRunResult;
@@ -176,7 +202,7 @@ export function findV3SearchCandidates(records: MountedFeatureRecord[], profile:
   if (!search || needle.length < (search.minQueryLength ?? 1)) return [];
   const matches = (value: string) => matchesSearchQuery(value,needle,search.matcher);
   return records.filter((record) => {
-    if (search.cacheScope !== 'loadedWorlds' && world && String(record.World ?? '').trim() && normalizeV3WorldId(record.World) !== normalizeV3WorldId(world)) return false;
+    if (search.cacheScope !== 'loadedWorlds' && world && String(record.World ?? '').trim() && normalizeV3WorldId(record.World, config) !== normalizeV3WorldId(world, config)) return false;
     if(search.targetRole==='main'){const role=config?resolveNodeFieldSettings(config,recordPath(record)).value.structure:undefined;if(!role?.enabled||role.role!=='main')return false;}
     else if(search.scope?!matchesClassificationRange(search.scope,recordPath(record)):!pathMatchesScope(recordPath(record),search.target))return false;
     return (search.queryFields ?? []).some((field) => matches(String(read(record, field) ?? '')));

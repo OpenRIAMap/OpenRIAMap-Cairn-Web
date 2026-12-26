@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 /** Mirrors the existing native contract generator; metadata never changes the contract. */
 export function contractModel() {
-  const file = 'src/configStudio/types.ts';
+  const file = 'src/core/foundation/types.ts';
   const program = ts.createProgram([file], { strict: true, target: ts.ScriptTarget.ES2020 });
   const checker = program.getTypeChecker();
   const source = program.getSourceFile(file);

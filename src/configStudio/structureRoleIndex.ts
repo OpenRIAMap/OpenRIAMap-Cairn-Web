@@ -7,7 +7,7 @@ import {resolveNodeFieldSettings} from './nodeFieldSettings';
 export const STRUCTURE_CONTEXT_ID='structure-role-context';
 export const recordPath=(record:FeatureRecord)=>{const fi=record.featureInfo??{},sig=record.meta.sig??{};return {class:record.meta.Class??String(fi.Class??''),kind:fi.Kind??sig.Kind,skind:fi.SKind??fi.Skind??sig.SKind??sig.Skind,skind2:fi.SKind2??fi.Skind2??sig.SKind2??sig.Skind2};};
 export const recordValue=(record:FeatureRecord,key:string):unknown=>key==='ID'?record.featureInfo?.ID??record.meta.idValue:key.split('.').reduce<unknown>((value,key)=>value&&typeof value==='object'?(value as Record<string,unknown>)[key]:undefined,record.featureInfo);
-export const recordWorld=(record:FeatureRecord)=>normalizeRuleSourceWorldId(String(record.featureInfo?.World??record.meta.World??''));
+export const recordWorld=(record:FeatureRecord, config?:ConfigPackageV3)=>normalizeRuleSourceWorldId(String(record.featureInfo?.World??record.meta.World??''), config?.application?.worlds);
 export const recordId=(record:FeatureRecord)=>String(recordValue(record,'ID')??'').trim();
 const values=(record:FeatureRecord,key?:string):string[]=>{if(!key)return [];const value=recordValue(record,key);return (Array.isArray(value)?value:[value]).flatMap(value=>typeof value==='string'||typeof value==='number'?[String(value).trim()].filter(Boolean):value&&typeof value==='object'&&'ID' in value&&typeof value.ID==='string'?[value.ID.trim()].filter(Boolean):[]);};
 export type StructureIndex={byUid:Map<string,FeatureRecord>;roles:Map<FeatureRecord,StructureRole>;hostsByMember:Map<FeatureRecord,FeatureRecord>;membersByHost:Map<FeatureRecord,FeatureRecord[]>;diagnostics:Array<{code:string;record:string;message:string}>};
@@ -15,7 +15,7 @@ const cache=new WeakMap<Pick<FeatureStore,'all'>,WeakMap<ConfigPackageV3,Structu
 export function buildStructureIndex(config:ConfigPackageV3,store:Pick<FeatureStore,'all'>):StructureIndex {
   const existing=cache.get(store)?.get(config);if(existing)return existing;
   const result:StructureIndex={byUid:new Map(),roles:new Map(),hostsByMember:new Map(),membersByHost:new Map(),diagnostics:[]},ids=new Map<string,FeatureRecord[]>();
-  const key=(record:FeatureRecord,id=recordId(record))=>`${recordWorld(record)}/${id}`;
+  const key=(record:FeatureRecord,id=recordId(record))=>`${recordWorld(record,config)}/${id}`;
   for(const record of store.all){if(record.featureInfo?.__disabled||(record.meta as unknown as {disabled?:boolean}).disabled)continue;result.byUid.set(record.uid,record);const id=recordId(record);if(id){const rows=ids.get(key(record))??[];rows.push(record);ids.set(key(record),rows);}const role=resolveNodeFieldSettings(config,recordPath(record)).value.structure;if(role?.enabled)result.roles.set(record,role);}
   const add=(host:FeatureRecord,member:FeatureRecord)=>{const previous=result.hostsByMember.get(member);if(previous&&previous!==host){result.hostsByMember.delete(member);result.diagnostics.push({code:'structure-host-ambiguous',record:member.uid,message:'附属记录同时指向多个主结构，未自动选择。'});return;}result.hostsByMember.set(member,host);};
   const ambiguousMembers=new Set<FeatureRecord>();

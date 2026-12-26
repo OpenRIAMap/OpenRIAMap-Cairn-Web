@@ -3,7 +3,8 @@ import type { ApplicationAttribution, ApplicationProjection, ApplicationResource
 export const DYNMAP_FLAT_PRESET: ApplicationProjection = { id:'dynmap-flat',worldToMap:[4,0,0,0,0,-4,0,1,0],mapToWorld:[0.25,0,0,0,0,1,0,-0.25,0],mapzoomin:2,mapzoomout:3,tileSize:128,tilescale:0 };
 export const DEFAULT_TILE_SETTINGS = { prefix:'flat',imageFormat:'jpg' as const,extraZoomLevels:2,minNativeZoom:-2,maxNativeZoom:3,maxRetries:3,retryDelay:1000 };
 /** Matches the deployed Vite/Vercel mapping. New proxies require deployment registration. */
-export const REGISTERED_TILE_PROXIES = [{id:'ria-satellite',name:'RIA Satellite 同源代理',target:'https://satellite.ria.red/map/',path:'/api/dynmap/'}] as const;
+import { REGISTERED_TILE_PROXIES } from '../../hosts/ria/tileProxies';
+export { REGISTERED_TILE_PROXIES };
 export const isWorldGroups=(sources:ApplicationSettings['sources']):sources is ApplicationWorldGroups=>'kind' in sources&&sources.kind==='world-groups';
 const stable=(value:unknown):string=>JSON.stringify(value,(_key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item);
 const escape=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');

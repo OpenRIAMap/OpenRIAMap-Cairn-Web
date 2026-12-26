@@ -3,7 +3,7 @@
  * has been exercised. Browser/test evidence applies to the named family. */
 import fs from 'node:fs';
 import ts from 'typescript';
-const file = 'src/configStudio/types.ts';
+const file = 'src/core/foundation/types.ts';
 const source = ts.createSourceFile(file,fs.readFileSync(file,'utf8'),ts.ScriptTarget.Latest,true);
 const studio = 'src/configStudio/';
 const adapter = 'src/components/Rules/configRuntime/configPackageAdapter.ts';

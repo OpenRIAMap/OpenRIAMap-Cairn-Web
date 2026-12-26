@@ -20,7 +20,7 @@ export function prepareNativeWorkflowCommit(config: ConfigPackageV3, workflow: W
     const geometry = read.geometry;
     const geometryError = read.error || (geometry ? validateMultipartGeometry(geometry) : '缺少实际绘制几何');
     if (!definition || geometryError || geometry?.type !== definition.geometry.selected || output.geometry !== definition.geometry.selected) throw new Error(`输出 ${output.outputId}：${geometryError || '几何不一致'}`);
-    if (normalizeV3WorldId(output.record.World) !== normalizeV3WorldId(world)) throw new Error('输出与当前活动世界不一致。');
+    if (normalizeV3WorldId(output.record.World,config) !== normalizeV3WorldId(world,config)) throw new Error('输出与当前活动世界不一致。');
     if (output.record.Class !== output.classification.class || String(output.record.Kind ?? '') !== String(output.classification.kind ?? '') || String(output.record.SKind ?? '') !== String(output.classification.skind ?? '') || String(output.record.SKind2 ?? '') !== String(output.classification.skind2 ?? '')) throw new Error('输出 record 分类不一致。');
     const id = String(output.record.ID);
     if (ids.has(id)) throw new Error(`工作流输出 ID 重复：${id}`);

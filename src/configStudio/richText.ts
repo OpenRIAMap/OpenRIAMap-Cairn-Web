@@ -1,5 +1,5 @@
-export type RichTextRun={text:string;fontSize?:number;bold?:boolean;italic?:boolean;underline?:boolean;color?:string;link?:string};
-export type RichTextDocument={paragraphs:Array<{runs:RichTextRun[]}>};
+import type {RichTextDocument} from '../core/foundation/richText';
+export type * from '../core/foundation/richText';
 export const emptyRichText=():RichTextDocument=>({paragraphs:[{runs:[{text:''}]}]});
 export function safeRichTextLink(value:string):boolean {try{const url=new URL(value);return ['https:','http:','mailto:'].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}}
 export function richTextProblems(value:RichTextDocument):string[]{
@@ -9,4 +9,3 @@ export function richTextProblems(value:RichTextDocument):string[]{
   if(size>100000||runs>5000)errors.push('富文本超过长度或格式片段数量限制。');
   return [...new Set(errors)];
 }
-export type Announcement={loginOnly?:boolean;id:string;title:string;enabled:boolean;mode:'once'|'always';content:RichTextDocument};

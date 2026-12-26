@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import {CONTRACT_CAPABILITIES} from '../src/configStudio/contract.ts';
+import {CONTRACT_CAPABILITIES} from '../src/core/foundation/contract.ts';
 const sourceFiles=(root,directory='src')=>fs.readdirSync(path.resolve(root,directory),{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?sourceFiles(root,directory+'/'+entry.name):/\.(?:tsx?|json)$/.test(entry.name)?[directory+'/'+entry.name]:[]);
 export function runtimeCapabilityBytes(root=process.cwd()){
   const hash=crypto.createHash('sha256');for(const file of [...sourceFiles(root),'vite.config.ts','package-lock.json','scripts/runtime-capabilities-plugin.mjs'].sort())hash.update(file+'\0').update(fs.readFileSync(path.resolve(root,file),'utf8').replaceAll('\r\n','\n'));

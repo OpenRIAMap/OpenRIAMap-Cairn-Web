@@ -1,6 +1,6 @@
 import ts from 'typescript';
 import fs from 'node:fs';
-const file = 'src/configStudio/types.ts';
+const file = 'src/core/foundation/types.ts';
 const program = ts.createProgram([file], { strict: true, target: ts.ScriptTarget.ES2020 });
 const checker = program.getTypeChecker();
 const source = program.getSourceFile(file)!;

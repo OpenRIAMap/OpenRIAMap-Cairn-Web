@@ -364,11 +364,11 @@ export function resolveColor(record: FeatureRecord, binding: RenderColorBinding 
   const targets = (record.featureInfo as Record<string, unknown>)?.__configRuntimeTargets;
   const targetId = String(featureValue(record, binding.targetIdField) ?? '');
   if (Array.isArray(targets)) {
-    const candidates=targets.filter((item):item is Record<string,unknown>=>!!item&&typeof item==='object'&&String((item as Record<string,unknown>).ID??'')===targetId&&(((item as Record<string,unknown>).World==null||(item as Record<string,unknown>).World==='')||normalizeRuleSourceWorldId(String((item as Record<string,unknown>).World))===normalizeRuleSourceWorldId(String(featureValue(record,'World')??'')))&&(!binding.targetScope||matchesClassificationRange(binding.targetScope,{class:String((item as Record<string,unknown>).Class??''),kind:String((item as Record<string,unknown>).Kind??''),skind:String((item as Record<string,unknown>).SKind??''),skind2:String((item as Record<string,unknown>).SKind2??'')})));
+    const candidates=targets.filter((item):item is Record<string,unknown>=>!!item&&typeof item==='object'&&String((item as Record<string,unknown>).ID??'')===targetId&&(((item as Record<string,unknown>).World==null||(item as Record<string,unknown>).World==='')||normalizeRuleSourceWorldId(String((item as Record<string,unknown>).World),store?.worlds)===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''),store?.worlds))&&(!binding.targetScope||matchesClassificationRange(binding.targetScope,{class:String((item as Record<string,unknown>).Class??''),kind:String((item as Record<string,unknown>).Kind??''),skind:String((item as Record<string,unknown>).SKind??''),skind2:String((item as Record<string,unknown>).SKind2??'')})));
     const hit=candidates.length===1?candidates[0]:undefined;
     if (hit?.[binding.targetColorField] !== undefined) return normalizeColor(hit[binding.targetColorField] ?? binding.fallbackColor, fallback);
   }
-  const matches=store?.all.filter(candidate=>normalizeRuleSourceWorldId(String(featureValue(candidate,'World')??''))===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''))&&(binding.targetScope?matchesClassificationRange(binding.targetScope,pathFor(candidate)):store.matchesReadScope(candidate,binding.target))&&String(featureValue(candidate,'ID')??candidate.meta?.idValue??'')===targetId)??[];
+  const matches=store?.all.filter(candidate=>normalizeRuleSourceWorldId(String(featureValue(candidate,'World')??''),store?.worlds)===normalizeRuleSourceWorldId(String(featureValue(record,'World')??''),store?.worlds)&&(binding.targetScope?matchesClassificationRange(binding.targetScope,pathFor(candidate)):store.matchesReadScope(candidate,binding.target))&&String(featureValue(candidate,'ID')??candidate.meta?.idValue??'')===targetId)??[];
   const indexed=binding.targetScope?(matches.length===1?matches[0]:undefined):matches[0];
   if (indexed) return normalizeColor(featureValue(indexed, binding.targetColorField) ?? binding.fallbackColor, fallback);
   return normalizeColor(binding.fallbackColor, fallback);
@@ -649,12 +649,12 @@ function nativeRule(config: ConfigPackageV3, record: FeatureRecord, ctx: RenderC
 
   // World is an engine-assigned system field; it scopes loaded data rather than
   // being a per-Zoom condition.
-  const activeWorld = normalizeRuleSourceWorldId(String(ctx.worldId));
+  const activeWorld = normalizeRuleSourceWorldId(String(ctx.worldId), config.application?.worlds);
   const rawFeatureWorld = String(featureValue(record, config.engine.world.field) ?? '').trim();
   // A mounted data source already supplies the world context. Missing World is
   // therefore safely inferred only from that source; an explicit unknown world
   // is never silently rendered in another world's layer.
-  const featureWorld = rawFeatureWorld ? normalizeRuleSourceWorldId(rawFeatureWorld) : activeWorld;
+  const featureWorld = rawFeatureWorld ? normalizeRuleSourceWorldId(rawFeatureWorld, config.application?.worlds) : activeWorld;
   if (featureWorld !== activeWorld) return null;
 
   let resolved = binding.active;

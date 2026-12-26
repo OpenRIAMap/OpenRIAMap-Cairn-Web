@@ -1,16 +1,16 @@
 import {webMessage} from '../i18n/web';
 import {usePreviewRuntime} from './usePreviewRuntime';
 import { resolveNodeFieldSettings } from './nodeFieldSettings';
-import { MAP_ZOOM_BOUNDS, TILE_ZOOM_BOUNDS } from '@/lib/mapZoom';
+import type { ResolvedApplicationWorld } from '../core/project/applicationTypes';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type * as L from 'leaflet';
 import { MapContainer, useMap } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { createDynmapCRS, DynmapProjection, getWorldConfig } from '@/lib/DynmapProjection';
+import { createDynmapCRS, DynmapProjection } from '@/lib/DynmapProjection';
 import { createDynmapTileLayer } from '@/lib/DynmapTileLayer';
 import RuleDrivenLayer from '@/components/Rules/core/RuleDrivenLayer';
 import { resolveGeometryProfile } from './runtime';
-import { toLeafletZoom, toZoomLevel } from '@/components/Rules/rendering/renderPrimitives';
+import { toLeafletZoom, toZoomLevel } from '@/lib/mapZoom';
 import type { CategoryNode, ConfigPackageV3, GeometryKind, PreviewScenario } from './types';
 
 export const PREVIEW_SCENARIOS: Array<{ id: PreviewScenario; label: string; geometry: GeometryKind; multipart: boolean; zoom: number }> = [
@@ -95,7 +95,7 @@ function coordinatesForExternalHost(type: 'Points' | 'Polyline' | 'Polygon'): Re
   return { CoordG: [[host]] };
 }
 
-export function makeConfigPreviewFixture(config: ConfigPackageV3, node: CategoryNode, scenario: PreviewScenario): { features: unknown[] } {
+export function makeConfigPreviewFixture(config: ConfigPackageV3, node: CategoryNode, scenario: PreviewScenario): { features: Record<string, unknown>[] } {
   const selectedType = scenarioType(scenario);
   const path = node.path;
   const selected = fixtureFor(path, selectedType, coordinatesFor(scenario), `config-preview-${scenario}`, [path.class, path.kind, path.skind, path.skind2].filter(Boolean).join('/') || path.class);
@@ -135,15 +135,15 @@ export function makeConfigPreviewFixture(config: ConfigPackageV3, node: Category
   return { features: [peer, selectedWithRelation] };
 }
 
-function TileLayer({ onError }: { onError: (message: string) => void }) {
+function TileLayer({ tiles, offset, onError }: { tiles: ResolvedApplicationWorld['tiles']; offset: number; onError: (message: string) => void }) {
   const map = useMap();
   useEffect(() => {
-    const layer = createDynmapTileLayer('zth', 'flat', { ...TILE_ZOOM_BOUNDS, maxRetries: 1 });
+    const layer = createDynmapTileLayer('', tiles.prefix, {minZoom:offset, maxZoom:offset + 8, maxRetries:1}, tiles);
     layer.on('tileerror', () => onError('部分底图瓦片加载失败，请检查当前瓦片源。'));
     layer.on('loading', () => onError(''));
     layer.addTo(map);
     return () => { layer.remove(); };
-  }, [map, onError]);
+  }, [map, tiles, offset, onError]);
   return null;
 }
 
@@ -226,23 +226,35 @@ function PointNeighborDiagnostics({scope,children}:{scope:string;children:ReactN
 
 export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
   const preview=usePreviewRuntime(config,node.nodeId+':'+scenario),activeConfig=preview.runtime;
-  const [map, setMap] = useState<L.Map | null>(null);
+  const world = preview.project?.applicationWorld('');
+  const offset = preview.project?.getApplicationSettings().preferences.map.leafletOffset ?? 0;
+  const mapKey = JSON.stringify([world?.id, world?.projection, offset]);
+  const [ready, setReady] = useState<{key:string; map:L.Map}>();
+  const map = ready?.key === mapKey ? ready.map : undefined;
+  const setMap = useCallback((map:L.Map) => setReady({key:mapKey, map}), [mapKey]);
+  // Editing a text field must not reload the base layer.
+  const tileKey = JSON.stringify(world?.tiles);
+  const tiles = useMemo(() => world?.tiles, [tileKey]);
   const [tileError, setTileError] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const scenarioDefinition = PREVIEW_SCENARIOS.find((item) => item.id === scenario) ?? PREVIEW_SCENARIOS[0];
   const renderConfig=activeConfig??config,renderNode=activeConfig?.nodes.find(item=>item.nodeId===node.nodeId)??node;
   const selectedBinding = (renderConfig.contextBindings ?? []).find((candidate) => candidate.enabled && samePath(candidate.member.classification, renderNode.path));
-  const dataset = useMemo(() => fixture??makeConfigPreviewFixture(config, node, scenario), [config, node, scenario,fixture]);
+  const dataset = useMemo(() => {
+    if (fixture) return fixture;
+    const sample = makeConfigPreviewFixture(config, node, scenario);
+    return world ? {...sample, features:sample.features.map(item => ({...item, World:world.id}))} : sample;
+  }, [config, node, scenario, fixture, world?.id]);
   const previousFrame=useRef<{runtime:ConfigPackageV3;dataset:typeof dataset}>();
   const renderedDataset=preview.validatedConfig===config?dataset:activeConfig&&previousFrame.current?.runtime===activeConfig?previousFrame.current.dataset:{features:[]};
   useLayoutEffect(()=>{if(activeConfig&&preview.validatedConfig===config)previousFrame.current={runtime:activeConfig,dataset};},[activeConfig,preview.validatedConfig,config,dataset]);
   useEffect(() => { if (map) onMapReady?.(map); }, [map, onMapReady]);
-  const projection = useMemo(() => new DynmapProjection(getWorldConfig('zth')), []);
+  const projection = useMemo(() => world && new DynmapProjection(world.projection), [mapKey]);
   const [zoom, setZoom] = useState(scenarioDefinition.zoom);
   useEffect(() => setZoom(scenarioDefinition.zoom), [scenarioDefinition.zoom]);
   useEffect(() => { if (zoomRequest) setZoom(zoomRequest.value); }, [zoomRequest?.token]);
   useEffect(() => { onZoomChange?.(zoom); }, [zoom, onZoomChange]);
-  const leafletZoom = toLeafletZoom(zoom);
+  const leafletZoom = toLeafletZoom(zoom, offset);
   useLayoutEffect(() => {
     if (!map) return;
     try { map.setView([0, 0], leafletZoom, { animate: false }); } catch (error) { onRuntimeError?.(error instanceof Error ? error : new Error(webMessage('web.ConfigRuntimePreview.1084f2db8440'))); }
@@ -263,12 +275,12 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
   }, [map]);
   return <PointNeighborDiagnostics scope={node.nodeId+':'+scenario}><div ref={containerRef} className="relative h-full min-h-[300px] w-full min-w-0 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
-    <MapContainer center={[0, 0]} zoom={leafletZoom} minZoom={MAP_ZOOM_BOUNDS.minZoom} maxZoom={MAP_ZOOM_BOUNDS.maxZoom} zoomControl={false} attributionControl crs={createDynmapCRS(getWorldConfig('zth'))} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
-      <TileLayer onError={setTileError} />
+    {world && projection && tiles ? <MapContainer key={mapKey} center={[0, 0]} zoom={leafletZoom} minZoom={offset} maxZoom={offset + 8} zoomControl={false} attributionControl crs={createDynmapCRS(world.projection)} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
+      <TileLayer tiles={tiles} offset={offset} onError={setTileError} />
       <PointNeighborStatusListener />
-      <LockedViewport zoom={leafletZoom} onReady={setMap} onZoom={(value) => setZoom(toZoomLevel(value))} />
-      {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId="zth" visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources manageWorldLoading={false} configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
-    </MapContainer>
+      <LockedViewport zoom={leafletZoom} onReady={setMap} onZoom={(value) => setZoom(toZoomLevel(value, offset))} />
+      {map && activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId={world.id} visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources manageWorldLoading={false} configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
+    </MapContainer> : null}
     {preview.pending&&activeConfig?<p role="status" className="absolute bottom-3 left-3 z-[1100] rounded bg-white/95 p-2 text-xs">{webMessage('web.ConfigRuntimePreview.1fd0e6fe2431')}</p>:null}
     {tileError ? <p role="alert" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-rose-50/95 p-2 text-xs text-rose-800">{tileError}</p> : null}
     {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">{preview.pending?webMessage('web.ConfigRuntimePreview.f89fa4e38dd0'):preview.error??'当前草稿尚未通过核验，完善条件或引用后恢复原生预览。'}</p> : null}

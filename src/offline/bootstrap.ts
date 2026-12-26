@@ -32,7 +32,7 @@ async function recoverWorldFragment(buildId:string):Promise<OfflineSnapshot>{
   await verifyCachedProjectGallery(cached.gallery);activateProjectGallery(cached.gallery);
   const verified=await verifyFormalConfiguration(cached.identity,cached.bytes,cached.receipt);
   // These settings remain behind the startup gate; the map has not mounted.
-  setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
+  setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application,verified.config.projectId);
   const world=targetWorld(),source=getRuleDataSourceSnapshot(world),local=await readStoredWorldRecovery(world,source);
   if(!local||!await verifyWorldCacheProof(local.dataset))throw Error('目标世界 '+world+webMessage('web.bootstrap.ce5c2917fdc4'));
   const view=applicationWorldDataset(local.dataset,source,world),records=buildRecordsFromJson(view.features,'offline-world:'+world),store=new FeatureStore(records,{configuration:verified.config});
@@ -54,7 +54,7 @@ export async function loadOfflineConfiguration(){
       if(snapshot.scope!=='world-recovery')await verifyApplicationShell(buildId);
       let verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);
       await verifyCachedProjectGallery(snapshot.configuration.gallery);activateProjectGallery(snapshot.configuration.gallery);
-      setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application);
+      setRuntimeConfiguration(verified.config);applyApplicationSettings(verified.config.application,verified.config.projectId);
       const world=targetWorld();
       if(!snapshot.worlds.some(row=>row.worldId===world)){
         if(snapshot.scope==='world-recovery'){snapshot=await recoverWorldFragment(buildId);verified=await verifyFormalConfiguration(snapshot.configuration.identity,snapshot.configuration.bytes,snapshot.configuration.receipt);}
