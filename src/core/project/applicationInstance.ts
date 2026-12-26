@@ -54,24 +54,39 @@ export function createApplicationRuntime(host: Host, initial?: ApplicationSettin
       if (before !== active()) throw Error('STALE_GENERATION');
     }
   }
-  function applyApplicationSettings(next?: ApplicationSettings, projectId = host.projectId) {
+  function stageApplicationSettings(next?: ApplicationSettings, projectId = host.projectId) {
     const value = next ?? host.defaults();
     const before = active();
     const issues = validateApplication(value);
     if (issues.length) throw Error(issues.map(issue => issue.message).join('；'));
-    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition)) return;
-    current = bind(projectId, value);
-    const revision = ++generation;
-    // Install the valid candidate before releasing the previous generation. A faulty
-    // host teardown must not prevent the active page from receiving its change.
-    let teardownError: unknown;
-    try { before.context.dispose(); } catch (error) { teardownError = error; }
-    for (const listener of listeners) {
-      if (closed || revision !== generation) return;
-      listener();
-    }
-    if (!closed && revision === generation) host.onChange?.(revision);
-    if (teardownError) throw teardownError;
+    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition))
+      return () => { if (before !== active()) throw Error('STALE_GENERATION'); };
+    const candidate = structuredClone(value);
+    resolveApplicationSettings(candidate);
+    return (deferred?:Array<()=>void>) => {
+      if(before!==active())throw Error('STALE_GENERATION');
+      current = bind(projectId,candidate);
+      const revision = ++generation;
+      if(deferred){
+        deferred.push(()=>before.context.dispose());
+        for(const listener of listeners)deferred.push(()=>{if(!closed&&revision===generation)listener();});
+        deferred.push(()=>{if(!closed&&revision===generation)host.onChange?.(revision);});
+        return;
+      }
+      // Install the valid candidate before releasing the previous generation. A faulty
+      // host teardown must not prevent the active page from receiving its change.
+      let teardownError: unknown;
+      try { before.context.dispose(); } catch (error) { teardownError = error; }
+      for (const listener of listeners) {
+        if (closed || revision !== generation) return;
+        listener();
+      }
+      if (!closed && revision === generation) host.onChange?.(revision);
+      if (teardownError) throw teardownError;
+    };
+  }
+  function applyApplicationSettings(next?: ApplicationSettings,projectId=host.projectId){
+    stageApplicationSettings(next,projectId)();
   }
   return {
     getContext: (): ContextHandle => active().context,
@@ -80,7 +95,7 @@ export function createApplicationRuntime(host: Host, initial?: ApplicationSettin
     getApplicationGeneration: () => generation,
     subscribeApplication: (listener: () => void) => subscribe(listeners, listener),
     registerApplicationGuard: (guard: Guard) => subscribe(guards, guard),
-    checkApplicationTransition, applyApplicationSettings, applicationWorld,
+    checkApplicationTransition, applyApplicationSettings, stageApplicationSettings, applicationWorld,
     resources: () => ({listeners: listeners.size, guards: guards.size, ...current.context.resources()}),
     dispose() {
       if (closed) return;

@@ -4,17 +4,20 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 const root=resolve(import.meta.dirname,'../..');
 // Check both sides of the lightweight API. A type-only edge is invisible to esbuild.
-async function verifyFoundation() {
+async function verifyFoundation(configuration = false) {
   const ts = (await import('typescript')).default;
   const {dirname, relative, isAbsolute} = await import('node:path');
   const {runInNewContext} = await import('node:vm');
-  const dir = resolve(root,'src/core/foundation');
-  const entry = resolve(dir,'index.ts');
+  const dir = resolve(root,configuration?'src/core':'src/core/foundation');
+  const entry = resolve(dir,configuration?'configuration/index.ts':'index.ts');
   const out = resolve(dir,'.virtual');
   const within = (base,file) => {
     const path = relative(base,file);
     return !path.startsWith('..') && !isAbsolute(path);
   };
+  const allowed=(base,file)=>configuration
+    ? ['foundation','configuration'].some(part=>within(resolve(base,part),file))
+    : within(base,file);
   const declarations = new Map();
   const options = {
     types:[], lib:['lib.es2022.d.ts'], strict:true, noEmitOnError:true,
@@ -28,7 +31,7 @@ async function verifyFoundation() {
     }));
     const files = program.getSourceFiles().filter(file => !program.isSourceFileDefaultLibrary(file));
     for (const file of files) {
-      if (!within(base,file.fileName)) throw Error('Foundation dependency outside entry: '+file.fileName);
+      if (!allowed(base,file.fileName)) throw Error('Foundation dependency outside entry: '+file.fileName);
       function visit(node) {
         if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword ||
             ['require','eval','Function'].includes(node.expression.getText(file)))) {
@@ -36,7 +39,8 @@ async function verifyFoundation() {
         }
         if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node) || ts.isImportTypeNode(node)) {
           const spec = ts.isImportTypeNode(node) ? node.argument.literal : node.moduleSpecifier;
-          if (spec && (!spec.text?.startsWith('./') || !within(base,resolve(dirname(file.fileName),spec.text)))) {
+          if (spec && (!spec.text?.startsWith('.') || !allowed(base,resolve(dirname(file.fileName),spec.text))||
+              configuration && within(resolve(base,'foundation'),file.fileName)&&!within(resolve(base,'foundation'),resolve(dirname(file.fileName),spec.text)))) {
             throw Error('Nonlocal foundation import: '+spec.getText(file));
           }
         }
@@ -56,7 +60,7 @@ async function verifyFoundation() {
     const original = host[name];
     host[name] = file => {
       if (!within(out,file)) return original(file);
-      if (name === 'directoryExists') return resolve(file) === out;
+      if (name === 'directoryExists') return resolve(file) === out || allowed(out,file);
       return name === 'readFile' ? declarations.get(resolve(file)) : declarations.has(resolve(file));
     };
   }
@@ -64,14 +68,15 @@ async function verifyFoundation() {
   const bundle = await build({absWorkingDir:root,entryPoints:[entry],write:false,bundle:true,metafile:true,
     platform:'neutral',format:'iife',globalName:'foundation',target:'es2022'});
   const paths = Object.keys(bundle.metafile.inputs).sort();
-  if (paths.some(path => !within(dir,resolve(root,path))) || Object.values(bundle.metafile.outputs).some(o=>o.imports.length)) {
+  if (paths.some(path => !allowed(dir,resolve(root,path))) || Object.values(bundle.metafile.outputs).some(o=>o.imports.length)) {
     throw Error('External dependency in foundation bundle');
   }
   const api = runInNewContext(bundle.outputFiles[0].text+'\nfoundation',Object.create(null),{timeout:5000});
-  if (typeof api.createContext !== 'function' || api.worldPoint(['x','z'],[-2.5,4]).x !== -2.5) throw Error('Isolated import failed');
-  console.log('Foundation (ES2022, no DOM): '+JSON.stringify({count,declarationCount,paths,bytes:bundle.outputFiles[0].contents.length}));
+  if (configuration ? typeof api.createConfigurationRuntime!=='function' : typeof api.createContext !== 'function' || api.worldPoint(['x','z'],[-2.5,4]).x !== -2.5) throw Error('Isolated import failed');
+  console.log((configuration?'Configuration':'Foundation')+' (ES2022, no DOM): '+JSON.stringify({count,declarationCount,paths,bytes:bundle.outputFiles[0].contents.length}));
 }
 await verifyFoundation();
+await verifyFoundation(true);
 
 const target=resolve(process.argv.slice(2).find(value=>!value.startsWith('--'))??resolve(root,'vendor/configuration-r11'));
 const checking=process.argv.includes('--check');

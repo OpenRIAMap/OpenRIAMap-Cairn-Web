@@ -6,7 +6,9 @@ import {supportsContract} from '../configStudio/contract';
 import {setRuntimeConfiguration} from './runtimeDataView';
 import type { ConfigPackageV3 } from '../configStudio/types';
 import { compileConfigRuntime } from '../configStudio/runtime';
-import { applyApplicationSettings, checkApplicationTransition } from '../core/project/applicationRuntime';
+import {createConfigurationRuntime} from '../core/configuration/runtime';
+import {EXTERNAL_COMPONENT_ROLES} from '../configStudio/externalCapabilities';
+import {getApplicationGeneration, stageApplicationSettings, checkApplicationTransition} from '../core/project/applicationRuntime';
 import seed from '../configStudio/defaults/manifest.json';
 import {stableConfigText} from './configurationFingerprint';
 import { readFormalCache, writeFormalCache, type ValidationReceipt } from './formalCache';
@@ -89,7 +91,9 @@ export async function verifyFormalConfiguration(identity: ConfigurationIdentity,
   assertConfigurationIdentity(identity);
   const config = await decode(identity, bytes, receipt);
   performance.mark('cairn:formal-verified',{detail:{reused:receiptMatches(identity,receipt),contractRevision:identity.contractRevision}});
-  return { identity, config: compileConfigRuntime(config, true) };
+  const compiled=compileConfigRuntime(config,true);
+  verifiedMaterials.set(compiled,stableConfigText(identity));
+  return {identity,config:compiled};
 }
 async function readJson(path: string, signal?: AbortSignal): Promise<unknown> {
   assertOnlineOperation('configuration-update');
@@ -261,9 +265,49 @@ async function cachedVersion(onVerified?:(value:FormalConfiguration,bytes:Uint8A
   } catch { /* Not a cache that can be activated. */ }
   return undefined;
 }
+// Worker/cache proofs are private to this page. Neither local patches nor imported
+// binding descriptors can establish an RIA formal configuration.
+const verifiedMaterials=new WeakMap<ConfigPackageV3,string>();
+const selection=['settings.resolveSettings','settings.diff','context.resolveWorld'];
+function formalHost(projectId:string){
+  let material:FormalConfiguration|undefined;
+  const runtime=createConfigurationRuntime({projectId,environmentId:'web-formal',hostApiVersion:'1.0.0',locale:'zh',selection},{
+    clock:{now:Date.now},externalWorkflows:Object.keys(EXTERNAL_COMPONENT_ROLES),
+    resourceRef:()=>material?.gallery?.sha256??'no-gallery',
+    verified:base=>material&&base.configRef===material.identity.configSha256&&
+      verifiedMaterials.get(material.config)===stableConfigText(material.identity)?material.config:undefined,
+  });
+  return {runtime,projectId,commit(value:FormalConfiguration){
+    material=value;
+    try{
+      const {identity,config}=value;
+      const prepared=runtime.prepareVerified({...identity,contractRevision:config.contractRevision,configRef:identity.configSha256});
+      if(prepared.status!=='ok')throw Error(prepared.diagnostics[0]?.code??'CONFIG_PREPARATION_FAILED');
+      const checked=runtime.inspect(prepared.value,{mode:'whole',operations:selection,worldIds:[],objects:{},requireCompleteData:false},
+        {resourceRef:value.gallery?.sha256??'no-gallery'});
+      if(checked.status!=='ok')throw Error(checked.diagnostics[0]?.code??'CONFIG_INSPECTION_FAILED');
+      const applied=runtime.activate(prepared.value,checked.value,prepared.value.baseGeneration);
+      if(applied.status!=='ok')throw Error(applied.diagnostics[0]?.code??'CONFIG_ACTIVATION_FAILED');
+    }finally{material=undefined;}
+  }};
+}
+let formal:ReturnType<typeof formalHost>|undefined;
+export function getFormalBinding(){return formal?.runtime.current?.binding;}
 function activate(value: FormalConfiguration): FormalConfiguration {
-  activateProjectGallery(value.gallery);
-  setRuntimeConfiguration(value.config); applyApplicationSettings(value.config.application,value.config.projectId); snapshot = value;
+  const publish=stageApplicationSettings(value.config.application,value.config.projectId);
+  const target=formal?.projectId===value.config.projectId?formal:formalHost(value.config.projectId);
+  const previous=formal;
+  target.commit(value);
+  const deferred:Array<()=>void>=[];
+  publish(deferred);
+  activateProjectGallery(value.gallery,deferred);
+  setRuntimeConfiguration(value.config,deferred);
+  snapshot=value;
+  formal=target;
+  if(previous&&previous!==target)previous.runtime.dispose();
+  for(const callback of deferred){
+    try{callback();}catch(error){console.error('Configuration listener failed',error);}
+  }
   useLoadingStore.getState().configurationProgress('ready');
   performance.mark('cairn:formal-ready',{detail:{configSha256:value.identity.configSha256,revision:value.identity.revision,contractRevision:value.identity.contractRevision}}); notify(); return value;
 }
@@ -327,9 +371,10 @@ async function startOnlineConfiguration(): Promise<FormalConfiguration> {
               reread.gallerySha256 !== candidate.value.gallery?.sha256) throw Error(webMessage('web.formalConfiguration.3d0883d3bb4e'));
         }
       }
-      if (selected || source === 'web') rememberSource(source, candidate.value);
-      persist(candidate.value, candidate.bytes);
-      return activate(candidate.value);
+      const applied=activate(candidate.value);
+      if (selected || source === 'web') rememberSource(source, applied);
+      persist(applied, candidate.bytes);
+      return applied;
     } catch (error) {
       const message = `${configurationSourceLabel(source)}：${error instanceof Error ? error.message : String(error)}`;
       failure = failure && !failure.includes(message) ? message + '\n' + failure.split('\n')[0] : message;
@@ -376,6 +421,7 @@ export async function applyProjectAssetSource(
   assertOnlineOperation('configuration-update');
   applying = true;
   const before = snapshot;
+  const generation=getApplicationGeneration();
   try {
     const candidate = await readCandidate(source, {signal, fixedImages: true});
     const unchecked = await checkWorldCompatibility(candidate.value, signal);
@@ -391,7 +437,7 @@ export async function applyProjectAssetSource(
       await checkApplicationTransition(candidate.value.config.application);
     }
     signal?.throwIfAborted();
-    if (snapshot !== before) throw Error(webMessage('web.formalConfiguration.8ecd7f4b5e5f'));
+    if (snapshot !== before || generation!==getApplicationGeneration()) throw Error(webMessage('web.formalConfiguration.8ecd7f4b5e5f'));
     const applied = activate(candidate.value);
     rememberSource(source, applied);
     persist(applied, candidate.bytes);

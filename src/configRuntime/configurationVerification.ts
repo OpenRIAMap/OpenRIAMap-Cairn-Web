@@ -1,3 +1,4 @@
+import {decodeConfiguration} from '../core/configuration/material';
 import { validateConfigPackage } from '../configStudio/runtime';
 import type { ConfigPackageV3 } from '../configStudio/types';
 import kernel from '../../vendor/configuration-r11/manifest.json';
@@ -20,8 +21,13 @@ export function receiptMatches(identity: ConfigurationIdentity, receipt?: Valida
 /** Shared worker/fallback verifier. A receipt never bypasses content hashing. */
 export async function decodeVerifiedConfiguration(identity: ConfigurationIdentity, bytes: Uint8Array, receipt?: ValidationReceipt): Promise<ConfigPackageV3> {
   if (await sha256Bytes(bytes as BufferSource) !== identity.configSha256) throw Error('正式配置字节摘要不符，已阻止启用。');
-  const config = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as ConfigPackageV3;
-  if (config.packageId !== identity.packageId || config.projectId !== identity.projectId || config.revision !== identity.revision || config.contractRevision !== identity.contractRevision) throw Error('正式配置与发布身份不一致。');
+  let config:ConfigPackageV3;
+  try {
+    config=decodeConfiguration(new TextDecoder('utf-8',{fatal:true}).decode(bytes),{...identity,contractRevision:identity.contractRevision as ConfigPackageV3['contractRevision']});
+  } catch(error) {
+    if(error instanceof Error && error.message==='CONFIG_IDENTITY_MISMATCH')throw Error('正式配置与发布身份不一致。');
+    throw error;
+  }
   if (!receiptMatches(identity, receipt)) {
     const report = validateConfigPackage(config);
     if (!report.valid) throw Error('正式配置核验未通过：' + report.issues.filter(issue => issue.severity === 'error').slice(0, 4).map(issue => issue.message).join('；'));

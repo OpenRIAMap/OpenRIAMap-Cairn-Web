@@ -1,3 +1,5 @@
+import {inheritedValue, inheritFields, classificationPathKey, fieldScope, fieldPath, fieldShortKey, readRecordPath, pathDepth, isContinuousPath, nodeMatchesPath, pathMatchesScope, parentClassificationPath, inheritanceControls} from '../core/configuration/classification';
+export {classificationPathKey, fieldScope, fieldPath, fieldShortKey, readRecordPath, pathDepth, isContinuousPath, nodeMatchesPath, pathMatchesScope, parentClassificationPath, inheritanceControls};
 import {workflowControlsInOrder,workflowLayoutProblems} from './workflowLayout';
 import {inheritedFieldDefinitions} from './featureRelations';
 import {c26RelationIssues} from './c26Validation';
@@ -50,10 +52,8 @@ import type {
   ConfigDesignNote,
   ConfigValidationReport,
   FieldDefinition,
-  FieldScope,
   GeometryKind,
   GeometryProfile,
-  InheritanceControls,
   MountedFeatureRecord,
   WorkflowControl,
   WorkflowDefinition,
@@ -150,33 +150,6 @@ function cachedPathValue<T>(map: Map<string, T>, key: string, value: T): T {
   return value;
 }
 
-export function classificationPathKey(path: ClassificationPath): string {
-  return [path.class, path.kind, path.skind, path.skind2].filter((value): value is string => Boolean(value)).join('/');
-}
-
-export function fieldScope(field: Pick<FieldDefinition, 'key' | 'scope'>): FieldScope {
-  if (field.scope) return field.scope;
-  if (field.key === 'tags' || field.key.startsWith('tags.')) return 'tags';
-  if (field.key === 'extensions' || field.key.startsWith('extensions.')) return 'extensions';
-  return 'root';
-}
-
-/** Field keys are persisted as full data paths. This avoids the former loss of
- * `tags.foo` / `extensions.foo` during semantic migration. */
-export function fieldPath(field: Pick<FieldDefinition, 'key'>): string { return field.key; }
-
-export function fieldShortKey(field: Pick<FieldDefinition, 'key' | 'scope'>): string {
-  const scope = fieldScope(field);
-  return scope === 'root' ? field.key : field.key.replace(new RegExp(`^${scope}\\.`), '');
-}
-
-export function readRecordPath(record: Record<string, unknown>, path: string): unknown {
-  if (Object.prototype.hasOwnProperty.call(record, path)) return record[path];
-  return path.split('.').reduce<unknown>((current, part) => (
-    current && typeof current === 'object' && Object.prototype.hasOwnProperty.call(current,part) ? (current as Record<string, unknown>)[part] : undefined
-  ), record);
-}
-
 export function optionLabel(option: SelectOption, locale: keyof SelectOption['label'] = 'zh'): string {
   return locale === 'en' ? option.label.en || option.value : option.label.zh || option.label.en || option.value;
 }
@@ -234,39 +207,6 @@ export function workflowPathLabel(config: ConfigPackageV3, path: ClassificationP
   }).join(' / ');
 }
 
-export function pathDepth(path: ClassificationPath): number {
-  return [path.class, path.kind, path.skind, path.skind2].filter(Boolean).length;
-}
-
-export function isContinuousPath(path: ClassificationPath): boolean {
-  return Boolean(path.class) && (!path.skind || Boolean(path.kind)) && (!path.skind2 || Boolean(path.skind));
-}
-
-/** `node` is an inherited prefix of `path`. */
-export function nodeMatchesPath(node: CategoryNode, path: ClassificationPath): boolean {
-  return Object.entries(node.path).every(([key, value]) => !value || path[key as keyof ClassificationPath] === value);
-}
-
-export function pathMatchesScope(candidate: ClassificationPath, scope: ClassificationPath): boolean {
-  return Object.entries(scope).every(([key, value]) => !value || candidate[key as keyof ClassificationPath] === value);
-}
-
-export function parentClassificationPath(path: ClassificationPath): ClassificationPath | undefined {
-  if (path.skind2) return { class: path.class, kind: path.kind, skind: path.skind };
-  if (path.skind) return { class: path.class, kind: path.kind };
-  if (path.kind) return { class: path.class };
-  return undefined;
-}
-
-export function inheritanceControls(node: CategoryNode): InheritanceControls {
-  if (node.inheritDown) return node.inheritDown;
-  return {
-    fields: node.policies?.fields !== 'localOnly',
-    display: node.policies?.display !== 'localOnly',
-    card: node.policies?.card !== 'localOnly',
-  };
-}
-
 export function resolveCategoryNodes(config: ConfigPackageV3, path: ClassificationPath): CategoryNode[] {
   const compiled = compiledConfigs.get(config)??validationIndexes.get(config);
   if (compiled) {
@@ -301,24 +241,7 @@ export function resolveEffectiveFields(config: ConfigPackageV3, path: Classifica
   const compiled = compiledConfigs.get(config)??validationIndexes.get(config); const cacheKey = compiledPathKey(path);
   const cached = compiled?.fields.get(cacheKey);
   if (cached) { compiled!.hits++; return cached; }
-  const values = new Map<string, FieldDefinition>();
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path).entries()) {
-    if (index > 0 && !inherited) {
-      if(config.contractRevision>=18)values.clear();else if(config.contractRevision>=10){for(const [key,field] of values)if(field.inheritance!=='sealed')values.delete(key);}
-      else values.clear();
-    }
-    if(index>0&&config.contractRevision>=10&&inherited)for(const [key,field] of values)if(field.inheritance!=='localOnly')values.set(key,{...field,inheritance:'sealed'});
-    if(index>0&&config.contractRevision>=9&&node.receiveFromParent?.fields===false){if(config.contractRevision>=18)values.clear();else for(const [key,field] of values)if(field.inheritance!=='sealed')values.delete(key);}
-    if (index > 0) for (const [key,field] of values) if (field.inheritance === 'localOnly') values.delete(key);
-    for (const field of node.fields) {
-      const key = field.overrideOf || field.key;
-      if (values.get(key)?.inheritance === 'sealed') continue;
-      values.set(key, effectiveOptionsOwner(config, { ...field, key, ...(field.optionSource ? { options: config.registries.optionSets?.find(set => set.id === field.optionSource?.registryKey)?.options ?? field.options } : {}) }));
-    }
-    inherited = inheritanceControls(node).fields;
-  }
-  const result = [...values.values()];
+  const result = inheritFields(config, resolveCategoryNodes(config,path), effectiveOptionsOwner);
   return compiled ? cachedPathValue(compiled.fields, cacheKey, (validationIndexes.has(config)?result:freezeData(result))) : result;
 }
 /** Incoming fixed fields, before any local declaration can mask them. */
@@ -391,17 +314,8 @@ export function workflowSearchFields(config:ConfigPackageV3,search:SearchProfile
  return sets.length?sets[0].filter(f=>sets.every(set=>set.some(other=>other.key===f.key&&signature(other)===signature(f)))):[];
 }
 
-/** Display/Card resolve independently and only propagate through their own switch. */
-function resolveInheritedValue<T>(config: ConfigPackageV3, path: ClassificationPath, branch: 'display' | 'card', read: (node: CategoryNode) => T | undefined): T | undefined {
-  let result: T | undefined;
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path).entries()) {
-    if (index > 0 && (!inherited || config.contractRevision>=9&&node.receiveFromParent?.[branch]===false)) result = undefined;
-    const candidate = read(node);
-    if (candidate !== undefined) result = candidate;
-    inherited = inheritanceControls(node)[branch];
-  }
-  return result;
+function resolveInheritedValue<T>(config: ConfigPackageV3, path: ClassificationPath, branch: 'display' | 'card', read: (node: CategoryNode) => T | undefined) {
+  return inheritedValue(config,resolveCategoryNodes(config,path),branch,read);
 }
 
 export function resolveGeometryProfile(config: ConfigPackageV3, path: ClassificationPath, geometry: GeometryKind): GeometryProfile | undefined {

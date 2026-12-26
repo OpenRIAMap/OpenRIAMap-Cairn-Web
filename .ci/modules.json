@@ -18,7 +18,7 @@
   ],
   "impacts": [
     {
-      "pattern": "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+      "pattern": "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
       "modules": [
         "*"
       ]
@@ -6974,6 +6974,41 @@
       "environment": {
         "CAIRNMAP_BROWSER_PROTOCOL": "bidi"
       }
+    },
+    {
+      "id": "test-core-configuration",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-core-configuration.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-core-configuration.ts",
+      "owner": "Web configuration",
+      "covers": [
+        "scripts/config-tools/test-core-configuration.ts",
+        "src/core/configuration/",
+        "src/configRuntime/formalConfiguration.ts"
+      ],
+      "modules": [
+        "studio",
+        "data",
+        "contract-release",
+        "capture",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "local in-memory packages and immutable Web c27 release; no network or persistent storage",
+      "expectedSeconds": 14,
+      "timeoutSeconds": 120,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "S03 initial budget for scoped dependency, overlay and transactional activation scenarios. Timed during full verification.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -8644,6 +8679,11 @@
     {
       "path": "scripts/config-tools/browser/rich_text_integration_acceptance.py",
       "testId": "browser-rich-text-symbol-auth"
+    },
+    {
+      "path": "scripts/config-tools/test-core-configuration.ts",
+      "testId": "test-core-configuration",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {
@@ -8767,7 +8807,7 @@
       "purpose": "Configuration authoring, inheritance, migration and package activation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8782,7 +8822,7 @@
         "^src/components/Search/"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8795,7 +8835,7 @@
         "^src/components/(?:Measuring|Measurement)|^src/.*[Ww]orkflow"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8809,7 +8849,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8824,7 +8864,7 @@
         "^src/(?:offline/|components/Settings/)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8838,7 +8878,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8849,7 +8889,7 @@
       "purpose": "Self-contained production build and offline shell artifacts",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -8860,7 +8900,7 @@
       "purpose": "Registry completeness, conservative planning and strict aggregation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/geometry/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:\\.ci/|\\.github/|scripts/ci/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration)/|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"

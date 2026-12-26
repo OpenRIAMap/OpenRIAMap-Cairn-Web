@@ -7,7 +7,14 @@ const originals=new WeakMap<RuleWorldDataset,RuleWorldDataset>(),listeners=new S
 export const rawRuntimeDataset=(dataset:RuleWorldDataset)=>originals.get(dataset)??dataset;
 const diagnostics=new Map<string,{legacyPlaceholders:number;unknown:Array<{id:string;path:ClassificationPath}>}>();
 export const subscribeRuntimeConfiguration=(listener:()=>void)=>{listeners.add(listener);return()=>{listeners.delete(listener);};};
-export function setRuntimeConfiguration(value:ConfigPackageV3){config=value;diagnostics.clear();for(const listener of listeners)listener();}
+export function setRuntimeConfiguration(value:ConfigPackageV3,deferred?:Array<()=>void>){
+  config=value;
+  diagnostics.clear();
+  for(const listener of listeners){
+    if(deferred)deferred.push(listener);
+    else listener();
+  }
+}
 export const getRuntimeDataDiagnostics=()=>Object.fromEntries(diagnostics);
 export function runtimeDatasetView(dataset:RuleWorldDataset):RuleWorldDataset {
   if(!config)return dataset;

@@ -12,7 +12,14 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
   assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,44);
-  assert.equal(new Set(actual.coverage.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
+  const original=actual.coverage.filter(x=>x.testId!=='test-core-configuration');
+  assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
+    ['scripts/config-tools/test-core-configuration.ts']);
+  for(const path of ['src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
+    const plan=select(actual,[{status:'M',path}]);
+    assert.equal(plan.tests.length,actual.tests.length);
+  }
   for(const id of ['data-snapshot-sync-contract','data-snapshot-sync-browser'])assert(actual.tests.some(t=>t.id===id));
   const modes=actual.tests.filter(x=>x.sourcePath==='scripts/config-tools/test-navigation-runtime-r13.ts');assert.equal(modes.length,2);assert(modes.some(x=>x.command.includes('--canonical-only')));
  }

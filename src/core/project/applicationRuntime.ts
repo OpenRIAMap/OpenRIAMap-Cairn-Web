@@ -13,7 +13,7 @@ const page = createApplicationRuntime({
 export const {
   getContext: getApplicationContext, getApplicationSettings, getApplicationDefinition,
   getApplicationGeneration, subscribeApplication, registerApplicationGuard,
-  checkApplicationTransition, applyApplicationSettings, applicationWorld,
+  checkApplicationTransition, applyApplicationSettings, stageApplicationSettings, applicationWorld,
 } = page;
 export const moduleEnabled=(id:ApplicationModuleId)=>getApplicationDefinition().modules.items.find(item=>item.id===id)?.enabled===true;
 export function enabledApplicationWorldId(id:string):string{return getApplicationDefinition().worlds.find(world=>world.id===id&&world.enabled)?.id??getApplicationDefinition().worlds.find(world=>world.enabled&&world.default)!.id;}

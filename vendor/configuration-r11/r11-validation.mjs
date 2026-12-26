@@ -9925,6 +9925,100 @@ function rawClassification(value) {
   return { class: String(value.Class ?? value.class ?? "").trim(), kind: value.Kind, skind: value.SKind ?? value.Skind, skind2: value.SKind2 ?? value.Skind2 };
 }
 
+// src/core/foundation/lookup.ts
+function effectiveOptionTable(config, owner, resolveField) {
+  if (owner.optionsFieldRef) {
+    if (!resolveField) return { valueType: owner.optionValueType ?? "string", rows: [] };
+    const field = resolveField(owner.optionsFieldRef);
+    return field ? effectiveOptionTable(config, { ...field, optionsFieldRef: void 0 }) : { valueType: owner.optionValueType ?? "string", rows: [] };
+  }
+  const table = owner.optionsTableId ? config.lookupTables?.find((table2) => table2.id === owner.optionsTableId) : void 0;
+  if (owner.optionsTableId) return { valueType: table?.valueType ?? owner.optionValueType ?? "string", rows: table?.rows ?? [] };
+  return owner.optionTable ?? { valueType: owner.optionValueType ?? "string", rows: owner.options ?? [] };
+}
+
+// src/core/configuration/classification.ts
+function classificationPathKey(path2) {
+  return [path2.class, path2.kind, path2.skind, path2.skind2].filter((value) => Boolean(value)).join("/");
+}
+function fieldScope(field) {
+  if (field.scope) return field.scope;
+  if (field.key === "tags" || field.key.startsWith("tags.")) return "tags";
+  if (field.key === "extensions" || field.key.startsWith("extensions.")) return "extensions";
+  return "root";
+}
+function readRecordPath(record, path2) {
+  if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
+  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record);
+}
+function pathDepth(path2) {
+  return [path2.class, path2.kind, path2.skind, path2.skind2].filter(Boolean).length;
+}
+function isContinuousPath(path2) {
+  return Boolean(path2.class) && (!path2.skind || Boolean(path2.kind)) && (!path2.skind2 || Boolean(path2.skind));
+}
+function nodeMatchesPath(node, path2) {
+  return Object.entries(node.path).every(([key2, value]) => !value || path2[key2] === value);
+}
+function pathMatchesScope(candidate, scope) {
+  return Object.entries(scope).every(([key2, value]) => !value || candidate[key2] === value);
+}
+function parentClassificationPath(path2) {
+  if (path2.skind2) return { class: path2.class, kind: path2.kind, skind: path2.skind };
+  if (path2.skind) return { class: path2.class, kind: path2.kind };
+  if (path2.kind) return { class: path2.class };
+  return void 0;
+}
+function inheritanceControls(node) {
+  if (node.inheritDown) return node.inheritDown;
+  return {
+    fields: node.policies?.fields !== "localOnly",
+    display: node.policies?.display !== "localOnly",
+    card: node.policies?.card !== "localOnly"
+  };
+}
+function inheritFields(config, ancestors, effectiveOptionsOwner2) {
+  const values2 = /* @__PURE__ */ new Map();
+  let inherited = true;
+  for (const [index, node] of ancestors.entries()) {
+    if (index > 0 && !inherited) {
+      if (config.contractRevision >= 18) values2.clear();
+      else if (config.contractRevision >= 10) {
+        for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
+      } else values2.clear();
+    }
+    if (index > 0 && config.contractRevision >= 10 && inherited) {
+      for (const [key2, field] of values2) if (field.inheritance !== "localOnly") values2.set(key2, { ...field, inheritance: "sealed" });
+    }
+    if (index > 0 && config.contractRevision >= 9 && node.receiveFromParent?.fields === false) {
+      if (config.contractRevision >= 18) values2.clear();
+      else for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
+    }
+    if (index > 0) {
+      for (const [key2, field] of values2) if (field.inheritance === "localOnly") values2.delete(key2);
+    }
+    for (const field of node.fields) {
+      const key2 = field.overrideOf || field.key;
+      if (values2.get(key2)?.inheritance === "sealed") continue;
+      values2.set(key2, effectiveOptionsOwner2(config, { ...field, key: key2, ...field.optionSource ? { options: config.registries.optionSets?.find((set) => set.id === field.optionSource?.registryKey)?.options ?? field.options } : {} }));
+    }
+    inherited = inheritanceControls(node).fields;
+  }
+  const result = [...values2.values()];
+  return result;
+}
+function inheritedValue(config, ancestors, branch, read) {
+  let result;
+  let inherited = true;
+  for (const [index, node] of ancestors.entries()) {
+    if (index > 0 && (!inherited || config.contractRevision >= 9 && node.receiveFromParent?.[branch] === false)) result = void 0;
+    const candidate = read(node);
+    if (candidate !== void 0) result = candidate;
+    inherited = inheritanceControls(node)[branch];
+  }
+  return result;
+}
+
 // src/configStudio/workflowLayout.ts
 function legacyWorkflowLayout(step) {
   const result = [], seen = /* @__PURE__ */ new Set();
@@ -11235,12 +11329,23 @@ function validDesignNotes(value) {
   return Array.isArray(value) && value.length <= 1e5 && value.every((n) => n && typeof n === "object" && dynamicCodes.has(n.code) && n.checkStage === "output" && n.originalSeverity === "warning" && ["code", "path", "message", "sourceSlot", "outputId", "groupRoot"].every((k) => typeof n[k] === "string" && n[k].length <= 2e4) && n.classification && typeof n.classification.class === "string");
 }
 
-// src/configStudio/workflowClassificationGroup.ts
+// src/core/configuration/groups.ts
+function hasCategoryNode(c, p) {
+  return c.nodes.some((n) => same(n.path, p));
+}
+function hasDescendants(c, p) {
+  return c.nodes.some((n) => pathDepth(n.path) > pathDepth(p) && pathMatchesScope(n.path, p));
+}
+function profile(c, path2, type) {
+  const nodes = c.nodes.filter((n) => nodeMatchesPath(n, path2)).sort((a, b) => pathDepth(a.path) - pathDepth(b.path));
+  const selected = inheritedValue(c, nodes, "display", (n) => n.geometryType);
+  return selected && selected !== type ? void 0 : inheritedValue(c, nodes, "display", (n) => n.geometryProfiles[type]);
+}
 var cache2 = /* @__PURE__ */ new WeakMap();
 var levels2 = ["class", "kind", "skind", "skind2"];
 var continuous = (path2) => Boolean(path2?.class) && levels2.every((key2, index) => !path2[key2] || levels2.slice(0, index).every((parent) => Boolean(path2[parent])));
 var same = (a, b) => classificationPathKey(a) === classificationPathKey(b);
-function workflowClassificationGroup(config, output) {
+function resolveGroup(config, output, resolveGeometryProfile2 = profile) {
   const prior = Object.isFrozen(config) ? cache2.get(config)?.get(output) : void 0;
   if (prior) return prior;
   const selectors = config.contractRevision >= 15 ? output.classificationGroup?.selectors ?? [] : output.classification ? [{ id: "legacy", mode: "leafDescendants", path: output.classification }] : [];
@@ -11249,7 +11354,7 @@ function workflowClassificationGroup(config, output) {
     if (config.contractRevision >= 18 && (selector.mode === "self" && selector.condition !== void 0 || selector.condition !== void 0 && !["include", "exclude"].includes(selector.condition))) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6761\u4EF6\u4E0E\u6307\u5B9A\u65B9\u5F0F\u4E0D\u517C\u5BB9\u3002" };
     if (!["self", "leafDescendants"].includes(selector.mode)) return { id: selector.id, paths: [], filtered: 0, error: "\u5206\u7C7B\u6307\u5B9A\u65B9\u5F0F\u65E0\u6548\u3002" };
     const expanded = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
-    const paths2 = expanded.filter((path2) => resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled);
+    const paths2 = expanded.filter((path2) => resolveGeometryProfile2(config, path2, output.geometry.selected)?.enabled);
     return { id: selector.id, paths: paths2, filtered: expanded.length - paths2.length, ...!paths2.length && selector.condition !== "exclude" ? { error: "\u6B64\u884C\u6CA1\u6709\u542F\u7528\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u7684\u53EF\u9009\u5206\u7C7B\u3002" } : {} };
   });
   const excluded = selectors.filter((row2) => row2.mode === "leafDescendants" && row2.condition === "exclude");
@@ -11264,9 +11369,14 @@ function workflowClassificationGroup(config, output) {
   outputs.set(output, result);
   return result;
 }
+
+// src/configStudio/workflowClassificationGroup.ts
+function workflowClassificationGroup(config, output) {
+  return resolveGroup(config, output, resolveGeometryProfile);
+}
 var outputAcceptsClassification = (config, output, path2) => workflowClassificationGroup(config, output).paths.some((candidate) => same(candidate, path2));
 function recordClassificationEligible(config, path2, geometry) {
-  return hasCategoryNode(config, path2) && (config.contractRevision >= 15 || !hasDescendants(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
+  return hasCategoryNode2(config, path2) && (config.contractRevision >= 15 || !hasDescendants2(config, path2)) && Boolean(resolveGeometryProfile(config, path2, geometry)?.enabled);
 }
 
 // src/hosts/ria/tileProxies.ts
@@ -11300,16 +11410,16 @@ function defaultSourceSettings(application) {
   if (!group || !group.enabled) throw Error("\u9ED8\u8BA4\u6765\u6E90\u914D\u7F6E\u7EC4\u4E0D\u5B58\u5728\u6216\u672A\u542F\u7528\u3002");
   return group.sources;
 }
-function resolveGroupTiles(profile, worldKey) {
-  const baseUrl = expandWorldTemplate(profile.baseUrlTemplate, worldKey);
+function resolveGroupTiles(profile2, worldKey) {
+  const baseUrl = expandWorldTemplate(profile2.baseUrlTemplate, worldKey);
   let filteredBaseUrl = baseUrl;
-  if (profile.filteredAccess === "registered-proxy") {
-    const proxy = REGISTERED_TILE_PROXIES.find((proxy2) => proxy2.id === profile.proxyId);
+  if (profile2.filteredAccess === "registered-proxy") {
+    const proxy = REGISTERED_TILE_PROXIES.find((proxy2) => proxy2.id === profile2.proxyId);
     if (!proxy || !baseUrl.startsWith(proxy.target)) throw Error("\u74E6\u7247\u4EE3\u7406\u672A\u6CE8\u518C\u6216\u4E0E\u5B9E\u9645\u539F\u56FE\u76EE\u6807\u4E0D\u4E00\u81F4\uFF0C\u8BF7\u90E8\u7F72\u5BF9\u5E94\u4EE3\u7406\u6216\u4F7F\u7528\u652F\u6301 CORS \u7684\u76F4\u8FDE\u3002");
     filteredBaseUrl = proxy.path + baseUrl.slice(proxy.target.length);
   }
-  if (profile.legacyFilteredTemplate) throw Error("\u5386\u53F2\u6EE4\u955C\u4EE3\u7406\u5730\u5740\u5C1A\u672A\u786E\u8BA4\u90E8\u7F72\u6620\u5C04\uFF0C\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u9009\u62E9\u5DF2\u6CE8\u518C\u4EE3\u7406\u6216\u660E\u786E\u4F7F\u7528\u76F4\u8FDE\u3002");
-  return { ...DEFAULT_TILE_SETTINGS, ...Object.fromEntries(Object.entries(profile).filter(([key2, value]) => key2 in DEFAULT_TILE_SETTINGS && value !== void 0)), baseUrl, filteredBaseUrl, attribution: attributionMarkup(profile.attribution) };
+  if (profile2.legacyFilteredTemplate) throw Error("\u5386\u53F2\u6EE4\u955C\u4EE3\u7406\u5730\u5740\u5C1A\u672A\u786E\u8BA4\u90E8\u7F72\u6620\u5C04\uFF0C\u5DF2\u4FDD\u7559\uFF0C\u8BF7\u9009\u62E9\u5DF2\u6CE8\u518C\u4EE3\u7406\u6216\u660E\u786E\u4F7F\u7528\u76F4\u8FDE\u3002");
+  return { ...DEFAULT_TILE_SETTINGS, ...Object.fromEntries(Object.entries(profile2).filter(([key2, value]) => key2 in DEFAULT_TILE_SETTINGS && value !== void 0)), baseUrl, filteredBaseUrl, attribution: attributionMarkup(profile2.attribution) };
 }
 function resolveApplicationWorld(application, world) {
   const group = resourceGroupForWorld(application, world.id);
@@ -12375,18 +12485,6 @@ function validateExternalEditBinding(workflow) {
   return [];
 }
 
-// src/core/foundation/lookup.ts
-function effectiveOptionTable(config, owner, resolveField) {
-  if (owner.optionsFieldRef) {
-    if (!resolveField) return { valueType: owner.optionValueType ?? "string", rows: [] };
-    const field = resolveField(owner.optionsFieldRef);
-    return field ? effectiveOptionTable(config, { ...field, optionsFieldRef: void 0 }) : { valueType: owner.optionValueType ?? "string", rows: [] };
-  }
-  const table = owner.optionsTableId ? config.lookupTables?.find((table2) => table2.id === owner.optionsTableId) : void 0;
-  if (owner.optionsTableId) return { valueType: table?.valueType ?? owner.optionValueType ?? "string", rows: table?.rows ?? [] };
-  return owner.optionTable ?? { valueType: owner.optionValueType ?? "string", rows: owner.options ?? [] };
-}
-
 // src/configStudio/lookupTables.ts
 function referencedField(config, ref) {
   const node = config.nodes.find((node2) => node2.nodeId === ref.nodeId);
@@ -12778,26 +12876,47 @@ function createApplicationRuntime(host, initial) {
       if (before !== active()) throw Error("STALE_GENERATION");
     }
   }
-  function applyApplicationSettings2(next, projectId = host.projectId) {
+  function stageApplicationSettings2(next, projectId = host.projectId) {
     const value = next ?? host.defaults();
     const before = active();
     const issues = validateApplication(value);
     if (issues.length) throw Error(issues.map((issue2) => issue2.message).join("\uFF1B"));
-    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition)) return;
-    current = bind(projectId, value);
-    const revision = ++generation;
-    let teardownError;
-    try {
-      before.context.dispose();
-    } catch (error) {
-      teardownError = error;
-    }
-    for (const listener of listeners) {
-      if (closed || revision !== generation) return;
-      listener();
-    }
-    if (!closed && revision === generation) host.onChange?.(revision);
-    if (teardownError) throw teardownError;
+    if (before.context.projectId === projectId && JSON.stringify(value) === JSON.stringify(before.definition))
+      return () => {
+        if (before !== active()) throw Error("STALE_GENERATION");
+      };
+    const candidate = structuredClone(value);
+    resolveApplicationSettings(candidate);
+    return (deferred) => {
+      if (before !== active()) throw Error("STALE_GENERATION");
+      current = bind(projectId, candidate);
+      const revision = ++generation;
+      if (deferred) {
+        deferred.push(() => before.context.dispose());
+        for (const listener of listeners) deferred.push(() => {
+          if (!closed && revision === generation) listener();
+        });
+        deferred.push(() => {
+          if (!closed && revision === generation) host.onChange?.(revision);
+        });
+        return;
+      }
+      let teardownError;
+      try {
+        before.context.dispose();
+      } catch (error) {
+        teardownError = error;
+      }
+      for (const listener of listeners) {
+        if (closed || revision !== generation) return;
+        listener();
+      }
+      if (!closed && revision === generation) host.onChange?.(revision);
+      if (teardownError) throw teardownError;
+    };
+  }
+  function applyApplicationSettings2(next, projectId = host.projectId) {
+    stageApplicationSettings2(next, projectId)();
   }
   return {
     getContext: () => active().context,
@@ -12808,6 +12927,7 @@ function createApplicationRuntime(host, initial) {
     registerApplicationGuard: (guard) => subscribe(guards, guard),
     checkApplicationTransition: checkApplicationTransition2,
     applyApplicationSettings: applyApplicationSettings2,
+    stageApplicationSettings: stageApplicationSettings2,
     applicationWorld: applicationWorld2,
     resources: () => ({ listeners: listeners.size, guards: guards.size, ...current.context.resources() }),
     dispose() {
@@ -13219,6 +13339,7 @@ var {
   registerApplicationGuard,
   checkApplicationTransition,
   applyApplicationSettings,
+  stageApplicationSettings,
   applicationWorld
 } = page;
 
@@ -14048,9 +14169,9 @@ function expandBindingGroup(config, group, geometry) {
   }
   const result = /* @__PURE__ */ new Map();
   for (const selector of group.selectors) {
-    if (!hasCategoryNode(config, selector.path)) throw Error("\u7ED1\u5B9A\u5206\u7C7B\u4E0D\u5B58\u5728\uFF1A" + classificationPathKey(selector.path));
+    if (!hasCategoryNode2(config, selector.path)) throw Error("\u7ED1\u5B9A\u5206\u7C7B\u4E0D\u5B58\u5728\uFF1A" + classificationPathKey(selector.path));
     if (!["self", "leafDescendants"].includes(selector.mode)) throw Error("\u672A\u77E5\u5206\u7C7B\u7ED1\u5B9A\u9009\u62E9\u65B9\u5F0F\u3002");
-    const paths = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants(config, node.path)).map((node) => node.path);
+    const paths = selector.mode === "self" ? [selector.path] : config.nodes.filter((node) => pathMatchesScope(node.path, selector.path) && !hasDescendants2(config, node.path)).map((node) => node.path);
     for (const path2 of paths) if (!geometry || resolveGeometryProfile(config, path2, geometry)?.enabled) result.set(classificationPathKey(path2), path2);
   }
   return [...result.values()];
@@ -14213,7 +14334,7 @@ function compileWorkflowEditPlan(workflow, config) {
   if (errors.length) throw Error(errors.join("\n"));
   const output = workflow.outputs[0], scope = workflow.editor?.scope ?? output.classification ?? { class: "" };
   const classifications = workflowClassificationGroup(config, output).paths.filter((path2) => workflow.editor?.range ? matchesClassificationRange(workflow.editor.range, path2) : pathMatchesScope(path2, scope));
-  if (workflow.editor?.scope && !hasCategoryNode(config, scope) || !classifications.length || config.contractRevision < 15 && (!output.classification || !pathMatchesScope(scope, output.classification) || !config.nodes.some((n) => classificationPathKey(n.path) === classificationPathKey(scope)))) throw Error("\u7F16\u8F91\u4F5C\u7528\u8303\u56F4\u5FC5\u987B\u4E3A\u8F93\u51FA\u8303\u56F4\u5185\u7684\u5B9E\u9645\u5206\u7C7B\u3002");
+  if (workflow.editor?.scope && !hasCategoryNode2(config, scope) || !classifications.length || config.contractRevision < 15 && (!output.classification || !pathMatchesScope(scope, output.classification) || !config.nodes.some((n) => classificationPathKey(n.path) === classificationPathKey(scope)))) throw Error("\u7F16\u8F91\u4F5C\u7528\u8303\u56F4\u5FC5\u987B\u4E3A\u8F93\u51FA\u8303\u56F4\u5185\u7684\u5B9E\u9645\u5206\u7C7B\u3002");
   const controls = workflow.steps.flatMap(workflowControlsInOrder), tokens = new Set(controls.flatMap((c) => c.slot ? [c.slot] : [])), needed = /* @__PURE__ */ new Set(), idOnly = /* @__PURE__ */ new Set(), bindings = [];
   for (const assignment of output.assignments) {
     const ast = parseWorkflowExpression(assignment.expression), used = workflowExpressionTokens(ast).filter((t) => tokens.has(t));
@@ -15296,7 +15417,7 @@ function c25TextProblems(config) {
     if (text3.minCharsPerLine !== void 0 && text3.maxChars !== void 0 && text3.minCharsPerLine > text3.maxChars) issues.push({ path: path2 + "/minCharsPerLine", message: "\u6BCF\u884C\u6700\u5C11\u5B57\u7B26\u6570\u4E0D\u80FD\u5927\u4E8E\u6BCF\u884C\u6700\u591A\u5B57\u7B26\u6570\u3002" });
   };
   for (const template of config.engine?.renderTemplates ?? []) inspect(template.modules.text.labelText, "config/engine/renderTemplates/" + template.id + "/modules/text/labelText");
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) for (const rule of profile.zoomPriority.rules) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) for (const rule of profile2.zoomPriority.rules) {
     const path2 = `config/nodes/${node.nodeId}/geometryProfiles/${geometry}/rules/${rule.id}`;
     inspect(rule.extensions?.labelText, path2 + "/extensions/labelText");
     inspect(rule.logic?.overrides.text?.labelText, path2 + "/logic/overrides/text/labelText");
@@ -30342,7 +30463,7 @@ function visitC20RetiredSettings(source, visit) {
         }
       });
     }
-    for (const [geometry, profile] of Object.entries(node.geometryProfiles)) for (const rule of profile?.zoomPriority.rules ?? []) {
+    for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) for (const rule of profile2?.zoomPriority.rules ?? []) {
       const at = path2 + "/geometryProfiles/" + geometry + "/rules/" + rule.id;
       inspectPrecision(rule.logic?.overrides.visibility, at + "/logic/overrides/visibility");
       inspectPrecision(rule.extensions, at + "/extensions");
@@ -30419,10 +30540,10 @@ function validateNativeStructure(value, options = {}) {
     };
     scan(config, "config");
   }
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) {
     const at = "config/nodes/" + node.nodeId + "/geometryProfiles/" + geometry;
-    if (c15 && (profile.anchor !== void 0 || profile.interaction !== void 0)) issues.push({ path: at, message: "c15 \u951A\u70B9\u4E0E\u4EA4\u4E92\u5FC5\u987B\u4F4D\u4E8E\u6BCF\u6761\u6E32\u67D3\u89C4\u5219\uFF0C\u4E0D\u80FD\u6B8B\u7559\u51E0\u4F55\u7EA7\u6743\u5A01\u8BBE\u7F6E\u3002" });
-    for (const rule of profile.zoomPriority.rules) {
+    if (c15 && (profile2.anchor !== void 0 || profile2.interaction !== void 0)) issues.push({ path: at, message: "c15 \u951A\u70B9\u4E0E\u4EA4\u4E92\u5FC5\u987B\u4F4D\u4E8E\u6BCF\u6761\u6E32\u67D3\u89C4\u5219\uFF0C\u4E0D\u80FD\u6B8B\u7559\u51E0\u4F55\u7EA7\u6743\u5A01\u8BBE\u7F6E\u3002" });
+    for (const rule of profile2.zoomPriority.rules) {
       if (c15 && (!["featureBbox", "perPart"].includes(rule.multipartAnchor ?? "") || !rule.interaction?.triggers)) issues.push({ path: at + "/rules/" + rule.id, message: "\u7F3A\u5C11 c15 \u89C4\u5219\u7EA7\u591A\u90E8\u4EF6\u951A\u70B9\u6216\u4EA4\u4E92\u89E6\u53D1\u3002" });
       if (!c15 && rule.multipartAnchor !== void 0) issues.push({ path: at + "/rules/" + rule.id, message: "\u89C4\u5219\u7EA7\u591A\u90E8\u4EF6\u951A\u70B9\u6700\u4F4E\u8981\u6C42 c15\u3002" });
       for (const [style, representation] of [[rule.style, rule.representation], ...(rule.conditionalOverrides ?? []).map((branch) => [branch.style, branch.representation ?? rule.representation])]) if (style?.halo) {
@@ -30468,7 +30589,7 @@ function validateNativeStructure(value, options = {}) {
     }
     if (style?.pointSymbol && style.halo) issues.push({ path: path2 + "/halo", message: "\u70B9\u72B6\u663E\u793A\u7684 Halo \u5FC5\u987B\u653E\u5728\u5177\u4F53\u5F62\u72B6\uFF0F\u56FE\u6807\uFF0F\u56FE\u7247\u5B9A\u4E49\u4E2D\uFF0C\u4E0D\u80FD\u540C\u65F6\u8BBE\u7F6E\u9876\u5C42 Halo\u3002" });
   };
-  for (const node of config.nodes) for (const [geometry, profile] of Object.entries(node.geometryProfiles)) if (profile) for (const rule of profile.zoomPriority.rules) {
+  for (const node of config.nodes) for (const [geometry, profile2] of Object.entries(node.geometryProfiles)) if (profile2) for (const rule of profile2.zoomPriority.rules) {
     const path2 = `config/nodes/${node.nodeId}/geometryProfiles/${geometry}/rules/${rule.id}/style`;
     check(rule.style, path2, config.contractRevision >= 14 && geometry !== "Point" && rule.representation !== "point" && rule.representation !== "hidden" && rule.representation !== "labelOnly");
     for (const branch of rule.conditionalOverrides ?? []) check(branch.style, `${path2}/conditionalOverrides/${branch.id}`, false);
@@ -30516,19 +30637,6 @@ function cachedPathValue(map, key2, value) {
   if (map.size < 1024) map.set(key2, value);
   return value;
 }
-function classificationPathKey(path2) {
-  return [path2.class, path2.kind, path2.skind, path2.skind2].filter((value) => Boolean(value)).join("/");
-}
-function fieldScope(field) {
-  if (field.scope) return field.scope;
-  if (field.key === "tags" || field.key.startsWith("tags.")) return "tags";
-  if (field.key === "extensions" || field.key.startsWith("extensions.")) return "extensions";
-  return "root";
-}
-function readRecordPath(record, path2) {
-  if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
-  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record);
-}
 function normalizeSearchProfile(search) {
   if (!search) return void 0;
   const coarse = search.coarse;
@@ -30552,32 +30660,6 @@ function normalizeSearchProfile(search) {
     cacheScope: search.cacheScope
   };
 }
-function pathDepth(path2) {
-  return [path2.class, path2.kind, path2.skind, path2.skind2].filter(Boolean).length;
-}
-function isContinuousPath(path2) {
-  return Boolean(path2.class) && (!path2.skind || Boolean(path2.kind)) && (!path2.skind2 || Boolean(path2.skind));
-}
-function nodeMatchesPath(node, path2) {
-  return Object.entries(node.path).every(([key2, value]) => !value || path2[key2] === value);
-}
-function pathMatchesScope(candidate, scope) {
-  return Object.entries(scope).every(([key2, value]) => !value || candidate[key2] === value);
-}
-function parentClassificationPath(path2) {
-  if (path2.skind2) return { class: path2.class, kind: path2.kind, skind: path2.skind };
-  if (path2.skind) return { class: path2.class, kind: path2.kind };
-  if (path2.kind) return { class: path2.class };
-  return void 0;
-}
-function inheritanceControls(node) {
-  if (node.inheritDown) return node.inheritDown;
-  return {
-    fields: node.policies?.fields !== "localOnly",
-    display: node.policies?.display !== "localOnly",
-    card: node.policies?.card !== "localOnly"
-  };
-}
 function resolveCategoryNodes(config, path2) {
   const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) {
@@ -30595,10 +30677,10 @@ function resolveCategoryNodes(config, path2) {
 function listCategoryPaths(config, scope = { class: "" }) {
   return config.nodes.map((node) => node.path).filter((path2) => pathMatchesScope(path2, scope)).sort((a, b) => pathDepth(a) - pathDepth(b) || classificationPathKey(a).localeCompare(classificationPathKey(b)));
 }
-function hasCategoryNode(config, path2) {
+function hasCategoryNode2(config, path2) {
   return config.nodes.some((node) => classificationPathKey(node.path) === classificationPathKey(path2));
 }
-function hasDescendants(config, path2) {
+function hasDescendants2(config, path2) {
   const compiled = compiledConfigs.get(config) ?? validationIndexes.get(config);
   if (compiled) return compiled.descendants.has(compiledPathKey(path2));
   return config.nodes.some((node) => pathDepth(node.path) > pathDepth(path2) && pathMatchesScope(node.path, path2));
@@ -30611,33 +30693,7 @@ function resolveEffectiveFields(config, path2) {
     compiled.hits++;
     return cached;
   }
-  const values2 = /* @__PURE__ */ new Map();
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-    if (index > 0 && !inherited) {
-      if (config.contractRevision >= 18) values2.clear();
-      else if (config.contractRevision >= 10) {
-        for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
-      } else values2.clear();
-    }
-    if (index > 0 && config.contractRevision >= 10 && inherited) {
-      for (const [key2, field] of values2) if (field.inheritance !== "localOnly") values2.set(key2, { ...field, inheritance: "sealed" });
-    }
-    if (index > 0 && config.contractRevision >= 9 && node.receiveFromParent?.fields === false) {
-      if (config.contractRevision >= 18) values2.clear();
-      else for (const [key2, field] of values2) if (field.inheritance !== "sealed") values2.delete(key2);
-    }
-    if (index > 0) {
-      for (const [key2, field] of values2) if (field.inheritance === "localOnly") values2.delete(key2);
-    }
-    for (const field of node.fields) {
-      const key2 = field.overrideOf || field.key;
-      if (values2.get(key2)?.inheritance === "sealed") continue;
-      values2.set(key2, effectiveOptionsOwner(config, { ...field, key: key2, ...field.optionSource ? { options: config.registries.optionSets?.find((set) => set.id === field.optionSource?.registryKey)?.options ?? field.options } : {} }));
-    }
-    inherited = inheritanceControls(node).fields;
-  }
-  const result = [...values2.values()];
+  const result = inheritFields(config, resolveCategoryNodes(config, path2), effectiveOptionsOwner);
   return compiled ? cachedPathValue(compiled.fields, cacheKey, validationIndexes.has(config) ? result : freezeData(result)) : result;
 }
 function resolveIncomingFields(config, path2) {
@@ -30676,7 +30732,7 @@ function resolveSelectableFields(config, scope, options = {}) {
     compiled.hits++;
     return cached;
   }
-  const concrete = config.nodes.filter((node) => pathMatchesScope(node.path, scope) && !hasDescendants(config, node.path));
+  const concrete = config.nodes.filter((node) => pathMatchesScope(node.path, scope) && !hasDescendants2(config, node.path));
   const candidates = concrete.length ? concrete : config.nodes.filter((node) => pathMatchesScope(node.path, scope));
   if (!candidates.length) return options.includeSystem === false ? [] : systemKeys.map(systemFieldDefinition);
   const fieldSets = candidates.map((node) => new Map(resolveEffectiveFields(config, node.path).map((field) => [field.key, field])));
@@ -30707,21 +30763,13 @@ function workflowSearchFields(config, search) {
   const paths = search.targetRole === "main" ? config.nodes.filter((n) => {
     const role = resolveNodeFieldSettings(config, n.path).value.structure;
     return role?.enabled && role.role === "main";
-  }).map((n) => n.path) : search.scope ? resolveClassificationScope(config, search.scope) : search.target.class && hasCategoryNode(config, search.target) ? [search.target] : [];
+  }).map((n) => n.path) : search.scope ? resolveClassificationScope(config, search.scope) : search.target.class && hasCategoryNode2(config, search.target) ? [search.target] : [];
   const sets = paths.map((p) => resolveSelectableFields(config, p).map((f) => f.fieldId.startsWith("system-Coord") ? { ...f, type: "json", input: "json" } : f));
   const signature = (f) => stableConfigText([f.type, f.cardinality, f.optionValueType, f.coordinateFormat, f.valueSchema]);
   return sets.length ? sets[0].filter((f) => sets.every((set) => set.some((other) => other.key === f.key && signature(other) === signature(f)))) : [];
 }
 function resolveInheritedValue(config, path2, branch, read) {
-  let result;
-  let inherited = true;
-  for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
-    if (index > 0 && (!inherited || config.contractRevision >= 9 && node.receiveFromParent?.[branch] === false)) result = void 0;
-    const candidate = read(node);
-    if (candidate !== void 0) result = candidate;
-    inherited = inheritanceControls(node)[branch];
-  }
-  return result;
+  return inheritedValue(config, resolveCategoryNodes(config, path2), branch, read);
 }
 function resolveGeometryProfile(config, path2, geometry) {
   const compiled = compiledConfigs.get(config);
@@ -30857,9 +30905,9 @@ function validateRenderColorBinding(binding, config, sourcePath, path2, issues) 
     return;
   }
   if (value.mode === "external") {
-    if (value.targetScope ? classificationScopeProblems(value.targetScope, config).length > 0 || !resolveClassificationScope(config, value.targetScope).length : !value.target || !isContinuousPath(value.target) || !hasCategoryNode(config, value.target)) issue(issues, "error", "render-color-target-classification-invalid", path2, "\u5916\u90E8\u989C\u8272\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
+    if (value.targetScope ? classificationScopeProblems(value.targetScope, config).length > 0 || !resolveClassificationScope(config, value.targetScope).length : !value.target || !isContinuousPath(value.target) || !hasCategoryNode2(config, value.target)) issue(issues, "error", "render-color-target-classification-invalid", path2, "\u5916\u90E8\u989C\u8272\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
     if (!value.targetIdField || !sourceFields.has(value.targetIdField) && !SYSTEM_FIELD_KEYS.has(value.targetIdField)) issue(issues, "error", "render-color-target-id-field-invalid", path2, "\u989C\u8272\u76EE\u6807\u8981\u7D20 ID \u5B57\u6BB5\u5FC5\u987B\u662F\u5F53\u524D\u5206\u7C7B\u7684\u6709\u6548\u5B57\u6BB5\u3002", { field: value.targetIdField });
-    const targetFields = value.targetScope ? new Set(scopeCommonFields(config, value.targetScope).map((field) => field.key)) : value.target && isContinuousPath(value.target) && hasCategoryNode(config, value.target) ? new Set(resolveSelectableFields(config, value.target).map((field) => field.key)) : /* @__PURE__ */ new Set();
+    const targetFields = value.targetScope ? new Set(scopeCommonFields(config, value.targetScope).map((field) => field.key)) : value.target && isContinuousPath(value.target) && hasCategoryNode2(config, value.target) ? new Set(resolveSelectableFields(config, value.target).map((field) => field.key)) : /* @__PURE__ */ new Set();
     if (!value.targetColorField || !targetFields.has(value.targetColorField)) issue(issues, "error", "render-color-target-field-invalid", path2, "\u76EE\u6807\u8981\u7D20\u989C\u8272\u5B57\u6BB5\u5FC5\u987B\u5728\u76EE\u6807\u5206\u7C7B\u4E2D\u6709\u6548\u3002", { field: value.targetColorField });
     return;
   }
@@ -31027,17 +31075,17 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
     if (!["inherit", "always", "sameId", "coincidentPoint", "lineContainmentChoice", "classificationLineChoice", "activeContextMember"].includes(visibility.mode)) issue(issues, "error", "visibility-extension-mode-invalid", rulePath, "\u53EF\u89C1\u6027\u6269\u5C55\u6A21\u5F0F\u65E0\u6548\u3002");
     if (visibility.mode === "sameId") {
       const spec = visibility.sameId;
-      if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-same-id-target-invalid", rulePath, "\u540C ID \u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
+      if (!spec || !spec.target || !hasCategoryNode2(config, spec.target)) issue(issues, "error", "visibility-same-id-target-invalid", rulePath, "\u540C ID \u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
       const fields = new Set(resolveEffectiveFields(config, sourcePath).map((field) => field.key));
       if (spec?.sourceField && !sourceExists(spec.sourceField, fields)) issue(issues, "error", "visibility-same-id-source-invalid", rulePath, "\u540C ID \u6765\u6E90\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.sourceField });
-      if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-same-id-target-field-invalid", rulePath, "\u540C ID \u76EE\u6807\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
+      if (spec?.target && hasCategoryNode2(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-same-id-target-field-invalid", rulePath, "\u540C ID \u76EE\u6807\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
     }
     if (visibility.mode === "coincidentPoint") {
       const spec = visibility.coincidentPoint;
       if (geometry !== "Point") issue(issues, "error", "visibility-coincident-geometry-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u53EA\u80FD\u7528\u4E8E\u70B9\u8981\u7D20\u3002");
-      if (!spec || !spec.target || !hasCategoryNode(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
+      if (!spec || !spec.target || !hasCategoryNode2(config, spec.target)) issue(issues, "error", "visibility-coincident-target-invalid", rulePath, "\u91CD\u5408\u70B9\u53EF\u89C1\u6027\u89C4\u5219\u5FC5\u987B\u9009\u62E9\u6709\u6548\u76EE\u6807\u5206\u7C7B\u3002");
       if (spec && (spec.targetEquals !== void 0 || spec.targetNotEquals !== void 0) && !spec.targetField) issue(issues, "error", "visibility-coincident-filter-field-missing", rulePath, "\u91CD\u5408\u70B9\u5C5E\u6027\u6BD4\u8F83\u5FC5\u987B\u6307\u5B9A\u76EE\u6807\u5B57\u6BB5\uFF1B\u4EC5\u5750\u6807\u6BD4\u8F83\u65E0\u9700\u586B\u5199\u5B57\u6BB5\u3002");
-      if (spec?.target && hasCategoryNode(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
+      if (spec?.target && hasCategoryNode2(config, spec.target) && spec.targetField && !sourceExists(spec.targetField, new Set(resolveSelectableFields(config, spec.target).map((field) => field.key)))) issue(issues, "error", "visibility-coincident-target-field-invalid", rulePath, "\u91CD\u5408\u70B9\u76EE\u6807\u5B57\u6BB5\u65E0\u6548\u3002", { field: spec.targetField });
     }
     if (visibility.mode === "classificationLineChoice") {
       const spec = visibility.classificationLineChoice;
@@ -31059,27 +31107,27 @@ function validateRuleExtensions(rule, geometry, rulePath, config, sourcePath, is
     }
   }
 }
-function validateProfile(profile, geometry, path2, config, sourcePath, issues) {
-  if (isNativeConfigRevision(config.contractRevision) && (profile.color !== void 0 || profile.style !== void 0 || profile.geometryStack !== void 0 || profile.label !== void 0 || profile.legacyDisplay !== void 0)) {
+function validateProfile(profile2, geometry, path2, config, sourcePath, issues) {
+  if (isNativeConfigRevision(config.contractRevision) && (profile2.color !== void 0 || profile2.style !== void 0 || profile2.geometryStack !== void 0 || profile2.label !== void 0 || profile2.legacyDisplay !== void 0)) {
     issue(issues, "error", "legacy-profile-field-forbidden", path2, "V3.2 \u7684\u663E\u793A\u503C\u5FC5\u987B\u4F4D\u4E8E\u5404 Zoom \u6E32\u67D3\u89C4\u5219\u5185\uFF0C\u4E0D\u80FD\u4F7F\u7528\u65E7\u51E0\u4F55\u5C42\u7EA7\u6216 label \u914D\u7F6E\u5B57\u6BB5\u3002");
   }
-  if (config.contractRevision < 15 && !profile.allowMultipleParts && profile.anchor === "perPart") issue(issues, "error", "anchor-requires-multipart", path2, "\u4EC5\u5141\u8BB8\u591A\u90E8\u4EF6\u65F6\u624D\u80FD\u9009\u62E9\u201C\u5404\u90E8\u4EF6\u201D\u951A\u70B9\u3002");
+  if (config.contractRevision < 15 && !profile2.allowMultipleParts && profile2.anchor === "perPart") issue(issues, "error", "anchor-requires-multipart", path2, "\u4EC5\u5141\u8BB8\u591A\u90E8\u4EF6\u65F6\u624D\u80FD\u9009\u62E9\u201C\u5404\u90E8\u4EF6\u201D\u951A\u70B9\u3002");
   const allowed = new Set(allowedTriggerKeys(geometry));
   if (config.contractRevision < 15) {
-    const triggers = profile.interaction?.triggers ?? {};
+    const triggers = profile2.interaction?.triggers ?? {};
     for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !allowed.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", path2, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
-    if (profile.enabled && !Object.values(triggers).some(Boolean)) issue(issues, "warning", "interaction-trigger-none", path2, "\u5DF2\u542F\u7528\u7684\u51E0\u4F55\u7C7B\u578B\u6CA1\u6709\u4EA4\u4E92\u89E6\u53D1\u5668\uFF0C\u5C06\u4E0D\u80FD\u901A\u8FC7\u5730\u56FE\u6253\u5F00\u4FE1\u606F\u5361\u3002");
+    if (profile2.enabled && !Object.values(triggers).some(Boolean)) issue(issues, "warning", "interaction-trigger-none", path2, "\u5DF2\u542F\u7528\u7684\u51E0\u4F55\u7C7B\u578B\u6CA1\u6709\u4EA4\u4E92\u89E6\u53D1\u5668\uFF0C\u5C06\u4E0D\u80FD\u901A\u8FC7\u5730\u56FE\u6253\u5F00\u4FE1\u606F\u5361\u3002");
   }
-  if (!profile.zoomPriority.rules.length && !(config.contractRevision >= 9 && profile.renderState === "unconfigured")) issue(issues, "error", "render-rule-missing", path2, "\u6BCF\u79CD\u5DF2\u542F\u7528\u51E0\u4F55\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6E32\u67D3\u89C4\u5219\u3002");
-  if (config.contractRevision >= 9 && profile.renderState === "unconfigured" && profile.zoomPriority.rules.length) issue(issues, "error", "unconfigured-render-has-rules", path2, "\u672A\u914D\u7F6E\u663E\u793A\u72B6\u6001\u4E0D\u80FD\u542B\u6709\u6D3B\u52A8\u89C4\u5219\u3002");
+  if (!profile2.zoomPriority.rules.length && !(config.contractRevision >= 9 && profile2.renderState === "unconfigured")) issue(issues, "error", "render-rule-missing", path2, "\u6BCF\u79CD\u5DF2\u542F\u7528\u51E0\u4F55\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6E32\u67D3\u89C4\u5219\u3002");
+  if (config.contractRevision >= 9 && profile2.renderState === "unconfigured" && profile2.zoomPriority.rules.length) issue(issues, "error", "unconfigured-render-has-rules", path2, "\u672A\u914D\u7F6E\u663E\u793A\u72B6\u6001\u4E0D\u80FD\u542B\u6709\u6D3B\u52A8\u89C4\u5219\u3002");
   const intervals = [];
-  for (const [index, rule] of profile.zoomPriority.rules.entries()) {
+  for (const [index, rule] of profile2.zoomPriority.rules.entries()) {
     const rulePath = `${path2}/renderRules/${rule.id || index + 1}`;
     if (config.contractRevision >= 15) {
       const triggers = rule.interaction?.triggers ?? {}, permitted = /* @__PURE__ */ new Set([...allowed, "point"]);
       for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !permitted.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", rulePath, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
       const active = rule.representation === "labelOnly" ? ["label"] : geometry === "Point" || rule.representation === "point" ? ["point", "label"] : [...allowed];
-      if (profile.enabled && rule.representation !== "hidden" && !active.some((key2) => triggers[key2])) issue(issues, "warning", "interaction-trigger-none", rulePath, "\u672C\u89C4\u5219\u672A\u542F\u7528\u5F53\u524D\u663E\u793A\u79CD\u7C7B\u7684\u4EA4\u4E92\u89E6\u53D1\u5668\u3002");
+      if (profile2.enabled && rule.representation !== "hidden" && !active.some((key2) => triggers[key2])) issue(issues, "warning", "interaction-trigger-none", rulePath, "\u672C\u89C4\u5219\u672A\u542F\u7528\u5F53\u524D\u663E\u793A\u79CD\u7C7B\u7684\u4EA4\u4E92\u89E6\u53D1\u5668\u3002");
     }
     const min = rule.when?.zoom.min ?? rule.minZoom;
     const max = rule.when?.zoom.max ?? rule.maxZoom;
@@ -31207,14 +31255,14 @@ function validateProfile(profile, geometry, path2, config, sourcePath, issues) {
       const value = rule.advanced?.[key2];
       return value !== void 0 && (typeof value !== "object" || value === null || Object.keys(value).length > 0);
     })) issue(issues, "error", "legacy-advanced-forbidden", rulePath, "V3.2 \u539F\u751F\u89C4\u5219\u53EA\u80FD\u4F7F\u7528\u7C7B\u578B\u5316\u201C\u6269\u5C55\u89C4\u5219\u201D\uFF0C\u4E0D\u5F97\u4FDD\u7559 V1 advanced/JSON \u56DE\u9000\u3002");
-    if (!rule.id || profile.zoomPriority.rules.slice(0, index).some((prior) => prior.id === rule.id)) issue(issues, "error", "render-rule-id-required", rulePath, "\u6E32\u67D3\u89C4\u5219\u5FC5\u987B\u5177\u6709\u552F\u4E00 ID\u3002");
+    if (!rule.id || profile2.zoomPriority.rules.slice(0, index).some((prior) => prior.id === rule.id)) issue(issues, "error", "render-rule-id-required", rulePath, "\u6E32\u67D3\u89C4\u5219\u5FC5\u987B\u5177\u6709\u552F\u4E00 ID\u3002");
   }
   for (let left = 0; left < intervals.length; left += 1) for (let right = left + 1; right < intervals.length; right += 1) {
     const a = intervals[left];
     const b = intervals[right];
     if (config.contractRevision >= 7) {
-      if (a.min === b.min && a.max === b.max && canonicalRenderFields(profile.zoomPriority.rules[left].when?.fields) === canonicalRenderFields(profile.zoomPriority.rules[right].when?.fields)) issue(issues, "error", "render-match-duplicate", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u5B8C\u6574\u6761\u4EF6\u91CD\u590D\u3002`);
-      else if (a.min >= b.min && a.max <= b.max && !profile.zoomPriority.rules[right].when?.fields) issue(issues, "warning", "render-match-shadowed", path2, `\u89C4\u5219 ${a.id} \u88AB\u540E\u9879 ${b.id} \u5B8C\u5168\u8986\u76D6\u3002`);
+      if (a.min === b.min && a.max === b.max && canonicalRenderFields(profile2.zoomPriority.rules[left].when?.fields) === canonicalRenderFields(profile2.zoomPriority.rules[right].when?.fields)) issue(issues, "error", "render-match-duplicate", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u5B8C\u6574\u6761\u4EF6\u91CD\u590D\u3002`);
+      else if (a.min >= b.min && a.max <= b.max && !profile2.zoomPriority.rules[right].when?.fields) issue(issues, "warning", "render-match-shadowed", path2, `\u89C4\u5219 ${a.id} \u88AB\u540E\u9879 ${b.id} \u5B8C\u5168\u8986\u76D6\u3002`);
     } else if (a.min <= b.max && b.min <= a.max) issue(issues, "error", "render-zoom-interval-overlap", path2, `\u6E32\u67D3\u89C4\u5219 ${a.id} \u4E0E ${b.id} \u7684\u95ED\u533A\u95F4\u91CD\u53E0\u3002`);
   }
 }
@@ -31288,7 +31336,7 @@ function validateCard(node, config, issues) {
       issue(issues, "error", "relation-target-required", itemPath, "\u8BF7\u8BBE\u7F6E\u5173\u7CFB\u76EE\u6807\u3002");
       continue;
     }
-    if (relation.targetScope ? classificationScopeProblems(relation.targetScope, config).length > 0 || !resolveClassificationScope(config, relation.targetScope).length : !relation?.targetClassification || !isContinuousPath(relation.targetClassification) || !hasCategoryNode(config, relation.targetClassification)) {
+    if (relation.targetScope ? classificationScopeProblems(relation.targetScope, config).length > 0 || !resolveClassificationScope(config, relation.targetScope).length : !relation?.targetClassification || !isContinuousPath(relation.targetClassification) || !hasCategoryNode2(config, relation.targetClassification)) {
       issue(issues, "error", "relation-target-classification-invalid", itemPath, "\u5173\u7CFB\u5361\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
       continue;
     }
@@ -31303,7 +31351,7 @@ function controlsFor(workflow) {
 }
 function validateSearch(control, config, path2, issues) {
   const search = normalizeSearchProfile(control.search);
-  if (!search || !search.targetRole && (search.scope ? classificationScopeProblems(search.scope, config).length > 0 || !resolveClassificationScope(config, search.scope).length : !isContinuousPath(search.target) || !hasCategoryNode(config, search.target))) {
+  if (!search || !search.targetRole && (search.scope ? classificationScopeProblems(search.scope, config).length > 0 || !resolveClassificationScope(config, search.scope).length : !isContinuousPath(search.target) || !hasCategoryNode2(config, search.target))) {
     issue(issues, "error", "workflow-search-target-invalid", path2, "\u641C\u7D22\u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u8303\u56F4\u3002");
     return;
   }
@@ -31325,7 +31373,7 @@ function validateSearch(control, config, path2, issues) {
   if (!Number.isInteger(search.minQueryLength) || Number(search.minQueryLength) < 0 || !Number.isInteger(search.maxResults) || Number(search.maxResults) < 1) issue(issues, "error", "workflow-search-options-invalid", path2, "\u641C\u7D22\u5FC5\u987B\u914D\u7F6E\u6709\u6548\u7684\u6700\u77ED\u8F93\u5165\u957F\u5EA6\u548C\u7ED3\u679C\u4E0A\u9650\u3002");
 }
 function targetSupportsClassificationPicker(config, target) {
-  return hasDescendants(config, target);
+  return hasDescendants2(config, target);
 }
 function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, issues, concrete) {
   const base = `workflows/${workflow.id}/outputs/${output.id}`;
@@ -31346,9 +31394,9 @@ function validateWorkflowOutput(output, _outputIndex, workflow, config, slots, i
     return;
   }
   const classification = concrete ?? output.classification ?? { class: "" };
-  if (!isContinuousPath(classification) || !hasCategoryNode(config, classification)) issue(issues, "error", "workflow-output-classification-invalid", base, "\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
+  if (!isContinuousPath(classification) || !hasCategoryNode2(config, classification)) issue(issues, "error", "workflow-output-classification-invalid", base, "\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u76EE\u6807\u5206\u7C7B\u3002");
   if (!output.geometry.selected) issue(issues, "error", "workflow-output-geometry-required", base, "\u6BCF\u4E2A\u5DE5\u4F5C\u6D41\u8F93\u51FA\u5FC5\u987B\u9009\u62E9\u56FA\u5B9A\u7ED8\u5236\u7C7B\u578B\u3002");
-  else if (!(config.contractRevision >= 15 ? resolveGeometryProfile(config, classification, output.geometry.selected)?.enabled : listCategoryPaths(config, classification).some((path2) => !hasDescendants(config, path2) && resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled))) issue(issues, "error", "workflow-output-geometry-disabled", base, `\u8F93\u51FA\u8303\u56F4\u6CA1\u6709\u6700\u7EC8\u5206\u7C7B\u542F\u7528 ${output.geometry.selected} \u7ED8\u5236\u7C7B\u578B\u3002`);
+  else if (!(config.contractRevision >= 15 ? resolveGeometryProfile(config, classification, output.geometry.selected)?.enabled : listCategoryPaths(config, classification).some((path2) => !hasDescendants2(config, path2) && resolveGeometryProfile(config, path2, output.geometry.selected)?.enabled))) issue(issues, "error", "workflow-output-geometry-disabled", base, `\u8F93\u51FA\u8303\u56F4\u6CA1\u6709\u6700\u7EC8\u5206\u7C7B\u542F\u7528 ${output.geometry.selected} \u7ED8\u5236\u7C7B\u578B\u3002`);
   const fields = new Set(resolveEffectiveFields(config, classification).map((field) => field.key));
   const tokens = /* @__PURE__ */ new Set([...WORKFLOW_SYSTEM_TOKENS, ...workflow.outputs.flatMap((_, index) => WORKFLOW_SYSTEM_TOKENS.map((item) => `${item}_${index + 1}`)), ...slots, ...workflowDerivedPointTokens(workflow)]);
   const assignmentIds = /* @__PURE__ */ new Set();
@@ -31453,7 +31501,7 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
       if (workflow.external?.purpose === "edit") {
         for (const message of validateExternalEditBinding(workflow)) issue(issues, "error", "external-editor-invalid", base, message);
         const scope = workflow.editor?.scope ?? workflow.target;
-        if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
+        if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode2(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
       } else {
         const components = { "railway-integrated": "railwayWorkflow", "station-integrated": "stationWorkflow", "trp-integrated": "tradePointWorkflow" };
         if (!workflow.external || components[workflow.external.reason] !== workflow.external.componentKey || workflow.external.purpose && workflow.external.purpose !== "capture" || workflow.editor?.enabled) issue(issues, "error", "external-workflow-invalid", base, "\u5916\u90E8\u91C7\u96C6\u7EC4\u4EF6\u3001\u7528\u9014\u6216\u767B\u8BB0\u7406\u7531\u4E0D\u7B26\u3002");
@@ -31463,14 +31511,14 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
     if (workflow.external?.purpose === "edit") {
       for (const message of validateExternalEditBinding(workflow)) issue(issues, "error", "external-editor-invalid", base, message);
       const scope = workflow.editor?.scope ?? workflow.target;
-      if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u5206\u7C7B\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
+      if (workflow.editor?.range ? classificationScopeProblems(workflow.editor.range, config).length > 0 : !scope || !hasCategoryNode2(config, scope)) issue(issues, "error", "external-editor-scope-invalid", base, "\u5916\u90E8\u7F16\u8F91\u5206\u7C7B\u8303\u56F4\u4E0D\u5B58\u5728\u3002");
       else for (const node of config.nodes.filter((n) => workflow.editor?.range ? matchesClassificationRange(workflow.editor.range, n.path) : !!scope && pathMatchesScope(n.path, scope))) {
         const fields = resolveSelectableFields(config, node.path);
         for (const [key2, type] of [["Name", "string"], ["Interaction", "string"], ["Situation", "string"], ["Trade", "json"], ["elevation", "number"], ["tags.Land", "string"], ["tags.UAdm", "string"], ["tags.UAdmG", "string"], ["extensions.link.wiki", "string"], ["extensions.character.brief", "string"]]) {
           const field = fields.find((f) => f.key === key2);
           if (!field && !key2.includes(".") || field && (field.cardinality !== "single" || field.type !== type && !(type === "string" && field.type === "reference"))) issue(issues, "error", "external-editor-field-contract-conflict", base, `TRP \u7F16\u8F91\u6210\u54C1\u9700\u8981 ${classificationPathKey(node.path)} \u7684 ${key2} \u4E3A\u5355\u503C ${type} \u5B57\u6BB5\u3002`);
         }
-        if (!hasDescendants(config, node.path) && !resolveGeometryProfile(config, node.path, "Point")?.enabled) issue(issues, "error", "external-editor-geometry-conflict", base, `TRP \u7F16\u8F91\u8303\u56F4 ${classificationPathKey(node.path)} \u672A\u542F\u7528\u70B9\u51E0\u4F55\u3002`);
+        if (!hasDescendants2(config, node.path) && !resolveGeometryProfile(config, node.path, "Point")?.enabled) issue(issues, "error", "external-editor-geometry-conflict", base, `TRP \u7F16\u8F91\u8303\u56F4 ${classificationPathKey(node.path)} \u672A\u542F\u7528\u70B9\u51E0\u4F55\u3002`);
       }
       return;
     }
@@ -31574,7 +31622,7 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
     if (control.kind === "featureSearch" || control.kind === "coarseSearch") validateSearch(control, config, controlPath, issues);
     if (control.kind === "classificationPicker") {
       if (!control.outputId || !workflow.outputs.some((output) => output.id === control.outputId)) issue(issues, "error", "workflow-classification-output-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u7CBE\u786E\u7ED1\u5B9A\u4E00\u4E2A\u5DE5\u4F5C\u6D41\u8F93\u51FA\u3002");
-      if (config.contractRevision < 15 && (!control.classificationScope || !isContinuousPath(control.classificationScope) || !hasCategoryNode(config, control.classificationScope))) issue(issues, "error", "workflow-classification-scope-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u5206\u7C7B\u8303\u56F4\u3002");
+      if (config.contractRevision < 15 && (!control.classificationScope || !isContinuousPath(control.classificationScope) || !hasCategoryNode2(config, control.classificationScope))) issue(issues, "error", "workflow-classification-scope-invalid", controlPath, "\u7CFB\u7EDF Classification \u63A7\u4EF6\u5FC5\u987B\u9009\u62E9\u6709\u6548\u7684\u5206\u7C7B\u8303\u56F4\u3002");
     }
     if (control.kind === "group") {
       const group = control.group;
@@ -31586,11 +31634,11 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
       if (group.storage !== void 0 && !["object", "scalar"].includes(group.storage)) issue(issues, "error", "workflow-repeat-group-storage-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u4FDD\u5B58\u5F62\u5F0F\u65E0\u6548\u3002");
       if (group.storage === "scalar" && group.itemFields.length !== 1) issue(issues, "error", "workflow-repeat-group-scalar-shape-invalid", controlPath, "\u7EAF\u503C\u6570\u7EC4\u5FC5\u987B\u4E14\u53EA\u80FD\u5B9A\u4E49\u4E00\u4E2A\u7EC4\u5B57\u6BB5\u3002");
       for (const field of group.itemFields) {
-        const fieldPath = `${controlPath}/group/${field.key}`;
-        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
+        const fieldPath2 = `${controlPath}/group/${field.key}`;
+        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath2, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
         keys.add(field.key);
-        validateOptions(field, fieldPath);
-        if (field.kind === "featureSearch" || field.kind === "coarseSearch") validateSearch(field, config, fieldPath, issues);
+        validateOptions(field, fieldPath2);
+        if (field.kind === "featureSearch" || field.kind === "coarseSearch") validateSearch(field, config, fieldPath2, issues);
       }
       if (group.minItems !== void 0 && (!Number.isInteger(group.minItems) || group.minItems < 0)) issue(issues, "error", "workflow-repeat-group-min-items-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u7684\u6700\u5C0F\u9879\u76EE\u6570\u5FC5\u987B\u662F\u975E\u8D1F\u6574\u6570\u3002");
     }
@@ -31776,7 +31824,7 @@ function validateContextBindings(config, issues) {
     ids.add(binding.id);
     if (!binding.label.zh.trim()) issue(issues, "error", "context-binding-label-required", base, "\u4E0A\u4E0B\u6587\u7ED1\u5B9A\u5FC5\u987B\u63D0\u4F9B\u4E2D\u6587\u540D\u79F0\u3002");
     for (const [side, endpoint] of [["host", binding.host], ["member", binding.member]]) {
-      if (!endpoint || !isContinuousPath(endpoint.classification) || !hasCategoryNode(config, endpoint.classification)) {
+      if (!endpoint || !isContinuousPath(endpoint.classification) || !hasCategoryNode2(config, endpoint.classification)) {
         issue(issues, "error", "context-binding-classification-invalid", `${base}/${side}`, "\u4E0A\u4E0B\u6587\u7ED1\u5B9A\u5FC5\u987B\u9009\u62E9\u5B58\u5728\u4E14\u8FDE\u7EED\u7684\u5206\u7C7B\u3002");
         continue;
       }
@@ -31789,7 +31837,7 @@ function validateContextBindings(config, issues) {
     const pair = `${hostKey}|${binding.host?.referenceField ?? ""}|${memberKey}|${binding.member?.referenceField ?? ""}`;
     if (seenPairs.has(pair)) issue(issues, "error", "context-binding-duplicate", base, "\u540C\u4E00\u4E0A\u4E0B\u6587\u5173\u7CFB\u4E0D\u80FD\u91CD\u590D\u4FDD\u5B58\u3002");
     seenPairs.add(pair);
-    if (binding.memberSelectorField && binding.member && hasCategoryNode(config, binding.member.classification)) {
+    if (binding.memberSelectorField && binding.member && hasCategoryNode2(config, binding.member.classification)) {
       const memberFields = endpointFields(config, binding.member);
       if (!memberFields.has(binding.memberSelectorField)) issue(issues, "error", "context-binding-selector-field-invalid", base, "\u5355\u5143/\u697C\u5C42\u9009\u62E9\u5B57\u6BB5\u5FC5\u987B\u5C5E\u4E8E\u9644\u5C5E\u7ED3\u6784\u5206\u7C7B\u3002", { field: binding.memberSelectorField });
     }
@@ -31857,7 +31905,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     }
     if (!rows) issue(issues, "error", "button-path-migration-required", `application/buttons/${button.id}`, "c11 \u53CA\u4EE5\u4E0A\u7684\u6309\u94AE\u9700\u8981\u5B8C\u6574\u5206\u7C7B\u8DEF\u5F84\u3002");
     else for (const [index2, row2] of rows.entries()) {
-      if (!hasCategoryNode(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index2}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
+      if (!hasCategoryNode2(config, row2)) issue(issues, "error", "button-path-invalid", `application/buttons/${button.id}/${index2}`, "\u6309\u94AE\u663E\u793A\u5185\u5BB9\u4E0D\u662F\u6709\u6548\u5206\u7C7B\u8DEF\u5F84\u3002");
       if (rows.some((other, at) => at !== index2 && Object.entries(other).every(([key2, value]) => !value || row2[key2] === value))) issue(issues, "warning", "button-path-redundant", `application/buttons/${button.id}/${index2}`, "\u8BE5\u8303\u56F4\u5DF2\u88AB\u53E6\u4E00\u6761\u4E0A\u7EA7\u6216\u91CD\u590D\u8303\u56F4\u5305\u542B\uFF0C\u53EF\u5220\u9664\u5197\u4F59\u884C\u3002");
     }
   }
@@ -31904,7 +31952,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
       if (field.optionSource && !config.registries.optionSets?.some((set) => set.id === field.optionSource?.registryKey)) issue(issues, "error", "field-option-source-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5171\u4EAB\u9009\u9879\u6765\u6E90\u4E0D\u5B58\u5728\u3002`);
       if (field.reference) {
         const target = { class: field.reference.classCode };
-        if (!hasCategoryNode(config, target) || !resolveSelectableFields(config, target).some((candidate) => candidate.key === field.reference?.matchField)) issue(issues, "error", "field-reference-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5F15\u7528\u5206\u7C7B\u6216\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002`);
+        if (!hasCategoryNode2(config, target) || !resolveSelectableFields(config, target).some((candidate) => candidate.key === field.reference?.matchField)) issue(issues, "error", "field-reference-invalid", base, `\u5B57\u6BB5 ${field.key} \u7684\u5F15\u7528\u5206\u7C7B\u6216\u5339\u914D\u5B57\u6BB5\u65E0\u6548\u3002`);
       }
     }
     const pathKey = classificationPathKey(node.path);
@@ -31914,7 +31962,7 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     if (paths.has(pathKey)) issue(issues, "error", "classification-path-duplicate", base, "\u5206\u7C7B\u8DEF\u5F84\u91CD\u590D\u3002");
     paths.add(pathKey);
     const parent = parentClassificationPath(node.path);
-    if (parent && !hasCategoryNode(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
+    if (parent && !hasCategoryNode2(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
     const keys = /* @__PURE__ */ new Set();
     node.fields.forEach((field, index2) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index2}`, keys, issues));
     const identities = /* @__PURE__ */ new Map();
@@ -31924,10 +31972,10 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
       identities.set(field.fieldId, field.key);
     }
     for (const geometry of GEOMETRIES) {
-      const profile = node.geometryProfiles[geometry];
-      if (config.contractRevision >= 7 && profile?.enabled && resolveCategoryNodes(config, node.path).some((ancestor) => ancestor.nodeId !== node.nodeId && ancestor.geometryType && ancestor.geometryType !== geometry)) issue(issues, "error", "geometry-type-inheritance-invalid", `${base}/geometry/${geometry}`, "\u672C\u7EA7\u51E0\u4F55\u4E0E\u7956\u5148\u5DF2\u6307\u5B9A\u7684\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
-      if (profile) validateProfile(profile, geometry, `${base}/geometry/${geometry}`, config, node.path, issues);
-      if (node.geometryType && geometry !== node.geometryType && profile?.enabled) issue(issues, "error", "geometry-type-multiple-enabled", `${base}/geometry/${geometry}`, "\u540C\u4E00\u5206\u7C7B\u8282\u70B9\u53EA\u80FD\u542F\u7528\u4E00\u79CD\u51E0\u4F55\u7C7B\u578B\u3002");
+      const profile2 = node.geometryProfiles[geometry];
+      if (config.contractRevision >= 7 && profile2?.enabled && resolveCategoryNodes(config, node.path).some((ancestor) => ancestor.nodeId !== node.nodeId && ancestor.geometryType && ancestor.geometryType !== geometry)) issue(issues, "error", "geometry-type-inheritance-invalid", `${base}/geometry/${geometry}`, "\u672C\u7EA7\u51E0\u4F55\u4E0E\u7956\u5148\u5DF2\u6307\u5B9A\u7684\u7C7B\u578B\u4E0D\u4E00\u81F4\u3002");
+      if (profile2) validateProfile(profile2, geometry, `${base}/geometry/${geometry}`, config, node.path, issues);
+      if (node.geometryType && geometry !== node.geometryType && profile2?.enabled) issue(issues, "error", "geometry-type-multiple-enabled", `${base}/geometry/${geometry}`, "\u540C\u4E00\u5206\u7C7B\u8282\u70B9\u53EA\u80FD\u542F\u7528\u4E00\u79CD\u51E0\u4F55\u7C7B\u578B\u3002");
     }
     if (node.geometryType && !node.geometryProfiles[node.geometryType]?.enabled) issue(issues, "error", "geometry-type-profile-missing", `${base}/geometry`, "\u5DF2\u9009\u62E9\u7684\u51E0\u4F55\u7C7B\u578B\u5FC5\u987B\u5177\u6709\u542F\u7528\u7684\u51E0\u4F55\u914D\u7F6E\u3002");
     if (parent) {
@@ -32780,7 +32828,7 @@ var validateConfiguration = validateConfigPackage;
 function describeAuditFields(config, record) {
   if (!config) return {};
   const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw;
-  if (!hasCategoryNode(config, path2)) return {};
+  if (!hasCategoryNode2(config, path2)) return {};
   return Object.fromEntries(resolveEffectiveFields(config, path2).map((field) => [field.key, { required: recordFieldRequired(field, record), type: field.type, format: field.format ?? null, source: "frozen-configuration" }]));
 }
 async function validateConfigurationArchive(bytes) {
@@ -32796,14 +32844,14 @@ function validatePublishedRecords(config, records) {
 }
 function validateRecordGeometry(config, record) {
   const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw, node = config.nodes.find((node2) => JSON.stringify(node2.path) === JSON.stringify(path2));
-  if (!hasCategoryNode(config, path2) || !node) return ["configuration-unknown-final-classification"];
+  if (!hasCategoryNode2(config, path2) || !node) return ["configuration-unknown-final-classification"];
   const type = node.geometryType ?? geometryTypeFromFeatureType(record.Type);
   if (!type) return ["configuration-geometry-not-defined"];
   if (!recordClassificationEligible(config, path2, type)) return ["configuration-unknown-final-classification"];
   if (geometryTypeFromFeatureType(record.Type) !== type) return ["configuration-record-type-mismatch"];
-  const profile = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record, type);
+  const profile2 = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record, type);
   const error = read.error ?? validateMultipartGeometry(read.geometry);
-  return [...!profile?.enabled ? ["configuration-geometry-disabled"] : [], ...error ? [error] : [], ...read.geometry && read.geometry.parts.length > 1 && !profile?.allowMultipleParts ? ["configuration-single-part-required"] : []];
+  return [...!profile2?.enabled ? ["configuration-geometry-disabled"] : [], ...error ? [error] : [], ...read.geometry && read.geometry.parts.length > 1 && !profile2?.allowMultipleParts ? ["configuration-single-part-required"] : []];
 }
 function worldId(config, value) {
   return config.application?.worlds.find((world) => [world.id, String(world.numericCode), world.prefix, world.label.zh, world.label.en].includes(String(value)))?.id;
