@@ -1088,7 +1088,7 @@ export type ConfigPackageV3 = {
   engine?: ConfigEngineSettings;
   registries: ConfigRegistries;
   lookupTables?: LookupTable[];
-  application?: import('./applicationTypes').ApplicationSettings;
+  application?: import('../../../packages/core/foundation/application').ApplicationSettings;
   resources?: { iconLibraries: Array<{ library: 'pinhead'; version: string; manifestSha256: string }> };
   nodes: CategoryNode[];
   /** Required for V3.2-native packages; legacy node.containment is import-only. */
