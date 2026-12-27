@@ -7003,13 +7003,13 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "local in-memory packages and immutable Web c27 release; no network or persistent storage",
-      "expectedSeconds": 14,
+      "expectedSeconds": 32,
       "timeoutSeconds": 120,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "S03 initial budget for scoped dependency, overlay and transactional activation scenarios. Timed during full verification.",
+      "timingEvidence": "Node 24.22.2 on Windows, 3 sequential fresh tsx processes, warm filesystem, transform cache off. Median 31.8s (31.6-31.9s) including the 54-case overlay matrix and local plan replay.",
       "workingDirectory": ".",
       "fullRequired": true
     },

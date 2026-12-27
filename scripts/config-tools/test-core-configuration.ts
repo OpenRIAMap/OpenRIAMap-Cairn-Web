@@ -6,6 +6,7 @@ import {createConfigurationRuntime,fieldsAt,isManifest,isPatch,readJson,registry
   type Base,type Change,type Patch,type Registration,type Scope,type Selection} from '../../src/core/configuration';
 import {resolveEffectiveFields,validateConfigPackage} from '../../src/configStudio/runtime';
 import {resolveLogicModules} from '../../src/configStudio/c19Render';
+import {compose} from '../../src/core/configuration/patches';
 import {dependencies} from '../../src/core/configuration/dependencies';
 import {riaConfigurationChecks} from '../../src/hosts/ria/configuration';
 import type {ConfigPackageV3} from '../../src/core/foundation/types';
@@ -38,7 +39,16 @@ function error(r:Result<unknown>,code:string){
 }
 if(process.argv[2]==='--reopen-plan'){
   const other=createConfigurationRuntime(project,host);
-  const reopened=ok(await other.reopenLocalPlan(readFileSync(0,'utf8'),choice));
+  const raw=readFileSync(0,'utf8');
+  const reopened=ok(await other.reopenLocalPlan(raw,choice));
+  if(process.argv[4]==='update-c'){
+    const patches:Patch[]=JSON.parse(raw).patches;
+    patches.find(p=>p.packageId==='c')!.operations[0].value='updated';
+    const changed=ok(await other.reopenLocalPlan(raw,choice,{base,patches}));
+    assert.deepEqual(changed.conflicts.map(x=>[x.path,x.reason]),[['/application/titles/tabTitle','review-required']]);
+    assert.equal(changed.effective.application!.titles!.mapTitle,'same');
+    assert(!ok(other.inspect(changed,scope)).canActivate);
+  }
   assert.equal(reopened.effectiveSha256,process.argv[3]);
   assert.equal(other.current,undefined);
   process.exit(0);
@@ -220,7 +230,114 @@ const tabC=tab('c','charlie');
 }
 const parent=patch('parent','settings',{op:'set',targetId:'map',path:'/titles',value:{mapTitle:'parent',tabTitle:'parent'}});
 const pathMap='/application/titles/mapTitle',pathTab='/application/titles/tabTitle';
-for(const [a,b,c] of [[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]]){
+const tabCNew=tab('c','updated');
+const permutations=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+// The three packages have six import orders. Expected results follow the two
+// user choices and the indivisibility of "titles", not the conflict traversal.
+{
+  const titles=original.application!.titles!;
+  const sample={projectId:original.projectId,application:{titles}} as ConfigPackageV3;
+  const apply=(patches:Patch[],items:Record<string,string>,basis?:Record<string,unknown>)=>
+    compose(sample,base.configSha256,patches,{items,basis},{});
+  const packs=[group,left,tabC];
+  for(const [i,j,k] of permutations){
+    const order=[packs[i],packs[j],packs[k]];
+    for(const map of ['left','group','$base'])for(const tab of ['c','group','$base']){
+      const v=apply(order,{[pathMap]:map,[pathTab]:tab});
+      const label=JSON.stringify({map,tab,i,j,k});
+      if((map==='group')!==(tab==='group')){
+        assert(v.conflicts.some(x=>x.reason==='incompatible-choices'),label);
+        continue;
+      }
+      assert.deepEqual(v.conflicts,[],label);
+      assert.deepEqual(v.effective.application!.titles,{
+        ...titles,mapTitle:map==='$base'?titles.mapTitle:map==='left'?'same':'group',
+        tabTitle:tab==='$base'?titles.tabTitle:tab==='c'?'charlie':'group',
+      },label);
+      assert.deepEqual(v.provenance[pathMap],map==='$base'?undefined:[map],label);
+      assert.deepEqual(v.provenance[pathTab],tab==='$base'?undefined:[tab],label);
+      assert.deepEqual(Object.keys(v.basis!).sort(),[pathMap,pathTab],label);
+      const items={[pathMap]:map,[pathTab]:tab};
+      assert.deepEqual(apply(packs,items,v.basis).conflicts,[],label);
+      if(map!=='group'){
+        const changed=apply([group,left,tabCNew],items,v.basis);
+        assert.deepEqual(changed.conflicts.map(x=>[x.path,x.reason]),[[pathTab,'review-required']],label);
+      }
+    }
+  }
+  const parentChoice=apply([parent,left,tabC],{'/application/titles':'parent',[pathMap]:'$base'});
+  assert(parentChoice.conflicts.some(x=>x.reason==='incompatible-choices'));
+  const keep=apply([parent,left,tabC],{[pathMap]:'$base'});
+  assert.deepEqual(keep.conflicts,[]);
+  assert.deepEqual(keep.effective.application!.titles,{...titles,tabTitle:'charlie'});
+  const absent='/application/titles/optional';
+  const add=patch('extra','settings',{op:'set',targetId:'map',path:'/titles/optional',value:null});
+  const retained=apply([add],{[absent]:'$base'});
+  assert(!('optional' in retained.effective.application!.titles!));
+  assert.equal(retained.provenance[absent],undefined);
+  assert.deepEqual(apply([left,right],{[pathMap]:'left'}).provenance[pathMap],['left','right']);
+  assert.equal(apply([remove],{[pathMap]:'$base'}).effective.application!.titles!.mapTitle,titles.mapTitle);
+  assert.equal(apply([undo],{}).effective.application!.titles!.mapTitle,titles.mapTitle);
+  assert(apply(packs,{}).conflicts.length>0);
+  const byGroup=compose(sample,base.configSha256,packs,{groups:{titles:'$base'}},{});
+  assert.deepEqual(byGroup.effective.application!.titles,titles);
+  assert.deepEqual(Object.keys(byGroup.basis!).sort(),[pathMap,pathTab]);
+  const samePackage={...parent,operations:[...parent.operations,...left.operations]};
+  assert(apply([samePackage],{[pathMap]:'parent'}).conflicts.length>0);
+  const items={[pathMap]:'left',[pathTab]:'c'};
+  const initial=apply(packs,items);
+  const disabled=apply([group,left],items,initial.basis);
+  assert.deepEqual(disabled.conflicts,[]);
+  assert.equal(disabled.effective.application!.titles!.tabTitle,titles.tabTitle);
+  assert.deepEqual(apply(packs,items,disabled.basis).conflicts.map(x=>x.path),[pathTab]);
+  const revoked=patch('c','settings',{op:'removeOverride',targetId:'map',path:'/titles/tabTitle'});
+  const stale=apply([group,left,revoked],items,initial.basis);
+  assert.deepEqual(stale.conflicts.map(x=>[x.path,x.reason]),[[pathTab,'review-required']]);
+  const changedGroup=structuredClone(group);
+  changedGroup.operations[1].value='changed';
+  assert.deepEqual(apply([changedGroup,left,tabC],items,initial.basis).conflicts.map(x=>x.path),[pathMap,pathTab]);
+  const independent=apply([tabC],{[pathTab]:'c'});
+  assert.deepEqual(apply([revoked],{[pathTab]:'c'},independent.basis).conflicts.map(x=>x.reason),['review-required']);
+  const changed=apply([tabCNew],{},{}); // An ordinary update without a saved choice remains automatic.
+  assert.deepEqual(changed.conflicts,[]);
+  assert.equal(changed.effective.application!.titles!.tabTitle,'updated');
+  const preferred=compose(sample,base.configSha256,[left,tabC],{modules:{settings:'left'}},{});
+  assert.deepEqual(preferred.conflicts,[]);
+  assert.equal(preferred.effective.application!.titles!.tabTitle,'charlie');
+}
+// Losing an atomic group can leave a sole writer. Its explicit selection
+// must still have portable evidence, even when the result happens to match.
+{
+  const source=createConfigurationRuntime(project,host);
+  const patches=[group,left,tabC];
+  const items={[pathMap]:'left',[pathTab]:'c'};
+  const chosen=ok(await source.prepare(base,patches,choice,{items}));
+  ok(source.activate(chosen,ok(source.inspect(chosen,scope)),0));
+  const raw=source.exportLocalPlan();
+  const stored=JSON.parse(raw);
+  assert.deepEqual(Object.keys(stored.decisions.basis).sort(),[pathMap,pathTab]);
+  const child=spawnSync(process.execPath,['--import','tsx',process.argv[1],'--reopen-plan',chosen.effectiveSha256,'update-c'],{input:raw,encoding:'utf8'});
+  assert.equal(child.status,0,child.stderr);
+  delete stored.decisions.basis[pathTab];
+  const missing=ok(await source.reopenLocalPlan(JSON.stringify(stored),choice));
+  assert.deepEqual(missing.conflicts.map(x=>[x.path,x.reason]),[[pathTab,'review-required']]);
+  const report=ok(source.inspect(missing,scope));
+  assert(!report.canActivate);
+  error(source.activate(missing,report,1),'REPORT_INVALID');
+  assert.equal(source.exportLocalPlan(),raw);
+  const next=ok(await source.prepare(base,[group,left,tabCNew],choice,{items}));
+  assert.equal(next.effective.application!.titles!.tabTitle,'updated');
+  ok(source.activate(next,ok(source.inspect(next,scope)),1));
+  const rollback=ok(await source.reopenLocalPlan(raw,choice));
+  assert.equal(rollback.effectiveSha256,chosen.effectiveSha256);
+  ok(source.activate(rollback,ok(source.inspect(rollback,scope)),2));
+  const keep=ok(await source.prepare(base,patches,choice,{items:{...items,[pathTab]:'$base'}}));
+  ok(source.activate(keep,ok(source.inspect(keep,scope)),3));
+  assert.equal(keep.effective.application!.titles!.tabTitle,original.application!.titles!.tabTitle);
+  assert.equal(keep.provenance[pathTab],undefined);
+  source.dispose();
+}
+for(const [a,b,c] of permutations){
   const permute=(x:Patch[])=>[x[a],x[b],x[c]];
   const mixed=ok(await runtime.prepare(base,permute([group,left,tabC]),choice,{items:{[pathMap]:'group',[pathTab]:'c'}}));
   assert(mixed.conflicts.length,'contradictory atomic group decisions must block');
