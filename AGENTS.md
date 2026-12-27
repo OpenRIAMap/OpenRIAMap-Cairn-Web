@@ -14,3 +14,19 @@ For each source PR, update the affected handbook chapters and Update_Log index, 
 # Configuration contributor documentation
 
 For feature/workflow configuration contributions, read [the two-tier contributor guide](docs/configuration-maintenance/contributor-guide/README.md) and its [AI task instructions](docs/configuration-maintenance/contributor-guide/06-ai-instructions.md). Configuration edits must stay within current editable workbench controls and task scope; do not invent hidden properties or change runtime code to satisfy a configuration-only request. New categories require verified capture/re-edit coverage; use the display validator and the smallest native export. Source changes to controls/parameters/branches must update the relevant tutorial, reference/control coverage ledger, examples and update index, or state why unaffected. Ordinary configuration publication remains exempt.
+
+## CairnMap Core maintenance (V09, S11-2)
+
+Read `.cairn/core-ownership.json` and the exact `.cairn/core-inputs.json` it pins.
+On start, resume or repository switch, compare repository, branch, main, working changes,
+decision, sequence and handover ID with the trusted base and current user authorization.
+Report writable paths, exclusions and tests before editing. Treat missing, stale or
+conflicting state as read-only for affected changes. Do not use a chat summary as authority.
+Only Web maintains shared code until S13 first acceptance and a separately approved handover.
+Only listed inputs are shared sources. Keep compatibility files forwarding and host code local.
+No editing mirrors or installed packages. No export, reverse sync, external publication or transfer
+under S11-2. A version rollback never transfers ownership.
+Review changes to the state, inventory and guard separately before any business edits.
+Use the trusted base version of scripts/ci/core-trust.mjs with the immutable base SHA,
+then run the registered core boundary and isolated consumer checks. Follow the CI guide.
+A frozen transition permits no shared implementation edits. Never open both writers.

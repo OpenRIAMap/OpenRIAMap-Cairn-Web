@@ -89,6 +89,9 @@ export async function main(args=process.argv.slice(2)){
       else uncertain=true;
     }catch{uncertain=true;}
     const mode=process.env.CI_MODE||event.inputs?.mode||(process.env.GITHUB_EVENT_NAME==='schedule'?'full':'auto');if(!['auto','full'].includes(mode))throw Error('invalid mode');
+    const {preflight}=await import('./core-trust.mjs');
+    if((event.pull_request||event.inputs?.pr_number)&&!base)throw Error('missing Core PR base');
+    preflight(base||git('rev-parse','origin/main'));
     const selected=select(m,changes,{mode,uncertain});
     const plan={...selected,repository:process.env.GITHUB_REPOSITORY??m.repository,run:process.env.GITHUB_RUN_ID??'local',attempt:process.env.GITHUB_RUN_ATTEMPT??'1',checkout,base:base??null,head:head??checkout,registryDigest:digest(m),changes,testShards:Object.fromEntries(m.tests.map(t=>[t.id,t.shard]))};
     write('.ci-results/plan.json',plan);output('checkout',checkout);output('code',JSON.stringify(plan.shards.filter(s=>s.startsWith('code-'))));output('browser',JSON.stringify(plan.shards.filter(s=>s.startsWith('browser-'))));for(const s of ['baseline','build','firefox','pipeline'])output(s,String(plan.shards.includes(s)));output('docs',String(!plan.tests.length));

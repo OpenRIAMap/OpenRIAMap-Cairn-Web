@@ -41,6 +41,24 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Verify Core governance from the trusted parent
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MANUAL_PR: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          base="${BASE_SHA:-}"
+          if [[ -z "$base" && -n "${MANUAL_PR:-}" ]]; then base="$(git rev-parse HEAD^1)"; fi
+          if [[ -z "$base" ]]; then base="$(git rev-parse origin/main)"; fi
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          ref="$base"
+          if [[ "$base" == 1ca8b18b6b8857047c79ba13c17b532216b42675 ]]; then
+            ref="$(git rev-list --reverse --ancestry-path "$base..HEAD" -- .cairn/core-ownership.json | sed -n '1p')"
+            [[ "$ref" =~ ^[0-9a-f]{40}$ && "$(git rev-parse "$ref^")" == "$base" ]]
+          fi
+          git show "$ref:scripts/ci/core-trust.mjs" > "$RUNNER_TEMP/core-trust.mjs"
+          node "$RUNNER_TEMP/core-trust.mjs" "$base"
       - run: node scripts/ci/ci.mjs validate
       - id: plan
         run: node scripts/ci/ci.mjs plan
