@@ -1,6 +1,7 @@
 import {copy,digest,equal,freeze,readJson,record} from '../configuration/material';
 import type {Result} from '../foundation/diagnostics';
 import {isSession,isPart,safeRef,type Fields,type Attachment,type Session,type Part} from './exchange';
+import {inScope} from '../foundation/workflowAvailability';
 import {text,permitted,reply,type Binding,type Task} from './operation';
 
 export interface Dispatch {
@@ -74,13 +75,28 @@ export function createSessions(bound:Binding,port:SessionPort){
   const report=(name:string)=>reply('workflow.session',name,binding.contextRef,binding.worldId);
   function eligible(s:Session,op:string){
     return s.contextRef===binding.contextRef&&s.worldId===binding.worldId&&host===port.hostId&&
-      permitted(binding,'workflow.session.'+op,s.intent)&&port.matches(s);
+      permitted(binding,'workflow.session.'+op,s.intent)&&
+      inScope(binding.context,'workflow.session.'+op,s.worldId,s.flowRef,s.intent)&&port.matches(s);
   }
-  function missing(s:Session){
+  function missing(s:Session,originals?:Stored['originals']){
     const files=assets(s),map=new Map<string,Attachment>();
     for(const file of files){
       if(map.has(file.ref)&&!equal(map.get(file.ref),file))throw Error('ATTACHMENT_CONFLICT');
       map.set(file.ref,file);
+    }
+    // Only current confirmations own attachments. Undone receipts remain for replay detection.
+    if(originals)for(const item of s.parts){
+      if(item.state!=='confirmed')continue;
+      const receipt=s.accepted.find(a=>a.partId===item.partId&&partRef(a.sha256)===item.geometryRef);
+      const raw=receipt&&originals[receipt.sha256];
+      if(!receipt||!raw||port.sha256(raw)!==receipt.sha256)return [item.partId];
+      const part=readJson(raw);
+      if(!isPart(part)||part.role!==item.role||part.resultId!==receipt.resultId)return [item.partId];
+      for(const required of part.attachments??[]){
+        const stored=map.get(required.ref);
+        if(!stored)return [required.ref];
+        if(!equal(stored,required))throw Error('ATTACHMENT_CONFLICT');
+      }
     }
     const refs=[...s.geometryRefs,...s.referenceRefs,...s.originalRefs??[],...s.parts.flatMap(p=>p.geometryRef?[p.geometryRef]:[])];
     return [...new Set([...files.filter(f=>!port.verify(f)).map(f=>f.ref),...refs.filter(ref=>
@@ -99,7 +115,7 @@ export function createSessions(bound:Binding,port:SessionPort){
     const current=port.current(s.sessionId);
     if(!current||current.session.hostId!==host||s.hostId!==host)throw Error('HOST_CHANGED');
     if(!equal(current.session,s))throw Error('STALE_PART');
-    if(!eligible(s,op)||!port.supports(s)||!acceptedBytes(current)||missing(s).length)throw Error('DEPENDENCY_MISSING');
+    if(!eligible(s,op)||!port.supports(s)||!acceptedBytes(current)||missing(s,current.originals).length)throw Error('DEPENDENCY_MISSING');
     return current;
   }
   function publish(prior:Stored|undefined,session:Session,originals:Stored['originals']){
@@ -109,7 +125,7 @@ export function createSessions(bound:Binding,port:SessionPort){
     if(binding.context.disposed||!port.commit(prior,next))throw Error('STALE_PART');
     return next.session;
   }
-  function save(task:Task,progress:Progress,attachments:Attachment[]=[],expectedRevision?:number):Result<Session>{
+  function save(task:Task,progress:Progress,attachments?:Attachment[],expectedRevision?:number):Result<Session>{
     const r=report('save');
     try{
       const old=port.current(progress.sessionId),s=old?.session;
@@ -120,9 +136,9 @@ export function createSessions(bound:Binding,port:SessionPort){
         if(!equal(s.parts,progress.parts)||!equal(s.pending,progress.pending))return r.fail('PART_CONFLICT');
       }else if(expectedRevision!==undefined||progress.parts.some(x=>x.state==='confirmed'))return r.fail('STALE_PART');
       const next=copy({...task,...progress,format:'workflow.session/1' as const,hostId:host,
-        revision:s?nextRevision(s):0,accepted:s?.accepted??[],attachments});
+        revision:s?nextRevision(s):0,accepted:s?.accepted??[],attachments:attachments??s?.attachments??[]});
       if(!isSession(next)||!sameTask(task,next)||!eligible(next,'save')||!port.supports(next))return r.fail('SESSION_INVALID');
-      const absent=missing(next);
+      const absent=missing(next,old?.originals);
       if(absent.length)return r.missing('DEPENDENCY_MISSING',absent);
       return r.ok(publish(old,next,old?.originals??{}));
     }catch(e){return r.fail(e instanceof Error?e.message:'SESSION_INVALID');}
@@ -150,6 +166,7 @@ export function createSessions(bound:Binding,port:SessionPort){
           if(session.hostId!==host||current&&current.session.hostId!==host)recovery.differences.push('HOST_CHANGED');
           else if(!current||!equal(current.session,session))recovery.differences.push('STALE_PART');
           else if(!acceptedBytes(current))recovery.differences.push('ACCEPTED_BYTES_MISSING');
+          else recovery.missing=missing(session,current.originals);
         }
       }
       if(recovery.missing.length||recovery.differences.some(x=>x!=='MIGRATED_PREVIOUS'))
@@ -192,6 +209,7 @@ export function createSessions(bound:Binding,port:SessionPort){
         if(!port.verify(file))return r.missing('DEPENDENCY_MISSING',[file.ref]);
       }
       if(prior){
+        if(!acceptedBytes(current)||missing(s,current.originals).length)return r.fail('DEPENDENCY_MISSING');
         if(current.originals[hash]!==raw)return r.fail('PART_CONFLICT');
         return r.ok({kind:'receipt',session:s,part,sha256:hash,replay:true});
       }
@@ -222,7 +240,7 @@ export function createSessions(bound:Binding,port:SessionPort){
       const old=parent?.session;
       if(session.revision!==expectedRevision||!parent||!old||old.hostId!==host||old.sessionId!==session.sessionId||
         !sameTask(old,session)||old.revision+1!==session.revision||old.accepted.length+1!==session.accepted.length||
-        !equal(old.accepted,session.accepted.slice(0,-1))||!acceptedBytes(parent)||missing(old).length)
+        !equal(old.accepted,session.accepted.slice(0,-1))||!acceptedBytes(parent)||missing(old,parent.originals).length)
         return r.fail('STALE_PART');
       // Keep receipts to prevent reapplying an undone result; restore only the business state.
       return r.ok(publish(current,{...old,accepted:session.accepted,revision:nextRevision(session)},current.originals));

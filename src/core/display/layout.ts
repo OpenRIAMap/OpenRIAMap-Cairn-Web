@@ -13,16 +13,27 @@ export interface Measurement {
   geometry?:Footprint[]; symbol?:SymbolCollisionBounds;
 }
 export interface Measures extends View {
-  projectionRef:string; fontRef:string; viewport:XY; items:Measurement[];
+  projectionRef:string; fontRef:string; measurementRef?:string; viewport:XY; items:Measurement[];
   obstacles?:AvoidRectPx[]; cancelled?:()=>boolean;
 }
 export type Prior={basis:string; history:PlacementHistory};
+export type Decision=Pick<Target,'uid'|'layerId'|'part'>;
 export interface Placement {
+  accepted:Decision[]; rejected:(Decision&{reason:string})[];
   format:'display.placement/1'; frame:number; next:Prior; labels:SolverLabel<XY>[];
+  frameRef:string; viewRef:string; projectionRef:string; fontRef:string; measurementRef:string;
   drawn:string[]; targets:Target[];
 }
+/** Wire names for S01. Reuse the existing collections instead of duplicating
+ * hit shapes and placement history in every frame. */
+export function placementPayload({targets,next,...frame}:Placement){
+  return {...frame,hits:targets,nextState:next};
+}
 type Request=SolverRequest<XY,XY,never>;
-const pending=():never=>{throw new Error('MEASUREMENT_PENDING');};
+class Pending extends Error {
+  constructor(readonly item:string){super('MEASUREMENT_PENDING');}
+}
+const pending=(item='measurements'):never=>{throw new Pending(item);};
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b);
 const positive=(n:number)=>Number.isFinite(n)&&n>0;
 function within(z:number,min?:number,max?:number){
@@ -41,7 +52,7 @@ function solve(plans:DisplayPlan[],m:Measures,history:PlacementHistory|undefined
   for(const {visible,feature,style,layer,interactive,placeholder} of plans){
     if(!visible)continue;
     const {uid,label,symbol}=feature;
-    const item=items.get(uid)??pending();
+    const item=items.get(uid)??pending(uid);
     if(!finitePoint(item.anchor)||item.candidates?.some(p=>!finitePoint(p)))pending();
     const targets:Target[]=[];
     parts.set(uid,targets);
@@ -55,7 +66,7 @@ function solve(plans:DisplayPlan[],m:Measures,history:PlacementHistory|undefined
         if(interactive&&style.geometry.interactive!==false)targets.push({uid,layerId:layer.id,part:'geometry',shape});
       }
     }
-    if(placeholder)pending();
+    if(placeholder)pending(uid+'/asset');
     let bounds:SymbolCollisionBounds|undefined;
     if(style.symbol.enabled&&within(m.zoom,v.symbolMinZoom,v.symbolMaxZoom)){
       if(feature.type==='Points'&&!symbol&&!item.symbol&&!item.geometry?.length)pending();
@@ -86,34 +97,50 @@ function solve(plans:DisplayPlan[],m:Measures,history:PlacementHistory|undefined
         declutter:mergeDisplayCollisionIntoDeclutter(label.declutter??{},style)!});
     }
   }
+  const unsupported=()=>pending();
   const solver=createSolver<XY,XY,Projection<XY,XY>,never>({
     point:(x,y)=>({x,y}),params:()=>DEFAULT_LABEL_LAYOUT_PARAMS,noteIntersection:()=>{},getDefaultLabelPlacementCache:()=>cache,
     measureRequest:(req,text=req.text)=>{
       const size=items.get(req.id)?.glyphs?.find(g=>g.text===text)?.size;
-      return size&&positive(size.w)&&positive(size.h)?size:pending();
+      return size&&positive(size.w)&&positive(size.h)?size:pending(req.id+'/glyphs');
     },
-    usesScriptAwareGlyphs:pending,isMostlyCjkText:pending,buildCjkGlyphPathApproxMetricsResult:pending,
-    buildTextPathApproxMetrics:pending,buildLineTextRepositionCandidates:pending,resolveLineTextViewportRect:pending,
+    usesScriptAwareGlyphs:unsupported,isMostlyCjkText:unsupported,buildCjkGlyphPathApproxMetricsResult:unsupported,
+    buildTextPathApproxMetrics:unsupported,buildLineTextRepositionCandidates:unsupported,resolveLineTextViewportRect:unsupported,
   });
   const labels=solver.layoutLabelsOnMap({getSize:()=>m.viewport,getZoom:()=>m.zoom,latLngToContainerPoint:p=>p},
     requests,{avoidRectsPx});
   const byId=new Map(labels.map(l=>[l.id,l])),targets:Target[]=[];
-  const painted=geometryPaint;
-  for(const {feature:{uid},layer,interactive} of plans){
-    const label=byId.get(uid);
-    const shapes=parts.get(uid)??[];
-    if(symbolPaint.has(uid)&&!label?.hideSymbol)painted.add(uid);
-    for(const target of shapes)if(target.part!=='symbol'||!label?.hideSymbol)targets.push(target);
-    if(label&&!label.hidden){
-      painted.add(uid);
-      if(interactive&&label.labelRect)targets.push({uid,layerId:layer.id,part:'label',shape:{kind:'rect',rect:label.labelRect}});
+  const accepted:Decision[]=[],rejected:Placement['rejected']=[],painted=new Set<string>();
+  for(const {feature,layer,interactive,visible,style} of plans){
+    const {uid}=feature,label=byId.get(uid),v=style.visibility;
+    const skip=!layer.visible?'layer-off':!visible?'ineligible':undefined;
+    function decide(part:Target['part'],shown:boolean,reason:string){
+      const key={uid,layerId:layer.id,part};
+      if(shown){accepted.push(key);painted.add(uid);}
+      else rejected.push({...key,reason:skip??reason});
     }
+    decide('geometry',geometryPaint.has(uid),!within(m.zoom,v.geometryMinZoom,v.geometryMaxZoom)?'zoom':'absent');
+    decide('symbol',symbolPaint.has(uid)&&!label?.hideSymbol,
+      !style.symbol.enabled?'disabled':!within(m.zoom,v.symbolMinZoom,v.symbolMaxZoom)?'zoom':
+        label?.hideSymbol?'collision':'absent');
+    decide('label',!!label&&!label.hidden,
+      !feature.label?.text?'absent':!style.label.enabled?'disabled':!within(m.zoom,v.labelMinZoom,v.labelMaxZoom)?'zoom':
+        label?.hiddenReason||'collision');
+    for(const target of parts.get(uid)??[])if(target.part!=='symbol'||!label?.hideSymbol)targets.push(target);
+    if(label&&!label.hidden&&interactive&&label.labelRect)
+      targets.push({uid,layerId:layer.id,part:'label',shape:{kind:'rect',rect:label.labelRect}});
   }
-  return {drawn:plans.map(p=>p.feature.uid).filter(id=>painted.has(id)),labels,targets,history:cache.snapshot()};
+  return {accepted,rejected,drawn:plans.map(p=>p.feature.uid).filter(id=>painted.has(id)),labels,targets,history:cache.snapshot()};
 }
 
+// Handles are local to a live layout. A worker restarted with the same counters
+// must not interpret a previously serialized frame as one of its own.
+const realm=Math.random().toString(36).slice(2);
+let serial=0;
 export function createLayout(binding:Binding) {
-  let frame=0,active:Placement|undefined,closed=false;
+  const owner=[realm,binding.context.instanceId,binding.context.generation,++serial].join('/');
+  type Active=Pick<Placement,'frame'|'frameRef'|'viewRef'|'measurementRef'|'projectionRef'|'fontRef'|'targets'>&{basis:string};
+  let frame=0,active:Active|undefined,closed=false;
   const release=()=>{active=undefined;closed=true;};
   const detach=binding.context.onDispose(release);
   const result=(op:string)=>reply('display.layout',op,binding.contextRef,binding.worldId);
@@ -122,9 +149,9 @@ export function createLayout(binding:Binding) {
     if(closed||!permitted(binding,'display.layout.layout')||!Array.isArray(input)||!validView(m))return mismatch();
     if(m.cancelled?.())return r.fail('CANCELLED');
     if(!text(m.fontRef)||!text(m.projectionRef)||!positive(m.viewport?.x)||!positive(m.viewport?.y)||
-       !Array.isArray(m.items))return r.missing('MEASUREMENT_PENDING',['viewport','fontRef','projectionRef','items']);
+       !Array.isArray(m.items)||(m.measurementRef!==undefined&&!text(m.measurementRef)))return r.missing('MEASUREMENT_PENDING',['viewport','fontRef','projectionRef','items']);
     const id=identity(binding),view=viewOf(m);
-    const basis=JSON.stringify([id,view,m.projectionRef,m.fontRef,m.viewport.x,m.viewport.y]);
+    const basis=JSON.stringify([owner,id,view,m.projectionRef,m.fontRef,m.viewport.x,m.viewport.y]);
     if(prior&&(prior.basis!==basis||!Array.isArray(prior.history?.entries)||!Array.isArray(prior.history.failures)))return mismatch();
     const start=frame;
     try{
@@ -140,18 +167,24 @@ export function createLayout(binding:Binding) {
       const plans=copyData([...unique.values()]).sort((a,b)=>a.layer.order-b.layer.order);
       const {history,...data}=solve(plans,m,prior?.history);
       if(m.cancelled?.()||closed||start!==frame)return r.fail('CANCELLED');
-      const placed=copyData<Placement>({format:'display.placement/1',frame:frame+1,next:{basis,history},...data});
-      active=copyData(placed);
+      const frameRef=owner+'/'+(frame+1);
+      const placed=copyData<Placement>({format:'display.placement/1',frame:frame+1,frameRef,
+        viewRef:m.viewRef,projectionRef:m.projectionRef,fontRef:m.fontRef,measurementRef:m.measurementRef??frameRef,
+        next:{basis,history},...data});
+      active={frame:placed.frame,frameRef,basis,viewRef:placed.viewRef,measurementRef:placed.measurementRef,
+        projectionRef:placed.projectionRef,fontRef:placed.fontRef,targets:copyData(placed.targets)};
       frame++;
       return r.ok(placed);
     }catch(e){
-      return e instanceof Error&&e.message==='MEASUREMENT_PENDING'?r.missing(e.message,['measurements']):mismatch();
+      return e instanceof Pending?r.missing(e.message,[e.item]):mismatch();
     }
   }
   function hit(placement:Placement,pointPx:XY):Result<import('./hit').Hit[]>{
     const r=result('hit');
     if(closed||!active||!permitted(binding,'display.layout.hit')||placement?.frame!==active.frame||
-       placement.next?.basis!==active.next.basis||!finitePoint(pointPx))return r.fail('LAYOUT_CONTEXT_MISMATCH');
+       placement.frameRef!==active.frameRef||placement.measurementRef!==active.measurementRef||
+       placement.viewRef!==active.viewRef||placement.projectionRef!==active.projectionRef||placement.fontRef!==active.fontRef||
+       placement.next?.basis!==active.basis||!finitePoint(pointPx))return r.fail('LAYOUT_CONTEXT_MISMATCH');
     return r.ok(hits(active.targets,pointPx));
   }
   return {layout,hit,dispose(){detach();release();}};

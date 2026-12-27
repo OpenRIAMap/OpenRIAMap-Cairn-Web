@@ -1,3 +1,4 @@
+import {inScope} from '../foundation/workflowAvailability';
 import type {Result} from '../foundation/diagnostics';
 import {copy,freeze} from '../configuration/material';
 import {reply,permitted,text,instant,type Binding,type Intent,type RecordData,type Task} from './operation';
@@ -13,9 +14,9 @@ export interface Request {
 }
 export interface Checkpoint {implementationId:string;stateFormat:string;state:RecordData}
 export type ExternalStep=
-  | {kind:'next';pending:string[]}
+  | {kind:'next';pending:string[];partText?:string;revision?:number;replay?:boolean}
   | {kind:'checkpoint';state:RecordData}
-  | {kind:'candidate';records:RecordData[]};
+  | {kind:'candidate';records:RecordData[];outputIds?:string[]};
 export interface Implementation extends Support {
   invoke(request:Request):ExternalStep;
   resume(state:RecordData,request:Request):ExternalStep;
@@ -39,7 +40,7 @@ export function createExternal(binding:Binding,plugins:Implementation[],validate
   function describeSupport(flowRef:string,intent:Intent,direction:Direction):Result<Omit<Support,"levels">&{direction:Direction;levels:Level[]}>{
     const r=reply('workflow.external','describeSupport',binding.contextRef,binding.worldId);
     const plugin=registered.get(key(flowRef,intent));
-    if(stopped||!plugin||!permitted(binding,'workflow.external.describeSupport',intent))return r.fail('EXTERNAL_STATE_UNSUPPORTED');
+    if(stopped||!plugin||!inScope(binding.context,'workflow.external.describeSupport',binding.worldId,flowRef,intent)||!permitted(binding,'workflow.external.describeSupport',intent))return r.fail('EXTERNAL_STATE_UNSUPPORTED');
     return r.ok({flowRef,intent,direction,implementationId:plugin.implementationId,stateFormat:plugin.stateFormat,
       levels:[...(plugin.levels[direction]??[])]});
   }
@@ -49,7 +50,7 @@ export function createExternal(binding:Binding,plugins:Implementation[],validate
       const request=freeze(copy(req));
       const {task,direction,level}=request;
       const impl=registered.get(key(task.flowRef,task.intent));
-      if(stopped||!impl||!permitted(binding,'workflow.external.'+op,task.intent)||
+      if(stopped||!impl||!inScope(binding.context,'workflow.external.'+op,binding.worldId,task.flowRef,task.intent)||!permitted(binding,'workflow.external.'+op,task.intent)||
         !impl.levels[direction]?.includes(level)||!text(task.taskId)||!text(task.locale)||!instant(task.evaluationTime)||
         task.contextRef!==binding.contextRef||task.worldId!==binding.worldId||
         (task.intent==='edit'&&!task.originalRefs?.length))return r.fail('EXTERNAL_STATE_UNSUPPORTED');

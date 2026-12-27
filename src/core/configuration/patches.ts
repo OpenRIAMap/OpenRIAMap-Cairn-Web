@@ -11,6 +11,8 @@ export interface Patch {
   module:ModuleKey;scope:string;dependsOn:string[];operations:Change[];
 }
 export type Decisions = {
+  /** Provided only for restored choices. A fresh explicit choice starts without basis. */
+  basis?:Record<string,unknown>;
   items?:Record<string,string>;groups?:Record<string,string>;modules?:Partial<Record<ModuleKey,string>>;
 };
 export type Conflict = {path:string;reason:string;sources:string[];choices:Change[]};
@@ -101,41 +103,121 @@ function writes(patches:Patch[],config:ConfigPackageV3,sha:string,policy:PatchPo
     done.add(id);
   }
   for(const key of packages.keys())walk(key,[]);
-  return output.sort((a,b)=>Number(replacement(b))-Number(replacement(a))||
+  const all=output.sort((a,b)=>Number(replacement(b))-Number(replacement(a))||
     compareStableId(a.path,b.path)||compareStableId(a.patch.packageId,b.patch.packageId));
+  return {all,packages};
 }
 
-function select(all:Write[],decisions:Decisions){
+// A decision is portable only together with the inputs which justified it.
+// Store JSON values, not object identities or timestamps from the host.
+function basisFor(config:ConfigPackageV3,all:Write[],items:Write[],implementation:Record<string,string>,policy:PatchPolicy){
+  const relevant=new Set(items);
+  for(const w of relevant)for(const v of all){
+    if(w.patch.dependsOn.includes(v.patch.packageId)||
+      (w.patch===v.patch&&w.change.groupId&&w.change.groupId===v.change.groupId)||
+      (w.change.afterId&&pointer(...w.parts.slice(0,-1),w.change.afterId)===v.path))relevant.add(v);
+  }
+  return all.filter(w=>relevant.has(w)).map(w=>{
+    const {packageId,module,scope,dependsOn}=w.patch;
+    const parent=at(config,w.parts.slice(0,-1)),key=w.parts[w.parts.length-1];
+    const value=record(parent)&&!owns(parent,key)?undefined:at(config,w.parts);
+    return {packageId,module,scope,dependsOn,implementation:implementation[module]??null,path:w.path,
+      change:w.change,base:value===undefined?[]:[value],
+      inherited:w.change.op==='inherit'?[policy.parent?.(config,w.path)??null]:[]};
+  });
+}
+
+function select({all,packages}:ReturnType<typeof writes>,decisions:Decisions,config:ConfigPackageV3,implementation:Record<string,string>,policy:PatchPolicy){
   const conflicts:Conflict[]=[],skip=new Set<Write>();
+  const basis:Record<string,unknown>=Object.create(null);
+  const promises=new Set<Write>();
   function discard(w:Write){
     for(const item of all)if(item===w||w.change.groupId&&item.patch===w.patch&&item.change.groupId===w.change.groupId)skip.add(item);
   }
+  const overlaps=(a:Write,b:Write)=>contains(a.path,b.path)||contains(b.path,a.path);
+  const conflict=(path:string,reason:string,items:Write[])=>{
+    conflicts.push({path,reason,sources:items.map(w=>w.patch.packageId),choices:items.map(w=>w.change)});
+    items.forEach(discard);
+  };
+  // Resolve explicit decisions against the original writes. A group withdrawn
+  // at another path must not erase either the intent or its review evidence.
+  const explicit=new Map<string,Set<string>>();
+  function request(path:string,source:string){
+    if(!explicit.has(path))explicit.set(path,new Set());
+    explicit.get(path)!.add(source);
+  }
+  for(const [path,source] of Object.entries(decisions.items??{}))request(path,source);
+  for(const w of all){
+    const source=w.change.groupId&&decisions.groups?.[w.change.groupId];
+    if(identifier(source)&&(source==='$base'||all.some(x=>x.patch.packageId===source&&overlaps(w,x))))
+      request(w.path,source);
+  }
+  const overlay=(a:Write,b:Write)=>replacement(a)&&!replacement(b)&&
+    b.patch.dependsOn.includes(a.patch.packageId)&&a.path!==b.path;
+  function resolve(path:string,items:Write[],preferred:string|undefined){
+    const winner=items.find(w=>w.path===path&&w.patch.packageId===preferred)??
+      items.find(w=>w.patch.packageId===preferred);
+    // A package ID cannot distinguish two overlapping writes inside that package.
+    if(winner&&items.some(w=>w!==winner&&w.patch===winner.patch&&overlaps(winner,w))){
+      conflict(path,'overlap',items);
+      return;
+    }
+    if(!winner&&preferred!=='$base'){
+      const withdrawn=preferred!==undefined&&decisions.basis!==undefined;
+      conflict(path,withdrawn?'review-required':items.some(replacement)?'replacement':'overlap',items);
+      return;
+    }
+    const evidence={preferred,inputs:basisFor(config,all,items,implementation,policy)};
+    if(decisions.basis&&!equal(decisions.basis[path],evidence)){
+      conflict(path,'review-required',items);
+      return;
+    }
+    basis[path]=evidence;
+    if(winner)promises.add(winner);
+    // Keeping the base excludes every overlapping write, including an ancestor.
+    // A concrete descendant can instead coexist with independent siblings and
+    // with the full replacement it explicitly depends on.
+    for(const item of items)if(!winner||overlaps(winner,item)&&!same(winner,item)&&
+      !overlay(winner,item)&&!overlay(item,winner))discard(item);
+  }
+  for(const path of [...explicit.keys()].sort(compareStableId)){
+    const items=all.filter(w=>contains(path,w.path)||contains(w.path,path));
+    const sources=explicit.get(path)!;
+    if(sources.size!==1){
+      conflict(path,'incompatible-choices',items);
+      continue;
+    }
+    const [source]=sources;
+    // Dormant sources do not participate. A loaded package that retracts its
+    // write (removeOverride) still needs review, even with no writers left.
+    if(source==='$base'&&items.length===0)continue;
+    if(source!=='$base'&&!packages.has(source))continue;
+    resolve(path,items,source);
+  }
+  // A module preference is only a tie-breaker, not a command to remove
+  // unrelated singleton writes in that module.
   for(let i=0;i<all.length;i++){
     const a=all[i];
     if(skip.has(a))continue;
-    const competing=all.slice(i+1).filter(b=>!skip.has(b)&&(contains(a.path,b.path)||contains(b.path,a.path))&&
-      !(replacement(a)&&!replacement(b)&&b.patch.dependsOn.includes(a.patch.packageId)&&a.path!==b.path));
+    const competing=all.slice(i+1).filter(b=>!skip.has(b)&&overlaps(a,b)&&!overlay(a,b));
     if(!competing.some(b=>!same(a,b)))continue;
     const items=[a,...competing];
-    const sources=items.map(w=>w.patch.packageId);
-    const groups=new Set(items.flatMap(w=>w.change.groupId?[w.change.groupId]:[]));
-    const groupChoices=new Set([...groups].map(id=>decisions.groups?.[id]).filter(identifier));
-    const preferred=groupChoices.size>1?undefined:[...groupChoices][0]
-      ??decisions.items?.[a.path]??decisions.modules?.[a.patch.module];
-    const winner=items.find(w=>w.patch.packageId===preferred);
-    if(new Set(sources).size!==sources.length&&sources.every(id=>id===a.patch.packageId)||
-      !winner&&preferred!=='$base'){
-      conflicts.push({path:a.path,reason:items.some(replacement)?'replacement':'overlap',sources,choices:items.map(w=>w.change)});
-      items.forEach(discard);
-    }else for(const item of items)if(!winner||!same(winner,item))discard(item);
+    const preferred=items.every(w=>w.patch===a.patch)?undefined:decisions.modules?.[a.patch.module];
+    resolve(a.path,items,preferred);
   }
-  // Whole replacements are decided before applying any independent local edits.
-  // A later priority choice cannot silently discard another edit in an atomic group.
+  // A group can withdraw an earlier winner or pre-empt a later explicit choice.
+  for(const w of all){
+    if(!skip.has(w)||conflicts.some(c=>c.path===w.path))continue;
+    const id=w.patch.packageId;
+    if(promises.has(w)||decisions.items?.[w.path]===id||w.change.groupId&&decisions.groups?.[w.change.groupId]===id){
+      conflict(w.path,'incompatible-choices',all.filter(x=>overlaps(w,x)||!!w.change.groupId&&x.patch===w.patch&&x.change.groupId===w.change.groupId));
+    }
+  }
   const selected=all.filter(w=>!skip.has(w));
   for(const w of selected)for(const id of w.patch.dependsOn){
     if(all.some(x=>x.patch.packageId===id&&skip.has(x)))throw Error('PATCH_DEPENDENCY_DISABLED');
   }
-  return {selected,conflicts};
+  return {selected,conflicts,basis};
 }
 
 function update(config:ConfigPackageV3,w:Write,policy:PatchPolicy){
@@ -180,9 +262,9 @@ function reorder(config:ConfigPackageV3,selected:Write[]){
   for(const w of selected)move(w);
 }
 
-export function compose(config:ConfigPackageV3,sha:string,patches:Patch[],decisions:Decisions,policy:PatchPolicy){
-  const all=writes(patches,config,sha,policy);
-  const {selected,conflicts}=select(all,decisions);
+export function compose(config:ConfigPackageV3,sha:string,patches:Patch[],decisions:Decisions,policy:PatchPolicy,implementation:Record<string,string>={}){
+  const inputs=writes(patches,config,sha,policy);
+  const {selected,conflicts,basis}=select(inputs,decisions,config,implementation,policy);
   // A conflict is a preview, never an instruction to apply a half-selected group.
   if(conflicts.length && conflicts.some(item=>item.reason==='replacement')){
     return {effective:config,provenance:Object.create(null) as Record<string,string[]>,conflicts};
@@ -204,5 +286,5 @@ export function compose(config:ConfigPackageV3,sha:string,patches:Patch[],decisi
       sources:ordered.map(w=>w.patch.packageId),choices:ordered.map(w=>w.change)});
     return {effective:config,provenance:Object.create(null) as Record<string,string[]>,conflicts};
   }
-  return {effective,provenance,conflicts};
+  return {effective,provenance,conflicts,basis};
 }

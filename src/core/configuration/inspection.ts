@@ -5,6 +5,7 @@ import {operationParts} from './modules';
 import type {Base} from './material';
 import {identifier} from './material';
 import type {Conflict,Decisions,Patch} from './patches';
+import {enabled} from '../foundation/workflowAvailability';
 import {requiredDefinitions,type Graph} from './dependencies';
 
 export interface Candidate {
@@ -64,8 +65,7 @@ export function inspectCandidate(candidate:Candidate,scope:Scope,evidence:Eviden
       reasons.push(...graph.faults[id]??[]);
     }
     if(key==='workflow')for(const world of scope.worldIds){
-      const allowed=effective.application?.workflowAvailability?.[world];
-      if(allowed&&objects.some(id=>!allowed.includes(id)))reasons.push(diagnostic('WORKFLOW_DISABLED','/application/workflowAvailability','rebind'));
+      if(objects.some(id=>!enabled(effective,world,id)))reasons.push(diagnostic('WORKFLOW_DISABLED','/application/workflowAvailability','rebind'));
     }
     const evidenceRequired=scope.requireCompleteData;
     const incomplete=evidenceRequired&&(!scope.worldIds.length||scope.worldIds.some(worldId=>

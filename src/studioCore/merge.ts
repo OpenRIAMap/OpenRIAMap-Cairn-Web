@@ -45,16 +45,24 @@ export function mergeDocuments(base:unknown,local:unknown,remote:unknown,choices
         const li=[...lm.keys()].some(k=>!bm.has(k)),ri=[...rm.keys()].some(k=>!bm.has(k));
         if((li&&ri&&!equal([...lm.keys()],[...rm.keys()]))||(li&&!equal(before,right))||(ri&&!equal(before,left)))
           return conflict(path,'order',b,l,r);
-        const order=li||!equal(before,left)?[lm,rm]:[rm,lm];
-        const out=[];
-        for(const k of new Set(order.flatMap(m=>[...m.keys()]))){
+        const kept=new Map<string,unknown>();
+        for(const k of new Set([...bm.keys(),...lm.keys(),...rm.keys()])){
           const [a,x,y]=[bm,lm,rm].map(m=>m.has(k)?m.get(k):omit);
           const part=path+'/@'+pointer(k);
           const v=/templates?$/i.test(path)&&!equal(a,x)&&!equal(a,y)&&!equal(x,y)
             ?conflict(part,'related',a,x,y):merge(a,x,y,part);
-          if(v!==omit)out.push(v);
+          if(v!==omit)kept.set(k,v);
         }
-        return out;
+        // Resolve membership first. A retained edit is not a new item at the tail.
+        const ids=(m:Map<string,unknown>)=>[...m.keys()].filter(k=>kept.has(k));
+        const baseline=ids(bm),localIds=ids(lm),remoteIds=ids(rm);
+        const changed=(m:Map<string,unknown>,order:string[])=>
+          !equal(baseline.filter(k=>m.has(k)),order.filter(k=>bm.has(k)));
+        const localOrder=li||changed(lm,localIds),remoteOrder=ri||changed(rm,remoteIds);
+        if(localOrder&&remoteOrder&&!equal(localIds,remoteIds))return conflict(path,'order',b,l,r);
+        const order=localOrder?localIds:remoteOrder?remoteIds:baseline;
+        if(order.length!==kept.size)return conflict(path,'order',b,l,r);
+        return order.map(k=>kept.get(k));
       }
     }
     return conflict(path,'both-edited',b,l,r);
