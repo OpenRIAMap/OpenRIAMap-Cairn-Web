@@ -42,3 +42,12 @@ with an empty isolated directory. Treat receiver files and archives as read-only
 On mismatches preserve the diff, on interrupted writes inspect actual refs first.
 No remote, reverse write, unapproved removal, publication or RIA adoption.
 Do not edit a fixed version in place. A new source or tool needs fresh review.
+
+## S11-4 RIA local trial
+
+Web is still the sole writer under web-0002. Only the isolated RIA trial may
+consume the approved S11-3 archive locally. No formal adoption, new export,
+publication, remote, reverse writes or changes to the production pins.
+Verify the delivery receipt, exact npm lock and independent RIA release before
+executing any trial validation. Use a new output directory. Leave the receiver
+and older worktrees unchanged. Pipeline checks only RIA's assembled files.

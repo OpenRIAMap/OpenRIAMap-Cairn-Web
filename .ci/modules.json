@@ -7333,6 +7333,46 @@
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "The same approved source, actual archive, Git target and recovered receipt must survive a complete serial transaction. No shared fixture between jobs."
+    },
+    {
+      "id": "ria-fixed-trial",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ria/trial/trial.test.mjs"
+      ],
+      "sourcePath": "scripts/ria/trial/trial.test.mjs",
+      "owner": "RIA validation",
+      "covers": [
+        "scripts/ria/",
+        "src/hosts/ria/",
+        "vendor/",
+        "packages/",
+        ".cairn/"
+      ],
+      "modules": [
+        "contract-release",
+        "build",
+        "render",
+        "capture",
+        "data",
+        "studio",
+        "review",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Private transient npm archive, runtime probes and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
+      "expectedSeconds": 105,
+      "timeoutSeconds": 540,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "First local offline installation plus six sequential host probes took 50s. Allow 20s for report comparison and 35s for reproducible build and drift checks.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "One offline npm installation must drive a common RIA kernel and real host execution. Keep memory-heavy checks serial."
     }
   ],
   "aliases": {
@@ -9052,6 +9092,11 @@
     {
       "path": "scripts/ci/candidate/sync.test.mjs",
       "testId": "core-fixed-candidate",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ria/trial/trial.test.mjs",
+      "testId": "ria-fixed-trial",
       "legacyInvocations": 0
     }
   ],
