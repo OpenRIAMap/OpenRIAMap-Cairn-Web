@@ -30,3 +30,15 @@ Review changes to the state, inventory and guard separately before any business 
 Use the trusted base version of scripts/ci/core-trust.mjs with the immutable base SHA,
 then run the registered core boundary and isolated consumer checks. Follow the CI guide.
 A frozen transition permits no shared implementation edits. Never open both writers.
+
+## S11-3 local fixed candidate (V09)
+
+Web remains the only maintainer. Read the single Web control record and verify
+web-0002, its predecessor and the exact approved S11-2 source before acting.
+Only scripts/ci/candidate may materialize the approved 102 inputs at their
+listed paths inside the local receiver. Use the registered candidate test.
+Review source, target, tool, manifest and lock digests before accepting. Start
+with an empty isolated directory. Treat receiver files and archives as read-only.
+On mismatches preserve the diff, on interrupted writes inspect actual refs first.
+No remote, reverse write, unapproved removal, publication or RIA adoption.
+Do not edit a fixed version in place. A new source or tool needs fresh review.

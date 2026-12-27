@@ -1,30 +1,40 @@
 {
   "schema": "cairnmap.core-ownership.v1",
-  "sequence": 1,
+  "sequence": 2,
   "decision": "V09",
   "phase": "web",
-  "handover": "web-0001",
-  "previous": null,
+  "handover": "web-0002",
+  "previous": "b014a88d086570cea1d356c47fad284ad9119c077f4b66ba391a8f12283dfd0d",
   "repository": "OpenRIAMap/OpenRIAMap-Cairn-Web",
   "branch": "main",
   "base": "1ca8b18b6b8857047c79ba13c17b532216b42675",
   "owner": "Web",
-  "targets": [],
-  "direction": "none",
+  "targets": [
+    "local-isolated-receiver"
+  ],
+  "direction": "web-to-local",
   "scope": "internal-only",
-  "authority": "S11-2",
+  "authority": "S11-3",
   "rules": "scripts/ci/core-boundary.mjs",
   "manifest": ".cairn/core-inputs.json",
   "approval": {
     "blueprint": "1.1",
     "decisionSha256": "dff3067e18373eb07cd3f8ac676d3696b857326f101d695ab522bace35fd904a",
     "inventorySource": "1ca8b18b6b8857047c79ba13c17b532216b42675",
-    "gate": "S13 first acceptance and separate handover approval"
+    "gate": "S13 first acceptance and separate handover approval",
+    "approvedStage": "S11-2",
+    "approvedSource": "06513a78aa069aac93896f9c54ab16f5bcd1706c",
+    "scope": "Local technical candidate only. No distribution or RIA adoption."
   },
   "roots": [
     "packages/core/",
     "packages/studio-core/"
   ],
   "legacyPolicy": "exact-index-only",
-  "manifestSha256": "2f2dad641966d96a7563b2bdbfeeda49a02ef22537ce20691ef8aaabca04427a"
+  "manifestSha256": "2f2dad641966d96a7563b2bdbfeeda49a02ef22537ce20691ef8aaabca04427a",
+  "sourceCommit": "06513a78aa069aac93896f9c54ab16f5bcd1706c",
+  "toolVersion": "1.0.0",
+  "packageName": "@cairn-local/core",
+  "version": "0.1.0-rc.1",
+  "archiveSha256": "e70cb4d3b219bfef26306b6cac8b279dde422238de15b763b7d41c248c26e2b3"
 }

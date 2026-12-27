@@ -7297,6 +7297,42 @@
       "timingEvidence": "Initial local estimate. Temporary paths and offline caches are unique per invocation.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "core-fixed-candidate",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ci/candidate/sync.test.mjs"
+      ],
+      "sourcePath": "scripts/ci/candidate/sync.test.mjs",
+      "owner": "Web core",
+      "covers": [
+        "scripts/ci/candidate/",
+        "scripts/ci/core-host.cjs",
+        "scripts/ci/core-trust.mjs",
+        "scripts/ci/core-boundary.mjs",
+        ".cairn/",
+        "packages/",
+        "src/core/"
+      ],
+      "modules": [
+        "contract-release",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install.",
+      "expectedSeconds": 80,
+      "timeoutSeconds": 420,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "The same approved source, actual archive, Git target and recovered receipt must survive a complete serial transaction. No shared fixture between jobs."
     }
   ],
   "aliases": {
@@ -9011,6 +9047,11 @@
     {
       "path": "scripts/ci/core-consumer.test.mjs",
       "testId": "core-isolated-consumer",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/candidate/sync.test.mjs",
+      "testId": "core-fixed-candidate",
       "legacyInvocations": 0
     }
   ],
