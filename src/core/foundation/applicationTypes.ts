@@ -13,7 +13,7 @@ type RiaReview={enabled:boolean;provider:'github-cookie';protocol:'openriamap-re
 declare module '../../../packages/core/foundation/application' {
   interface ApplicationHost {
     sourceSettings: RiaSources;
-    review: RiaReview;
+    reviewDescription: RiaReview;
     reviewSlot: {review: RiaReview};
   }
 }

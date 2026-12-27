@@ -22,7 +22,7 @@ export type ApplicationSourceSettings=Host<'sourceSettings',{
   items:Array<{id:string;label?:ApplicationLabel;enabled:boolean;selectable?:boolean;
     readerKind?:string;readerSchemaVersion?:string;rootUrl?:string;mediaRootUrl?:string;transport?:string}>;
 }>;
-export type ApplicationReview=Host<'review', {enabled:boolean;provider?:string;protocol?:string}>;
+export type ApplicationReview=Host<'reviewDescription', {enabled:boolean;provider?:string;protocol?:string}>;
 export type ApplicationAttribution={name:string;url?:string;legacyText?:string};
 export type ApplicationTileProfile={
   baseUrlTemplate:string;filteredAccess:'direct'|'registered-proxy';proxyId?:string;legacyFilteredTemplate?:string;
@@ -35,6 +35,6 @@ export type ApplicationSources=ApplicationSourceSettings|ApplicationWorldGroups;
 export type ApplicationModuleId='mapping'|'measurement'|'navigation'|'search'|'review'|'players'|'settings'|'publicReleases';
 export type ApplicationModules={items:Array<{id:ApplicationModuleId;enabled:boolean;load:'eager'|'lazy'|'preload';exclusiveWith:ApplicationModuleId[]}>;players:{endpoint:string;directEndpoint:string;mode:'proxy'|'direct';pollIntervalMs:number;requestTimeoutMs:number}};
 export type ApplicationPreferences={roadContinuousRendering?:boolean;auditCalculationDefaults?:{featuresCreated:string;optionalAdded:string;requiredEdited:string;optionalEdited:string};language:'zh'|'en';search:{homepageLimit:number;navigationLimit:number;debounceMs:number};navigation?:RailParameters;railwayRoles?:SharedRailwayRoles;map:{logicalInitialZoom:number;leafletOffset:number;scrollWheelZoom:boolean;doubleClickZoom:boolean;dragging:boolean};toolbar:{position:'left'|'right';compact:boolean};pictureControls?:{allowUpload:boolean;allowExternalLink:boolean}};
-export type ApplicationSettings={titles?:{mapTitle:string;tabTitle:string};schemaVersion:'cairnmap.application.v1';worlds:ApplicationWorld[];buttons:ApplicationButtons;sources:ApplicationSources;modules:ApplicationModules;preferences:ApplicationPreferences;navigation?:NavigationSettings;workflowAvailability?:Record<string,string[]>;announcements?:{items:import('./richText').Announcement[]};about?:import('./richText').RichTextDocument;externalLayers?:import('../../../src/core/foundation/types').ExternalRenderLayers}&Host<'reviewSlot',{review?:ApplicationReview}>;
+export type ApplicationSettings={titles?:{mapTitle:string;tabTitle:string};schemaVersion:'cairnmap.application.v1';worlds:ApplicationWorld[];buttons:ApplicationButtons;sources:ApplicationSources;modules:ApplicationModules}&Host<'reviewSlot',{review?:ApplicationReview}>&{preferences:ApplicationPreferences;navigation?:NavigationSettings;workflowAvailability?:Record<string,string[]>;announcements?:{items:import('./richText').Announcement[]};about?:import('./richText').RichTextDocument;externalLayers?:import('../../../src/core/foundation/types').ExternalRenderLayers};
 export type ResolvedApplicationSettings=Omit<ApplicationSettings,'sources'|'worlds'>&{sources:ApplicationSourceSettings;worlds:ResolvedApplicationWorld[]};
 export type ApplicationSection=Exclude<keyof ApplicationSettings,'schemaVersion'>;

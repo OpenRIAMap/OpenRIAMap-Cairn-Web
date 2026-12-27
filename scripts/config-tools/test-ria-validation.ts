@@ -57,3 +57,13 @@ bad.nodes.find((n:any)=>n.nodeId==='node-8341eb57-e237-4f82-a575-4d4c1f207fe9').
 const errors=compare(bad,false);
 assert(errors.some(([code])=>code==='render-template-reference'));
 console.log(JSON.stringify({pending,cancelled,errors,validationRelease:relay.validationRelease}));
+
+// Portable hosts can omit review, but RIA must keep the same required c27 fields.
+const schema=JSON.parse(readFileSync('src/configStudio/native-contract-schema.generated.json','utf8'));
+const objects=Object.values(schema.definitions) as {properties:Record<string,{ref:string}>;required:string[]}[];
+const settings=objects.find(t=>t.properties.preferences&&t.properties.worlds&&t.properties.sources);
+assert.ok(settings?.required.includes('review'));
+const review=schema.definitions[settings!.properties.review.ref];
+assert.equal(review.properties.provider.const,'github-cookie');
+assert.equal(review.properties.protocol.const,'openriamap-review-v1');
+assert.ok(review.required.includes('serverReferences'));
