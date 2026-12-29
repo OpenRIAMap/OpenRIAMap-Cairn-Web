@@ -10,7 +10,9 @@ const state=JSON.parse(read(statePath));
 const id='OpenRIAMap/OpenRIAMap-Cairn-Web';
 test('V09 trusted Web only; refuse stale, frozen, reverse and external state',()=>{
   authorize(state,id,inventory);
-  for(const change of [{sequence:0},{sequence:1},{handover:'web-0001'},{direction:'none'},{targets:[]},{sourceCommit:''},{version:'latest'},{archiveSha256:'unapproved'},{owner:'external'},{targets:['mirror']},{previous:'branch'},
+  for(const change of [{sequence:2},{handover:'web-0002'},{version:'0.1.0-rc.1'},
+    {toolVersion:'1.0.0'},{authority:'S11-3'},{archiveSha256:'e70cb4d3b219bfef26306b6cac8b279dde422238de15b763b7d41c248c26e2b3'},
+    {approval:{...state.approval,approvedStage:'S11-2'}},{sequence:0},{sequence:1},{handover:'web-0001'},{direction:'none'},{targets:[]},{sourceCommit:''},{version:'latest'},{archiveSha256:'unapproved'},{owner:'external'},{targets:['mirror']},{previous:'branch'},
     {phase:'frozen'},{direction:'reverse'},{handover:'web-0000'},{scope:'public'},{base:''}])
     assert.throws(()=>authorize({...state,...change},id,inventory),/untrusted/);
   assert.throws(()=>authorize(state,'another/repository',inventory),/untrusted/);

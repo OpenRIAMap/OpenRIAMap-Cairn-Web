@@ -1,4 +1,4 @@
-// S11-3 is deliberately a local-only transport. There is no push, fetch or Web write.
+// S13 validation is deliberately a local-only transport. There is no push, fetch or Web write.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -89,7 +89,7 @@ export function binding() {
       edit:{verified:'StudioCore draft and unfinished buffer protection',unverified:'complete Studio host'},
       execute:{verified:'workflow single entry: point capture, evaluate, assemble, diagnostics',
         unverified:'MC, cross-host and project-specific extensions'},
-      formalDelivery:{enabled:false,reason:'no RIA adoption or formal validation in S11-3'}
+      formalDelivery:{enabled:false,reason:'no production RIA adoption in this local trial'}
     },entries:list.entries,rows:list.inputs.map(file=>({from:file,path:file,sha256:hash(data[file]),
       target:'v'+state.version+'/source/'+file,
       purpose:file.startsWith('packages/studio-core/')?'editor':'runtime',
@@ -205,7 +205,7 @@ export function local(root) {
     git(target,'init','--quiet','-b','candidate','--object-format=sha1');
     for (const [p,b] of Object.entries(scaffold)) fs.writeFileSync(path.join(target,p),b,{flag:'wx'});
     git(target,'add','--',...Object.keys(scaffold));
-    const seed=stamp(target,'Approved S11-3 local receiver infrastructure',zero);
+    const seed=stamp(target,'S13 local-only local receiver infrastructure',zero);
     advance(target,seed.commit,zero);
     baseline(target,manifest.scaffold,seed.commit);
     const first={...seed,files:manifest.scaffold,source:manifest.source,previousReceipt:null};

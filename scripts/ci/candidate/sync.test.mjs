@@ -21,6 +21,9 @@ const tmp=fn=>{
 };
 test('approved scope, unchanged host, forbidden removals, collisions, unmapped input and rename',()=>{
   const {manifest:m}=binding();
+  for (const patch of [{version:'0.1.0-rc.1'}, {authority:'S11-3'}, {tool:{version:'1.0.0'}},
+    ...[{authority:'web-0002'}, {sequence:2}, {commit:'0'.repeat(40)}].map(p=>({source:{...m.source,...p}}))])
+    assert.throws(()=>scope({...m,...patch}));
   const same={a:'one',b:'two'};
   assert.deepEqual(delta(same,{...same}),{added:[],modified:[],removed:[],renamed:[]});
   const d=delta(same,{a:'other',c:'two',d:'three'});

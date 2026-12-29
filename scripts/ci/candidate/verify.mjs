@@ -47,7 +47,12 @@ export function files(dir, gitRoot = false) {
 }
 export function scope(manifest) {
   const seen = new Set();
-  assert.equal(manifest.source.authority, 'web-0002');
+  assert.equal(manifest.source.authority, 'web-0003');
+  assert.equal(manifest.source.sequence, 3);
+  assert.equal(manifest.source.commit, '0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec');
+  assert.equal(manifest.version, '0.1.0-rc.2');
+  assert.equal(manifest.authority, 'S13-link');
+  assert.equal(manifest.tool.version, '1.0.1');
   assert.equal(manifest.access, 'internal-only');
   assert.equal(manifest.name, '@cairn-local/core');
   assert.match(manifest.version, /^\d+\.\d+\.\d+-rc\.[1-9]\d*$/);

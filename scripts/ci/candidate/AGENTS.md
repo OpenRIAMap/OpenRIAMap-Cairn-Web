@@ -2,7 +2,7 @@
 
 This target has no authority to maintain shared code. Only accept a reviewed
 one-way Web candidate with an independently supplied lock SHA-256.
-The authoritative Web .cairn/core-ownership.json must be at web-0002, matching
+The authoritative Web .cairn/core-ownership.json must be at web-0003, matching
 the exact digest and approved source in the lock. Missing or stale evidence
 means read-only. Inspect the previous receipt and target commit before accepting.
 

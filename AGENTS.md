@@ -31,7 +31,7 @@ Use the trusted base version of scripts/ci/core-trust.mjs with the immutable bas
 then run the registered core boundary and isolated consumer checks. Follow the CI guide.
 A frozen transition permits no shared implementation edits. Never open both writers.
 
-## S11-3 local fixed candidate (V09)
+## S11-3 local fixed candidate (V09, historical web-0002)
 
 Web remains the only maintainer. Read the single Web control record and verify
 web-0002, its predecessor and the exact approved S11-2 source before acting.
@@ -43,7 +43,7 @@ On mismatches preserve the diff, on interrupted writes inspect actual refs first
 No remote, reverse write, unapproved removal, publication or RIA adoption.
 Do not edit a fixed version in place. A new source or tool needs fresh review.
 
-## S11-4 RIA local trial
+## S11-4 RIA local trial (historical web-0002)
 
 Web is still the sole writer under web-0002. Only the isolated RIA trial may
 consume the approved S11-3 archive locally. No formal adoption, new export,
@@ -51,3 +51,14 @@ publication, remote, reverse writes or changes to the production pins.
 Verify the delivery receipt, exact npm lock and independent RIA release before
 executing any trial validation. Use a new output directory. Leave the receiver
 and older worktrees unchanged. Pipeline checks only RIA's assembled files.
+
+## S13 local version verification (V09)
+
+Only for this S13 successor, use web-0003 and its exact pinned parent instead
+of the historical S11-3 and S11-4 inputs. Verify the predecessor and the
+separate governance commit from .cairn/core-local-trust.json before work.
+Web remains the sole writer. Use the candidate tool for the same 102 paths,
+a new empty local receiver and a reviewed plan and lock. Never reuse rc.1.
+Only offline RIA trials may install rc.2. Check the c27 production snapshot
+and the independent c28 candidate together. No change to production pins,
+remote writes, adoption, reverse sync, distribution or transfer of ownership.
