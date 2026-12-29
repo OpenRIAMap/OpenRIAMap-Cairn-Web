@@ -13,6 +13,7 @@ def main():
     cdp = 'http://127.0.0.1:' + os.environ['CAIRNMAP_CDP_PORT']
     build_opener(ProxyHandler({})).open(Request(cdp + '/json/new?about:blank', method='PUT')).close()
     browser = Browser()
+    browser.use_classic_studio_fixture()
     js, wait, click = browser.evaluate, browser.wait, browser.click
     def find(selector):
         return 'document.querySelector(' + json.dumps(selector) + ')'

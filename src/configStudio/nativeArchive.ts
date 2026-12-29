@@ -1,4 +1,6 @@
 import {validDesignNotes} from './workflowDesignNotes';
+import {attachStudio} from './visualLibrary';
+import type {ConfigPackageV3} from './types';
 import JSZip from 'jszip';
 import {CONFIG_IMPORT_LIMITS,importProgress,inspectConfigZip,parseConfigJson,safeArchivePath,type ConfigImportOptions} from './archivePolicy';
 const isRecord=(value:unknown):value is Record<string,any>=>!!value&&typeof value==='object'&&!Array.isArray(value);
@@ -8,7 +10,7 @@ export async function readRawNativePackage(file: File, options:ConfigImportOptio
   if(file.size>CONFIG_IMPORT_LIMITS.compressedBytes)throw Error(`配置文件 ${file.size} 字节，超过导入预算 ${CONFIG_IMPORT_LIMITS.compressedBytes} 字节。请离线检查或调整集中导入策略。`);
   const bytes = new Uint8Array(await file.arrayBuffer());
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
-  if (!isZip) {importProgress(options,'检查 JSON 结构与版本');return parseConfigJson(new TextDecoder().decode(bytes));}
+  if (!isZip) {importProgress(options,'检查 JSON 结构与版本');const value=parseConfigJson(new TextDecoder().decode(bytes));if(isRecord(value)&&(Object.prototype.hasOwnProperty.call(value,'studioWorking')||value.studioAuthoring))throw Error('带有编辑引用的工作稿需要完整 ZIP');return value;}
   const entries=inspectConfigZip(bytes);
   importProgress(options,'检查归档目录');
   const zip = await JSZip.loadAsync(bytes);
@@ -35,5 +37,9 @@ export async function readRawNativePackage(file: File, options:ConfigImportOptio
   const report=parseConfigJson(new TextDecoder('utf-8',{fatal:true}).decode(bodies.get('reports/validation-report.json')));
   if(!isRecord(report)||!validDesignNotes(report.designNotes))throw Error('核验报告的设计期说明结构无效。');
   importProgress(options,'迁移与检查配置结构');
+  if(Object.prototype.hasOwnProperty.call(raw,'studioWorking'))throw Error('正式正文不可内嵌工作稿');
+  const side=bodies.get('studio.json');
+  if(Boolean(side)!==Boolean(raw.studioAuthoring))throw Error('编辑资料缺失或未声明');
+  if(side)return attachStudio(raw as ConfigPackageV3,parseConfigJson(new TextDecoder('utf-8',{fatal:true}).decode(side)),await sha256(bodies.get('config.json')!));
   return raw;
 }

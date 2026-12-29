@@ -22,6 +22,7 @@ class AcceptanceBrowser(Browser):
             if 'error'in result:raise RuntimeError(result['error'])
             return result.get('result',{})
 b=AcceptanceBrowser();checks=[]
+b.use_classic_studio_fixture()
 downloads=OUT.parent/'downloads';downloads.mkdir(parents=True,exist_ok=True)
 nav_count=0
 def blank():

@@ -19,6 +19,9 @@ function classify(error, stage) {
 // review operations (including list) write audit records. Never infer from HTTP.
 function readBudget(operation, action) {
   switch (operation) {
+    case 'contribution-audit-query':
+    case 'contribution-audit-detail':
+    case 'contribution-audit-coverage':
     case 'identity': return 25000;
     case 'configuration-static-read': return 10000;
     case 'configuration-active-read': return 15000;

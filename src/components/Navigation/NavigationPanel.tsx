@@ -1,3 +1,4 @@
+import {calculateJourney,useJourney,highlights,JourneyCards} from './Journey';
 import {webMessage} from '../../i18n/web';
 import {crossNetworkLabel} from '@/core/project/crossNetwork';
 import type {RailRideEndpoint} from './Navigation_RailNewIntegrated';
@@ -276,7 +277,7 @@ interface SearchItem {
 
 
 // UI：在 TravelMode 的基础上增加 rail_new
-type TravelModePanel = TravelMode | 'rail_new' | 'teleport_new' | 'road';
+type TravelModePanel = TravelMode | 'rail_new' | 'teleport_new' | 'road'|'journey';
 
 // 新铁路：最小化依赖的显示结构
 type RailNewLegKind = 'access' | 'walk' | 'rail' | 'transfer';
@@ -850,6 +851,9 @@ export function NavigationPanel({
   const context=useMemo(()=>captureNavigationContext(),[navigationRevision]);
   const roadProfiles=useMemo(()=>roadTravelProfiles(context),[context]);
   const modes=TRAVEL_MODES.filter(item=>item.mode==='walk'||context.settings[item.mode==='rail_new'?'rail':item.mode==='teleport_new'?'teleport':'road'].enabled).map(item=>({...item,label:item.mode==='walk'?item.label:navigationLabel(context,item.mode==='rail_new'?'rail':item.mode==='teleport_new'?'teleport':'road')}));
+  if(context.native&&context.settings.combined)modes.push({mode:'journey',label:'综合',icon:Route});
+  const journey=useJourney(context,worldId);
+  const [plans,setPlans]=useState<Awaited<ReturnType<typeof calculateJourney>>>();
   const searchAbort=useRef<AbortController|null>(null);
   const requestGeneration=useRef(0),routeFoundRef=useRef(onRouteFound);routeFoundRef.current=onRouteFound;
   const [navigationError,setNavigationError]=useState('');
@@ -1282,7 +1286,7 @@ useEffect(() => {
   };
 
   // 搜索
-  useEffect(()=>{searchAbort.current?.abort();requestGeneration.current++;setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{searchAbort.current?.abort();requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId]);
+  useEffect(()=>{searchAbort.current?.abort();requestGeneration.current++;setPlans(undefined);setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{searchAbort.current?.abort();requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId,journey.options]);
   const handleSearch = async () => {
     if (!startPoint || !endPoint) return;
     searchAbort.current?.abort();const abort=new AbortController();searchAbort.current=abort;
@@ -1317,6 +1321,11 @@ useEffect(() => {
     }, 3000);
 
     try {
+      if(travelMode==='journey'){
+        const result=await calculateJourney(runContext,worldId,startPoint.coord,endPoint.coord,journey.options,abort.signal);
+        if(current()){setPlans(result);onRouteFound?.(result.plans.length?highlights(result.plans[0]):[])}
+        return;
+      }
 // [修改 4] handleSearch() 里 rail_new 分支：整段替换
 // 位置：if (travelMode === 'rail_new') { ... } 这一整段
 // 用下面替换掉原来的 “callNavStartNearestBuildings + callNavRailPlan + 数组挂载 styledSegments” 的实现
@@ -1712,7 +1721,7 @@ if (travelMode === 'road') {
               </label>
             )}
 
-            <label className="flex items-center gap-1.5 cursor-pointer text-xs">
+            {travelMode==='journey'?journey.panel:(            <label className="flex items-center gap-1.5 cursor-pointer text-xs">
               <input
                 type="checkbox"
                 checked={useElytra}
@@ -1726,7 +1735,7 @@ if (travelMode === 'road') {
                 className="w-3 h-3"
               />
               <span className="text-gray-600">{webMessage('web.NavigationPanel.09e4cdfa680b')}</span>
-            </label>
+            </label>)}
 
             {travelMode==='rail_new'&&railwayModel(context.configuration)?(
               <label className="flex items-center gap-1.5 cursor-pointer text-xs">
@@ -1823,7 +1832,7 @@ if (travelMode === 'road') {
 
       {/* 结果区域 */}
       {(hasResult || resultNotice) && (
-        <div className="min-h-0 flex-1 p-3 sm:overflow-y-auto">
+        <div className="min-h-0 flex-1 p-3 sm:overflow-y-auto">{travelMode==='journey'&&plans&&<JourneyCards result={plans} focus={onPointClick} select={p=>onRouteFound?.(highlights(p))}/>}
           {resultNotice && (
             <p role="status" className="rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700 [overflow-wrap:anywhere]">
               {resultNotice}

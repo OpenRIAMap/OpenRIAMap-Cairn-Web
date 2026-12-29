@@ -12,6 +12,7 @@ fresh=json.load(opener.open(urllib.request.Request(endpoint+'/json/new?about:bla
 for page in json.load(opener.open(endpoint+'/json')):
  if page['type']=='page' and page['id']!=fresh['id'] and (page['url']=='about:blank' or page['url'].startswith(APP_URL)):opener.open(endpoint+'/json/close/'+page['id']).read()
 b=Browser();checks=[]
+b.use_classic_studio_fixture()
 root='[...document.querySelectorAll("details")].find(e=>e.querySelector(":scope>summary")?.textContent.includes("渲染规则 1"))'
 def put(expression,value):
  b.wait('Boolean('+expression+')')

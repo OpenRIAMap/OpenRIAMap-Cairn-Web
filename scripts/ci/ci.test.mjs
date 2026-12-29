@@ -12,7 +12,8 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
   assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,44);
-  const original=actual.coverage.filter(x=>!['test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
+  assert.equal(actual.coverage.filter(x=>x.testId==='test-native-c28').length,1);
+  const original=actual.coverage.filter(x=>!['test-native-c28','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
   assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
     ['scripts/config-tools/test-core-configuration.ts']);

@@ -1,3 +1,4 @@
+import {c28Problems} from './visualLibrary';
 import {c25TextProblems} from './c25Validation';
 import {c26ConfigurationProblems} from './c26Validation';
 import {c27ConfigurationProblems} from './c27Validation';
@@ -53,7 +54,7 @@ export function validateNativeStructure(value: unknown, options:{referenceContex
   if(config.contractRevision<24&&config.application?.preferences.roadContinuousRendering!==undefined)issues.push({path:'config/application/preferences/roadContinuousRendering',message:'道路连续显示最低要求契约 c24。'});
   issues.push(...c25TextProblems(config));
   issues.push(...c26ConfigurationProblems(config,options.referenceContext));
-  issues.push(...c27ConfigurationProblems(config));
+  issues.push(...c27ConfigurationProblems(config),...c28Problems(config));
   const c15=config.contractRevision>=15;
   if(config.contractRevision>=20)visitC20RetiredSettings(config, item => {
     issues.push({path:'config/'+item.path,message:'此配置键已在 c20 退役，请通过旧契约迁移导入。'});

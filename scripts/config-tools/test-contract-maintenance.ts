@@ -4,12 +4,19 @@ import path from 'node:path';
 import ts from 'typescript';
 import {CONTRACT_CAPABILITIES,supportsContract,NATIVE_CONFIG_REVISION} from '../../src/configStudio/contract';
 import {migrationChain} from '../../src/configStudio/contractMigration';
-import {CONFIGURATION_RULES_VERSION} from '../../src/configRuntime/formalConfiguration';
-import {rulesVersion} from '../../vendor/configuration-r11/r11-validation.mjs';
+import {ADOPTED_PUBLICATION_CONTRACT,CONFIGURATION_RULES_VERSION} from '../../src/configRuntime/formalConfiguration';
+import {CONTRACT_CAPABILITIES as adopted,rulesVersion} from '../../vendor/configuration-r11/r11-validation.mjs';
 import type {ConfigPackageV3} from '../../src/configStudio/types';
 const latest:ConfigPackageV3['contractRevision']=NATIVE_CONFIG_REVISION;
 for(const capability of ['native','activation','category','workflow','publication'] as const){assert(supportsContract(capability,latest));assert(!supportsContract(capability,latest+1));}
-assert.match(CONFIGURATION_RULES_VERSION,new RegExp(`^cairnmap-c${latest}-production-[1-9][0-9]*$`));
+assert.equal(adopted.latest,ADOPTED_PUBLICATION_CONTRACT);
+assert.equal(adopted.publication.includes(latest),latest===ADOPTED_PUBLICATION_CONTRACT);
+if(latest!==ADOPTED_PUBLICATION_CONTRACT){
+ const pin=JSON.parse(fs.readFileSync('scripts/ria/c28.lock.json','utf8'));
+ assert.deepEqual([ADOPTED_PUBLICATION_CONTRACT,latest,pin.rulesVersion],[27,28,'cairnmap-c28-candidate-1']);
+ assert(/^[0-9a-f]{64}$/.test(pin.manifestSha256)&&/^[0-9a-f]{64}$/.test(pin.coreSha256));
+}
+assert.match(CONFIGURATION_RULES_VERSION,new RegExp(`^cairnmap-c${ADOPTED_PUBLICATION_CONTRACT}-production-[1-9][0-9]*$`));
 assert.equal(rulesVersion,CONFIGURATION_RULES_VERSION,'same-contract kernel fixes must have the same Web and Node rules identity');
 assert.equal(JSON.parse(fs.readFileSync('vendor/configuration-r11/manifest.json','utf8')).rulesVersion,CONFIGURATION_RULES_VERSION);
 for(let source=Math.max(13,latest-5);source<=latest;source++)for(const kind of ['package','node','classTree','workflow'] as const)assert.equal(migrationChain(source,latest,kind).length,latest-source);

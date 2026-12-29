@@ -106,3 +106,96 @@ export function workspaceStore(port:StoragePort,hash:Fingerprint){
     }
   };
 }
+
+
+// Versioned authoring data travels separately from executable display values.
+// A binding identifies the definition owner, never a derived classification.
+export type VisualValues=Record<string,string|number|boolean>;
+export type VisualPreset={id:string;label:string;origin:'builtin'|'project';version:string;geometry:string;
+ representation:string;template:string;variantTemplates?:Record<string,string>;base:VisualValues;variants:Record<string,VisualValues>};
+export type VisualBinding={key:string;definition:string;version:string;variant:string;fixed:VisualValues};
+export type VisualLibrary={format:'b1/1';definitions:VisualPreset[];bindings:VisualBinding[]};
+export const visualSlots={
+ fontSize:'label.style.size',offsetX:'label.offsetX',offsetY:'label.offsetY',font:'label.style.family',
+ iconSize:'style.pointSymbol.icon.item.sizePx',radius:'style.pointSymbol.fallback.size',width:'style.weight',
+ opacity:'style.strokeOpacity',fillOpacity:'style.fillOpacity',outline:'style.stroke.color',fill:'style.fill.color',
+ placement:'label.candidatePlacement',textHalo:'style.halo.widthPx',cap:'style.lineCap',join:'style.lineJoin',
+ dash:'style.dashPreset',bold:'label.style.modifiers.bold',italic:'label.style.modifiers.italic'
+} as const;
+const b1assert=(test:unknown,reason:string)=>{if(!test)throw Error('B1 · '+reason)};
+const b1shape=(o:any,fields:string)=>b1assert(o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(' ')===fields.split(' ').sort().join(' '),'资料字段不完整或超出范围');
+const b1name=(k:unknown)=>typeof k==='string'&&k.length>0&&k.length<=160&&!['prototype','constructor','__proto__'].includes(k);
+const b1slots=(o:VisualValues)=>{
+ b1assert(o&&typeof o==='object'&&!Array.isArray(o),'参数须为对象');
+ for(const [k,v] of Object.entries(o)){
+  b1assert(Object.prototype.hasOwnProperty.call(visualSlots,k),'无权调整 '+k);
+  if(['bold','italic'].includes(k))b1assert(typeof v==='boolean',k);
+  else if(['font','placement','outline','fill','cap','join','dash'].includes(k))b1assert(b1name(v),k);
+  else b1assert(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=4096&&
+    (k.startsWith('offset')||v>=0)&&(!/opacity/i.test(k)||v<=1)&&(!['fontSize','iconSize'].includes(k)||v>0),k);
+ }
+};
+export function inspectVisualLibrary(library:VisualLibrary){
+ b1shape(library,'format definitions bindings');
+ b1assert(library.format==='b1/1'&&Array.isArray(library.definitions)&&Array.isArray(library.bindings)&&library.bindings.length<=50000&&library.definitions.length<=4096,'版本或数量异常');
+ const defs=new Map<string,VisualPreset>(),seen=new Set<string>();
+ for(const d of library.definitions){
+  const overrides=Object.prototype.hasOwnProperty.call(d,'variantTemplates');
+  b1shape(d,'id label origin version geometry representation template base variants'+(overrides?' variantTemplates':''));
+  if(overrides){
+   b1assert(d.variantTemplates&&typeof d.variantTemplates==='object'&&!Array.isArray(d.variantTemplates),'模板覆盖不是映射');
+   for(const [id,t] of Object.entries(d.variantTemplates!))
+    b1assert(b1name(id)&&b1name(t)&&Object.prototype.hasOwnProperty.call(d.variants,id),'变体模板不存在');
+  }
+  b1assert([d.id,d.label,d.template,d.representation].every(b1name)&&['Point','LineString','Polygon'].includes(d.geometry)&&
+   ['builtin','project'].includes(d.origin)&&typeof d.version==='string'&&/^\d+\.\d+\.\d+$/.test(d.version)&&!defs.has(d.id),'定义重复或版本异常');
+  b1slots(d.base);
+  b1assert(d.variants&&typeof d.variants==='object'&&!Array.isArray(d.variants)&&Object.keys(d.variants).length>0,'缺少变体');
+  for(const [id,v]of Object.entries(d.variants)){b1assert(b1name(id),'非法变体');b1slots(v)}
+  defs.set(d.id,d);
+ }
+ for(const b of library.bindings){
+  b1shape(b,'key definition version variant fixed');
+  const d=defs.get(b.definition);
+  b1assert(typeof b.key==='string'&&!seen.has(b.key)&&d&&d.version===b.version&&b1name(b.variant)&&Object.prototype.hasOwnProperty.call(d.variants,b.variant),'重复、悬空引用或版本漂移');
+  b1slots(b.fixed);seen.add(b.key);
+ }
+ return defs;
+}
+export function visualOwner(c:{projectId:string;packageId:string},node:string,geometry:string,id:string){
+ return JSON.stringify([c.projectId,c.packageId,node,geometry,id]);
+}
+export function currentAppearance(rule:any):VisualValues{
+ const slots:VisualValues={};
+ for(const [k,path]of Object.entries(visualSlots)){
+  if((k==='fill'||k==='outline')&&rule.style?.[k==='fill'?'fill':'stroke']?.mode!=='fixed')continue;
+  const v=path.split('.').reduce((obj,p)=>obj?.[p],rule);
+  if(['number','string','boolean'].includes(typeof v))slots[k]=v;
+ }
+ return slots;
+}
+export function expandAppearance<R>(rule:R,geometry:string,d:VisualPreset,b:VisualBinding):R{
+ const r:any=copy(rule);
+ b1assert(r.representation!=='hidden'&&d.geometry===geometry&&d.representation===r.representation&&
+ d.id===b.definition&&b.version===d.version&&Object.prototype.hasOwnProperty.call(d.variants,b.variant),'原几何、表示或变体不兼容');
+ const available=currentAppearance(r);
+ const slots={...d.base,...d.variants[b.variant],...b.fixed};
+ b1slots(slots);
+ for(const [k,v]of Object.entries(slots)){
+  if(!Object.prototype.hasOwnProperty.call(available,k)){
+   b1assert(!Object.prototype.hasOwnProperty.call(b.fixed,k),'固定项已失效 '+k);
+   continue; // no new icon, image binding, field colour, visibility or disabled part
+  }
+  const parts=visualSlots[k as keyof typeof visualSlots].split('.');
+  const last=parts.pop()!;
+  parts.reduce((x,p)=>x[p],r)[last]=v;
+ }
+ r.logic={...r.logic,templateId:d.variantTemplates?.[b.variant]??d.template};
+ return r as R;
+}
+export function portableVisuals(lib:VisualLibrary,keys:readonly string[]):VisualLibrary{
+ inspectVisualLibrary(lib);
+ const bindings=lib.bindings.filter(b=>keys.includes(b.key));
+ const needed=new Set(bindings.map(b=>b.definition));
+ return copy({format:'b1/1',definitions:lib.definitions.filter(d=>needed.has(d.id)),bindings});
+}

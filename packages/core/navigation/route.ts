@@ -88,3 +88,125 @@ export async function route(net:Built,p:Parameters,q:Query,signal:Signal,
   return {segments,totalDistance:result.totalDistance,physicalSeconds:result.totalTimeSeconds,
     cost:result.totalTimeSeconds,ranking:'time',transfers:result.teleportCount,usedHub:result.usedHub};
 }
+
+
+import {railGraph,readRail} from '../../../src/core/navigation/rail';
+import {readTeleportPoints} from '../../../src/core/navigation/teleport';
+import {parseRoadFromRaw,buildRoadGraph,DEFAULT_EPS,type Edge} from '../../../src/core/navigation/road';
+import {roadTravelProfiles,type Coordinate,type NavigationContext,type Message} from '../../../src/core/navigation/parameters';
+import {planarDistance,type JourneyGraph,type JourneyLeg,type JourneyOptions,type JourneyPort} from '../../../src/core/navigation/crossNetwork';
+
+// Build a query-local view. Neither temporary split points nor user settings are written to a cached graph.
+export function journeyGraph(items:Record<string,unknown>[],context:NavigationContext,message:Message,
+ o:JourneyOptions,query:Omit<JourneyGraph,'ports'|'edges'>,prepared?:{
+  rail:{normal:ReturnType<typeof railGraph>;manual:ReturnType<typeof railGraph>};
+  road:ReturnType<typeof buildRoadGraph>;teleport:ReturnType<typeof readTeleportPoints>;
+ }):JourneyGraph{
+ const ports:JourneyPort[]=[],edges=new Map<string,JourneyLeg[]>();
+ const add=(edge:JourneyLeg)=>{const list=edges.get(edge.from)??[];list.push(edge);edges.set(edge.from,list)};
+ const {settings}=context;
+ if(o.rail&&settings.rail.enabled){
+  const g=prepared?.rail[o.manual?"manual":"normal"]??railGraph(readRail(items,context,message),context,o.manual);
+  const board=new Set<string>(),alight=new Set<string>();
+  for(const rows of g.graph.edgesFrom.values())for(const e of rows){
+   if(e.kind==='board')board.add(e.from);
+   if(e.kind==='alight')alight.add(e.to);
+   add({from:'r/'+e.from,to:'r/'+e.to,network:e.kind==='ride'?'rail':undefined,
+    label:e.lineName??({switch:'站内换乘',walk:'站内步行',ride:'乘车',board:'登车',alight:'下车'}[e.kind]),
+    line:e.lineId,direction:e.direction,operation:e.turnoutOperation?e.turnoutOperation.name+' · '+e.turnoutOperation.control:undefined,
+    distance:e.physicalDistance??e.distance,seconds:e.physicalTimeSeconds,cost:e.timeSeconds,
+    transfers:e.transferInc,coords:e.overlayCoords??[],auxiliary:e.kind==='walk'});
+  }
+  for(const [building,platforms] of g.buildingPlatforms){
+   const b=g.buildings.get(building);if(!b)continue;
+   for(const pid of platforms){
+    const link='P:'+pid,inner='r/'+link,id='station/'+JSON.stringify([building,pid]);
+    const enter=board.has(link),exit=alight.has(link);
+    ports.push({id,point:b.representativePoint,network:'rail',enter,exit});
+    const access={distance:0,seconds:0,label:b.name,coords:[b.representativePoint]};
+    if(enter)add({...access,from:id,to:inner});
+    if(exit)add({...access,from:inner,to:id});
+   }
+  }
+ }
+ if(o.publicTeleport&&o.allowTeleport&&settings.teleport.enabled){
+  const {points}=prepared?.teleport??readTeleportPoints(items,context,message);
+  for(const p of points){
+   const from='trigger/'+p.id,to='arrival/'+p.id;
+   ports.push({network:'teleport',id:from,point:p.src,enter:true,exit:false,hub:p.hub},
+    {network:'teleport',id:to,point:p.tgt,enter:false,exit:true});
+   add({from,to,network:'teleport',distance:planarDistance(p.src,p.tgt),seconds:0,label:p.name,line:p.id,coords:[p.src,p.tgt]});
+  }
+ }
+ if(settings.road.enabled){
+  const profiles=roadTravelProfiles(context).filter(v=>v.code===o.road||v.code==='WALK');
+  if(!profiles.some(v=>v.code===o.road))throw Error('请重选道路出行方式');
+  const roads=prepared?[]:items.map(r=>parseRoadFromRaw(r,context)).filter((r):r is NonNullable<typeof r>=>!!r);
+  const g=prepared?.road??buildRoadGraph(roads,DEFAULT_EPS);
+  const put=(from:string,to:string,e:Edge,a:Coordinate,b:Coordinate,d:number)=>{
+   for(const mode of profiles){
+    if(e.modeSet&&!e.modeSet.has(mode.code))continue;
+    const v=e.speed&&e.speed>0?e.speed:mode.speed;
+    add({from,to,network:'road',code:mode.code,label:e.roadName+' · '+mode.name,line:e.roadId,
+     distance:d,seconds:d/v,coords:[a,b]});
+   }
+  };
+  const initials=new Map<string,JourneyPort>(),main=new Set<Edge>();
+  const register=(id:string,point:Coordinate,e:Edge,enter:boolean,exit:boolean)=>{
+   const prev=initials.get(id);
+   initials.set(id,{id,network:'road',point,level:e.level,air:e.level===0,
+    enter:!!prev?.enter||(e.enter&&enter),exit:!!prev?.exit||(e.exit&&exit)});
+  };
+  const tips=new Map<string,Coordinate>(),degree=new Map<string,number>();
+  const parent=new Map<string,string>();
+  function find(n:string){let k=n;while(parent.has(k))k=parent.get(k)!;if(n!==k)parent.set(n,k);return k}
+  for(const [n,rows] of g.edgesFrom)for(const e of rows){
+   const left=find(n),right=find(e.to);if(left!==right)parent.set(left,right);
+  }
+  for(const seg of g.segIndex)for(const n of [seg.n1,seg.n2])degree.set(n,(degree.get(n)??0)+1);
+  for(const [n,num]of degree)if(num!==2)tips.set(n,g.nodes.get(n)!);
+  const samples=[...tips.values(),query.start,query.end,...query.returns.map(r=>r.point),...ports.map(p=>p.point)];
+  const projection=Math.max(...(['end','facility','gap'] as const).flatMap(k=>{
+   const v=o.limits.estimates[k];
+   return [v.walk.default,o.fly?v.flight.default:0];
+  }));
+  const cells=Math.ceil(projection/256);
+  const grids=new Map<string,Coordinate[]>();
+  const ix=(n:number)=>Math.floor(n/256);
+  for(const pt of samples){
+   const k=ix(pt.x)+'/'+ix(pt.z),bucket=grids.get(k)??[];bucket.push(pt);grids.set(k,bucket);
+  }
+  for(const [index,s]of g.segIndex.entries()){
+   const e=s.edgeRef;
+   main.add(e);
+   const from='d/'+s.n1,to='d/'+s.n2;
+   register(from,s.a,e,true,!e.oneway);register(to,s.b,e,!e.oneway,true);
+   const dx=s.b.x-s.a.x,dz=s.b.z-s.a.z,den=dx*dx+dz*dz;
+   const cuts=new Set<number>();
+   const candidates=new Set([query.start,query.end]);
+   // Bound the candidate lookup, not the permitted transfer distance.
+   if(den>16e6||samples.length<800||cells>12)for(const p of samples)candidates.add(p);
+   else for(let i=ix(Math.min(s.a.x,s.b.x))-cells;i<=ix(Math.max(s.a.x,s.b.x))+cells;i++)
+    for(let j=ix(Math.min(s.a.z,s.b.z))-cells;j<=ix(Math.max(s.a.z,s.b.z))+cells;j++)
+     for(const pt of grids.get(i+'/'+j)??[])candidates.add(pt);
+   if(e.enter||e.exit)for(const p of candidates){
+    const t=((p.x-s.a.x)*dx+(p.z-s.a.z)*dz)/den;
+    if(t>0&&t<1&&Math.hypot(s.a.x+t*dx-p.x,s.a.z+t*dz-p.z)<=projection)cuts.add(t);
+   }
+   let prev=from,a=s.a;
+   for(const t of [...cuts].sort((x,y)=>x-y).concat(1)){
+    const b=t===1?s.b:{x:s.a.x+t*dx,y:(s.a.y??0)+t*((s.b.y??0)-(s.a.y??0)),z:s.a.z+t*dz};
+    const id=t===1?to:'mid/'+index+'/'+t;
+    if(t!==1){register(id,b,e,true,true);initials.get(id)!.component=find(s.n1)}
+    put(prev,id,e,a,b,planarDistance(a,b));
+    if(!e.oneway)put(id,prev,e,b,a,planarDistance(a,b));
+    prev=id;a=b;
+   }
+  }
+  const originals=new Set(g.segIndex.flatMap(x=>[JSON.stringify([x.n1,x.n2,x.edgeRef.roadId]),...(!x.edgeRef.oneway?[JSON.stringify([x.n2,x.n1,x.edgeRef.roadId])]:[])]));
+  for(const [n,rows] of g.edgesFrom)for(const edge of rows)if(!main.has(edge)&&!originals.has(JSON.stringify([n,edge.to,edge.roadId])))
+   put('d/'+n,'d/'+edge.to,edge,edge.geom[0],edge.geom[1],edge.distance);
+  for(const v of initials.values()){v.component??=find(v.id.slice(2));ports.push(v)}
+ }
+ return {...query,ports,edges};
+}

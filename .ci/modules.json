@@ -18,7 +18,7 @@
   ],
   "impacts": [
     {
-      "pattern": "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+      "pattern": "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/|src/hosts/ria/(?:revisionCapabilities|unfinished|browseIndex|browseWire)|src/components/(?:Search/configSearch|Review/BrowseProgress|Settings/MapMode)|src/core/project/roadNetwork|scripts/config-tools/test-s13-ii|src/components/Navigation/)",
       "modules": [
         "*"
       ]
@@ -7373,6 +7373,51 @@
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "One offline npm installation must drive a common RIA kernel and real host execution. Keep memory-heavy checks serial."
+    },
+    {
+      "id": "test-native-c28",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-s13-ii.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-s13-ii.ts",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/test-s13-ii.ts",
+        "src/configStudio/",
+        "src/configRuntime/",
+        "src/hosts/ria/revisionCapabilities.ts",
+        "src/hosts/ria/unfinished.ts",
+        "src/hosts/ria/browseWire.ts",
+        "src/hosts/ria/browseIndex.ts",
+        "src/components/Rules/data/browseReader.ts",
+        "scripts/ria/browse-compiler.ts",
+        "scripts/ria/build-browse.mjs",
+        "src/core/navigation/",
+        "src/components/Navigation/",
+        "packages/",
+        "scripts/ria/c28.lock.json"
+      ],
+      "modules": [
+        "studio",
+        "contract-release",
+        "capture",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials.",
+      "expectedSeconds": 36,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "S13-II Windows isolated archive and contract cases. Re-measure on CI.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -9097,6 +9142,11 @@
     {
       "path": "scripts/ria/trial/trial.test.mjs",
       "testId": "ria-fixed-trial",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-s13-ii.ts",
+      "testId": "test-native-c28",
       "legacyInvocations": 0
     }
   ],

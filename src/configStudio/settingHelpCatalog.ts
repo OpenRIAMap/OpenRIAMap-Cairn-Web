@@ -477,6 +477,16 @@ const contexts:Record<string,string>={
 };
 export function resolveSettingHelp(title:string,context:string):HelpResolution {
   const normalized=title.replace(/\s+/g,' ').trim(),key=`${context}/${normalized}`;
+  if(key==='ConfigStudio/检索分类')return {key,text:webMessage('web.studio.help.filter'),kind:'exact'};
+  if(key==='ConfigStudio/定位分类')return {key,text:webMessage('web.studio.help.select'),kind:'exact'};
+  if(key==='CategoryFileControls/仅导出效果副本')return {key,text:webMessage('web.studio.help.copy'),kind:'exact'};
+  if(key==='LookupTablesEditor/查找表行')return {key,text:webMessage('web.studio.help.table'),kind:'exact'};
+  if(key==='WorkflowWorkbench/检索工作流')return {key,text:webMessage('web.studio.help.flow'),kind:'exact'};
+  if(key==='ModernStudio/视效套件')return {key,text:webMessage('web.studio.help.preset'),kind:'exact'};
+  if(key==='ModernStudio/样式')return {key,text:webMessage('web.studio.help.variant'),kind:'exact'};
+  if(key==='ModernStudio/选择渲染规则')return {key,text:webMessage('web.studio.help.rule'),kind:'exact'};
+  if(context==='PresetValue')return {key,text:webMessage('web.studio.help.value'),kind:'exact'};
+  if(context==='LinkedRule')return {key,text:webMessage('web.studio.help.linked'),kind:'exact'};
   if(context==='ApplicationWorldSelect')return {key,text:webMessage('web.settingHelpCatalog.641d5744d722'),kind:'semantic'};
   if(context==='TableDefinitionEditor'&&normalized==='类型')return {key,text:webMessage('web.settingHelpCatalog.2575dfecc18b'),kind:'semantic'};
   if(context==='TableDefinitionEditor'&&normalized==='必填')return {key,text:webMessage('web.settingHelpCatalog.493cdaf1269f'),kind:'semantic'};

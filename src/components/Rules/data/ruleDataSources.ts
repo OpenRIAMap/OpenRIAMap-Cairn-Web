@@ -1,3 +1,4 @@
+import {chosenMode} from './browseReader';
 import {ruleViewSource} from './ruleView';
 import type {RuleWorldDataset} from './sourceTypes';
 import {datasetMatchesSource,ruleDatasetSourceKey} from './worldRuleDatasetLoader';
@@ -61,7 +62,7 @@ export function registerCurrentRuleDataset(provider:(worldId:string)=>RuleWorldD
 export async function loadRuleDataSnapshotForWorld(worldId:string){
   const wid=normalizeRuleSourceWorldId(worldId),source=getRuleDataSourceSnapshot(wid);
   const current=currentDataset?.(wid), context=getApplicationContext();
-  const dataset=datasetMatchesSource(current,wid,source)?current:await loadWorldRuleDataset(wid,undefined,source);
+  const dataset=datasetMatchesSource(current,wid,source)?current:await loadWorldRuleDataset(wid,undefined,source,{mode:chosenMode(source)});
   if(context.disposed||context!==getApplicationContext()||
     ruleDatasetSourceKey(wid,source)!==ruleDatasetSourceKey(wid,getRuleDataSourceSnapshot(wid))||
     (currentDataset?.(wid)!==current&&currentDataset?.(wid)!==dataset))throw Error('VIEW_STALE');

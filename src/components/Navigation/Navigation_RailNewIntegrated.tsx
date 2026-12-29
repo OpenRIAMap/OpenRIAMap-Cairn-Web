@@ -1,3 +1,4 @@
+import {preparedRows} from '../../hosts/ria/browseIndex';
 import {webMessage} from '../../i18n/web';
 import { assertNavigationInput, captureNavigationContext, type NavigationContext } from '../../core/project/navigationRuntime';
 import { RULE_DATA_SOURCES, type WorldRuleDataSource } from '@/components/Rules/data/ruleDataSources';
@@ -115,7 +116,9 @@ async function loadRuleParsed(worldId: string, opt: RuleLoadOptions): Promise<Sn
   }
 
   assertNavigationInput(context,items,'rail');
-  const parsed={...readRail(items,context,webMessage),key:cacheKey};
+  const prepared=preparedRows(items)?.network.rail.normal;
+  const parsed:Snapshot=prepared?{items,key:cacheKey,buildings:prepared.buildings,stas:prepared.stas,plfs:prepared.plfs,rles:prepared.rles}:
+    {...readRail(items,context,webMessage),key:cacheKey};
 
   if (allowCache) {
     if(RULE_PARSED_CACHE.size>=8)RULE_PARSED_CACHE.delete(RULE_PARSED_CACHE.keys().next().value!);
@@ -137,7 +140,7 @@ export async function computeRailPlanBetweenBuildings(opt:NavigationRailComputeO
   const context=opt.navigationContext??captureNavigationContext();
   if(!context.settings.rail.enabled)throw Error(webMessage('web.NavigationRailNewIntegrated.a0067fa4ea0f'));
   const parsed=await loadRuleParsed(opt.worldId,{...opt,navigationContext:context});
-  return solveBuildings({...opt,signal:navigationSignal(opt.signal)},parsed,context,webMessage);
+  return solveBuildings({...opt,signal:navigationSignal(opt.signal)},parsed,context,webMessage,preparedRows(parsed.items)?.network.rail[opt.allowManualTurnouts?'manual':'normal']);
 }
 
 export async function computeRailPlanFromCoords(opt:NavigationRailNewIntegratedComputeOptions):Promise<NavRailNewIntegratedPlan>{
@@ -146,5 +149,5 @@ export async function computeRailPlanFromCoords(opt:NavigationRailNewIntegratedC
   opt.signal?.throwIfAborted();
   const parsed=await loadRuleParsed(opt.worldId,{...opt,navigationContext:context});
   return solveRail({...opt,signal:navigationSignal(opt.signal)},parsed,context,
-    async()=>roadNetworkFromRecords(opt.worldId,parsed.items,context,parsed.key));
+    async()=>roadNetworkFromRecords(opt.worldId,parsed.items,context,parsed.key),preparedRows(parsed.items)?.network.rail[opt.allowManualTurnouts?'manual':'normal']);
 }

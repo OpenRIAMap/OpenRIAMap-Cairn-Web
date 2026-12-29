@@ -16,7 +16,7 @@ import {getWorkspaceState,recordWorkspaceValidation,flushWorkspace,invalidateWor
 import {validateWorkspace,currentValidation,VALIDATION_SESSION} from './workspaceValidation';
 import type {WorkspaceValidation} from './workspaceTypes';
 import { readDurableActiveConfig, stableConfigText } from './defaultConfigProvider';
-import { CONFIGURATION_RULES_VERSION, readFormalIdentity, sha256Bytes, type ConfigurationIdentity } from '../configRuntime/formalConfiguration';
+import { ADOPTED_PUBLICATION_CONTRACT, CONFIGURATION_RULES_VERSION, readFormalIdentity, sha256Bytes, type ConfigurationIdentity } from '../configRuntime/formalConfiguration';
 
 type Gate = { snapshot: string; records: string; base: string; rules: string; run: WorkspaceValidation };
 import {command,type ServerResult} from '../hosts/ria/studioPublication';
@@ -144,6 +144,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
   const preflight = async()=>{
+    if(config.contractRevision>ADOPTED_PUBLICATION_CONTRACT){setMessage('当前正式校验制品尚未采用此契约，可继续本地检查和导出');return}
     setBusy(true);try{
       const value=await prepare();
       const grant=await command('prepare',{requestId:value.requestId,snapshotSha256:value.snapshotHash,baseSha256:base!.configSha256,archiveSha256:value.archiveHash,byteLength:value.blob.size,proposedRevision:value.config.revision});
@@ -159,7 +160,9 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
       inform(result.report?.valid?'服务端核验通过，请检查版本、摘要和提示后确认发布。':'服务端正在核验；可查询进度。');
     }catch(error){inform(String(error));}finally{setBusy(false);}
   };
-  const publish = async()=>{setBusy(true);try{
+  const publish = async()=>{
+    if(config.contractRevision>ADOPTED_PUBLICATION_CONTRACT){setMessage('本地候选尚不能向正式服务提交');return}
+    setBusy(true);try{
     const submitted=candidate.current;
     if(!submitted||!valid||!server?.jobId||confirmation.current===server.jobId)throw Error('OBSERVE_OR_RESUME');
     await verifyUploadBaseline();
@@ -179,7 +182,7 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     if(result.jobId&&result.jobId!==jobId)throw Error('RECEIPT_MISMATCH');
     if(candidate.current?.requestId===requestId)setServer({...result,jobId});inform(`发布阶段：${remoteState(result.state??'',language)}${result.error?'；'+remoteError(result.error,language):''}`);}catch(error){inform(String(error));}finally{setBusy(false);}};
   const warning=server?.report?.issues.some(issue=>issue.severity==='warning');
-  return <>{(detachedWorkspace||isOfflineMode())?<span role="status">{webMessage('web.studio.localOnly')}</span>:null}
+  return <>{(busy||open||webChecking||temporaryOpen)&&<span hidden data-publish-active/>}{(detachedWorkspace||isOfflineMode())?<span role="status">{webMessage('web.studio.localOnly')}</span>:null}
     {!server&&!detachedWorkspace&&!isOfflineMode()&&workspace.pendingJob?<button type="button" disabled={busy} onClick={()=>void refresh()}>{webMessage('web.studio.resume')} · {workspace.pendingJob}</button>:null}
     <button type="button" className="rounded border px-3 py-1.5 text-sm disabled:opacity-40" disabled={busy||hasDraft} onClick={()=>void validate()}>{webMessage('web.GlobalPackageControls.121d0b0f6d9b')}</button><button type="button" className="rounded border border-violet-300 px-3 py-1.5 text-sm disabled:opacity-40" disabled={!checked||busy} onClick={()=>{setCacheFailure('');setTemporaryOpen(true);}}>{webMessage('web.GlobalPackageControls.a6bb11cd34d3')}</button><button type="button" className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={!downloadReady||busy} onClick={()=>setOpen(true)}>{webMessage('web.GlobalPackageControls.b3846924e5b0')}</button>
     <ConfigDialog open={temporaryOpen} title={webMessage('web.GlobalPackageControls.a6bb11cd34d3')} onClose={()=>setTemporaryOpen(false)} busy={busy}>

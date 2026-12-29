@@ -1,3 +1,5 @@
+import {switchMapMode} from '../../store/ruleDataStore';
+import {editing} from '../Rules/data/browseReader';
 import {webMessage} from '../../i18n/web';
 import {projectedFeaturePoints} from '@/core/geometry/featureFocus';
 import type {FeatureJsonPayload} from '@/components/Common/featureJsonCacheView';
@@ -551,6 +553,12 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
   // from crossing the two workflow boundaries.
   const [workspaceInstanceKey, setWorkspaceInstanceKey] = useState(() => `mapping-${crypto.randomUUID()}`);
   const [reviewSession, setReviewSession] = useState<ReviewPackageSession | null>(null);
+  const modeWorld=useRef(currentWorld);
+  modeWorld.current=currentWorld;
+  useEffect(()=>{
+    editing(activeWorkspace==='mapping'||(activeWorkspace==='review'&&!!reviewSession));
+    return ()=>editing(false);
+  },[activeWorkspace,reviewSession]);
   const [, setReviewWorkspaceDirty] = useState(false);
   const [pendingReviewPackage, setPendingReviewPackage] = useState<{requestId:string;item:ReviewInboxItem}|null>(null);
   const reviewLoadRef=useRef<{requestId:string;previous:ReviewPackageSession|null;resolve:(value:boolean)=>void;reject:(error:Error)=>void}>();
@@ -742,6 +750,11 @@ useEffect(() => {
       try { await checkBusinessConfiguration(); } catch(error) { failWorkspaceAdmission(transition,error instanceof Error ? error.message : String(error)); return; }
     }
 
+    if(transition.target==='mapping'){
+      const world=modeWorld.current;
+      try{await switchMapMode(world,'native',true,()=>modeWorld.current===world&&workspaceTransitionCoordinatorRef.current.snapshot().pending?.token===transition.token)}
+      catch(e){failWorkspaceAdmission(transition,e instanceof Error?e.message:'正式数据尚未就绪。');return}
+    }
     if (!workspaceTransitionCoordinatorRef.current.activateTarget(transition.token)) return;
     setPendingWorkspaceAdmission(null);
     setWorkspaceInstanceKey((value) => value + 1);
@@ -907,6 +920,8 @@ useEffect(() => {
     const ok = await (measuringModuleRef.current?.confirmReviewPackageReplacement?.('切换审核包') ?? Promise.resolve(true));
     if (!ok) return false;
     if(reviewLoadRef.current)throw Error(webMessage('web.MapContainer.23096f2d822f'));
+    const world=modeWorld.current;
+    await switchMapMode(world,'native',true,()=>modeWorld.current===world&&workspaceTransitionCoordinatorRef.current.snapshot().active==='review'&&!reviewLoadRef.current);
     const requestId=crypto.randomUUID();
     return await new Promise<boolean>((resolve,reject)=>{
       reviewLoadRef.current={requestId,previous:reviewSession,resolve,reject};

@@ -1,0 +1,84 @@
+.config-editor .cm-rail {display:contents}
+.config-editor .cm-switch,.config-editor .cm-tools button,.config-editor .cm-steps button,.config-editor .cm-presets button{background:white;color:#374456;border:1px solid #cbd6dc;padding:.48rem .74rem;border-radius:.6rem}
+.config-editor .cm-steps,.config-editor .cm-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px;background:white;border-bottom:1px solid #d9e2e8;flex:none}
+.config-editor .cm-tools input,.config-editor .cm-tools select{max-width:18rem;border:1px solid #cdd7e0;padding:.36rem;border-radius:.55rem}
+.config-editor .cm-tools span[role=status]{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:#50657c}
+.config-editor .cm-steps button[aria-pressed=true],.config-editor .cm-tools button[aria-expanded=true]{background:#e0f5ef;color:#00685f;border-color:#00786d}
+.config-editor[data-ui=modern] .cm-rail{position:absolute;display:flex;flex-direction:column;top:58px;left:10px;max-height:calc(100% - 76px);width:min(394px,95%);padding:12px;border:1px solid #d5dfe6;border-radius:14px;box-shadow:0 8px 24px #192f4133;z-index:50;overflow:auto;background:white;gap:10px}
+.config-editor[data-ui=modern][data-drawer=closed] .cm-rail{display:none}
+.config-editor[data-ui=modern] .cm-rail nav{order:-1;padding:8px}
+.config-editor[data-ui=modern] .cm-rail header{flex-direction:column;align-items:stretch;padding:8px}
+.config-editor[data-ui=modern] .cm-workspace-grid:has(.cm-validator-pane){grid-template-columns:minmax(280px,1fr) minmax(430px,48%)}
+.config-editor[data-ui=modern] .cm-panel,.config-editor[data-ui=modern] .cm-field-card{padding:14px;border-radius:12px;background:#fff}
+.config-editor[data-ui=modern] .cm-item>summary,.cm-presets summary{padding:10px;cursor:pointer;color:#17354b;font-weight:600}
+.config-editor[data-ui=modern] .cm-item[open]>summary{color:#006d62;background:#edfaf7}
+.cm-presets{padding:10px;background:#f3f6fb;border:1px solid #d9e3e9;border-radius:10px}
+.cm-presets label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;padding:5px}
+.cm-presets label :is(select,input){min-width:0;max-width:65%}
+.cm-presets .cm-linked{max-height:13rem;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:800px){.config-editor[data-ui=modern] .cm-workspace-grid:has(.cm-validator-pane){grid-template-columns:1fr;grid-template-rows:minmax(210px,40%) 1fr}.config-editor .cm-tools select{max-width:10rem}}
+
+/* The workbench follows the local scheme independently of game/map brightness. */
+.config-editor[data-ui] {
+  --cm-studio-accent:#00665e;
+  --cm-studio-faint:#def4ee;
+  --cm-studio-paper:#fff;
+}
+:root[data-color-scheme="dark"] .config-editor[data-ui] {
+  --cm-studio-accent:#8ce2cb;
+  --cm-studio-faint:#183836;
+  --cm-studio-paper:#242627;
+}
+.config-editor[data-ui=modern] :is(.cm-tools,.cm-steps,.cm-rail,.cm-panel,.cm-field-card,.cm-presets) {
+  background:var(--cm-studio-paper);
+  color:var(--cm-panel-ink);
+  border-color:var(--cm-panel-line);
+}
+.config-editor[data-ui] :is(.cm-tools,.cm-steps,.cm-presets,.cm-chooser) button,
+.config-editor[data-ui] .cm-switch {
+  color:var(--cm-panel-ink);
+  background:var(--cm-panel-bg);
+  border:1px solid var(--cm-panel-line);
+  padding:.45rem .65rem;
+  border-radius:8px;
+  overflow-wrap:anywhere;
+}
+.config-editor[data-ui] :is(.cm-tools,.cm-steps,.cm-presets,.cm-chooser) button:is(:hover,:focus-visible,[aria-pressed=true],[aria-expanded=true]),
+.config-editor[data-ui=modern] .cm-item[open]>summary {
+  background:var(--cm-studio-faint);
+  color:var(--cm-studio-accent);
+  border-color:var(--cm-studio-accent);
+}
+.config-editor[data-ui=modern] .cm-tools span[role=status] {color:var(--cm-panel-muted);min-width:9rem}
+.config-editor[data-ui=modern] .cm-tools strong {color:var(--cm-studio-accent);margin-inline:6px}
+.config-editor[data-ui=modern] .cm-tools select {width: min(21vw,18rem)}
+.config-editor[data-ui=modern] .cm-tools input {width: min(14vw,12rem)}
+.config-editor[data-ui=modern] .cm-tools {position:relative;z-index:3;box-shadow:0 1px 4px #0001}
+.config-editor[data-ui=modern] .cm-rail {box-shadow:var(--cm-panel-shadow);resize:horizontal;min-width:min(340px,96%);max-width:95%;left:6px}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-header {
+  display:flex;flex-flow:column nowrap;align-items:stretch;max-height:none;
+  overflow:visible;flex-shrink:0;gap:8px;border:none;
+}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-title {flex:0 0 auto;overflow-wrap:anywhere}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-header>svg {display:none}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-header>button {text-align:left;min-height:33px}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-header>button[aria-label]:last-of-type {align-self:flex-end}
+.config-editor[data-ui=modern] .cm-rail .cm-studio-tabs button {flex:1;min-width:max-content}
+.config-editor[data-ui=modern] .cm-item>summary,
+.config-editor[data-ui] .cm-presets summary {color:var(--cm-panel-ink)}
+.config-editor[data-ui] .cm-presets {background:var(--cm-surface);color:var(--cm-panel-ink);border:1px solid var(--cm-border)}
+.config-editor[data-ui] .cm-presets button {margin:2px}
+.config-editor[data-ui] .cm-presets [role=status] {margin-top:8px;padding:12px;background:var(--cm-studio-faint);border-radius:8px}
+.config-editor[data-ui=modern] .cm-rows {display:grid;gap:6px;margin-top:6px;max-height:16rem;overflow:auto}
+.config-editor[data-ui=modern] .cm-rows button {text-align:left;min-width:0}
+.config-editor[data-ui=modern] .cm-chooser {display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.config-editor[data-ui=modern] .cm-chooser>:is(.cm-rows,.cm-steps,small) {flex-basis:100%}
+.config-editor[data-ui=modern] .cm-chooser .cm-steps button {flex:1}
+.config-editor[data-ui=modern] .cm-chooser label {min-width:0;display:flex;align-items:center;gap:8px}
+.config-editor[data-ui=modern] .cm-chooser input {width:10rem}
+.config-editor[data-ui=modern] [hidden] {display:none !important}
+@media(max-width:800px){
+  .config-editor[data-ui=modern] .cm-tools {padding:5px;gap:4px;font-size:12px;max-height:24vh;overflow:auto}
+  .config-editor[data-ui=modern] .cm-rail {width:min(94vw,410px);top:24vh;max-height:74vh}
+  .config-editor[data-ui=modern] .cm-tools :is(select,input) {width:8rem;max-width:40vw}
+}

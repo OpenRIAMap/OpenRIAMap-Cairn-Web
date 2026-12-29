@@ -64,7 +64,8 @@ export async function buildConfigPackageArchive(config: ConfigPackageV3, report:
   if (!report.valid) throw new Error('配置无效，不能归档导出。请先修复校验报告中的错误。');
   return encodeConfigArchive(config,report);
 }
-export function readableConfigText(config:ConfigPackageV3):string{return JSON.stringify(JSON.parse(stableStringify(config)),null,2)+'\n';}
+import {runtimeBody,checkAuthoring,encodeStudio} from './visualLibrary';
+export function readableConfigText(config:ConfigPackageV3):string{return JSON.stringify(JSON.parse(stableStringify(runtimeBody(config))),null,2)+'\n';}
 async function encodeConfigArchive(config:ConfigPackageV3,report:ConfigValidationReport,temporary?:TemporaryDiagnostic):Promise<Blob>{
   const parity = config.parity ?? {
     schemaVersion: 'cairnmap.v1-parity-report.v2' as const,
@@ -76,6 +77,8 @@ async function encodeConfigArchive(config:ConfigPackageV3,report:ConfigValidatio
     { path: 'reports/validation-report.json', body: stableStringify(report) },
     { path: 'reports/v1-parity-report.json', body: stableStringify(parity) },
   ];
+  checkAuthoring(config,true);
+  if(config.studioAuthoring)files.push({path:'studio.json',body:stableStringify(encodeStudio(config,await sha256(textEncoder.encode(files[0].body))))});
   const workspace=getWorkspaceState();let auditSource=workspace.importedEditAudit?.sourceConfig;
   if(workspace.editAudit&&!auditSource)try{auditSource=getActiveConfigSnapshot();}catch{/* Standalone codecs have no active workspace. */}
   const audit=await editAuditForExport(workspace.editAudit,config,auditSource);

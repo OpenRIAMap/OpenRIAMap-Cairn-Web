@@ -42,7 +42,7 @@ export async function formalBytesSha256(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
-export async function fetchFormalObject<T>(source: RuleDataSourceSnapshot, key: string, options: { releaseId?: string; integrity?: FormalObjectIntegrity; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
+export async function fetchFormalObject<T>(source: RuleDataSourceSnapshot, key: string, options: { releaseId?: string; immutablePart?: boolean; integrity?: FormalObjectIntegrity; signal?: AbortSignal; timeoutMs?: number } = {}): Promise<T> {
   const url = formalObjectUrl(source, key, options.releaseId), controller = new AbortController();
   const abort = () => controller.abort(options.signal?.reason);
   if (options.signal?.aborted) abort(); else options.signal?.addEventListener('abort', abort, { once: true });
@@ -51,7 +51,12 @@ export async function fetchFormalObject<T>(source: RuleDataSourceSnapshot, key: 
   requests.set(controller, source.worldId);
   try {
     assertOnlineOperation('formal-data');
-    const response = await fetch(url, { cache: 'no-store', signal: controller.signal });
+    // Only immutable, hash-addressed component bodies may use HTTP caching.
+    // Pointers, manifests, native data and all other requests remain live.
+    const digest = options.integrity?.sha256;
+    const cache = options.immutablePart && digest && /^[a-f0-9]{64}$/.test(digest)
+      && key === 'browse/v1/blobs/' + digest + '.json' ? 'default' : 'no-store';
+    const response = await fetch(url, { cache, signal: controller.signal });
     if (!response.ok) throw new FormalObjectError(`正式数据请求失败（HTTP ${response.status}）。`, 'http', response.status);
     const bytes = new Uint8Array(await response.arrayBuffer());
     if (bytes.byteLength > 64 * 1024 * 1024) throw new FormalObjectError('正式对象超出读取大小限制。', 'integrity');

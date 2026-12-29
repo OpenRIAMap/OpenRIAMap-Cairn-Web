@@ -1,3 +1,5 @@
+import {MapMode} from './MapMode';
+import {revisionCapabilities} from '@/hosts/ria/revisionCapabilities';
 import {webMessage} from '../../i18n/web';
 import {UploadLock} from './UploadLock';
 import {GalleryMaintenance} from './GalleryMaintenance';
@@ -460,6 +462,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
             }}
           />
 
+          <MapMode/>
           </fieldset><div className="flex gap-2"><AppButton disabled={isOfflineMode()||comparisonBusy} onClick={()=>{setComparisonOpen(true);void handleCompareSources();}} className="rounded border border-gray-300 bg-white px-3 py-2 text-xs text-gray-700 disabled:opacity-50">{comparisonBusy?webMessage('web.SettingsPanel.24ddfe750363'):webMessage('web.SettingsPanel.a45c66cf5653')}</AppButton></div>
           <ConfigDialog open={comparisonOpen} title={webMessage('web.SettingsPanel.7fc29bdd9291')} onClose={()=>setComparisonOpen(false)}><p role="status">{comparisonBusy?webMessage('web.SettingsPanel.000fa4757666'):comparisonError||sourceComparison?.text||'尚未获得比较结果。'}</p></ConfigDialog>
 
@@ -552,7 +555,13 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
 
         {formal&&formalConfiguration?<SettingsDisclosure title={webMessage('web.SettingsPanel.3322da4494cc')} icon={SlidersHorizontal}>
           <SettingsSection title={webMessage('web.SettingsPanel.3322da4494cc')} icon={SlidersHorizontal}>
-          <p>{webMessage('web.SettingsPanel.b4c445e694bd')}{configurationSourceLabel(formalConfiguration.source)}</p>
+          <details><summary>本机能力与正式准入</summary>{(()=>{
+ const c=formalConfiguration.config,world=dataSource.worldId;if(!world)return <p>请先选择世界</p>;
+ const capabilities=(c.application?.workflowAvailability?.[world]??[]).map(id=>revisionCapabilities(c,'web',world,id,formal.configSha256));
+ return <><p>本机可编辑 {capabilities.filter(v=>v.edit).length} 项，可组装 {capabilities.filter(v=>v.assemble).length} 项。续填须核对原任务，提交仍需服务端审核。</p>
+ {capabilities.map((v,i)=>v.reasons.length?<p key={i}>{c.application?.workflowAvailability?.[world]?.[i]} · {v.reasons.join('、')}</p>:null)}</>;
+ })()}</details>
+ <p>{webMessage('web.SettingsPanel.b4c445e694bd')}{configurationSourceLabel(formalConfiguration.source)}</p>
           <p>{webMessage('web.SettingsPanel.843088520f6f')}{formalConfiguration.authority ? `r${formalConfiguration.authority.revision} / c${formalConfiguration.authority.contractRevision}` : webMessage('web.SettingsPanel.7253b4ef3ca0')}</p>
           {formalConfiguration.gallery ? <p className="break-all">{webMessage('web.SettingsPanel.66c6a460a56a')}{formalConfiguration.gallery.sha256}</p> : null}
           <p>{formal.packageId}{webMessage('web.SettingsPanel.19989b76117c')}{formal.contractRevision}{webMessage('web.SettingsPanel.723b9012c938')}{formal.revision}</p>

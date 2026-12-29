@@ -27,6 +27,7 @@ opener.open(Request(cdp+'/json/new?about:blank',method='PUT')).read()
 for page in json.loads(opener.open(cdp+'/json').read()):
     if page['type']=='page' and page['url']!='about:blank':opener.open(cdp+'/json/close/'+page['id']).read()
 b=C15Browser();checks=[]
+b.use_classic_studio_fixture()
 files=OUT.parent/'c14-fixtures';files.mkdir(parents=True,exist_ok=True)
 downloads=OUT.parent/'c14-downloads';downloads.mkdir(parents=True,exist_ok=True)
 DOC="(s.getStudioSessionSnapshot()?.draft??s.getStudioSessionSnapshot()?.tree?.staged??s.getStudioSessionSnapshot()?.packageCandidate?.config??s.getActiveConfigSnapshot())"

@@ -1,3 +1,4 @@
+import {integrate,subset,transferTree,type VisualFragment,type VisualConflict} from './categoryVisuals';
 import {inspectConfigZip} from './archivePolicy';
 import {supportsContract,type CategoryContractRevision} from './contract';
 import {migrateContract,type MigrationReport} from './contractMigration';
@@ -14,7 +15,7 @@ import { migrateConfigToR9 } from './r9Migration';
 import { resolveLogicModules } from './c19Render';
 import { newConfigId } from './renderRuleTemplates';
 
-export type CategoryArtifactPayload={schemaVersion:'cairnmap.category-artifact.v1'|'cairnmap.category-artifact.v2';contractRevision:CategoryContractRevision;resources?:ConfigPackageV3['resources'];fieldDependencies?:DictionaryFieldDependency[];lookupTables?:LookupTable[];renderDependencies?:{templates:RenderLogicTemplate[];groups:RenderDensityGroup[]};kind:'node'|'classTree';projectId:string;classCode:string;path:ClassificationPath;nodes:CategoryNode[];ancestors:ClassificationPath[];engineFingerprint:string};
+export type CategoryArtifactPayload={visuals?:VisualFragment;schemaVersion:'cairnmap.category-artifact.v1'|'cairnmap.category-artifact.v2';contractRevision:CategoryContractRevision;resources?:ConfigPackageV3['resources'];fieldDependencies?:DictionaryFieldDependency[];lookupTables?:LookupTable[];renderDependencies?:{templates:RenderLogicTemplate[];groups:RenderDensityGroup[]};kind:'node'|'classTree';projectId:string;classCode:string;path:ClassificationPath;nodes:CategoryNode[];ancestors:ClassificationPath[];engineFingerprint:string};
 export type CategoryArtifact={payload:CategoryArtifactPayload;sha256:string};
 // Export/read context belongs to the local operation, never to the file format.
 // Imports always validate against their destination rather than this source.
@@ -69,7 +70,7 @@ function categoryRenderDependencies(config:ConfigPackageV3,nodes:CategoryNode[])
   const groups=(config.engine?.densityGroups??[]).filter(item=>groupIds.has(item.id));
   return structuredClone({templates,groups});
 }
-export async function createCategoryArtifact(config:ConfigPackageV3,nodeId:string,kind:'node'|'classTree'):Promise<CategoryArtifact> {
+export async function createCategoryArtifact(config:ConfigPackageV3,nodeId:string,kind:'node'|'classTree',effects=false):Promise<CategoryArtifact> {
   const report=validateConfigPackage(config);if(!report.valid)throw Error('配置未通过核验，不能导出分类文件。');
   if(!supportsContract('category',config.contractRevision))throw Error('请先迁移并保存原生配置，再导出分类。');
   const selected=config.nodes.find(n=>n.nodeId===nodeId);if(!selected)throw Error('请选择要导出的分类。');
@@ -79,7 +80,7 @@ export async function createCategoryArtifact(config:ConfigPackageV3,nodeId:strin
   const tableIds=dictionaryTableIds(config,nodes);
   const lookupTables=config.lookupTables?.filter(table=>tableIds.has(table.id));
   const renderDependencies=config.contractRevision>=19?categoryRenderDependencies(config,nodes):undefined;
-  const payload:CategoryArtifactPayload={renderDependencies,schemaVersion:config.contractRevision>=10?'cairnmap.category-artifact.v2':'cairnmap.category-artifact.v1',contractRevision:config.contractRevision as CategoryContractRevision,...(config.contractRevision>=12&&config.resources?{resources:structuredClone(config.resources)}:{}),...(lookupTables?.length?{lookupTables:structuredClone(lookupTables)}:{}),...(config.contractRevision>=11?{fieldDependencies:dictionaryDependencies(config,nodes)}:{}),kind,projectId:config.projectId,classCode:path.class,path,nodes,ancestors,engineFingerprint:await digest(config.engine)};checkPayload(payload,config);const artifact={payload,sha256:await digest(payload)};artifactContexts.set(artifact,config);return artifact;
+  const payload:CategoryArtifactPayload={...(config.contractRevision===28?{visuals:subset(config,nodes,effects)}:{}),renderDependencies,schemaVersion:config.contractRevision>=10?'cairnmap.category-artifact.v2':'cairnmap.category-artifact.v1',contractRevision:config.contractRevision as CategoryContractRevision,...(config.contractRevision>=12&&config.resources?{resources:structuredClone(config.resources)}:{}),...(lookupTables?.length?{lookupTables:structuredClone(lookupTables)}:{}),...(config.contractRevision>=11?{fieldDependencies:dictionaryDependencies(config,nodes)}:{}),kind,projectId:config.projectId,classCode:path.class,path,nodes,ancestors,engineFingerprint:await digest(config.engine)};checkPayload(payload,config);const artifact={payload,sha256:await digest(payload)};artifactContexts.set(artifact,config);return artifact;
 }
 export async function categoryArtifactBlob(artifact:CategoryArtifact,zip=true):Promise<Blob> {
   checkPayload(artifact.payload,artifactContexts.get(artifact));if(artifact.sha256!==await digest(artifact.payload))throw Error('分类内容摘要无效。');
@@ -96,7 +97,7 @@ export async function readCategoryArtifact(file:File,context?:ConfigPackageV3):P
 export type CategoryImportResult={config:ConfigPackageV3;selectedId:string;classCode:string;kind:'node'|'classTree';conflicts:string[];changes:string[];report:ConfigValidationReport;migration?:MigrationReport};
 
 /** Candidate only: never mutates the saved package or merges old tree nodes. */
-export function prepareCategoryImport(input:ConfigPackageV3,artifact:CategoryArtifact,fixConflicts=false):CategoryImportResult {
+export function prepareCategoryImport(input:ConfigPackageV3,artifact:CategoryArtifact,fixConflicts=false,visualChoice:VisualConflict=fixConflicts?'rename':'cancel'):CategoryImportResult {
   checkPayload(artifact.payload,input);if(input.contractRevision<9)throw Error('请先明确升级总配置，再导入分类。');
   if(artifact.payload.contractRevision<13&&input.contractRevision>=14)throw Error('组件自动迁移从 c13 开始；请先明确迁移来源完整包到 c13，再重新导出该组件。');
   const config=structuredClone(input),migration=artifact.payload.contractRevision>=13&&artifact.payload.contractRevision<config.contractRevision?migrateContract(artifact.payload,config.contractRevision,artifact.payload.kind,config):undefined,payload=migration?.document??artifact.payload,changes:string[]=[],conflicts:string[]=[];
@@ -135,6 +136,7 @@ export function prepareCategoryImport(input:ConfigPackageV3,artifact:CategoryArt
   }
   for(const node of retained)node.children=node.children.map(id=>old.find(n=>n.nodeId===id)?incoming.find(n=>classificationPathKey(n.path)===classificationPathKey(old.find(n=>n.nodeId===id)!.path))?.nodeId??id:id);
   config.nodes=[...retained,...incoming];
+  integrate(config,payload.visuals,old,incoming,idMap,visualChoice,conflicts,changes);
   if(payload.contractRevision>=11)remapDictionaryDependencies(config,incoming,structuredClone(payload.fieldDependencies??[]));
   if(config.contractRevision>=10&&payload.kind==='node'){const node=incoming[0],parent=parentClassificationPath(node.path),owner=parent?config.nodes.find(row=>classificationPathKey(row.path)===classificationPathKey(parent)):undefined;if(owner&&inheritanceControls(owner).card)linkCardInheritance(node,resolveCardConfiguration(config,owner.path),owner.nodeId);}
   if(payload.kind==='node'){const parent=parentClassificationPath(payload.path),owner=parent?config.nodes.find(n=>classificationPathKey(n.path)===classificationPathKey(parent)):undefined;if(owner&&!owner.children.includes(incoming[0].nodeId))owner.children.push(incoming[0].nodeId);}
@@ -149,7 +151,7 @@ export function prepareClassTreeCommit(current:ConfigPackageV3,baseline:ConfigPa
   if(baseline.contractRevision<9)baseline=migrateConfigToR9(baseline);
   const tree=(config:ConfigPackageV3)=>config.nodes.filter(node=>node.path.class===classCode);
   if(categoryStableText(tree(current))!==categoryStableText(tree(baseline)))throw Error('主配置中的同 Class 树已发生变化，请重新导入/核验，未覆盖较新的修改。');
-  const outside=(config:ConfigPackageV3)=>({...config,lookupTables:undefined,resources:undefined,nodes:config.nodes.filter(node=>node.path.class!==classCode),workflows:config.workflows.map(workflow=>({...workflow,steps:workflow.steps.map(step=>({...step,controls:step.controls?.filter(control=>!(control.kind==='classificationPicker'&&control.systemManaged))}))}))});
+  const outside=(config:ConfigPackageV3)=>({...config,studioWorking:undefined,studioAuthoring:undefined,lookupTables:undefined,resources:undefined,nodes:config.nodes.filter(node=>node.path.class!==classCode),workflows:config.workflows.map(workflow=>({...workflow,steps:workflow.steps.map(step=>({...step,controls:step.controls?.filter(control=>!(control.kind==='classificationPicker'&&control.systemManaged))}))}))});
   // Class-only saves may add a declared library used by this tree, but cannot
   // replace/remove shared capabilities or overwrite a concurrent version.
   const libraries=[...current.resources?.iconLibraries??[]];
@@ -170,6 +172,7 @@ export function prepareClassTreeCommit(current:ConfigPackageV3,baseline:ConfigPa
   if(categoryStableText(outside(staged))!==categoryStableText(outside(baseline)))throw Error('暂存 Class 树修改了范围外内容，不能注入。');
   const nodes=tree(staged);if(!nodes.some(node=>pathDepth(node.path)===1))throw Error('暂存树缺少 Class 根。');
   const candidate={...current,...(libraries.length?{resources:{iconLibraries:libraries}}:{}),...(tables.length?{lookupTables:tables}:{}),nodes:[...current.nodes.filter(node=>node.path.class!==classCode),...structuredClone(nodes)]};
+  transferTree(current,baseline,staged,candidate,classCode);
   candidate.workflows=syncSystemClassification(candidate).workflows;
   const report=validateConfigPackage(candidate);if(!report.valid)throw Error(report.issues.filter(issue=>issue.severity==='error').map(issue=>`${issue.path}：${issue.message}`).join('\n'));return candidate;
 }

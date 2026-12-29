@@ -1,5 +1,45 @@
 {
   "messages": {
+    "web.studio.help.filter": {
+      "zh": "按分类路径、标识或名称筛选。筛选时保留已选分类，清空即可查看全部分类。",
+      "en": "Filter by path, ID or name. The current category stays available. Clear the filter to see all categories."
+    },
+    "web.studio.help.select": {
+      "zh": "在筛选后的列表中选定分类。请先结束当前编辑并保存或放弃分类草稿。",
+      "en": "Select a filtered category. Save or discard the current category draft and finish editing before switching."
+    },
+    "web.studio.help.copy": {
+      "zh": "导出已经展开的效果。副本不再跟随原套件变化，跨设备继续编辑套件时请保留原始引用。",
+      "en": "Export resolved values. To keep editing linked presets on another device leave this option off."
+    },
+    "web.studio.help.table": {
+      "zh": "按键值或说明检索，结果保留原顺序。需要调整顺序时先清空筛选。",
+      "en": "Find a row by key, value or description. Clear the filter to reorder rows."
+    },
+    "web.studio.help.flow": {
+      "zh": "输入工作流名称或 ID 缩小列表。选定后读取工作流，筛选本身不会覆盖草稿。",
+      "en": "Filter by name or ID. Load the selected workflow to edit it. Filtering preserves drafts."
+    },
+    "web.studio.help.preset": {
+      "zh": "只影响本条规则的基础外观和排布避让。确认预览前，核对本地固定值和影响范围。",
+      "en": "Apply appearance and placement to this rule. Check overrides and the affected rules before confirming."
+    },
+    "web.studio.help.variant": {
+      "zh": "选择套件中的样式变体。保留当前规则的条件和缩放范围，检查差异后再应用。",
+      "en": "Select a variant within this preset. Conditions and zoom ranges are preserved. Review changes before applying."
+    },
+    "web.studio.help.rule": {
+      "zh": "按规则标识查找，点选规则后展开。切换选中项不会改变规则的先后顺序。",
+      "en": "Filter by rule ID and select a rule to expand it. Selection keeps the original order."
+    },
+    "web.studio.help.value": {
+      "zh": "修改此项会在该规则中固定本地值。恢复跟随后，这一项重新使用套件值。",
+      "en": "Editing pins a local override for this rule. Reset it to follow the preset again."
+    },
+    "web.studio.help.linked": {
+      "zh": "选中后将该规则加入批量检查。先查看影响范围和不兼容项，再确认应用。",
+      "en": "Include this rule in the batch check. Review its impact and incompatibilities before applying."
+    },
     "web.studio.files": {
       "zh": "工作区副本",
       "en": "Workspace copies"

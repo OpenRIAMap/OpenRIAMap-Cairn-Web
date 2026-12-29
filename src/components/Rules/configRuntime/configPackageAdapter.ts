@@ -1,3 +1,4 @@
+import {preparedHint} from '../../../hosts/ria/browseIndex';
 import {floorVisible,applyOverrides} from '../../../core/display/eligibility';
 import {webMessage} from '../../../i18n/web';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
@@ -378,7 +379,9 @@ export function resolveColor(record: FeatureRecord, binding: RenderColorBinding 
 }
 
 function activeRuleFor(profile: NonNullable<ReturnType<typeof resolveGeometryProfile>>, record: FeatureRecord, ctx: RenderContext,revision:number): ZoomPriorityRule | undefined {
-  const selected = resolveZoomRule(profile, ctx.zoomLevel, field => featureValue(record, field));
+  const hint = preparedHint(record.featureInfo)?.rules[ctx.zoomLevel];
+  const candidate = hint && profile.zoomPriority.rules[hint[0]];
+  const selected = candidate && candidate.id===hint[1] ? candidate : resolveZoomRule(profile, ctx.zoomLevel, field => featureValue(record, field));
   return applyOverrides(selected, {zoom:ctx.zoomLevel, field:field=>featureValue(record,field), area:()=>nativeMetricValue(record,'area')}, revision);
 }
 
