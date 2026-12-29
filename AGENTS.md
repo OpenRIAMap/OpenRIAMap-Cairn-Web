@@ -62,3 +62,13 @@ a new empty local receiver and a reviewed plan and lock. Never reuse rc.1.
 Only offline RIA trials may install rc.2. Check the c27 production snapshot
 and the independent c28 candidate together. No change to production pins,
 remote writes, adoption, reverse sync, distribution or transfer of ownership.
+
+## S11-5B I integrated RIA production preparation
+
+The trial restrictions above still apply to the fixed packages and historical
+snapshots. Web alone maintains the 102 shared inputs. For this stage, the
+separate Web .cairn/ria-integrated.json grant permits local production assembly
+from those in-tree inputs and verification in both repositories. Pipeline
+consumes the new RIA files and compiler after hash checks. Preserve the old
+pins for replay. Check both trust chains before business changes. No standalone
+publication, deployment, remote switch, reverse synchronization or handover.

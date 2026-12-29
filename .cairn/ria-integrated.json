@@ -1,0 +1,22 @@
+{
+  "schema": "ria.integration.v1",
+  "stage": "S11-5B-I",
+  "owner": "Web",
+  "handover": "web-0003",
+  "authority": "d913d63f33270df1b6ab8a0845ee5d3d52f96ea23db19b41b4bcf167150626a1",
+  "approval": "73b3c18d2d14856485fda26c8a5f96d239b35d79179d498cc6cfeb39715fdfcd",
+  "source": "0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec",
+  "baseline": "ea0e389a6754b6f35fa6ed5f6c62d67e0dcd5b70",
+  "consumers": [
+    "RIA Web in-tree",
+    "RIA Pipeline validation and browse bundles"
+  ],
+  "allowed": [
+    "local assembly",
+    "local production build",
+    "pre-merge verification"
+  ],
+  "externalCore": false,
+  "adoptTrial": false,
+  "deploy": false
+}
