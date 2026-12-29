@@ -42,7 +42,7 @@ export async function installed(snapshot, fixed, fn) {
   assert.equal(fixed.name,lock.name);
   assert.equal(fixed.version,lock.version);
   assert.equal(fixed.access,lock.access);
-  assert.equal(hash(text('scripts/ria/frozen/ria-validation.json')),lock.production);
+  assert.equal(hash(text('vendor/ria-validation.json')),lock.production);
   const host = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()),'ria-fixed-'));
   try {
     for (const name of ['package.json','package-lock.json','core.tgz']) {
