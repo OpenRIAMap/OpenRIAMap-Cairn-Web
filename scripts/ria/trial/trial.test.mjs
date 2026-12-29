@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import {paired,verifyPair} from '../assemble-validation.mjs';
 import {binding} from '../../ci/candidate/sync.mjs';
 import {seal,encode,hash} from '../../ci/candidate/verify.mjs';
 import {lock,root,installed,verifySnapshot} from './install.mjs';
@@ -21,6 +22,13 @@ test('trial keeps production, authority and public routing distinct',()=>{
 // CI never needs an adjacent checkout or uploads a package. Reproduce the
 // locked npm bytes as a fixture. This cannot certify the physical receipt.
 test('offline package trial, fixed RIA output, rollback and drift guards',async()=>{
+  const {production,current}=await paired();
+  assert.equal(hash(current.get('ria-validation.json')),lock.candidate);
+  for (const key of ['ria-validation.json','configuration-r11/manifest.json',kernelName]) {
+    assert.throws(()=>verifyPair(production,new Map(current).set(key,production.get(key))),/identity mismatch/);
+    assert.throws(()=>verifyPair(new Map(production).set(key,current.get(key)),current),/identity mismatch/);
+  }
+  assert.throws(()=>verifyPair(production,new Map(current).set('unexpected',Buffer.alloc(0))));
   const dir=fs.mkdtempSync(path.join(storage(),'ci-ria-'));
   const snapshot=path.join(dir,'fixture');
   const dest=path.join(dir,'vendor');

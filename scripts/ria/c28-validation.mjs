@@ -80,7 +80,7 @@ export async function assemble(inspect=false) {
 
   // A separate release record avoids including the manifest's hash in itself.
   const release = json({
-    schemaVersion:'ria.validation-release.v1',scope:'s13-ii-local',previousRelease:'5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68', projectId:lock.projectId,
+    schemaVersion:'ria.validation-release.v1',scope:'s13-link-local',previousRelease:'5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68', projectId:lock.projectId,
     core:{ kind:'internal-web', sourceCommit:lock.sourceCommit, inputs:core, sha256:coreSha256 },
     projectInputs:lock.projectInputs,
     build:{ entry, lockSha256:lock.lockSha256, adoptionSha256:digest(lockText),

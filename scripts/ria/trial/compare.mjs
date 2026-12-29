@@ -8,18 +8,28 @@ import {runRiaValidation} from '../../../src/hosts/ria/validation';
 
 const candidate=await import(pathToFileURL(process.argv[2]));
 const production=await import(pathToFileURL(process.argv[3]));
+const reference=await import(pathToFileURL(process.argv[4]));
 assert.deepEqual(Object.keys(candidate),Object.keys(production));
-assert.deepEqual(candidate.CONTRACT_CAPABILITIES,production.CONTRACT_CAPABILITIES);
-assert.equal(candidate.rulesVersion,production.rulesVersion);
+assert.deepEqual(Object.keys(candidate),Object.keys(reference));
+assert.deepEqual(candidate.CONTRACT_CAPABILITIES,reference.CONTRACT_CAPABILITIES);
+assert.equal(candidate.rulesVersion,reference.rulesVersion);
+assert.equal(candidate.rulesVersion,'cairnmap-c28-candidate-1');
+assert.equal(production.rulesVersion,'cairnmap-c27-production-5');
+assert.equal(production.CONTRACT_CAPABILITIES.latest,27);
+assert.equal(candidate.CONTRACT_CAPABILITIES.latest,28);
+for(const key of ['publication','native','activation','category','workflow'])
+  assert.deepEqual(candidate.CONTRACT_CAPABILITIES[key],[...production.CONTRACT_CAPABILITIES[key],28]);
 const results=[];
 const errors=r=>r.issues.filter(i=>i.severity==='error').map(i=>[i.code,i.path]).sort();
 function check(config,revision) {
   const actual=candidate.validateConfiguration(config);
   const previous=production.validateConfiguration(config);
-  for(const report of [previous,actual]) {
+  const direct=reference.validateConfiguration(config);
+  for(const report of [previous,actual,direct]) {
     assert.equal(new Date(report.createdAt).toISOString(),report.createdAt);
     delete report.createdAt;
   }
+  assert.deepEqual(actual,direct);
   assert.deepEqual(actual,previous);
   const expected=errors(actual);
   const web=validateConfigPackage(config);

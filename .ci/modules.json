@@ -7363,7 +7363,7 @@
       ],
       "shard": "code-contract-release",
       "baseline": false,
-      "fixture": "Private transient npm archive, runtime probes and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
+      "fixture": "Private rc.2 fixture, paired c27/c28 graphs, wrong-version refusals and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
       "expectedSeconds": 105,
       "timeoutSeconds": 540,
       "artifacts": [

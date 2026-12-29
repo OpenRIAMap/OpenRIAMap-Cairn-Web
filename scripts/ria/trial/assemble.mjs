@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {isBuiltin} from 'node:module';
 import {build,version} from 'esbuild';
-import {assemble} from '../assemble-validation.mjs';
+import {paired} from '../assemble-validation.mjs';
 import {hash,encode,files} from '../../ci/candidate/verify.mjs';
 import {lock,root,text} from './install.mjs';
 import {adapter} from './adapter.mjs';
@@ -19,8 +19,9 @@ export const digests = buffers => sort(Object.fromEntries([...buffers].map(([k,v
 
 export async function trial(installation) {
   // Rebuild the adopted baseline using its original toolchain and project pins.
-  const baseline = await assemble();
-  assert.equal(hash(baseline.get(releaseName)),lock.production);
+  const {production, current: baseline} = await paired();
+  assert.equal(hash(production.get(releaseName)),lock.production);
+  assert.equal(hash(baseline.get(releaseName)),lock.candidate);
   const current = JSON.parse(baseline.get(releaseName));
   const original = JSON.parse(baseline.get(manifestName)).sources;
   const used = {};
@@ -55,7 +56,7 @@ export async function trial(installation) {
   for (const {path:p,sha256} of Object.values(current.projectInputs))
     assert.equal(sources[p],sha256,'project input mismatch '+p);
   const entrypoints=Object.keys(sources).filter(p=>p.startsWith('public-core:')).map(k=>k.slice(12));
-  assert.deepEqual(entrypoints,['configuration','foundation','workflow']);
+  assert.deepEqual(entrypoints,['configuration','foundation','studio-core','workflow']);
   for (const key of entrypoints) {
     const file='fixed:'+path.relative(installation.base,installation.entries.get(key).file).split(path.sep).join('/');
     assert(outputs[0].inputs[file]?.bytesInOutput>0,'unused package entry '+key);
@@ -65,7 +66,7 @@ export async function trial(installation) {
   assert.equal(sources['src/core/audit/contributionContract.mjs'],current.audit.sha256);
   const manifest=json({schemaVersion:'cairnmap.validation-kernel.v1',
     rulesVersion:current.validator.rulesVersion,sha256:hash(body),sourceTextEol:'LF',sources});
-  const release=json({...current,scope:'local-trial',previousRelease:lock.production,
+  const release=json({...current,scope:'local-trial',previousRelease:lock.production,referenceRelease:lock.candidate,
     core:{kind:'fixed-package',name:lock.name,version:lock.version,archive:lock.archive,
       source:lock.source,inputs:lock.inputs,offlineLock:lock.offlineLock,payload:lock.payload,
       receipt:lock.receipt,fixed:lock.fixed,receiver:lock.receiver,entries:entrypoints,bindings:sort(used)},

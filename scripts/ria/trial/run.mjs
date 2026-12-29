@@ -26,7 +26,7 @@ export async function run(receiver,name) {
   const report=await fromReceiver(snapshot,receipt,async pkg=>{
     const release=publishLocal(await trial(pkg),dir,pins);
     const app=await browser(pkg,path.join(folder,'dist'));
-    assert.deepEqual(app.keys,[...pkg.entries.keys()].filter(k=>k!=='navigation').sort());
+    assert.deepEqual(app.keys,[...pkg.entries.keys()].sort());
     console.log('Vite trial',app.keys,'installed modules',app.loaded);
     await exercise(pkg,folder,dir);
     verify(dir,pins);

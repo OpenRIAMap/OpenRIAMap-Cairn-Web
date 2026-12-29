@@ -5,7 +5,7 @@ import {hash} from '../../ci/candidate/verify.mjs';
 import {text} from './install.mjs';
 
 const inventory = JSON.parse(text('.cairn/core-inputs.json'));
-// These legacy RIA helpers have no complete public equivalent in rc.1.
+// These legacy RIA helpers have no complete public equivalent in rc.2.
 // They remain Web inputs, independently pinned by the approved inventory.
 // Do not fall back to a local implementation if a public export is missing.
 const retained = new Set([
@@ -19,6 +19,11 @@ const retained = new Set([
 ].map(name=>'src/core/'+name+'.ts'));
 
 const privateSymbols = {
+  // The public navigation entry exposes createNavigation. Only the RIA
+  // combined-journey host uses this low-level graph constructor. Pin it to
+  // the same Web input as the archive, never to an installed private path.
+  'packages/core/navigation/route.ts':['journeyGraph'],
+  'packages/core/navigation/build.ts':['point','reject'],
   'packages/core/configuration/material.ts':['copy'],
   'packages/core/configuration/dependencies.ts':['dependencies'],
   'packages/core/configuration/patches.ts':['compose'],

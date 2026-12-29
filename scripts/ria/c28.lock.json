@@ -1,6 +1,6 @@
 {
   "projectId": "openriamap-ria",
-  "sourceCommit": "1ca8b18b6b8857047c79ba13c17b532216b42675",
+  "sourceCommit": "0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec",
   "coreSha256": "679791463c2e0d2a163eb4bea94e2530d41d14311fe65cd26375a6c320a9a651",
   "esbuild": "0.27.7",
   "lockSha256": "00f87c6ee9e8433f5a68ac0cae354092127e9b032664a74a68c3dff0d4bbc880",

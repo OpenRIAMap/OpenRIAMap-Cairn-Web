@@ -1,7 +1,7 @@
 {
-  "configuration-r11/manifest.json": "2cbe1fb433f0533a8a5b26083adca9c40684c36a60408bec9b375de649f12076",
-  "configuration-r11/r11-validation.mjs": "221323c5afd9c24a7c677f608a5377614b954ba8caafb2f471ecc1582596922c",
+  "configuration-r11/manifest.json": "33e4bd2c20ca1cb5e2cd9ee8fd270e70d7aa66a3f3d43a4a8a847dc1ea623f04",
+  "configuration-r11/r11-validation.mjs": "5a1b9a9dc9e352913c30050c2b2e2267e2a75197127d10ada7fbb42ebfdf45b4",
   "contribution-audit/contributionContract.mjs": "31b07e06ac64de6c820d4bafda1ea29e5a301e785cb561ee32f109edb623173b",
   "contribution-audit/manifest.json": "af4abad8bf76e14de89707382d3b4041c65256dffbf59909581bbf6cd9258ea0",
-  "ria-validation.json": "5b32a966469574315b02ab18363d8077f74278e79af812c83ec01ead370bfd30"
+  "ria-validation.json": "d5239407aeedcc1a037317d7e034dbe92c9ca7fdc3026e62ac2c83ffc1ab9ec1"
 }
