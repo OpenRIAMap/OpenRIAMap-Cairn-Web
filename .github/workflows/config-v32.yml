@@ -53,9 +53,9 @@ jobs:
           if [[ -z "$base" ]]; then base="$(git rev-parse origin/main)"; fi
           [[ "$base" =~ ^[0-9a-f]{40}$ ]]
           ref="$base"
-          if [[ "$base" == 1ca8b18b6b8857047c79ba13c17b532216b42675 || "$base" == 06513a78aa069aac93896f9c54ab16f5bcd1706c ]]; then
-            ref="1d1f1e8547d25ce9a5d584fa142cd9e5fab2c841"
-            [[ "$(git rev-parse "$ref^")" == 06513a78aa069aac93896f9c54ab16f5bcd1706c ]]
+          if [[ "$base" == 1ca8b18b6b8857047c79ba13c17b532216b42675 || "$base" == 0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec ]]; then
+            ref="7b29732a18b747a2b9ba37b66374d24e40e4dd33"
+            [[ "$(git rev-parse "$ref^")" == 0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec ]]
             git merge-base --is-ancestor "$ref" HEAD
           fi
           git show "$ref:scripts/ci/core-trust.mjs" > "$RUNNER_TEMP/core-trust.mjs"
