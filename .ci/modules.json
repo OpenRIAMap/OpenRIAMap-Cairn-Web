@@ -18,6 +18,12 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/config-tools/production-entry[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/|src/hosts/ria/(?:revisionCapabilities|unfinished|browseIndex|browseWire)|src/components/(?:Search/configSearch|Review/BrowseProgress|Settings/MapMode)|src/core/project/roadNetwork|scripts/config-tools/test-s13-ii|src/components/Navigation/)",
       "modules": [
         "*"
@@ -7205,7 +7211,10 @@
         "vendor/ria-validation.json",
         "scripts/relay/formal-configuration-context.mjs",
         "src/hosts/ria/validation.ts",
-        "src/core/audit/"
+        "src/core/audit/",
+        ".cairn/ria-integrated.json",
+        "scripts/ria/production.mjs",
+        "scripts/ria/production.lock.json"
       ],
       "modules": [
         "contract-release",
@@ -7398,7 +7407,10 @@
         "src/core/navigation/",
         "src/components/Navigation/",
         "packages/",
-        "scripts/ria/c28.lock.json"
+        "scripts/ria/c28.lock.json",
+        "vendor/configuration-r11/",
+        "scripts/config-tools/production-entry.ts",
+        "src/components/Review/BrowseProgress.tsx"
       ],
       "modules": [
         "studio",
@@ -7408,7 +7420,7 @@
       ],
       "shard": "code-studio-migrations",
       "baseline": false,
-      "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials.",
+      "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials. Execute the integrated validator and verify rule identity on intact and broken packages.",
       "expectedSeconds": 36,
       "timeoutSeconds": 240,
       "artifacts": [

@@ -28,8 +28,8 @@ const match = (bytes,pin,name) => {
 // Execute only the exact original assembler bound by the production release.
 // Its real esbuild output, original LF sources and project pins must all match.
 async function rebuildOriginal() {
-  const old = JSON.parse(match(await read('vendor/'+releaseKey),productionPin,releaseKey));
-  const manifest = JSON.parse(match(await read('vendor/'+manifestKey),old.validator.manifestSha256,manifestKey));
+  const old = JSON.parse(match(await read('scripts/ria/frozen/'+releaseKey),productionPin,releaseKey));
+  const manifest = JSON.parse(match(await read('scripts/ria/frozen/manifest.json'),old.validator.manifestSha256,manifestKey));
   const snapshot = JSON.parse(await lf('scripts/ria/frozen/c27-inputs.json'));
   const assembler = match(await lf('scripts/ria/frozen/c27-assembler.mjs.txt'),
     old.build.assemblerSha256,'c27 assembler');
@@ -103,7 +103,20 @@ export async function paired() {
   return {production,current};
 }
 
-export async function assemble() { return (await paired()).production; }
+export async function assemble() {
+  const {production,current} = await paired();
+  const {assemble:buildIntegrated} = await import('./production.mjs');
+  const files = await buildIntegrated();
+  const value = JSON.parse(match(files.get(releaseKey),'01ee0e338665c0fdc99a4749c5bd04aa8c7a0081d5b6138009c2f250f7ae4838','integrated RIA'));
+  assert.equal(value.scope,'ria-integrated');
+  assert.equal(value.previousRelease,productionPin);
+  assert.equal(value.validator.rulesVersion,'cairnmap-c28-production-1');
+  const local = JSON.parse(current.get(releaseKey));
+  assert.deepEqual(value.core,local.core);
+  assert.deepEqual(value.projectInputs,local.projectInputs);
+  assert.deepEqual(value.audit,JSON.parse(production.get(releaseKey)).audit);
+  return files;
+}
 const auditPath = 'src/core/audit/contributionContract.mjs';
 const digest = sha;
 const fail = message => { throw Error('RIA validation: ' + message); };

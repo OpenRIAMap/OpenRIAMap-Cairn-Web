@@ -86,3 +86,13 @@ test('mixed historical source coverage follows its actual runtime modules',()=>{
   assert(selected.tests.includes(actual.tests.find(t=>t.sourcePath===source).id),source+' must follow rendering changes');
  }
 });
+
+test('integrated Web grant cannot authorize another owner, inventory or distribution',async()=>{
+ const {authorize}=await import('./integrated-trust.mjs');
+ const [approval,state,inputs]=['ria-integrated','core-ownership','core-inputs'].map(k=>fs.readFileSync('.cairn/'+k+'.json','utf8').replaceAll('\r\n','\n'));
+ const repo=JSON.parse(state).repository;
+ authorize(approval,repo,state,inputs);
+ for(const args of [[approval.replace('false','true'),repo,state,inputs],[approval,repo+'/fork',state,inputs],
+   [approval,repo,state.replace('web-0003','web-0004'),inputs],[approval,repo,state,inputs+' ']])
+   assert.throws(()=>authorize(...args),/unapproved/);
+});

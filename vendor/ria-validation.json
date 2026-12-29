@@ -1,18 +1,35 @@
 {
   "schemaVersion": "ria.validation-release.v1",
+  "scope": "ria-integrated",
+  "previousRelease": "5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68",
   "projectId": "openriamap-ria",
   "core": {
     "kind": "internal-web",
-    "sourceCommit": "e0d0849c2d12c0d3dee73e0b9477760f3b645360",
+    "sourceCommit": "0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec",
     "inputs": {
+      "packages/core/configuration/dependencies.ts": "844f884706664eeda6de72ed31060df8a4ffe1b45cefd22b7b4d8513dcdb789b",
+      "packages/core/configuration/index.ts": "3a5e934c8a383b955dd01c3ea4ebaf08cc47a1543ef7d459c3144fa2e4107508",
+      "packages/core/configuration/inspection.ts": "87c71213312b8374cc245742491a59aee1ea9a77b0a1fcfcb3dff7102b1a921b",
+      "packages/core/configuration/material.ts": "d07e86134684fe36cf2df14d33bf9b2bbe08c68a8a197057e599687a1baf727f",
+      "packages/core/configuration/modules.ts": "0ef56f7d406faa2ab73abd0aeab11de69c1a2d9c8d88c0f11efcfed73fa381e2",
+      "packages/core/configuration/patches.ts": "383429752c8bfde9fe8f6675fcd2cccfecaa6e7391c299fc4a25628801ae8d27",
+      "packages/core/configuration/runtime.ts": "e643db2bb165e5e219574dabc8d10551e27b858af0cafcd9469d7bf7aed14612",
+      "packages/core/configuration/settings.ts": "d082378803add1b14463fd54bdcbc146c92ea21e4e9f9792b90168fa387d9c12",
+      "packages/core/foundation/index.ts": "4025ee4e40e0220bcfb3f68ee97320836088e435eb2293150385189d97bef3f1",
+      "packages/core/foundation/values.ts": "606c2251c41cb339027dc4eba0d7f776605a6aaf2b13b8a2eeaa828b0c25afa5",
+      "packages/core/foundation/workflowAvailability.ts": "655d50aebbdd1a9101b0659155b778bca213ea611a38c459cf441197cbd7a490",
+      "packages/studio-core/merge.ts": "fd0bf07c4cfcf2caef50645965ca204a1dc228f3d5243f3ad92c7a2c61da02a7",
+      "packages/studio-core/model.ts": "aefc93804c8c73353584e55c831309ec9774e6d76529047dd920f1bd292d915b",
+      "packages/studio-core/portable.ts": "e779347c94c6b48772d0ccb254442f9dee45f251a073bf0afdd55943b5b55b45",
       "src/core/audit/auditSettings.ts": "bcda8284e6ae0309882c1cb6d88ccfab80d9a82f2a9cf59b03ce8276f20db16d",
       "src/core/audit/contributionContract.mjs": "31b07e06ac64de6c820d4bafda1ea29e5a301e785cb561ee32f109edb623173b",
       "src/core/configuration/classification.ts": "ec178415f7258e992c7df1fcfd9aefbd1c5cca58838c5ae0c43763340248023c",
       "src/core/configuration/groups.ts": "0ed8009ac782f195a2323db436c4ad2c457af2d88a05e4a858c24fbbddfcf26b",
+      "src/core/configuration/migration.ts": "296f07121d30bbca3c1702353506cb2318043e807cf7926914f6ef1220119486",
       "src/core/foundation/buttonVisualCatalog.ts": "0be7fe5ca87c7c7f79166b0907bdc2832d63d3b89b29115712df61bde9112284",
       "src/core/foundation/classificationScope.ts": "687d9d3dcee049fb243dc24705df86ccd21187e108862232e118e8815f383e16",
       "src/core/foundation/context.ts": "e5447e37ec953b13ac854385c5e058019c53409e132e5fc73bb87ad20ffc29d9",
-      "src/core/foundation/contract.ts": "2c703995595b8deb2acda850e35fbbdaa15c5ba94250cd45f237cbc5f8e7adc4",
+      "src/core/foundation/contract.ts": "e25956bf790741b455ec63cde145b738ef67800ef0a11bf1f64ac25d7cab2136",
       "src/core/foundation/diagnostics.ts": "320561c6109e519258a9a92efae803624b7ad6f6f176af731b36bbe6c79e5131",
       "src/core/foundation/geometry.ts": "c1a34221d3343032f2bd92facc6cd17bbc0af2d8e3dc23341e31cd6163334f34",
       "src/core/foundation/lookup.ts": "22c5247012518192233c61c4f2e8ad11d328795ccd8eabcd2671c0077b6445e5",
@@ -45,7 +62,7 @@
       "src/core/workflow/workflowLayout.ts": "1cd0fb130b9da5077111dfa7cb0a9444c9ff171d290a15d02c979e7997202b06",
       "src/core/workflow/workflowValues.ts": "9693c2fba0b65260ee13ab31363f108501641e801ff8c6a727ad524d16a5eceb"
     },
-    "sha256": "d9276ada73373a8cb24b594dd160fe1b398ac468591563051f730950a17f7e97"
+    "sha256": "679791463c2e0d2a163eb4bea94e2530d41d14311fe65cd26375a6c320a9a651"
   },
   "projectInputs": {
     "formal-data-source-runtime": {
@@ -66,18 +83,19 @@
     }
   },
   "build": {
-    "entry": "scripts/config-tools/server-validation-entry.ts",
+    "entry": "scripts/config-tools/production-entry.ts",
+    "grantSha256": "6536165d88ab08caae4277d6a7de23750766b1116929f2564710f4b8ac556f58",
     "lockSha256": "00f87c6ee9e8433f5a68ac0cae354092127e9b032664a74a68c3dff0d4bbc880",
-    "adoptionSha256": "14436e227145263f404924fa13cdab473b0a0fdeff26ef567daed3034605a9f0",
-    "assemblerSha256": "493f70fb46fcad7f04cb0a46ca8262df2f82f41f7afa34eaeaa0e8155e83bddf",
+    "adoptionSha256": "62292442e530dd61482385082c1ab02627fb4926d2066c4ff1bf0cded049a6cb",
+    "assemblerSha256": "1c895b4dc7f5405e643779036430988d8b3178e3d690ed7001aa7cc62d0f912f",
     "esbuild": "0.27.7",
     "target": "node20",
-    "inputCount": 193
+    "inputCount": 210
   },
   "validator": {
-    "rulesVersion": "cairnmap-c27-production-5",
-    "sha256": "9f249e8d4fb938fcfb2f4922709f96dcf0dce4d1801411ec4de9c0f46817c0e5",
-    "manifestSha256": "d91fc91acf17bb0ec1d46f25e1a9b223aeebf9b22a0ac18ee1dd40726f2ff70d"
+    "rulesVersion": "cairnmap-c28-production-1",
+    "sha256": "206016f58a7a76745c58e3ea16d970fd93ae08f42c2e65ee31fc17dc65d8e946",
+    "manifestSha256": "15514cbf545fdb666267c55c72d0082e86d86d9c4c1da81f2660f5a792f7f2a7"
   },
   "audit": {
     "rulesVersion": "ria-contribution-audit.v1",

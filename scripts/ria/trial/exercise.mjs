@@ -12,7 +12,10 @@ import {kernelName} from './assemble.mjs';
 export async function exercise(pkg, folder, dir) {
   const keys=new Set();
   const ref=path.join(folder,'c28-reference.mjs');
-  fs.writeFileSync(ref,(await paired()).current.get(kernelName),{flag:'wx'});
+  const {production,current}=await paired();
+  const old=path.join(folder,'c27-reference.mjs');
+  fs.writeFileSync(old,production.get(kernelName),{flag:'wx'});
+  fs.writeFileSync(ref,current.get(kernelName),{flag:'wx'});
   const checks=['core-configuration','core-data-view','core-workflow','core-display','core-navigation','studio-core','compare'];
   for(const name of checks) {
     const used={};
@@ -21,7 +24,7 @@ export async function exercise(pkg, folder, dir) {
     await build({entryPoints:[entry],platform:'node',target:'node24',format:'esm',
       bundle:true,packages:'external',outfile,plugins:[adapter(pkg,used)],alias:{'@':path.resolve(root,'src')}});
     const output=execFileSync(process.execPath,[outfile,path.join(dir,kernelName),
-      path.resolve('vendor',kernelName),ref],{encoding:'utf8',stdio:'pipe',timeout:120000});
+      old,ref],{encoding:'utf8',stdio:'pipe',timeout:120000});
     for(const k of Object.values(used)) if(k!=='ria-retained') keys.add(k);
     console.log(name,output.trim().slice(-1250));
   }

@@ -12,7 +12,7 @@ import {pins,storage} from './run.mjs';
 import {exercise} from './exercise.mjs';
 
 test('trial keeps production, authority and public routing distinct',()=>{
-  assert.equal(lock.production,hash(fs.readFileSync('vendor/ria-validation.json')));
+  assert.equal(lock.production,hash(fs.readFileSync('scripts/ria/frozen/ria-validation.json')));
   assert.notEqual(lock.production,pins['ria-validation.json']);
   assert.equal(routes('packages/core/navigation/index.ts'),'navigation');
   assert.throws(()=>routes('src/core/project/applicationRuntime.ts'),/unregistered/);
@@ -56,7 +56,7 @@ test('offline package trial, fixed RIA output, rollback and drift guards',async(
       await exercise(pkg,dir,dest);
       fs.appendFileSync(path.join(dest,kernelName),'// changed');
       assert.throws(()=>verify(dest,pins),/unapproved/);
-      assert.equal(hash(fs.readFileSync('vendor/ria-validation.json')),lock.production);
+      assert.equal(hash(fs.readFileSync('scripts/ria/frozen/ria-validation.json')),lock.production);
     });
   } finally {
     fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});

@@ -10,7 +10,7 @@ const hash=body=>crypto.createHash('sha256').update(body).digest('hex');
 export function readFormalRelayContext(projectId,{publicRoot=path.join(root,'public'),identity:pinnedIdentity}={}){
   const releaseBytes=fs.readFileSync(path.join(root,'vendor/ria-validation.json'));
   const release=JSON.parse(releaseBytes);
-  if(hash(releaseBytes)!=='5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68' ||
+  if(hash(releaseBytes)!=='01ee0e338665c0fdc99a4749c5bd04aa8c7a0081d5b6138009c2f250f7ae4838' ||
       release.projectId!==projectId || release.validator.rulesVersion!==rulesVersion ||
       hash(fs.readFileSync(path.join(root,'vendor/configuration-r11/manifest.json')))!==release.validator.manifestSha256 ||
       hash(fs.readFileSync(path.join(root,'vendor/configuration-r11/r11-validation.mjs')))!==release.validator.sha256)

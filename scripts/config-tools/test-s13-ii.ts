@@ -45,7 +45,8 @@ const lib=portableVisuals(libraryOf(change),[key]);lib.bindings.push(lib.binding
 assert.throws(()=>checkAuthoring(runtimeBody(change),true));
 const drift=structuredClone(change);owners(drift).get(key)!.rule.label.offsetX=99;assert.throws(()=>checkAuthoring(drift,true));
 assert.throws(()=>applyLibrary(c,{...libraryOf(change),definitions:[]}));
-const validator=process.argv[2]?await import(pathToFileURL(path.resolve(process.argv[2],'configuration-r11/r11-validation.mjs')).href):null;
+const validator=await import(pathToFileURL(path.resolve(process.argv[2]??'vendor','configuration-r11/r11-validation.mjs')).href);
+if(!process.argv[2])assert.equal(validator.rulesVersion,'cairnmap-c28-production-1');
 const out=process.argv[3];
 if(out)fs.mkdirSync(out);
 const save=async(c:any,name:string)=>{
@@ -57,6 +58,7 @@ const save=async(c:any,name:string)=>{
  assert.equal('studioWorking'in JSON.parse(Buffer.from(raw).toString()),false);
  if(validator){
   const read=await validator.validateConfigurationArchive(zip);
+  assert.equal(read.rulesVersion,validator.rulesVersion);
   assert.equal(read.configSha256,hash(raw));assert.deepEqual(read.config,opened);
  }
  if(c.studioAuthoring){

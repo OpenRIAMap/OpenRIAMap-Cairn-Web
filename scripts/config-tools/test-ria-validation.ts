@@ -13,6 +13,10 @@ const identity=read('public/configuration/current.json');
 const source=read('public'+identity.configUrl);
 const release=read('vendor/ria-validation.json');
 const relay=readFormalRelayContext(identity.projectId);
+assert.equal(release.scope,'ria-integrated');
+assert.equal(release.build.grantSha256,hash('.cairn/ria-integrated.json'));
+assert.equal(release.previousRelease,hash('scripts/ria/frozen/ria-validation.json'));
+assert.equal(release.validator.rulesVersion,'cairnmap-c28-production-1');
 assert.equal(relay.validationRelease,hash('vendor/ria-validation.json'));
 assert.equal(hash('vendor/configuration-r11/manifest.json'),release.validator.manifestSha256);
 assert.equal(hash('vendor/configuration-r11/r11-validation.mjs'),release.validator.sha256);
@@ -67,3 +71,22 @@ const review=schema.definitions[settings!.properties.review.ref];
 assert.equal(review.properties.provider.const,'github-cookie');
 assert.equal(review.properties.protocol.const,'openriamap-review-v1');
 assert.ok(review.required.includes('serverReferences'));
+
+// Verify the compiler independently of Pipeline, including its source inventory.
+const {execFileSync}=await import('node:child_process');
+const {mkdtempSync,rmSync}=await import('node:fs');
+const {join}=await import('node:path');
+const {tmpdir}=await import('node:os');
+const dir=mkdtempSync(join(tmpdir(),'ria-compiler-'));
+try {
+ const out=join(dir,'producer');
+ const pin=read('scripts/ria/browse.lock.json');
+ const textHash=(p:string)=>createHash('sha256').update(readFileSync(p,'utf8').replaceAll('\r\n','\n')).digest('hex');
+ assert.equal(pin.build,textHash('scripts/ria/build-browse.mjs'));
+ assert.equal(pin.lock,textHash('package-lock.json'));
+ assert.equal(pin.release,relay.validationRelease);
+ execFileSync(process.execPath,['scripts/ria/build-browse.mjs',out]);
+ assert.equal(hash(join(out,'browse.cjs')),pin.compiler);
+ assert.equal(hash(join(out,'manifest.json')),pin.manifest);
+ assert.equal(Object.keys(read(join(out,'manifest.json')).sources).length,pin.inputs);
+} finally {rmSync(dir,{recursive:true,force:true})}

@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {fetchFormalObject} from '../Rules/data/formalObjectAccess';
+import {readFormalReleaseSet} from '../Rules/data/formalReleaseReader';
+import {FormalObjectError,fetchFormalObject} from '../Rules/data/formalObjectAccess';
 import {getRuleDataSourceSnapshot} from '../Rules/data/formalDataSourceRuntime';
 import type {ReviewReleaseProgress} from './contracts';
 
@@ -29,11 +30,30 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
    try{
     const source=getRuleDataSourceSnapshot(undefined,'formal-cos');
     if(source.sourceId!=='formal-cos'||source.objectLayout!=='cos-release-v2')throw Error();
-    const r=await fetchFormalObject<Report>(source,'browse/v1/releases/'+id+'.json',{signal:controller.signal});
+    const signal=controller.signal;
+    const view=async()=>fetchFormalObject<Report>(source,'browse/v1/releases/'+id+'.json',{signal})
+      .catch(error=>{if(error instanceof FormalObjectError&&error.status===404)return undefined;throw error});
+    let r=await view();
+    // A rapid second publication may win before the timer has seen the first.
+    // Only a validated, strictly newer set can settle a missing operation.
+    if((!r||r.operation===id&&r.state!=='verified'&&r.state!=='superseded')&&progress?.formalVersion){
+      const latest=await readFormalReleaseSet({source,fetchJson:key=>fetchFormalObject(source,key,{signal})});
+      if(latest.releaseId!==id&&(latest.formalVersion??0)>progress.formalVersion){
+        r=await view();
+        if(!r||r.operation===id&&r.state!=='verified'){
+          if(!controller.signal.aborted){
+            setUnknown(false);setJob({format:'browse-job/1',operation:id,state:'superseded',worlds:[]});
+            if(pendingBrowse()===id)rememberRelease(null);
+          }
+          return;
+        }
+      }
+    }
+    if(!r)throw Error();
     if(r.format!=='browse-job/1'||r.operation!==id||!Array.isArray(r.worlds)||!r.worlds.length||!Object.prototype.hasOwnProperty.call(steps,r.state)||
       new Set(r.worlds.map(v=>v.target?.world)).size!==r.worlds.length||
       !r.worlds.every(v=>typeof v.target?.world==='string'&&!!v.target.world&&Object.prototype.hasOwnProperty.call(steps,v.state)&&
-       (r.state!=='verified'||v.state==='verified'&&/^[a-f0-9]{64}$/.test(v.output?.manifest?.sha256??''))))throw Error();
+       (r?.state!=='verified'||v.state==='verified'&&/^[a-f0-9]{64}$/.test(v.output?.manifest?.sha256??''))))throw Error();
     if(controller.signal.aborted)return;
     setJob(r);setUnknown(false);
     if(['verified','superseded'].includes(r.state)){if(pendingBrowse()===id)rememberRelease(null);return}
@@ -41,7 +61,7 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
    timer=window.setTimeout(check,5000);
   }
   void check();return ()=>{controller.abort();window.clearTimeout(timer)};
- },[required,ready,id,attempt]);
+ },[required,ready,id,attempt,progress?.formalVersion]);
  if(!ready||!tracked)return null;
  if(!required)return <p role="status">本次无需生成浏览成品。</p>;
  const current=job?.operation===id&&!unknown?job:null;

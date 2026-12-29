@@ -34,8 +34,8 @@ export type FormalConfiguration = {
   gallery?: ProjectGallery;
 };
 // The reader may advance before an authorized release of the RIA validator.
-export const ADOPTED_PUBLICATION_CONTRACT = 27;
-export const CONFIGURATION_RULES_VERSION = 'cairnmap-c27-production-5';
+export const ADOPTED_PUBLICATION_CONTRACT = 28;
+export const CONFIGURATION_RULES_VERSION = 'cairnmap-c28-production-1';
 const preferenceKey = 'cairnmap:project-asset-source:v1:' + webBaseline.projectId;
 type SourcePreference = { source: ProjectAssetSource; confirmed?: string };
 function readPreference(): SourcePreference {

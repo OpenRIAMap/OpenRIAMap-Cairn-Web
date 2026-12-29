@@ -147,3 +147,6 @@ docs/90_roadmap-and-history/runtime-v32-production-promotion-20261017/*.log text
 /project-config/packages/openriamap-ria/environment/sourceLinkModes.json text eol=lf
 /project-config/packages/openriamap-ria/environment/worlds.json text eol=lf
 /src/core/audit/contributionContract.mjs text eol=lf
+/scripts/ria/frozen/*.json text eol=lf
+/vendor/configuration-r11/* text eol=lf
+/.cairn/ria-integrated.json text eol=lf

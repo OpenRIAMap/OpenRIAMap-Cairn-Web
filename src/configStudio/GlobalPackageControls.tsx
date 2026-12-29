@@ -167,6 +167,12 @@ export function GlobalPackageControls({ config, validationBaseline, records = []
     if(!submitted||!valid||!server?.jobId||confirmation.current===server.jobId)throw Error('OBSERVE_OR_RESUME');
     await verifyUploadBaseline();
     if(submitted!==candidate.current||submitted.generation!==getWorkspaceState().generation)throw Error('CANDIDATE_STALE');
+    if(submitted.config.contractRevision>=28){
+      const binding=server.differences?.binding;
+      if(!binding||binding.base!==base?.configSha256||binding.manifest!==base?.manifestSha256||
+         binding.snapshot!==submitted.snapshotHash||binding.archive!==submitted.archiveHash||
+         binding.rules!==CONFIGURATION_RULES_VERSION)throw Error('预检差异与正式基线或当前稿件不符，请重新预检');
+    }
     confirmation.current=server.jobId;
     const result=await command('confirm',{jobId:server?.jobId,receipt:server?.receipt,requestId:candidate.current?.requestId,warningsAccepted});
     if(result.jobId&&result.jobId!==server.jobId)throw Error('RECEIPT_MISMATCH');

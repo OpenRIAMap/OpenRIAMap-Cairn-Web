@@ -60,6 +60,9 @@ jobs:
           fi
           git show "$ref:scripts/ci/core-trust.mjs" > "$RUNNER_TEMP/core-trust.mjs"
           node "$RUNNER_TEMP/core-trust.mjs" "$base"
+          integrated="5e7a126211d1d32b6021f493b8f8d1b35007ece7"
+          git show "$integrated:scripts/ci/integrated-trust.mjs" > "$RUNNER_TEMP/integrated-trust.mjs"
+          node "$RUNNER_TEMP/integrated-trust.mjs" "$base" "$integrated"
       - run: node scripts/ci/ci.mjs validate
       - id: plan
         run: node scripts/ci/ci.mjs plan

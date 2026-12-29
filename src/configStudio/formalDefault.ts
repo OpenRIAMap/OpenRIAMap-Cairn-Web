@@ -25,23 +25,31 @@ export async function fetchFormalDefault(){
  const value=await readLatestVerifiedFormalConfiguration();
  if(!value.config.studioAuthoring)return value;
  if(isOfflineMode())throw Error('请打开已保存的工作区或完整离线配置包，保留原稿');
+ return readAuthoringMaterial(value);
+}
+export async function readAuthoringMaterial(value:FormalConfiguration, signal?:AbortSignal){
  const {identity}=value;
+ const deadline=(ms:number)=>signal?AbortSignal.any([signal,AbortSignal.timeout(ms)]):AbortSignal.timeout(ms);
  if(value.source==='cos'){
   const prefix=projectAssetsReadRoot()+'/configuration/studio/'+identity.manifestSha256+'/';
   return restoreFormalEditor(value,async key=>{
-   const response=await fetch(prefix+key,{cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(15000)});
+   const response=await fetch(prefix+key,{cache:'no-store',redirect:'error',credentials:'omit',signal:deadline(15000)});
    if(!response.ok)throw Error('配套编辑资料读取失败 '+response.status);
    const bytes=new Uint8Array(await response.arrayBuffer());
    if(bytes.length>24*1024*1024)throw Error('配套编辑资料过大');
    return bytes;
   });
  }
- const response=await fetch('/configuration/releases/'+identity.configSha256+'/package.zip',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000)});
+ const response=await fetch('/configuration/releases/'+identity.configSha256+'/package.zip',{cache:'no-store',redirect:'error',signal:deadline(30000)});
  if(!response.ok)throw Error('同源完整包未就绪，保留原工作区');
+ if(Number(response.headers.get('content-length'))>67108864)throw Error('正式包过大');
  const archive=new File([await response.blob()],'package.zip');
+ if(archive.size>67108864)throw Error('正式包过大');
  const {readConfigPackage}=await import('./package');
  await readConfigPackage(archive);
  const zip=await (await import('jszip')).default.loadAsync(await archive.arrayBuffer());
+ const body=await zip.file('config.json')!.async('uint8array');
+ if(await hash(body)!==identity.configSha256)throw Error('同源配置包与当前配置不一致');
  return restoreFormalEditor(value,path=>zip.file(path)!.async('uint8array'));
 }
 export async function fetchFormalDefaultConfig(){return (await fetchFormalDefault()).config;}
