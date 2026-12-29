@@ -5,6 +5,7 @@ import {reviewEndpoint,worldUsesSharedInterfaces} from '@/core/project/applicati
 import type {ReviewAuthSessionState} from '@/components/Review/auth';
 
 export type DataSyncJob={jobId:string;sequence:number;trigger:'manual'|'daily';actor:{principalId:string;role:string};state:string;
+ recovery?:'retry'|'continuation'|'checking'|'attention';
  retryBlocked?:string;takeoverBy?:string;
  syncTarget?:'data'|'web';web?:{deploymentId?:string;commitSha?:string;state:string;verifiedAt?:string};project?:{configuration:{revision:number};gallerySha256:string};requestedAt:string;scheduledFor:string|null;executionStartedAt:string|null;snapshotCapturedAt:string|null;
  target:{releaseId:string;publicationVersion:number;indexRevision:number;worlds:Array<{worldId:string;worldVersion:number;bindingRevision:number}>}|null;
@@ -30,3 +31,14 @@ export async function dataSyncCommand<T>(worldId:string,request:Record<string,un
  return await readJsonResponse(response,'sync',write) as T;
 }
 export const dataSyncState=(state:string)=>({queued:webMessage('web.dataSnapshotSync.fe0aaa98b938'),capturing:webMessage('web.dataSnapshotSync.53adfe87b7f4'),running:webMessage('web.dataSnapshotSync.01679253dade'),'retry-wait':webMessage('web.dataSnapshotSync.8c29ec91c89f'),reconciling:webMessage('web.dataSnapshotSync.92046a01f3fa'),completed:webMessage('web.dataSnapshotSync.04062edb583b'),'completed-no-change':webMessage('web.dataSnapshotSync.e9321d71968b'),failed:webMessage('web.dataSnapshotSync.336e8460fd28')} as Record<string,string>)[state]??state;
+
+// Older dispatchers do not supply recovery. Only use known public states,
+// never interpret a server error string as an instruction to repeat a write.
+export function syncRecovery(job:Pick<DataSyncJob,'state'|'recovery'|'retryBlocked'|'errorCategory'>){
+ if(job.state==='completed'||job.state==='completed-no-change')return;
+ if(job.state==='failed'||job.retryBlocked||job.errorCategory==='web-authorization'||job.recovery==='attention')return 'attention';
+ if(job.state==='reconciling'||job.errorCategory==='ref-uncertain')return 'checking';
+ if(job.state!=='retry-wait')return;
+ if(job.recovery==='retry'||job.recovery==='continuation')return job.recovery;
+ return ['continuation','maintenance','web-deployment'].includes(job.errorCategory??'')?'continuation':'retry';
+}

@@ -1,7 +1,8 @@
 import {OID_PROTOCOL,parseFeatureOid} from '../../../core/project/featureIdentity';
 import {getFormalConfiguration} from '../../../configRuntime/formalConfiguration';
 import {getRuntimeConfiguration} from '../../../configRuntime/runtimeDataView';
-import {check,consume,generator,identity,pathOf,type Ref,type Target} from '../../../hosts/ria/browseWire';
+import {check,consume,generator,pathOf,type Target} from '../../../hosts/ria/browseWire';
+import {assertEntry,browseTargetPath,type TargetEntry} from './browseTarget';
 import {indexBrowse} from '../../../hosts/ria/browseIndex';
 import {fetchFormalObject,formalObjectLayout} from './formalObjectAccess';
 import type {FormalWorldRelease} from './formalReleaseReader';
@@ -40,15 +41,15 @@ export async function readProduct(s:Source,world:string,r:FormalWorldRelease,sig
  const expected:Target={world,project:f.projectId,group:s.resourceGroupId??'default',release:r.releaseId,content:r.contentSha256!,
   version:r.formalVersion!,binding:r.bindingRevision!,config:f.configSha256,gallery:formal.gallery?.sha256??'',
   contract:f.contractRevision,revision:f.revision,count:Number(r.worldManifest.featureCount),generator};
- const fingerprint=identity(expected);
- const pointer=()=>fetchFormalObject<{format:string,target:Target,manifest:Ref}>(s,'browse/v1/current/'+world+'.json',{signal,timeoutMs:4000});
+ const key=await browseTargetPath(expected);
+ const pointer=()=>fetchFormalObject<TargetEntry>(s,key,{signal,timeoutMs:4000});
  const first=await pointer();
- check(first.format==='browse-current/1'&&identity(first.target)===fingerprint,'target');
+ assertEntry(first,expected);
  const prepared=await consume(expected,first.manifest,ref=>fetchFormalObject(s,pathOf(ref),{
   signal,immutablePart:ref.sha256!==first.manifest.sha256,integrity:{sha256:ref.sha256,byteLength:ref.bytes}}));
  const last=await pointer();
- check(last.format===first.format&&last.manifest.sha256===first.manifest.sha256&&identity(last.target)===fingerprint&&
-  getFormalConfiguration()===formal&&getRuntimeConfiguration()===runtime,'changed');
+ assertEntry(last,expected,first.manifest);
+ check(getFormalConfiguration()===formal&&getRuntimeConfiguration()===runtime&&chosenMode(s)==='product','changed');
  signal.throwIfAborted();
  if(r.worldManifest.identityProtocol===OID_PROTOCOL){
   const ids=prepared.rows.map(row=>row.OID),prefixes=new Set(ids.map(id=>parseFeatureOid(id)?.prefix));

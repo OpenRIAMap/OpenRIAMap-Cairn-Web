@@ -7,12 +7,15 @@ import {SettingsDisclosure,SettingsSection} from './SettingsSection';
 import AppButton from '@/components/ui/AppButton';
 import {ConfigDialog} from '@/configStudio/ConfigDialog';
 import {requireBusinessConfiguration} from '@/configRuntime/businessConfiguration';
-import {dataSyncCommand,dataSyncState,type DataSyncJob,type DataSyncStatus} from './dataSnapshotSync';
+import {dataSyncCommand,dataSyncState,syncRecovery,type DataSyncJob,type DataSyncStatus} from './dataSnapshotSync';
 
 const time=(value:string|null|undefined)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'—';
-function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded bg-slate-50 p-3 text-xs [overflow-wrap:anywhere]">
+function Job({job}:{job:DataSyncJob}){
+ const recovery=syncRecovery(job);
+ return <div className="space-y-1 rounded bg-slate-50 p-3 text-xs [overflow-wrap:anywhere]">
  <p className="font-semibold">{job.syncTarget==='web'?webMessage('web.GitHubDataSyncSettings.efd131f03b6b'):webMessage('web.GitHubDataSyncSettings.473888b3aa7b')} · #{job.sequence} · {job.trigger==='daily'?webMessage('web.GitHubDataSyncSettings.3f31cab186fd'):webMessage('web.GitHubDataSyncSettings.962f41ef825b')} · {dataSyncState(job.state)}</p>
  <p>{webMessage('web.GitHubDataSyncSettings.a59ee283a941')}{time(job.requestedAt)}{webMessage('web.GitHubDataSyncSettings.d5b5e3f33661')}{job.actor.principalId}</p>
+ {recovery?<p role="status" className={recovery==='attention'?'text-amber-800':'font-medium'}>{text('sync.'+recovery)}</p>:null}
  {job.takeoverBy?<p>{text('sync.by',{operator:job.takeoverBy})}</p>:null}
  {job.retryBlocked?<p role="status">{text(job.retryBlocked==='data-sync-target-superseded'?'sync.superseded':'sync.unproven')}</p>:null}
  {job.scheduledFor?<p>{webMessage('web.GitHubDataSyncSettings.55ccad7f1585')}{time(job.scheduledFor)}</p>:null}
@@ -25,7 +28,7 @@ function Job({job}:{job:DataSyncJob}){return <div className="space-y-1 rounded b
  {job.progress&&typeof job.progress.files==='number'?<p>{text('sync.metrics',{files:job.progress.files,reused:job.progress.reused??'—',uploaded:job.progress.uploaded??'—',bytes:job.progress.readBytes??'—'})}</p>:null}
  {job.progress?.indexRepair?<p>{text('sync.repair')}</p>:null}
  {job.completedAt?<p>{webMessage('web.GitHubDataSyncSettings.57600358606f')}{time(job.completedAt)}</p>:null}
- {!job.retryBlocked&&job.errorCategory!=='web-authorization'&&(job.errorCategory||job.error)?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?webMessage('web.GitHubDataSyncSettings.437a32b6d6f2'):job.errorCategory} · {job.error}</p>:null}
+ {!recovery&&!job.retryBlocked&&job.errorCategory!=='web-authorization'&&(job.errorCategory||job.error)?<p role="status" className={job.state==='failed'?'text-red-700':'text-amber-800'}>{job.errorCategory==='continuation'?webMessage('web.GitHubDataSyncSettings.437a32b6d6f2'):job.errorCategory} · {job.error}</p>:null}
  </div>;}
 
 /** Mounted only for an authenticated maintainer in this service's source group.

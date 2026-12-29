@@ -14,6 +14,16 @@ for scenario in ['scenario=reviewer','scenario=admin','scenario=anonymous','scen
  assert not b.evaluate("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('管理员设置'))"),scenario
  assert b.evaluate('window.dataSyncFixture.calls.length')==0,scenario
  checks.append({'scenario':scenario,'hidden':True,'remoteRequests':0});b.call('Page.close');b.ws.close()
+for phase,label in [('retry','等待自动重试'),('continuation','等待下一轮续作'),('checking','正在核对写入结果'),('attention','需要维护者介入')]:
+ b=page('scenario=recovery&phase='+phase)
+ b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
+ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.wait("document.body.innerText.includes("+json.dumps(label)+")")
+ assert b.evaluate("window.dataSyncFixture.calls.every(c=>['inspect','progress'].includes(c.request.action))")
+ assert not b.errors,b.errors
+ b.screenshot('mirror-'+phase+'.png')
+ checks.append({'scenario':phase,'readOnly':True})
+ b.call('Page.close');b.ws.close()
 b=page('scenario=lock')
 b.click('管理员设置');b.click('上传锁')
 b.wait("document.body.innerText.includes('开启上传锁')")

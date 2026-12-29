@@ -4,9 +4,8 @@ import {FormalObjectError,fetchFormalObject} from '../Rules/data/formalObjectAcc
 import {getRuleDataSourceSnapshot} from '../Rules/data/formalDataSourceRuntime';
 import type {ReviewReleaseProgress} from './contracts';
 
-type Report={format:string;operation:string;state:string;worlds:Array<{
- target:{world:string};state:string;reused?:boolean;completed?:string[];counts?:Record<string,number>;
- output?:{manifest?:{sha256:string}}}>};
+import {verifyPublished,type BrowseReport as Report,type TargetEntry} from '../Rules/data/browseTarget';
+import {text} from '../../i18n/web';
 const steps:Record<string,string>={pending:'等待生成',generating:'正在生成',verifying:'校验、启用和回读',
  verified:'已核验',superseded:'已被后续版本取代',failed:'成品未就绪','waiting-archive':'等待归档'};
 const labels:Record<string,string>={map:'地图',search:'搜索',rail:'铁路',road:'道路',teleport:'传送',links:'接驳索引'};
@@ -25,7 +24,7 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
  useEffect(()=>{
   if(!required||!ready||!/^[a-z0-9-]{3,80}$/.test(id))return;
   rememberRelease(id);
-  const controller=new AbortController();let timer=0;
+  const controller=new AbortController();let timer=0,sequence=-1;
   async function check(){
    try{
     const source=getRuleDataSourceSnapshot(undefined,'formal-cos');
@@ -33,27 +32,41 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
     const signal=controller.signal;
     const view=async()=>fetchFormalObject<Report>(source,'browse/v1/releases/'+id+'.json',{signal})
       .catch(error=>{if(error instanceof FormalObjectError&&error.status===404)return undefined;throw error});
-    let r=await view();
-    // A rapid second publication may win before the timer has seen the first.
-    // Only a validated, strictly newer set can settle a missing operation.
-    if((!r||r.operation===id&&r.state!=='verified'&&r.state!=='superseded')&&progress?.formalVersion){
-      const latest=await readFormalReleaseSet({source,fetchJson:key=>fetchFormalObject(source,key,{signal})});
-      if(latest.releaseId!==id&&(latest.formalVersion??0)>progress.formalVersion){
-        r=await view();
-        if(!r||r.operation===id&&r.state!=='verified'){
-          if(!controller.signal.aborted){
-            setUnknown(false);setJob({format:'browse-job/1',operation:id,state:'superseded',worlds:[]});
-            if(pendingBrowse()===id)rememberRelease(null);
-          }
-          return;
-        }
+    const latestSet=()=>readFormalReleaseSet({source,fetchJson:key=>fetchFormalObject(source,key,{signal})});
+    const r=await view(),latest=await latestSet();
+    if(latest.releaseId!==id){
+      if(!progress?.formalVersion||(latest.formalVersion??0)<=progress.formalVersion)throw Error();
+      if(!signal.aborted){
+        setUnknown(false);setJob({format:'browse-job/1',operation:id,sequence:0,state:'superseded',worlds:[]});
+        if(pendingBrowse()===id)rememberRelease(null);
       }
+      return;
     }
-    if(!r)throw Error();
+    if(!r||!Number.isSafeInteger(r.sequence)||r.sequence<0||r.sequence<sequence||
+      (progress?.formalVersion&&latest.formalVersion!==progress.formalVersion))throw Error();
     if(r.format!=='browse-job/1'||r.operation!==id||!Array.isArray(r.worlds)||!r.worlds.length||!Object.prototype.hasOwnProperty.call(steps,r.state)||
       new Set(r.worlds.map(v=>v.target?.world)).size!==r.worlds.length||
-      !r.worlds.every(v=>typeof v.target?.world==='string'&&!!v.target.world&&Object.prototype.hasOwnProperty.call(steps,v.state)&&
+      !r.worlds.every(v=>typeof v.target?.world==='string'&&!!v.target.world&&(!v.completed||Array.isArray(v.completed))&&(!v.counts||Object.values(v.counts).every(Number.isSafeInteger))&&Object.prototype.hasOwnProperty.call(steps,v.state)&&
        (r?.state!=='verified'||v.state==='verified'&&/^[a-f0-9]{64}$/.test(v.output?.manifest?.sha256??''))))throw Error();
+    sequence=r.sequence;
+    if(r.state==='verified'){
+      await verifyPublished(r,latest,key=>fetchFormalObject<TargetEntry>(source,key,{signal}));
+      const [after,c,g]=await Promise.all([latestSet(),
+        fetchFormalObject<{identity:{projectId:string;configSha256:string;revision:number;contractRevision:number}}>(source,'current/configuration.json',{signal}),
+        fetchFormalObject<{sha256:string}>(source,'current/project-gallery.json',{signal})]);
+      const t=r.worlds[0].target;
+      if(JSON.stringify(after)!==JSON.stringify(latest)||t.project!==c.identity.projectId)throw Error();
+      // A later configuration has a distinct refresh operation. Never attach
+      // the old release's success to that refresh.
+      if(t.config!==c.identity.configSha256||t.gallery!==g.sha256||t.revision!==c.identity.revision||t.contract!==c.identity.contractRevision){
+        if(!(c.identity.revision>t.revision))throw Error();
+        if(!signal.aborted){
+          setUnknown(false);setJob({...r,state:'superseded',worlds:[],recovery:undefined});
+          if(pendingBrowse()===id)rememberRelease(null);
+        }
+        return;
+      }
+    }
     if(controller.signal.aborted)return;
     setJob(r);setUnknown(false);
     if(['verified','superseded'].includes(r.state)){if(pendingBrowse()===id)rememberRelease(null);return}
@@ -68,9 +81,11 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
  return <div role="status" className="space-y-1 rounded border p-2 text-xs">
   <strong>{current?.state==='verified'?'发布成功 · 成品已回读':'正式数据已生效，归档完成'}</strong>
   <p>{current?steps[current.state]:unknown?'等待生成或状态暂时不可用':'正在查询成品状态'}</p>
+  {current?.recovery&&['continuation','checking','retry','attention'].includes(current.recovery)&&
+    <p>{text('browse.'+current.recovery)} {current.nextAttemptAt&&new Date(current.nextAttemptAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</p>}
   {current?.worlds.map(r=><div key={r.target.world}>{r.target.world} · {r.reused?'复用 · ':''}{steps[r.state]}
    <div>{Object.entries(labels).map(([k,v])=>v+(r.counts?.[k]??(r.completed?.includes(k)?' ✓':' …'))).join(' · ')}</div></div>)}
-  {current?.state!=='verified'&&current?.state!=='superseded'&&<p>无需重复批准或发布。任务中断后由成品服务单独续作。
+  {current?.state!=='verified'&&current?.state!=='superseded'&&<p>无需重复批准或发布。成品生成与正式发布分开处理。
    <button type="button" className="underline" onClick={()=>retry(n=>n+1)}>重新查询</button></p>}
  </div>
 }

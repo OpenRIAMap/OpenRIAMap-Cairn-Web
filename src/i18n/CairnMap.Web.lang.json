@@ -352,6 +352,38 @@
       "zh": "已确认接管，执行进度请查看原任务。",
       "en": "Takeover confirmed. Check the original task for progress."
     },
+    "sync.retry": {
+      "zh": "等待自动重试 · 保留原任务，无需再次请求",
+      "en": "Waiting for automatic retry. No new request is needed."
+    },
+    "sync.continuation": {
+      "zh": "等待下一轮续作 · 已保存进度",
+      "en": "Waiting for the next run. Progress saved."
+    },
+    "sync.checking": {
+      "zh": "正在核对写入结果 · 仅回读，请勿重复提交",
+      "en": "Checking the write result. Read only. Do not resubmit."
+    },
+    "sync.attention": {
+      "zh": "需要维护者介入 · 请先核对原任务和目标分支",
+      "en": "Maintainer attention required. Check the original task and branch first."
+    },
+    "browse.retry": {
+      "zh": "等待自动重试 · 保留已完成的世界",
+      "en": "Waiting for automatic retry. Completed worlds retained."
+    },
+    "browse.continuation": {
+      "zh": "等待下一轮续作 · 可继续使用正式数据",
+      "en": "Waiting for the next run. Formal data remains available."
+    },
+    "browse.checking": {
+      "zh": "正在核对写入结果 · 请勿重新发布",
+      "en": "Checking the write result. Do not republish."
+    },
+    "browse.attention": {
+      "zh": "需要维护者介入 · 请核对成品任务，勿重新发布",
+      "en": "Maintainer attention required. Check the browse job. Do not republish."
+    },
     "sync.by": {
       "zh": "接管维护者 {operator}",
       "en": "Accepted by {operator}"
