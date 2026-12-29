@@ -1,9 +1,9 @@
 {
   "format": "ria-browse-pin/1",
   "release": "01ee0e338665c0fdc99a4749c5bd04aa8c7a0081d5b6138009c2f250f7ae4838",
-  "build": "8b4420c1d561287e6bfa53ec2b2424d9492e1073d138662b82b77e3c4a966327",
+  "build": "64b355d6ba83419e3eafd13a958a19a04fd1aa75577cb1ca54cea76321a9e218",
   "lock": "00f87c6ee9e8433f5a68ac0cae354092127e9b032664a74a68c3dff0d4bbc880",
-  "compiler": "e2bec38193e15b241891b6175d6aa106c8f7c058896fe767f96ed5ca7ffbeae3",
-  "manifest": "361afd33d54e02ef86552b830bf4385645ce9ce4ff562ba70257f3fd35cd764f",
-  "inputs": 234
+  "compiler": "1bf3b5a8f8ab1c6c98c4b317ed28d2c425e56658923f9e38f988bbfae13ae91f",
+  "manifest": "f89c883c4dd7befe081422e68778e7d2b5bd30dc7661f5feb48e44a35d4c9dc6",
+  "inputs": 235
 }

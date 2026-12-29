@@ -12,7 +12,10 @@ const sources={};
 for(const k of Object.keys(result.metafile.inputs).sort()){
  if(k==='<define:import.meta.env>')continue;
  if(k.startsWith('..')||k.startsWith('/'))throw Error('producer-source');
- sources[k]=sha(readFileSync(join(base,k)));
+ // Pin tracked text in the repository's LF representation. Dependency
+ // bytes come from the locked installation and are verified unchanged.
+ const content=readFileSync(join(base,k));
+ sources[k]=sha(k.startsWith('node_modules/')?content:content.toString('utf8').replaceAll('\r\n','\n'));
 }
 const b=result.outputFiles[0].contents;
 mkdirSync(out);
