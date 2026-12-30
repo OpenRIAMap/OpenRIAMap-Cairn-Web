@@ -44,6 +44,59 @@ b.wait("document.body.innerText.includes('此后状态又发生变化') && docum
 assert not b.errors,b.errors
 checks.append({'scenario':'lock-later','confirmedEarlierVersion':True})
 b.call('Page.close');b.ws.close()
+b=page('scenario=lock-timeout')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('开启上传锁')")
+b.click('开启上传锁');b.click('确认')
+b.wait("document.body.innerText.includes('原请求尚未确认')")
+assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent==='开启上传锁').disabled")
+assert not b.evaluate("document.body.innerText.includes('已回读确认')")
+checks.append({'scenario':'lock-timeout','noFalseLock':True})
+b.call('Page.close');b.ws.close()
+for scenario in ['pending','other-device','bad-reply']:
+ b=page('scenario='+scenario)
+ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.wait("document.body.innerText.includes('当前执行与排队')")
+ if scenario!='other-device':b.click('数据同步')
+ if scenario=='bad-reply':
+  b.wait("document.body.innerText.includes('尚未取得有效的任务序号')")
+  assert not b.evaluate("document.body.innerText.includes('已入队 #')")
+ else:
+  b.wait("document.body.innerText.includes('待确认，请勿重复提交')",16)
+  b.screenshot('data-sync-'+scenario+'.png')
+  assert not b.evaluate("document.body.innerText.includes('已入队 #')")
+  assert b.evaluate("[...document.querySelectorAll('button')].find(e=>e.textContent.includes('数据同步')&&!e.textContent.includes('查看')).disabled")
+  b.evaluate('window.dataSyncFixture.settle();true')
+  b.wait("document.body.innerText.includes('已入队 #2')",16)
+ calls=b.evaluate("window.dataSyncFixture.calls.map(c=>c.request)")
+ writes=[r for r in calls if r['action']!='inspect']
+ assert len(writes)==(0 if scenario=='other-device' else 1),calls
+ if scenario=='pending':assert any(r.get('requestId')==writes[0]['requestId'] for r in calls if r['action']=='inspect')
+ assert not b.errors,b.errors
+ checks.append({'scenario':scenario,'writes':len(writes),'lookupOnly':True})
+ b.call('Page.close');b.ws.close()
+for scenario in ['reject','retry-reject']:
+ b=page('scenario='+scenario)
+ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.wait("document.body.innerText.includes('当前执行与排队')")
+ if scenario=='reject':b.click('数据同步')
+ else:
+  b.click('最近任务');b.click('重试本次同步')
+ b.wait("document.body.innerText.includes('HTTP 409')")
+ b.wait("[...document.querySelectorAll('button')].some(e=>e.textContent==='配置同步'&&!e.disabled)")
+ assert not b.evaluate("document.body.innerText.includes('下次重试将使用同一请求身份')")
+ writes=b.evaluate("window.dataSyncFixture.calls.map(c=>c.request).filter(r=>r.action!=='inspect')")
+ assert len(writes)==1 and writes[0]['requestId']
+ checks.append({'scenario':scenario,'noAutoReplay':True,'otherActionEnabled':True})
+ assert not b.errors,b.errors
+ b.call('Page.close');b.ws.close()
+b=page('scenario=lock-ordered')
+b.click('管理员设置');b.click('上传锁')
+b.wait("document.body.innerText.includes('old-pending-manual')")
+assert not b.evaluate("document.body.innerText.includes('解除该等待项')")
+assert not b.errors,b.errors
+checks.append({'scenario':'ordered-mirror','manualClearBlocked':True})
+b.call('Page.close');b.ws.close()
 for scenario in ['maintainer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")

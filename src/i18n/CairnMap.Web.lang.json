@@ -20696,6 +20696,34 @@
       "zh": "该任务当前不可重试，请先核对进度。",
       "en": "Check the job status before retrying."
     },
+    "sync.unconfirmed": {
+      "zh": "尚未取得有效的任务序号。请按原请求号核对。",
+      "en": "No valid job number yet. Check the original request."
+    },
+    "sync.admission.pending": {
+      "zh": "请求 {id} 待确认，请勿重复提交。",
+      "en": "Request {id} is awaiting confirmation. Do not submit again."
+    },
+    "sync.admission.queued": {
+      "zh": "请求 {id} 已入队 #{number}。",
+      "en": "Request {id} is queued as #{number}."
+    },
+    "sync.admission.complete": {
+      "zh": "请求 {id} 已完成 #{number}。",
+      "en": "Request {id} completed as #{number}."
+    },
+    "sync.admission.failed": {
+      "zh": "请求 {id} 的任务 #{number} 未成功，请查看任务详情。",
+      "en": "Job #{number} for request {id} failed. Check the job details."
+    },
+    "sync.admission.accepted": {
+      "zh": "原接管请求 {id} 已确认。",
+      "en": "Takeover request {id} is confirmed."
+    },
+    "sync.admission.rejected": {
+      "zh": "请求 {id} 未受理，请核对维护状态和任务详情。",
+      "en": "Request {id} was declined. Check maintenance and job details."
+    },
     "sync.backlog": {
       "zh": "延后日期 {first} 至 {last}",
       "en": "Deferred dates from {first} to {last}"

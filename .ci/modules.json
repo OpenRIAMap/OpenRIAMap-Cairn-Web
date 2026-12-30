@@ -152,7 +152,8 @@
         "api/_networkDiagnostic.mjs",
         "api/configuration.mjs",
         "api/review-control.mjs",
-        "bounded-read-retry-no-write-replay"
+        "bounded-read-retry-no-write-replay",
+        "sync-original-id-inspect-and-retry"
       ],
       "modules": [
         "review"
@@ -6167,7 +6168,9 @@
         "browse-target-v2-release-verification",
         "src/components/Rules/data/browseTarget.ts",
         "sync-recovery-states",
-        "src/components/Settings/dataSnapshotSync.ts"
+        "src/components/Settings/dataSnapshotSync.ts",
+        "sync-admission-valid-sequence",
+        "browse-six-groups-complete-readback"
       ],
       "modules": [
         "review",
@@ -6205,7 +6208,12 @@
         "sync-peer-status-and-fixed-actions",
         "sync-configuration-role-and-retry-target",
         "src/components/Settings/UploadLock.tsx",
-        "src/components/Settings/SettingsPanel.tsx"
+        "src/components/Settings/SettingsPanel.tsx",
+        "sync-pending-receipt-and-other-device",
+        "sync-reject-empty-accepted-reply",
+        "sync-definitive-rejection-unblocks-actions",
+        "lock-pending-do-not-repeat",
+        "lock-ordered-receipts-protected"
       ],
       "modules": [
         "review",
@@ -6214,12 +6222,12 @@
       "shard": "browser-review-cache-resources",
       "baseline": false,
       "fixture": "local SettingsPanel fixture with fake COS sync ports, isolated profile; no production writes",
-      "expectedSeconds": 65,
+      "expectedSeconds": 120,
       "timeoutSeconds": 180,
       "artifacts": [
         ".ci-results/browser/"
       ],
-      "timingEvidence": "2026-12-22 local isolated Chrome, Node 24: all lifecycle and both idempotent sync action scenarios passed in 43.05 seconds. Budget includes headroom for CI browser startup.",
+      "timingEvidence": "2026-12-30 Windows isolated Chrome 159 and Node 24. Measured 97.99 s for 25 checks including real response loss, receipt polling and cross-device refresh. Preserve polling and lifecycle coverage.",
       "longScenarioReason": "Retain real polling observations across minimize, close and logout, alongside both idempotent sync actions.",
       "workingDirectory": ".",
       "fullRequired": true

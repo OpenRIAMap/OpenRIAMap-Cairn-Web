@@ -7,8 +7,12 @@ import {SettingsDisclosure,SettingsSection} from './SettingsSection';
 import AppButton from '@/components/ui/AppButton';
 import {ConfigDialog} from '@/configStudio/ConfigDialog';
 import {requireBusinessConfiguration} from '@/configRuntime/businessConfiguration';
-import {dataSyncCommand,dataSyncState,syncRecovery,type DataSyncJob,type DataSyncStatus} from './dataSnapshotSync';
+import {admissionState,admittedSequence,dataSyncCommand,dataSyncState,syncRecovery,type DataSyncJob,type DataSyncStatus} from './dataSnapshotSync';
 
+function rejected(error:unknown){
+ const response=error as {status?:number;uncertain?:boolean};
+ return !response?.uncertain&&[400,401,403,404,409,423,429].includes(response?.status??0);
+}
 const time=(value:string|null|undefined)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'—';
 function Job({job}:{job:DataSyncJob}){
  const recovery=syncRecovery(job);
@@ -43,6 +47,10 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
  const [confirmation,setConfirmation]=useState<Confirmation>();
  const [submitting,setSubmitting]=useState<SyncAction>();
  const requestId=useRef<string|null>(null),enqueueLock=useRef(false),request=useRef<AbortController|null>(null),epoch=useRef(0);
+ const retryRequest=useRef<{jobId:string;requestId:string}|undefined>(undefined);
+ const reporting=useRef<string|undefined>(undefined);
+ reporting.current=requestId.current??retryRequest.current?.requestId??(confirmation?.sent?confirmation.requestId:undefined);
+ const receiptPending=status?.admissions?.some(a=>admissionState(a,status)==='pending')??false;
  const close=()=>{setConfirmation(value=>value?.sent?value:undefined);epoch.current++;request.current?.abort();setOpen(false);setMinimized(false);};
  useEffect(()=>()=>{epoch.current++;request.current?.abort();},[]);
  useEffect(()=>{
@@ -50,14 +58,26 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
    let active=true,timer:ReturnType<typeof setTimeout>;
    const poll=async()=>{
     const controller=new AbortController();request.current=controller;
-    try{const value=await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'},controller.signal);if(active)setStatus(value);}
+    try{
+      const id=reporting.current;
+      const value=await dataSyncCommand<DataSyncStatus>(worldId,id?{action:'inspect',requestId:id}:{action:'inspect'},controller.signal);
+      if(!active)return;
+      const receipt=value.admissions?.find(a=>a.requestId===id);
+      if(receipt&&id===reporting.current&&admissionState(receipt,value)!=='pending'){
+        if(requestId.current===id)requestId.current=null;
+        if(retryRequest.current?.requestId===id)retryRequest.current=undefined;
+        setConfirmation(c=>c?.requestId===id?undefined:c);
+        setMessage('');
+      }
+      setStatus(value);
+    }
     catch(error){if(active&&!controller.signal.aborted){setMessage(error instanceof Error?error.message:String(error));if((error as {status?:number}).status===401||(error as {status?:number}).status===403){setDenied(true);close();onDenied?.();}}}
     finally{if(active)timer=setTimeout(poll,document.visibilityState==='visible'?5000:60000);}
    };
    void poll();return()=>{active=false;clearTimeout(timer);request.current?.abort();};
  },[open,minimized,denied,worldId]);
  const enqueue=async(target:SyncAction)=>{
-   if (enqueueLock.current || busy || !status?.enabled || status.admissionPaused ||
+   if (receiptPending || retryRequest.current || enqueueLock.current || busy || !status?.enabled || status.admissionPaused ||
        (target === 'enqueue-web' && (!status.webSyncEnabled || !canConfigure)) ||
        (requestId.current && action.current !== target)) return;
    enqueueLock.current = true;
@@ -67,15 +87,29 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
    const generation = epoch.current;
    action.current = target;
    requestId.current ??= 'manual-' + crypto.randomUUID();
+   const original=requestId.current;
+   reporting.current=original;
+   let accepted=false;
    try{
     await requireBusinessConfiguration();
     if(generation!==epoch.current)return;
-    const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:action.current,requestId:requestId.current});
-    requestId.current=null;
+    const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:target,requestId:original});
+    const sequence=admittedSequence(result);
+    accepted=true;
+    if(requestId.current===original)requestId.current=null;
     if(generation!==epoch.current)return;
-    setMessage(webMessage('web.GitHubDataSyncSettings.64702fd73075',{value0:String(result.job.sequence)}));
-    setStatus(await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'}));
-   }catch(error){if(generation===epoch.current&&[401,403].includes((error as {status:number}).status))onDenied?.();if(generation===epoch.current)setMessage(webMessage('web.GitHubDataSyncSettings.e6e534437f41',{value0:String(error instanceof Error?error.message:String(error))}));}
+    setMessage(webMessage('web.GitHubDataSyncSettings.64702fd73075',{value0:String(sequence)}));
+    const updated=await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'});
+    if(generation===epoch.current)setStatus(updated);
+   }catch(error){
+     if(rejected(error)&&requestId.current===original)requestId.current=null;
+     if(generation!==epoch.current)return;
+     if([401,403].includes((error as {status:number})?.status)){setDenied(true);close();onDenied?.();return;}
+     const reason=error instanceof Error?error.message:String(error);
+     if(accepted)setMessage(value=>[value,reason].filter(Boolean).join(' · '));
+     else if(requestId.current===original)setMessage(webMessage('web.GitHubDataSyncSettings.e6e534437f41',{value0:reason}));
+     else setMessage(reason);
+   }
    finally{enqueueLock.current=false;setSubmitting(undefined);setBusy(false);}
  };
  const proposal=status?.takeover;
@@ -84,7 +118,7 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
  const matches=confirmation&&proposal&&current?.jobId===proposal.jobId&&confirmation.jobId===proposal.jobId&&
    confirmation.expectedOperator===proposal.operator&&confirmation.expectedVersion===status?.stateVersion;
  const accept=async()=>{
-   if(!confirmation||busy||enqueueLock.current||!canConfigure||!status?.enabled||status.admissionPaused||
+   if(!confirmation||receiptPending||busy||enqueueLock.current||!canConfigure||!status?.enabled||status.admissionPaused||
      (!confirmation.sent&&!matches))return;
    const {jobId,expectedVersion,expectedOperator,requestId}=confirmation;
    const generation=epoch.current;
@@ -95,7 +129,8 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
      await requireBusinessConfiguration();
      if(generation!==epoch.current)return;
      setConfirmation({...confirmation,sent:true});
-     await dataSyncCommand(worldId,{action:'takeover',jobId,expectedVersion,expectedOperator,requestId,confirmed:true});
+     const answer=await dataSyncCommand<{receipt?:{jobId:string;requestId:string}}>(worldId,{action:'takeover',jobId,expectedVersion,expectedOperator,requestId,confirmed:true});
+     if(answer?.receipt?.requestId!==requestId||answer.receipt.jobId!==jobId)throw Error(text('sync.unconfirmed'));
      setConfirmation(undefined);
      if(generation!==epoch.current)return;
      setMessage(text('sync.accepted'));
@@ -105,29 +140,36 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
      if(generation!==epoch.current)return;
      const failure=error as {status?:number;uncertain?:boolean};
      if(failure.status===401||failure.status===403){setDenied(true);close();onDenied?.();return;}
-     if(failure.status&&!failure.uncertain)setConfirmation(undefined);
+     if(rejected(error))setConfirmation(undefined);
      setMessage(error instanceof Error?error.message:String(error));
    }finally{enqueueLock.current=false;setBusy(false);}
  };
  const retry=async(jobId:string)=>{
-   if(busy||status?.admissionPaused)return;
+   if(busy||receiptPending||requestId.current||status?.admissionPaused||enqueueLock.current||
+      (retryRequest.current&&retryRequest.current.jobId!==jobId))return;
+   enqueueLock.current=true;
+   retryRequest.current??={jobId,requestId:'retry-'+crypto.randomUUID()};
    const generation=epoch.current;
    setBusy(true);
    try{
-     await dataSyncCommand(worldId,{action:'retry',jobId});
+     const result=await dataSyncCommand<{job:DataSyncJob}>(worldId,{action:'retry',...retryRequest.current});
+     admittedSequence(result);
+     if(result.job.jobId!==jobId)throw Error(text('sync.unconfirmed'));
+     retryRequest.current=undefined;
      if(generation!==epoch.current)return;
      const snapshot=await dataSyncCommand<DataSyncStatus>(worldId,{action:'inspect'});
      if(generation===epoch.current)setStatus(snapshot);
    }catch(error){
+     if(rejected(error)&&retryRequest.current?.jobId===jobId)retryRequest.current=undefined;
      if(generation!==epoch.current)return;
      if([401,403].includes((error as {status:number}).status)){setDenied(true);close();onDenied?.();}
      else setMessage(error instanceof Error?error.message:String(error));
-   }finally{setBusy(false);}
+   }finally{enqueueLock.current=false;setBusy(false);}
  };
  if(denied)return null;
  const button = (target: SyncAction, label: string) => {
    const retrying = requestId.current && action.current === target;
-   const disabled = busy || !status?.enabled || status.admissionPaused || Boolean(requestId.current && !retrying);
+   const disabled = receiptPending || !!retryRequest.current || busy || !status?.enabled || status.admissionPaused || Boolean(requestId.current && !retrying);
    return <AppButton disabled={disabled||Boolean(confirmation)} onClick={()=>void enqueue(target)}
      className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50">
      {submitting === target ? webMessage('web.GitHubDataSyncSettings.c1b92f36eba3',{value0:String(label)}) : retrying ? webMessage('web.GitHubDataSyncSettings.b2c8de17bf99',{value0:String(label)}) : label}
@@ -162,10 +204,13 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
     </SettingsSection>:null}
     <p className="text-sm">{webMessage('web.GitHubDataSyncSettings.a8384b6fb32c')}{status.current?1:0}{webMessage('web.GitHubDataSyncSettings.1c8fc5f65390')}{status.waiting.filter(j=>j.jobId!==status.current?.jobId).length}{webMessage('web.GitHubDataSyncSettings.2a1e6d42f942')}</p>
     {status.current?<Job job={status.current}/>:<p>{webMessage('web.GitHubDataSyncSettings.5e3b19ec84ef')}</p>}
+    {status.admissions?.map(entry=><p role="status" key={entry.requestId} className="break-all text-sm">
+      {text('sync.admission.'+admissionState(entry,status),{id:entry.requestId,number:String(entry.sequence??'')})}
+    </p>)}
     {waiting?<p role="status" className="text-amber-800">{text('sync.wait')}</p>:null}
     {canConfigure&&confirmation?.sent?<div className="space-y-2 text-sm [overflow-wrap:anywhere]">
       <p>{confirmation.jobId}</p>
-      <AppButton className="min-h-10 rounded border px-4 py-2 disabled:opacity-50" disabled={busy||status.admissionPaused} onClick={()=>void accept()}>
+      <AppButton className="min-h-10 rounded border px-4 py-2 disabled:opacity-50" disabled={busy||receiptPending||status.admissionPaused} onClick={()=>void accept()}>
         {text('sync.replay')}
       </AppButton>
     </div>:canConfigure&&confirmation?<div className="space-y-2 rounded border p-3 text-sm [overflow-wrap:anywhere]">
@@ -180,14 +225,14 @@ export function GitHubDataSyncSettings({worldId,canConfigure=false,onDenied}:{wo
         <AppButton className="min-h-10 rounded border bg-white px-4 py-2 disabled:opacity-50"
           disabled={busy} onClick={()=>setConfirmation(undefined)}>{text('sync.cancel')}</AppButton>
         {matches?<AppButton className="min-h-10 rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
-          disabled={busy||status.admissionPaused||!status.enabled} onClick={()=>void accept()}>{text('sync.accept')}</AppButton>:null}
+          disabled={busy||receiptPending||status.admissionPaused||!status.enabled} onClick={()=>void accept()}>{text('sync.accept')}</AppButton>:null}
       </div>
     </div>:canConfigure&&waiting&&proposal&&proposal.jobId===current?.jobId?
-      <AppButton className="min-h-10 rounded border px-4 py-2 text-sm disabled:opacity-50" disabled={busy||status.admissionPaused||!status.enabled||Boolean(requestId.current)}
+      <AppButton className="min-h-10 rounded border px-4 py-2 text-sm disabled:opacity-50" disabled={busy||receiptPending||status.admissionPaused||!status.enabled||Boolean(requestId.current||retryRequest.current)}
        onClick={()=>setConfirmation({jobId:proposal.jobId,expectedVersion:status.stateVersion,
          expectedOperator:proposal.operator,requestId:'takeover-'+crypto.randomUUID(),sent:false})}>{text('sync.review')}</AppButton>:null}
     <div className="max-h-60 space-y-2 overflow-auto" aria-label={webMessage('web.GitHubDataSyncSettings.f5fca3c0bf31')}>{status.waiting.filter(j=>j.jobId!==status.current?.jobId).map(j=><Job key={j.jobId} job={j}/>)}</div>
-    <details><summary>{webMessage('web.GitHubDataSyncSettings.e69968577d33')}</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><div key={j.jobId}><Job job={j}/>{canConfigure&&!confirmation&&!j.retryBlocked&&j.state==='failed'?<AppButton className="rounded border px-3 py-1 text-sm" disabled={busy||status.admissionPaused} onClick={()=>void retry(j.jobId)}>{webMessage('web.GitHubDataSyncSettings.6f664599048e')}</AppButton>:null}</div>)}</div></details>
+    <details><summary>{webMessage('web.GitHubDataSyncSettings.e69968577d33')}</summary><div className="max-h-60 space-y-2 overflow-auto">{status.recent.map(j=><div key={j.jobId}><Job job={j}/>{canConfigure&&!confirmation&&!j.retryBlocked&&j.state==='failed'?<AppButton className="rounded border px-3 py-1 text-sm" disabled={busy||receiptPending||status.admissionPaused||!!requestId.current||!!retryRequest.current&&retryRequest.current.jobId!==j.jobId} onClick={()=>void retry(j.jobId)}>{webMessage('web.GitHubDataSyncSettings.6f664599048e')}</AppButton>:null}</div>)}</div></details>
    </>:<p>{webMessage('web.GitHubDataSyncSettings.007685244fd0')}</p>}
    {message?<p role="status" className="whitespace-pre-wrap text-sm text-amber-800 [overflow-wrap:anywhere]">{message}</p>:null}
       {message?<DiagnosticDetails message={message}/>:null}

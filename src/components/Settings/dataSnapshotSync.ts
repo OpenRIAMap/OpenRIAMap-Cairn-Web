@@ -1,4 +1,4 @@
-import {webMessage} from '../../i18n/web';
+import {text,webMessage} from '../../i18n/web';
 import {readJsonResponse,measuredFetch} from '../../feedback/network';
 import {assertOnlineOperation,isOfflineMode} from '../../offline/mode';
 import {reviewEndpoint,worldUsesSharedInterfaces} from '@/core/project/applicationRuntime';
@@ -11,7 +11,26 @@ export type DataSyncJob={jobId:string;sequence:number;trigger:'manual'|'daily';a
  target:{releaseId:string;publicationVersion:number;indexRevision:number;worlds:Array<{worldId:string;worldVersion:number;bindingRevision:number}>}|null;
  attempts:number;nextAttemptAt:string|null;errorCategory:string|null;error:string|null;progress:Record<string,string|number>|null;
  completedAt:string|null;mirrorConfirmedAt:string|null;githubCommit:string|null};
-export type DataSyncStatus={schemaVersion:'openriamap.data-snapshot-sync-status.v1';enabled:boolean;admissionPaused?:boolean;maintenanceState?:string;mode:string;stateVersion:number;
+export type SyncAdmission={
+ requestId:string;action:'enqueue'|'enqueue-web'|'retry'|'takeover';order:number;acceptedAt:number;
+ state:'pending'|'confirmed'|'rejected';sequence?:number;jobId?:string;
+};
+export function admittedSequence(result:unknown){
+ const job=(result as {job?:DataSyncJob}|null)?.job;
+ if(!job||!/^data-sync-[a-f0-9]{32}$/.test(job.jobId)||!Number.isSafeInteger(job.sequence)||job.sequence<1)
+  throw Error(text('sync.unconfirmed'));
+ return job.sequence;
+}
+export function admissionState(record:SyncAdmission,status:Pick<DataSyncStatus,'current'|'waiting'|'recent'>){
+ if(record.state==='rejected')return 'rejected';
+ if(record.state!=='confirmed'||!record.jobId||!/^data-sync-[a-f0-9]{32}$/.test(record.jobId))return 'pending';
+ if(record.action==='takeover')return 'accepted';
+ if(!Number.isSafeInteger(record.sequence)||(record.sequence??0)<1)return 'pending';
+ const job=[status.current,...status.waiting,...status.recent].find(j=>j?.jobId===record.jobId&&j?.sequence===record.sequence);
+ if(job?.state==='failed')return 'failed';
+ return job?.state==='completed'||job?.state==='completed-no-change'?'complete':'queued';
+}
+export type DataSyncStatus={admissions?:SyncAdmission[];schemaVersion:'openriamap.data-snapshot-sync-status.v1';enabled:boolean;admissionPaused?:boolean;maintenanceState?:string;mode:string;stateVersion:number;
  scope:{projectId:string;authorityGroupId:string;owner:string;repository:string;branch:string};
  takeover?:{jobId:string;operator:string;webTarget:string|null};
  current:DataSyncJob|null;waiting:DataSyncJob[];recent:DataSyncJob[];

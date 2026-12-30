@@ -1,4 +1,6 @@
 import {useEffect,useState} from 'react';
+import {readAuthoritativeProjectAssets} from '../../configRuntime/formalConfiguration';
+import {pathOf} from '../../hosts/ria/browseWire';
 import {readFormalReleaseSet} from '../Rules/data/formalReleaseReader';
 import {FormalObjectError,fetchFormalObject} from '../Rules/data/formalObjectAccess';
 import {getRuleDataSourceSnapshot} from '../Rules/data/formalDataSourceRuntime';
@@ -50,15 +52,15 @@ export function BrowseProgress({id,progress}:{id:string;progress:ReviewReleasePr
        (r?.state!=='verified'||v.state==='verified'&&/^[a-f0-9]{64}$/.test(v.output?.manifest?.sha256??''))))throw Error();
     sequence=r.sequence;
     if(r.state==='verified'){
-      await verifyPublished(r,latest,key=>fetchFormalObject<TargetEntry>(source,key,{signal}));
-      const [after,c,g]=await Promise.all([latestSet(),
-        fetchFormalObject<{identity:{projectId:string;configSha256:string;revision:number;contractRevision:number}}>(source,'current/configuration.json',{signal}),
-        fetchFormalObject<{sha256:string}>(source,'current/project-gallery.json',{signal})]);
+      await verifyPublished(r,latest,key=>fetchFormalObject<TargetEntry>(source,key,{signal}),
+        ref=>fetchFormalObject(source,pathOf(ref),{signal,integrity:{sha256:ref.sha256,byteLength:ref.bytes}}));
+      const [after,c]=await Promise.all([latestSet(),readAuthoritativeProjectAssets(signal)]);
+      if(c.assets?.mode!=='cos'||!c.assets.gallery)throw Error();
       const t=r.worlds[0].target;
       if(JSON.stringify(after)!==JSON.stringify(latest)||t.project!==c.identity.projectId)throw Error();
       // A later configuration has a distinct refresh operation. Never attach
       // the old release's success to that refresh.
-      if(t.config!==c.identity.configSha256||t.gallery!==g.sha256||t.revision!==c.identity.revision||t.contract!==c.identity.contractRevision){
+      if(t.config!==c.identity.configSha256||t.gallery!==c.assets.gallery||t.revision!==c.identity.revision||t.contract!==c.identity.contractRevision){
         if(!(c.identity.revision>t.revision))throw Error();
         if(!signal.aborted){
           setUnknown(false);setJob({...r,state:'superseded',worlds:[],recovery:undefined});

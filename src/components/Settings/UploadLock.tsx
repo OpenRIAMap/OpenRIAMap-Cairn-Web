@@ -32,7 +32,7 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
         headers:{'content-type':'application/json'},body:JSON.stringify({operation:'maintenance',request:data})
       }),write,signal);
       if(response.status===401||response.status===403){if(!signal.aborted)denied.current();throw Error(text('diag.'+response.status));}
-      if(response.status===400||response.status===404)throw Error(text('lock.support'));
+      if(response.status===400||response.status===404)throw Object.assign(Error(text('lock.support')),{status:response.status});
       const result=await readJsonResponse(response,'lock',write) as Status;
       if(!['open','draining','locked','uninitialized'].includes(result?.state)||!Number.isSafeInteger(result.version)||!Array.isArray(result.pending))
         throw Error(text('lock.support'));
@@ -48,7 +48,7 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
         }catch(error){
           const status=(error as {status?:number}).status;
           if(status===401||status===403)throw error;
-          if(status && status>=400 && status<500)pendingId.current=null;
+          if(status&&[400,404,409,423,429].includes(status)&&!(error as {uncertain?:boolean}).uncertain)pendingId.current=null;
           problem=(error as Error).message;
         }
       }
@@ -87,10 +87,10 @@ export function UploadLock({worldId,onDenied}:{worldId:string;onDenied:()=>void}
         <p>{text('lock.revision')} {status.version} · {text('lock.checked')} {checked}</p>
         {status.state==='uninitialized'?<p>{text('lock.init')}</p>:null}
         {status.state==='draining'?<p>{text('lock.pending',{count:status.pending.length,seconds:Math.ceil(status.remainingMs/1000)})}</p>:null}
-        {(closing||status.pending.length>0)?<input className="w-full rounded border p-2" maxLength={160} value={reason}
+        {(closing||status.pending.some(p=>p.stage!=='ordered-mirror'))?<input className="w-full rounded border p-2" maxLength={160} value={reason}
           placeholder={text('lock.reason')} aria-label={text('lock.reason')} disabled={busy||!!proposal} onChange={e=>setReason(e.target.value)}/>:null}
         {status.pending.map(p=><div className="break-all" key={p.id}>{p.stage} · {p.reference} · {new Date(p.since).toLocaleString()}
-          {status.state==='draining'&&Date.now()-p.since>=3600000?<button className={style} disabled={busy||!!pendingId.current||!!proposal||!reason.trim()}
+          {p.stage!=='ordered-mirror'&&status.state==='draining'&&Date.now()-p.since>=3600000?<button className={style} disabled={busy||!!pendingId.current||!!proposal||!reason.trim()}
             onClick={()=>propose({version:status.version,closed:true,permitId:p.id,reason})}>{text('lock.resolve')}</button>:null}</div>)}
         {!proposal?<button type="button" className={style} disabled={busy||!!pendingId.current||status.state==='draining'}
           onClick={()=>propose({version:status.version,closed:closing,reason})}>{text(closing?'lock.close':'lock.release')}</button>:null}
