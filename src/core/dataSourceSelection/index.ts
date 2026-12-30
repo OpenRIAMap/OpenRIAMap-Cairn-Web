@@ -1,4 +1,2 @@
-export * from './contracts';
-export * from './controller';
+export * from '../../../packages/core/dataSourceSelection/index';
 export * from './browserStorage';
-export * from './config';

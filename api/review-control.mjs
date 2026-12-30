@@ -107,7 +107,10 @@ export function normalizeReviewControlRequest(input, actor) {
     return {operation,actor,request};
   }
   if(operation==='data-snapshot-sync'){
-    const request=input.request,fields=request?.action==='inspect'?['action']:['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:['progress','retry'].includes(request?.action)?['action','jobId']:
+    const request=input.request,fields=request?.action==='inspect'?(request.requestId===undefined?['action']:['action','requestId']):
+      ['enqueue','enqueue-web'].includes(request?.action)?['action','requestId']:
+      request?.action==='retry'&&request.requestId!==undefined?['action','jobId','requestId']:
+      ['progress','retry'].includes(request?.action)?['action','jobId']:
       request?.action==='takeover'?['action','jobId','requestId','expectedVersion','expectedOperator','confirmed']:[];
     if(!request||!fields.length||Object.keys(request).sort().join()!==fields.sort().join())throw Error('invalid-data-sync-request');
     if(fields.includes('requestId')&&(typeof request.requestId!=='string'||!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,191}$/.test(request.requestId)))throw Error('invalid-data-sync-request');
@@ -118,7 +121,7 @@ export function normalizeReviewControlRequest(input, actor) {
   }
   if(['public-release-history-query','contribution-audit-coverage','contribution-audit-query','contribution-audit-detail'].includes(operation)){
     const query=input.query;if(!query||typeof query!=='object'||Array.isArray(query)||JSON.stringify(query).length>220000)throw Error('invalid-review-query');
-    const allowed=new Set(operation==='public-release-history-query'?['dateFrom','dateTo','publisher','operator','month','cursor']:['dateFrom','dateTo','expression','prices','includeSystem','includeClassification',...(operation==='contribution-audit-query'?['selection']:[]),'cursor','releaseId','operationId']);
+    const allowed=new Set(operation==='public-release-history-query'?['dateFrom','dateTo','publisher','operator','month','cursor']:['dateFrom','dateTo','expression','prices','includeSystem','includeClassification',...(operation==='contribution-audit-query'?['selection','format']:[]),'cursor','releaseId','operationId']);
     if(Object.keys(query).some(key=>!allowed.has(key)))throw Error('invalid-review-query');
     return {operation,actor,query:query.selection===undefined?query:{...query,selection:normalizeAuditSelection(query.selection,query.expression??'')}};
   }

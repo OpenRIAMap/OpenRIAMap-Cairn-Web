@@ -20,6 +20,12 @@ for(const patch of [{confirmed:false},{expectedVersion:-1},{expectedVersion:'5'}
 }
 for(const request of [{action:'activate'},{action:'inspect',actor:'system'},{action:'enqueue',requestId:'good-id',repository:'other'},{action:'progress',jobId:'../../other'},{action:'enqueue',requestId:'bad path'}])
  assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request},{principalId:'alice'}),/invalid-data-sync-request/);
+for(const request of [{action:'inspect',requestId:'manual-lost'},{action:'retry',jobId:takeover.jobId,requestId:'retry-0001'}]){
+ const normalized=normalizeReviewControlRequest({operation:'data-snapshot-sync',request,actor:{principalId:'other'}},{principalId:'alice'});
+ assert.deepEqual(normalized,{operation:'data-snapshot-sync',actor:{principalId:'alice'},request});
+ for(const patch of [{requestId:'../invalid'},{principalId:'victim'},{role:'maintainer'},{result:{}}])
+   assert.throws(()=>normalizeReviewControlRequest({operation:'data-snapshot-sync',request:{...request,...patch}},{principalId:'alice'}),/invalid-data-sync-request/);
+}
 const originHint={submissionId:'submission-1',releaseId:'review-origin-one'};
 assert.deepEqual(normalizeReviewControlRequest({operation:'failed-recovery-precheck',selectedSubmissionIds:['submission-1'],originReleaseHints:[originHint]}, {principalId:'alice'}).originReleaseHints,[originHint]);
 for(const hints of [[originHint,originHint],[{...originHint,submissionId:'outside'}],[{...originHint,releaseId:'../../escape'}]])

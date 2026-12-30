@@ -4,6 +4,8 @@ import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
 import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
 import { create } from 'zustand';
+import {invalidateBrowse} from '../hosts/ria/browseIndex';
+import {activeEdit,chosenMode,commitMode,eligible,type Mode} from '@/components/Rules/data/browseReader';
 import { normalizeRuleSourceWorldId, registerCurrentRuleDataset } from '@/components/Rules/data/ruleDataSources';
 import {
   createDataSourceSelectionFailure,
@@ -104,7 +106,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
     startLoading(WORLD_LOADING_STAGES, { flowId: ruleFlowId, ruleWorldId: worldId });
     const onProgress = (progress: LoadingProgress) => {if(useLoadingStore.getState().activeFlowId===ruleFlowId&&isCurrentSource(source)&&requestEpochs.get(worldId)===epoch)updateStage(progress.stage,progress.status,progress.message);};
 
-    const promise = loadWorldRuleDataset(worldId, onProgress, source)
+    const promise = loadWorldRuleDataset(worldId, onProgress, source,{mode:chosenMode(source)})
       .then((dataset) => {
         if (!isCurrentSource(source) || requestEpochs.get(worldId) !== epoch) return dataset;
         set((state) => ({
@@ -169,7 +171,7 @@ export const useRuleDataStore = create<RuleDataState>((set, get) => ({
         : undefined;
 
       try {
-        const dataset = await loadWorldRuleDataset(worldId, onProgress, source);
+        const dataset = await loadWorldRuleDataset(worldId, onProgress, source,{mode:chosenMode(source)});
         if (!isCurrentSource(source) || requestEpochs.get(worldId)!==epoch) continue;
         set((state) => ({
           datasets: { ...state.datasets, [worldId]: dataset },
@@ -286,6 +288,44 @@ function sourceFingerprints():Map<string,string>{return new Map(getApplicationSe
 let appliedSources=sourceFingerprints();
 subscribeApplication(()=>{const next=sourceFingerprints(),affected=[...new Set([...appliedSources.keys(),...next.keys()])].filter(world=>next.get(world)!==appliedSources.get(world));appliedSources=next;if(!affected.length)return;abortActiveRuleDatasetRequests(affected);for(const world of affected)nextEpoch(world);const state=useRuleDataStore.getState();useRuleDataStore.setState({...dropWorldState(state,affected),...(state.loadingWorld&&affected.includes(state.loadingWorld)?{loadingWorld:null}:{}),dataSource:getRuleDataSourceSnapshot(currentWorldId()),dataSourceFailure:null});});
 
-subscribeRuntimeConfiguration(()=>{useRuleDataStore.setState(state=>({datasets:Object.fromEntries(Object.entries(state.datasets).map(([key,dataset])=>[key,runtimeDatasetView(dataset)]))}));});
+subscribeRuntimeConfiguration(()=>{
+ invalidateBrowse();
+ const refresh:string[]=[];
+ useRuleDataStore.setState(state=>({datasets:Object.fromEntries(Object.entries(state.datasets).map(([key,dataset])=>{
+  if(!dataset.browseRef)return [key,runtimeDatasetView(dataset)];
+  refresh.push(key);
+  // Keep the last visible geometry until its replacement is admitted. Never
+  // claim the previous product can be used as an editable native snapshot.
+  return [key,{...runtimeDatasetView(dataset),browseNotice:'配置已变更，正在重新核验成品。',browseInvalid:true}];
+ }))}));
+ for(const id of refresh)void useRuleDataStore.getState().ensureWorldLoaded(id).catch(()=>{/* existing recovery dialog */});
+});
 
 registerCurrentRuleDataset(worldId=>useRuleDataStore.getState().datasets[worldId]);
+
+const changes=new Map<string,AbortController>();
+export async function switchMapMode(world:string,mode:Mode,temporary=false,valid=()=>true){
+ const current=useRuleDataStore.getState();
+ const s=getRuleDataSourceSnapshot(world),before=current.datasets[world];
+ if(!eligible(s)||isOfflineMode()){
+  if(temporary)return;
+  throw Error('该来源仅支持正式原生数据。');
+ }
+ if(mode==='product'&&activeEdit(s))throw Error('请先保存并结束测绘、审核地图及临时挂载。');
+ changes.get(world)?.abort();
+ const controller=new AbortController(),epoch=requestEpochs.get(world);
+ changes.set(world,controller);
+ try{
+  if(current.pending[world])throw Error('请等待世界加载结束再切换。');
+  const requested=before&&!before.browseInvalid&&!!before.browseRef===(mode==='product')&&before.sourceGeneration===s.generation;
+  const candidate=requested?before:await loadWorldRuleDataset(world,undefined,s,{mode,signal:controller.signal});
+  controller.signal.throwIfAborted();
+  if(!valid()||!isCurrentSource(s)||epoch!==requestEpochs.get(world)||useRuleDataStore.getState().datasets[world]!==before||
+   (mode==='product'&&activeEdit(s)))throw Error('地图或任务已经改变，未应用旧请求。');
+  if(mode==='product'&&!candidate.browseRef)throw Error('成品未通过核验，已保留现有画面和偏好。');
+  if(mode==='native'&&candidate.browseRef)throw Error('正式原生数据尚未准备好。');
+  commitMode(s,mode,temporary);
+  nextEpoch(world);
+  useRuleDataStore.setState(state=>({datasets:{...state.datasets,[world]:candidate}}));
+ }finally{if(changes.get(world)===controller)changes.delete(world)}
+}

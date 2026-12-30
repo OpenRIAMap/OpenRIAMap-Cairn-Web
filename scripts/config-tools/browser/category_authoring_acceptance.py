@@ -41,6 +41,7 @@ fresh=json.load(opener.open(urllib.request.Request(endpoint+'/json/new?about:bla
 for page in json.load(opener.open(endpoint+'/json')):
     if page['type']=='page' and page['id']!=fresh['id'] and (page['url']=='about:blank' or page['url'].startswith(APP_URL)):opener.open(endpoint+'/json/close/'+page['id']).read()
 b = AuthoringBrowser()
+b.use_classic_studio_fixture()
 checks = []
 downloads = OUT.parent / 'category-downloads' / str(time.time_ns())
 downloads.mkdir(parents=True, exist_ok=True)

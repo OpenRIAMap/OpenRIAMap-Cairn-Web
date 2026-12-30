@@ -23,7 +23,7 @@ export function ruleViewSource(dataset:Partial<RuleWorldDataset>,worldId:string,
     Number.isSafeInteger(Number(version))&&Number(version)>=0;
   if(dataset.worldId&&dataset.worldId!==worldId)throw Error('SNAPSHOT_MISMATCH');
   const sourceRef=JSON.stringify([dataset.sourceId,dataset.transportId,dataset.sourceGeneration,dataset.readerSchemaVersion,
-    dataset.resourceGroupId,dataset.remoteWorldId,dataset.effectiveReaderProtocol]);
+    dataset.resourceGroupId,dataset.remoteWorldId,dataset.effectiveReaderProtocol,dataset.browseRef]);
   return {projectId,environmentId,worldId,sourceRef,
     contextRef:JSON.stringify([instanceId,generation,token(configuration??getRuntimeConfiguration())]),
     snapshotRef:published?JSON.stringify([dataset.releaseId,dataset.publicationId,dataset.publicationVersion,

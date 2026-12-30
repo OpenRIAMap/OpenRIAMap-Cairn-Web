@@ -1,3 +1,4 @@
+import {readProduct,eligible,type Mode} from './browseReader';
 import {worldCacheProof,verifyWorldCacheProof} from './worldCacheIntegrity';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {unpublishedWorldDataset,verifyUnpublishedWorld} from './unpublishedWorld';
@@ -28,6 +29,7 @@ function cacheScope(source: RuleDataSourceSnapshot, releaseId: string, worldId: 
 const snapshotInputs = new WeakMap<RuleWorldDataset, RuleWorldDataset>();
 /** Keep the features covered by the chunk proof, before application projections. */
 export function worldDatasetForSnapshot(dataset: RuleWorldDataset): RuleWorldDataset {
+  if(dataset.browseRef)throw Error('离线快照须另行核验正式原生区块。');
   return snapshotInputs.get(dataset) ?? rawRuntimeDataset(dataset);
 }
 
@@ -79,6 +81,7 @@ async function readWorldRuleDataset(
   onProgress: ProgressCallback | undefined,
   source: RuleDataSourceSnapshot,
   signal: AbortSignal,
+  mode: Mode,
 ): Promise<RuleWorldDataset> {
   if(isOfflineMode()){
     while(true){
@@ -97,7 +100,7 @@ async function readWorldRuleDataset(
   }
 
   const fetchJson: import('./formalReleaseReader').FormalReleaseFetchJson = (key, stage, options) => fetchFormalJson(source, key, stage, {...options, signal});
-  const attempt=await beginWorldCacheAttempt(worldId,source,signal).catch(()=>undefined);
+
   return withStableFormalRelease(async()=>{
   signal.throwIfAborted();
   onProgress?.({ stage: 'world-version', status: 'loading' });
@@ -113,12 +116,30 @@ async function readWorldRuleDataset(
   }
   const release = await resolveFormalWorldRelease({ source, worldId, fetchJson,releaseSet:set });
   onProgress?.({ stage: 'world-version', status: 'success' });
+  let browseNotice:string|undefined;
+  if(mode==='product'&&eligible(source)){
+    try{
+      const product=await readProduct(source,worldId,release,signal);
+      await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();
+      const result=applicationWorldDataset({...product,worldId,releaseId:release.releaseId,mergeVersion:release.releaseId,
+        formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release),sourceId:source.sourceId,
+        transportId:source.transportId,readerSchemaVersion:source.readerSchemaVersion,loadedAt:Date.now()},source,worldId);
+      for(const stage of ['world-cache-check','world-index-scan','world-chunk-load','world-cache-write','world-ready'])
+        onProgress?.({stage,status:'success',message:'已核验浏览成品，保留原生离线快照'});
+      return result;
+    }catch(error){
+      signal.throwIfAborted();
+      if(error instanceof FormalReleaseReaderError)throw error;
+      browseNotice='当前版本的成品缺失、已过期或校验失败，已使用同源正式原生数据。';
+    }
+  }
+  const attempt=await beginWorldCacheAttempt(worldId,source,signal).catch(()=>undefined);
   const scope = cacheScope(source, release.releaseId, worldId,release);
   onProgress?.({ stage: 'world-cache-check', status: 'loading' });
   const cached=(await readStoredWorldRecovery(worldId,source,scope))?.dataset;
   if (cached) {
     onProgress?.({ stage: 'world-cache-check', status: 'success' });
-    if (cached && cached.features.length===release.worldManifest.featureCount && await verifyWorldCacheProof(cached)) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated:RuleWorldDataset={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};updated.cachePersistence=await saveVerifiedDataset(scope,updated,source,signal,attempt);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:stage==='world-cache-write'&&updated.cachePersistence.status==='memory-only'?'warning':'success',message:updated.cachePersistence.status==='persisted'?'已复用核验通过的缓存':'在线数据已核验；'+updated.cachePersistence.message+'，本次仅在内存使用'});return applicationWorldDataset(updated,source,worldId);}
+    if (cached && cached.features.length===release.worldManifest.featureCount && await verifyWorldCacheProof(cached)) {await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();const updated:RuleWorldDataset={...cached,formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release)};updated.cachePersistence=await saveVerifiedDataset(scope,updated,source,signal,attempt);for(const stage of ['world-index-scan','world-chunk-load','world-cache-write'])onProgress?.({stage,status:stage==='world-cache-write'&&updated.cachePersistence.status==='memory-only'?'warning':'success',message:updated.cachePersistence.status==='persisted'?'已复用核验通过的缓存':'在线数据已核验；'+updated.cachePersistence.message+'，本次仅在内存使用'});return applicationWorldDataset({...updated,browseNotice},source,worldId);}
   } else {
     onProgress?.({ stage: 'world-cache-check', status: 'success', message: 'Cache requires refresh' });
   }
@@ -142,7 +163,7 @@ async function readWorldRuleDataset(
   dataset.cachePersistence=await saveVerifiedDataset(scope,dataset,source,signal,attempt);
   onProgress?.({ stage: 'world-cache-write', status: dataset.cachePersistence.status==='persisted'?'success':'warning',message:dataset.cachePersistence.status==='persisted'?'完整世界缓存已保存':'在线数据已核验；'+dataset.cachePersistence.message+'，未保存本地缓存' });
   onProgress?.({ stage: 'world-ready', status: 'success' });
-  return applicationWorldDataset(dataset,source,worldId);
+  return applicationWorldDataset({...dataset,browseNotice},source,worldId);
   });
 }
 
@@ -152,8 +173,8 @@ export function datasetMatchesSource(dataset: RuleWorldDataset | undefined, worl
   return Boolean(dataset && datasetRailwayModelCompatible(dataset) && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && (dataset.releaseId||dataset.unpublished));
 }
 const sharedDatasetRead = createSharedReadPool<RuleWorldDataset, LoadingProgress>();
-export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: {signal?: AbortSignal} = {}): Promise<RuleWorldDataset> {
-  return sharedDatasetRead(ruleDatasetSourceKey(worldId,source), (signal,emit) => readWorldRuleDataset(worldId,emit,source,signal),options.signal,onProgress);
+export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: {signal?: AbortSignal;mode?:Mode} = {}): Promise<RuleWorldDataset> {
+  return sharedDatasetRead(ruleDatasetSourceKey(worldId,source)+'/'+(options.mode??'native'), (signal,emit) => readWorldRuleDataset(worldId,emit,source,signal,options.mode??'native'),options.signal,onProgress);
 }
 
 // Retain canonical (un-normalized) verified bytes only for a targeted save retry.

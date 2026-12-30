@@ -1,3 +1,4 @@
+import {useModern,Zones} from './ModernStudio';
 import {webMessage} from '../i18n/web';
 import {DiagnosticGroups} from './DiagnosticGroups';
 import {editVersionName} from './editAudit';
@@ -41,6 +42,8 @@ function downloadArtifact(artifact: WorkflowArtifact,config:ConfigPackageV3): vo
 }
 
 export function WorkflowWorkbench({ config, onChange, onDraftStateChange, records = [], isolated = false, initialSession, onSessionChange, onDelete }: WorkflowWorkbenchProps) {
+  const modern=useModern(),[scope,filter]=useState(0),[keyword,search]=useState('');
+  const refs=new Set(config.workflows.flatMap(f=>f.external?.roleBindings?.flatMap(b=>[b.captureWorkflowId])??[]));
   const [availability,setAvailability]=useState(initialSession?.availability);
   const [availabilityError,setAvailabilityError]=useState('');
   const [selectedId, setSelectedId] = useState(initialSession?.selectedId ?? config.workflows[0]?.id ?? '');
@@ -126,6 +129,8 @@ export function WorkflowWorkbench({ config, onChange, onDraftStateChange, record
       if (file) void importFile(file);
       event.currentTarget.value = '';
     }} />
+    {modern&&<><Zones labels={['全部','便捷','角色引用','组装式','外部式']} value={scope} change={filter}/>
+      <HelpControl context="WorkflowWorkbench"><input data-live-filter="true" type="search" placeholder="按名称或 ID 检索工作流" aria-label="检索工作流" value={keyword} onChange={e=>search(e.target.value)}/></HelpControl></>}
     <div className="cm-workflow-toolbar cm-action-bar">
       <h2 className="mr-auto text-lg font-semibold">{webMessage('web.WorkflowWorkbench.077fa6371576')}</h2>
       <HelpControl context="WorkflowWorkbench"><select aria-label={webMessage('web.WorkflowWorkbench.fc2ded6a0e4d')} className="max-w-xs rounded border px-2 py-1" value={selectedId} onChange={(event) => {
@@ -134,7 +139,7 @@ export function WorkflowWorkbench({ config, onChange, onDraftStateChange, record
         clearDraft();
       }}>
         <option value="">{webMessage('web.WorkflowWorkbench.a9f52d843081')}</option>
-        {config.workflows.map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.label.zh}（{workflow.id}）</option>)}
+        {config.workflows.filter(f=>!modern||f.id===selectedId||((!scope||scope===-1||scope===1&&!!f.quickMapping||scope===2&&refs.has(f.id)||scope===3&&f.mode==='composed'||scope===4&&f.mode==='external')&&(f.id+' '+f.label.zh+' '+f.label.en).toLowerCase().includes(keyword.toLowerCase()))).map((workflow) => <option key={workflow.id} value={workflow.id}>{workflow.label.zh}（{workflow.id}）</option>)}
       </select></HelpControl>
       <button type="button" className="inline-flex items-center gap-1 rounded border px-2 py-1 text-sm" disabled={!selected} onClick={load}><FolderOpen className="h-4 w-4" />{webMessage('web.WorkflowWorkbench.534cb3fa8fbf')}</button>
       <button type="button" className="inline-flex items-center gap-1 rounded border px-2 py-1 text-sm" onClick={create}><Plus className="h-4 w-4" />{webMessage('web.WorkflowWorkbench.50ef2f4cf6a4')}</button>

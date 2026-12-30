@@ -1,5 +1,45 @@
 {
   "messages": {
+    "web.studio.help.filter": {
+      "zh": "按分类路径、标识或名称筛选。筛选时保留已选分类，清空即可查看全部分类。",
+      "en": "Filter by path, ID or name. The current category stays available. Clear the filter to see all categories."
+    },
+    "web.studio.help.select": {
+      "zh": "在筛选后的列表中选定分类。请先结束当前编辑并保存或放弃分类草稿。",
+      "en": "Select a filtered category. Save or discard the current category draft and finish editing before switching."
+    },
+    "web.studio.help.copy": {
+      "zh": "导出已经展开的效果。副本不再跟随原套件变化，跨设备继续编辑套件时请保留原始引用。",
+      "en": "Export resolved values. To keep editing linked presets on another device leave this option off."
+    },
+    "web.studio.help.table": {
+      "zh": "按键值或说明检索，结果保留原顺序。需要调整顺序时先清空筛选。",
+      "en": "Find a row by key, value or description. Clear the filter to reorder rows."
+    },
+    "web.studio.help.flow": {
+      "zh": "输入工作流名称或 ID 缩小列表。选定后读取工作流，筛选本身不会覆盖草稿。",
+      "en": "Filter by name or ID. Load the selected workflow to edit it. Filtering preserves drafts."
+    },
+    "web.studio.help.preset": {
+      "zh": "只影响本条规则的基础外观和排布避让。确认预览前，核对本地固定值和影响范围。",
+      "en": "Apply appearance and placement to this rule. Check overrides and the affected rules before confirming."
+    },
+    "web.studio.help.variant": {
+      "zh": "选择套件中的样式变体。保留当前规则的条件和缩放范围，检查差异后再应用。",
+      "en": "Select a variant within this preset. Conditions and zoom ranges are preserved. Review changes before applying."
+    },
+    "web.studio.help.rule": {
+      "zh": "按规则标识查找，点选规则后展开。切换选中项不会改变规则的先后顺序。",
+      "en": "Filter by rule ID and select a rule to expand it. Selection keeps the original order."
+    },
+    "web.studio.help.value": {
+      "zh": "修改此项会在该规则中固定本地值。恢复跟随后，这一项重新使用套件值。",
+      "en": "Editing pins a local override for this rule. Reset it to follow the preset again."
+    },
+    "web.studio.help.linked": {
+      "zh": "选中后将该规则加入批量检查。先查看影响范围和不兼容项，再确认应用。",
+      "en": "Include this rule in the batch check. Review its impact and incompatibilities before applying."
+    },
     "web.studio.files": {
       "zh": "工作区副本",
       "en": "Workspace copies"
@@ -311,6 +351,38 @@
     "sync.accepted": {
       "zh": "已确认接管，执行进度请查看原任务。",
       "en": "Takeover confirmed. Check the original task for progress."
+    },
+    "sync.retry": {
+      "zh": "等待自动重试 · 保留原任务，无需再次请求",
+      "en": "Waiting for automatic retry. No new request is needed."
+    },
+    "sync.continuation": {
+      "zh": "等待下一轮续作 · 已保存进度",
+      "en": "Waiting for the next run. Progress saved."
+    },
+    "sync.checking": {
+      "zh": "正在核对写入结果 · 仅回读，请勿重复提交",
+      "en": "Checking the write result. Read only. Do not resubmit."
+    },
+    "sync.attention": {
+      "zh": "需要维护者介入 · 请先核对原任务和目标分支",
+      "en": "Maintainer attention required. Check the original task and branch first."
+    },
+    "browse.retry": {
+      "zh": "等待自动重试 · 保留已完成的世界",
+      "en": "Waiting for automatic retry. Completed worlds retained."
+    },
+    "browse.continuation": {
+      "zh": "等待下一轮续作 · 可继续使用正式数据",
+      "en": "Waiting for the next run. Formal data remains available."
+    },
+    "browse.checking": {
+      "zh": "正在核对写入结果 · 请勿重新发布",
+      "en": "Checking the write result. Do not republish."
+    },
+    "browse.attention": {
+      "zh": "需要维护者介入 · 请核对成品任务，勿重新发布",
+      "en": "Maintainer attention required. Check the browse job. Do not republish."
     },
     "sync.by": {
       "zh": "接管维护者 {operator}",
@@ -20623,6 +20695,34 @@
     "sync.noRetry": {
       "zh": "该任务当前不可重试，请先核对进度。",
       "en": "Check the job status before retrying."
+    },
+    "sync.unconfirmed": {
+      "zh": "尚未取得有效的任务序号。请按原请求号核对。",
+      "en": "No valid job number yet. Check the original request."
+    },
+    "sync.admission.pending": {
+      "zh": "请求 {id} 待确认，请勿重复提交。",
+      "en": "Request {id} is awaiting confirmation. Do not submit again."
+    },
+    "sync.admission.queued": {
+      "zh": "请求 {id} 已入队 #{number}。",
+      "en": "Request {id} is queued as #{number}."
+    },
+    "sync.admission.complete": {
+      "zh": "请求 {id} 已完成 #{number}。",
+      "en": "Request {id} completed as #{number}."
+    },
+    "sync.admission.failed": {
+      "zh": "请求 {id} 的任务 #{number} 未成功，请查看任务详情。",
+      "en": "Job #{number} for request {id} failed. Check the job details."
+    },
+    "sync.admission.accepted": {
+      "zh": "原接管请求 {id} 已确认。",
+      "en": "Takeover request {id} is confirmed."
+    },
+    "sync.admission.rejected": {
+      "zh": "请求 {id} 未受理，请核对维护状态和任务详情。",
+      "en": "Request {id} was declined. Check maintenance and job details."
     },
     "sync.backlog": {
       "zh": "延后日期 {first} 至 {last}",

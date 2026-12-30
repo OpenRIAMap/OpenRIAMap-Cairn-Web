@@ -1,3 +1,4 @@
+import {preparedRows} from '../../hosts/ria/browseIndex';
 import {webMessage} from '../../i18n/web';
 import { assertNavigationInput, captureNavigationContext, type NavigationContext } from '../../core/project/navigationRuntime';
 import { matchesRaw } from '../../core/project/navigationDefinition';
@@ -51,13 +52,15 @@ async function loadTeleportPoints(worldId: string, opt: {
   dataSourceOverride?: Partial<WorldRuleDataSource>;
   filesOverride?: string[];
   fetcher?: (url: string) => Promise<any[]>;
-}): Promise<{ points: TeleportPoint[]; signature: string; excluded:number }> {
+}): Promise<{ points: TeleportPoint[]; signature: string; excluded:number; prepared?:ReturnType<typeof buildTeleportInternalGraph> }> {
   const context=opt.navigationContext??captureNavigationContext();
   const wid = normalizeRuleSourceWorldId(worldId);
   const effective = await loadEffectiveRuleItemsForWorld(wid, { fetcher: opt.fetcher });
 
   const state=teleportAvailabilitySignature(effective.items,item=>matchesRaw(context.settings.teleport.selectors.warpPoints,item)||matchesRaw(context.settings.teleport.selectors.teleportPoints,item));
   const cacheKey = `${wid}::${effective.signature}::nav=${context.graphSignature}::availability=${state}`;
+  const product=preparedRows(effective.items)?.network.teleport;
+  if(product)return {points:product.points,excluded:product.excluded,signature:cacheKey,prepared:product.graph};
   const cached = TPP_CACHE[wid];
   if (cached && cached.key === cacheKey) return { points: cached.points, signature: cacheKey,excluded:cached.excluded };
 
@@ -104,7 +107,7 @@ export async function computeTeleportNewPlanFromCoords(opt: NavigationTeleportCo
   let g = TELEPORT_GRAPH_CACHE[worldId];
 
   if (!g || g.key !== graphKey) {
-    g = buildTeleportInternalGraph(tps,graphKey,knn);
+    g = knn===24&&teleportLoad.prepared?{...teleportLoad.prepared,key:graphKey}:buildTeleportInternalGraph(tps,graphKey,knn);
     TELEPORT_GRAPH_CACHE[worldId]=g;
   }
 
@@ -189,5 +192,5 @@ export async function rebuildTeleportNewCacheForWorld(
   const loaded = await loadTeleportPoints(wid, { fetcher: opt?.fetcher });
   const knn=Number.isFinite(opt?.knn)?Number(opt!.knn):24;
   const graphKey=`teleport::${wid}::sig=${loaded.signature}::hub-v2-state-v1::knn=${knn}`;
-  TELEPORT_GRAPH_CACHE[wid]=buildTeleportInternalGraph(loaded.points,graphKey,knn);
+  TELEPORT_GRAPH_CACHE[wid]=knn===24&&loaded.prepared?{...loaded.prepared,key:graphKey}:buildTeleportInternalGraph(loaded.points,graphKey,knn);
 }

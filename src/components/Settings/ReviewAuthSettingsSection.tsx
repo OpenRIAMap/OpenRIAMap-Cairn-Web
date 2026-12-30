@@ -1,3 +1,4 @@
+import {updateParticipant} from '../Navigation/participant';
 import {DiagnosticDetails} from '../../feedback/DiagnosticDetails';
 import {webMessage} from '../../i18n/web';
 import {isOfflineMode} from '../../offline/mode';
@@ -42,7 +43,7 @@ function presentation(session: ReviewAuthSessionState): { tone: string; text: st
  */
 export function ReviewAuthSettingsSection({ auth, title = '登录状态', hideTitle, loginLabel = '登录',onSessionChange }: ReviewAuthSettingsSectionProps) {
   const [session, setSession] = useState<ReviewAuthSessionState>({ status: 'anonymous' });
-  useEffect(()=>{onSessionChange?.(session);},[session,onSessionChange]);
+  useEffect(()=>{updateParticipant(session.status==='authenticated'?session.principalId:undefined);onSessionChange?.(session);},[session,onSessionChange]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [loginError, setLoginError] = useState('');

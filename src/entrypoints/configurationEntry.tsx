@@ -1,3 +1,4 @@
+import '../configStudio/modernStudio.css';
 import ConfigLabFrame from '../configStudio/ConfigLabFrame';
 import ConfigStudio from '../configStudio/ConfigStudio';
 import ConfigLab from '../configStudio/ConfigLab';

@@ -23,6 +23,9 @@ export type TradeImageSourceDef = {
 };
 
 export type RuleWorldDataset = {
+  browseRef?:string;
+  browseInvalid?:boolean;
+  browseNotice?:string;
   unpublished?: import('./unpublishedWorld').UnpublishedWorldProof;
   /** Runtime outcome; stripped from persistent world payloads. */
   cachePersistence?: import('./worldRuleCache').WorldCacheWriteResult;

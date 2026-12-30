@@ -191,3 +191,200 @@ export async function discoverTransfers<E extends {
     }
     return result;
 }
+
+
+import type {CombinedSettings} from '../foundation/navigationTypes';
+export type JourneyNetwork='rail'|'road'|'teleport';
+type Estimate='gap'|'facility'|'end';
+export type JourneyPort=TransferPoint & {network:JourneyNetwork|'origin'|'target';air?:boolean;hub?:string;component?:string};
+export type JourneyLeg={
+ from:string;to:string;seconds:number;cost?:number;distance:number;label:string;coords:Coordinate[];
+ network?:JourneyNetwork;code?:string;transfers?:number;operation?:string;direction?:number;
+ estimate?:Estimate;flight?:boolean;reset?:boolean;auxiliary?:boolean;line?:string;
+};
+export type JourneyOptions={
+ road:string;continuous:boolean;mixed:boolean;rail:boolean;publicTeleport:boolean;allowTeleport:boolean;
+ returnMode:'off'|'compare'|'first';returnId:string;fly:boolean;flightOnlyGaps:boolean;
+ walk:'recorded'|'connect'|'shortcut';direct:boolean;flyDirect?:boolean;flyShortcut?:boolean;startLevel?:number;endLevel?:number;manual:boolean;fewTransfers:boolean;
+ disable?:Partial<Record<Estimate,boolean>>;limits:CombinedSettings;
+};
+export function journeyDefaults(limits:CombinedSettings):JourneyOptions{
+ return {road:'WALK',continuous:false,mixed:true,rail:true,publicTeleport:true,allowTeleport:true,
+  returnMode:'off',returnId:'',fly:false,flightOnlyGaps:false,walk:'connect',direct:false,
+  manual:false,fewTransfers:false,limits:JSON.parse(JSON.stringify(limits))};
+}
+export function journeyPreferences(o:JourneyOptions){
+ // Never persist possession, forced returns, manual operations or a larger search.
+ const {road,continuous,mixed,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,returnId}=o;
+ return {road,continuous,mixed,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,returnId,
+  estimates:o.limits.estimates};
+}
+type PathState={at:string;time:number;cost:number;changes:number;transfers:number;breaks:number;walk:number;flight:number;
+ returned:boolean;used:boolean;spent:boolean;main?:JourneyNetwork;previous?:PathState;leg?:JourneyLeg;pending?:Estimate;
+ lastLine?:string;roadWalk:number;roadEntry?:JourneyNetwork;viaGap:boolean};
+export type JourneyPlan=Pick<PathState,'time'|'cost'|'changes'|'transfers'|'breaks'|'walk'|'flight'|'returned'>&{legs:JourneyLeg[]};
+export type JourneyGraph={edges:Map<string,JourneyLeg[]>;ports:JourneyPort[];returns:{id:string;name:string;point:Coordinate}[];
+ start:Coordinate;end:Coordinate;startLevel?:number;endLevel?:number;partial?:boolean};
+export const journeyTotal=(walk:number,flight:number,w:number,f:number)=>
+ (walk===0?0:w>0?walk/w:Infinity)+(flight===0?0:f>0?flight/f:Infinity);
+export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,policy:CombinedSettings,
+ speed:{walkSpeed:number;elytraSpeed:number},signal?:import('./parameters').Signal){
+ signal?.throwIfAborted();
+ const o=options,l=o.limits,walkSpeed=speed.walkSpeed,flySpeed=speed.elytraSpeed;
+ const within=(v:number,max:number)=>{if(!Number.isSafeInteger(v)||v<0||v>max)throw Error('联程选择超出项目范围');return v};
+ const changes=within(l.mainChanges.default,policy.mainChanges.max);
+ const budget=(group:keyof CombinedSettings['estimates'],mode:'walk'|'flight')=>
+  within(l.estimates[group][mode].default,policy.estimates[group][mode].max);
+ const walkTotal=budget('total','walk'),flyTotal=budget('total','flight');
+ const start:JourneyPort={id:'@start',point:graph.start,network:'origin',level:graph.startLevel,exit:true,enter:false};
+ const end:JourneyPort={id:'@end',point:graph.end,network:'target',level:graph.endLevel,enter:true,exit:false};
+ const positions=new Map(graph.ports.map(v=>[v.id,v]));
+ positions.set(start.id,start);
+ const outgoing=new Map<string,JourneyLeg[]>(),segments=new Map<string,JourneyPort[]>();
+ const cell=(v:number)=>Math.floor(v/512);
+ const range=Math.max(...(['end','facility','gap'] as const).map(k=>Math.max(budget(k,'walk'),o.fly?budget(k,'flight'):0)),100);
+ for(const port of [...graph.ports,end]){
+  if(!port.enter)continue;
+  const key=cell(port.point.x)+'/'+cell(port.point.z);
+  if(!segments.has(key))segments.set(key,[]);
+  segments.get(key)!.push(port);
+ }
+ let partial=!!graph.partial;
+ // A mapped endpoint cannot be moved to the other end of a one-way or closed road by an access estimate.
+ const onRoad=(v:JourneyPort)=>graph.ports.some(p=>p.network==='road'&&planarDistance(p.point,v.point)<.01);
+ const anchorStart=onRoad(start),anchorEnd=onRoad(end);
+ const connections=(p:JourneyPort)=>{
+  if(outgoing.has(p.id))return outgoing.get(p.id)!;
+  const links:JourneyLeg[]=[];
+  outgoing.set(p.id,links);
+  if(!p.exit)return links;
+  const near:JourneyPort[]=[];
+  const {x,z}=p.point;
+  if(range>16384)near.push(...graph.ports.filter(v=>v.enter),end);
+  else for(let i=cell(x-range);i<=cell(x+range);i++)for(let j=cell(z-range);j<=cell(z+range);j++){
+   const bucket=segments.get(i+'/'+j);if(bucket)near.push(...bucket);
+  }
+  for(const to of near){
+   const direct=p.network==='origin'&&to===end;
+   if(to.id===p.id||(direct&&!o.direct&&!(o.fly&&o.flyDirect)))continue;
+   const d=planarDistance(p.point,to.point);
+   if(!Number.isFinite(d)||d>range)continue;
+   if(p.level!==undefined&&to.level!==undefined&&p.level!==to.level)continue;
+   if((p.level&&to.level===undefined)||(to.level&&p.level===undefined))continue;
+   const group:Estimate=p.network==='origin'||to===end?'end':p.network===to.network&&p.network!=='teleport'?'gap':'facility';
+   if(p.network==='road'&&to.network==='road'&&d<.01)continue;
+   const shortcut=(p.network==='road'&&to.network==='road'&&p.component&&p.component===to.component)||
+    (d>.01&&((p===start&&anchorStart&&to.network==='road')||(to===end&&anchorEnd&&p.network==='road')));
+   if(shortcut&&o.walk!=='shortcut'&&!(o.fly&&o.flyShortcut))continue;
+   const real=!!(p.hub&&p.hub===to.hub)||d<.01;
+   if(!real&&(o.walk==='recorded'||o.disable?.[group]))continue;
+   const canWalk=(!direct||o.direct)&&(!shortcut||o.walk==='shortcut')&&walkSpeed>0&&(real||(d<=budget(group,'walk')&&d<=walkTotal));
+   const canFly=(!direct||o.flyDirect)&&(!shortcut||o.flyShortcut)&&!real&&o.fly&&flySpeed>0&&p.air!==false&&to.air!==false&&(!o.flightOnlyGaps||group==='gap')&&
+    d<=budget(group,'flight')&&d<=flyTotal&&(!canWalk||d>policy.shortWalkPreference);
+   for(const flight of [false,true]){
+    if(flight?!canFly:!canWalk)continue;
+    links.push({from:p.id,to:to.id,distance:d,seconds:d/(flight?flySpeed:walkSpeed),
+     label:real?'出入口接驳':flight?'估算飞行 · 须核实净空和起降':'估算步行 · 地形未知',
+     flight,estimate:real?undefined:group,coords:[p.point,to.point]});
+   }
+  }
+  return links;
+ };
+ const answers:JourneyPlan[]=[],seenPlans=new Set<string>();
+ const before=(a:PathState,b:PathState)=>(o.fewTransfers?a.changes+a.transfers-b.changes-b.transfers:0)||
+  a.time-b.time||a.cost-b.cost||Number(a.returned)-Number(b.returned)||a.breaks-b.breaks;
+ const heap:PathState[]=[],labels=new Map<string,PathState[]>();
+ const dominates=(a:PathState,b:PathState)=>a.cost<=b.cost&&a.time<=b.time&&a.transfers<=b.transfers&&a.walk<=b.walk&&a.flight<=b.flight;
+ const labelKey=(v:PathState)=>JSON.stringify([v.at,v.main,v.changes,v.breaks,v.returned,v.used,v.spent,v.lastLine,v.pending,v.viaGap,v.roadEntry,v.roadWalk]);
+ function push(v:PathState){
+  const key=labelKey(v),rows=labels.get(key)??[];
+  if(rows.some(r=>dominates(r,v)))return;
+  labels.set(key,[...rows.filter(r=>!dominates(v,r)),v]);
+  let i=heap.length;heap.push(v);
+  while(i>0){const j=(i-1)>>1;if(before(heap[j],v)<=0)break;heap[i]=heap[j];i=j}
+  heap[i]=v;
+ }
+ function pop(){
+  const first=heap[0],tail=heap.pop()!;
+  if(heap.length){
+   let i=0;
+   while(2*i+1<heap.length){
+    let j=i*2+1;if(j+1<heap.length&&before(heap[j+1],heap[j])<0)j++;
+    if(before(heap[j],tail)>=0)break;
+    heap[i]=heap[j];i=j;
+   }
+   heap[i]=tail;
+  }
+  return first;
+ }
+ const init:PathState={at:start.id,time:0,cost:0,changes:0,transfers:0,breaks:0,walk:0,flight:0,returned:false,used:false,spent:false,roadWalk:0,viaGap:false};
+ if(o.returnMode!=='first')push(init);
+ if(o.returnMode!=='off'){
+  if(!o.allowTeleport)throw Error('已禁止传送，请关闭个人返回');
+  const choices=graph.returns.filter(r=>!o.returnId||o.returnId===r.id);
+  if(!choices.length)throw Error('返回点不可用，请重新选择');
+  for(const r of choices){
+   const id='@return/'+r.id;positions.set(id,{...start,level:undefined,id,point:r.point});
+   push({...init,at:id,returned:true,spent:true,previous:init,leg:{from:init.at,to:id,seconds:0,distance:0,reset:true,
+    operation:'出发前自行返回，指令耗时未计',label:r.name,coords:[r.point]}});
+  }
+ }
+ let scanned=0,expanded=0;
+ while(heap.length){
+  if(++scanned%128===0){signal?.throwIfAborted();await signal?.yieldTask?.();signal?.throwIfAborted()}
+  if(scanned>60000||expanded>750000){partial=true;break}
+  const s=pop();
+  if(!labels.get(labelKey(s))?.includes(s))continue;
+  if(s.at===end.id){
+   if((!s.main&&!o.direct&&!(o.fly&&o.flyDirect))||(s.pending&&s.pending!=='end'))continue;
+   if(!o.mixed&&o.road!=='WALK'&&!s.used)continue;
+   const legs:JourneyLeg[]=[];
+   for(let v:PathState|undefined=s;v?.leg;v=v.previous)legs.unshift(v.leg);
+   const signature=JSON.stringify([s.returned,...legs.filter(x=>x.network).map(x=>[x.network,x.line||x.code||x.label,x.direction].join('/')).filter((x,i,a)=>x!==a[i-1])]);
+   if(seenPlans.has(signature))continue;
+   seenPlans.add(signature);
+   const {time,cost,transfers,breaks,walk,flight,returned}=s;
+   answers.push({time,cost,changes:s.changes,transfers,breaks,walk,flight,returned,legs});
+   if(answers.length===3)break;
+   continue;
+  }
+  const port=positions.get(s.at);
+  const next=graph.edges.get(s.at)??[];
+  const links=port&&!s.pending?connections(port):[];
+  for(const edge of [...next,...links]){
+   expanded++;
+   if(edge.seconds<0||!Number.isFinite(edge.seconds)||!Number.isFinite(edge.distance))continue;
+   const v:PathState={...s,at:edge.to,previous:s,leg:edge,time:s.time+edge.seconds,cost:s.cost+(edge.cost??edge.seconds),transfers:s.transfers+(edge.transfers??0)};
+   if(edge.estimate){
+    if(s.pending||(!s.main&&port?.network!=='origin'))continue;
+    if(edge.flight)v.flight+=edge.distance;else v.walk+=edge.distance;
+    if(journeyTotal(v.walk,v.flight,walkTotal,flyTotal)>1+1e-12)continue;
+    v.pending=edge.estimate;v.viaGap=true;
+    if(s.used||edge.flight)v.spent=true;
+   }
+   const mode=edge.network;
+   if(mode){
+    if((mode==='rail'&&!o.rail)||(mode==='teleport'&&(!o.publicTeleport||!o.allowTeleport)))continue;
+    if(!o.mixed&&o.road!=='WALK'&&mode!=='road')continue;
+    if(mode==='road'&&edge.code!=='WALK'){
+     if(edge.code!==o.road||(!o.continuous&&s.spent))continue;
+     v.used=true;
+    }else if(mode!=='road'||s.used)v.spent=true;
+    if(edge.distance>.01||mode==='teleport')v.pending=undefined;
+    if(mode==='road'&&edge.code==='WALK'&&s.main&&s.main!=='road'){
+     v.roadEntry=s.main;v.roadWalk+=edge.distance;
+     if(v.roadWalk<=policy.auxiliaryWalkMax&&o.mixed){v.viaGap=false;push(v);continue}
+    }
+    if(mode===s.main&&s.viaGap&&mode!=='teleport')v.breaks++;
+    if(mode!==s.main&&s.main)v.changes++;
+    v.roadEntry=undefined;v.roadWalk=0;v.viaGap=false;
+    if(mode==='rail'&&s.main==='rail'&&s.viaGap)v.transfers++;
+    v.main=mode;v.lastLine=edge.line??(mode===s.main?s.lastLine:undefined);
+    if(v.changes>changes||v.breaks>policy.sameNetworkBreaks)continue;
+   }else if(!edge.estimate&&edge.distance>.01&&edge.auxiliary)v.pending=undefined;
+   if(edge.to===end.id&&v.roadEntry){if(++v.changes>changes)continue;v.main='road'}
+   push(v);
+  }
+ }
+ return {plans:answers,scanned,expanded,status:partial?'truncated':answers.length?'ok':o.walk==='recorded'||!o.fly?'restricted':'unreachable'} as const;
+}

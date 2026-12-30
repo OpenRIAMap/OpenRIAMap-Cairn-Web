@@ -27,6 +27,14 @@ export async function checkPublicationWebDeployment(expected: ConfigurationIdent
     if(Number(response.headers.get('content-length'))>64*1024*1024)throw Error('正式配置超过读取大小限制。');
     const bytes=new Uint8Array(await response.arrayBuffer());
     if(bytes.byteLength>64*1024*1024||await sha256Bytes(bytes)!==expected.configSha256)throw Error('配置字节与正式摘要不一致。');
+    if(current.contractRevision>=28){
+      const config=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+      if(config.studioAuthoring){
+        const {readAuthoringMaterial}=await import('./formalDefault');
+        const restored=await readAuthoringMaterial({identity:current,source:expectedSource,config},requestSignal);
+        if(!restored.config.studioWorking)throw Error('正式编辑资料尚未完整回读');
+      }
+    }
     const after=await read();
     if(stableConfigText(after)!==stableConfigText(expected))return mismatch(after);
     if (readMode !== expectedSource || gallerySha256 !== expectedGallery) throw Error('回读期间发布来源或图库发生变化。');

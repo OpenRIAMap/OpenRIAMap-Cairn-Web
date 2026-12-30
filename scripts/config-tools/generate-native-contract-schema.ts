@@ -1,7 +1,8 @@
 import ts from 'typescript';
 import fs from 'node:fs';
 const file = 'src/core/foundation/types.ts';
-const program = ts.createProgram([file], { strict: true, target: ts.ScriptTarget.ES2020 });
+// The RIA contract includes the host's required review and source bindings.
+const program = ts.createProgram([file, 'src/core/foundation/applicationTypes.ts'], { strict: true, target: ts.ScriptTarget.ES2020 });
 const checker = program.getTypeChecker();
 const source = program.getSourceFile(file)!;
 const root = source.statements.find(statement => ts.isTypeAliasDeclaration(statement) && statement.name.text === 'ConfigPackageV3') as ts.TypeAliasDeclaration;

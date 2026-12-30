@@ -1,0 +1,27 @@
+{
+  "schema": "ria.local-trial.v1",
+  "project": "openriamap-ria",
+  "access": "internal-only",
+  "name": "@cairn-local/core",
+  "version": "0.1.0-rc.2",
+  "source": {
+    "repository": "OpenRIAMap/OpenRIAMap-Cairn-Web",
+    "commit": "0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec",
+    "tree": "d0bc9cf0b96631d9b6d99358db046e30c019ff8c",
+    "authority": "web-0003",
+    "sequence": 3,
+    "control": "7b29732a18b747a2b9ba37b66374d24e40e4dd33",
+    "state": "d913d63f33270df1b6ab8a0845ee5d3d52f96ea23db19b41b4bcf167150626a1",
+    "previous": "abdfd534b822f30fe1b6547feb6aa3d2847d364724aaacfba0cc5bb0e6c7a356",
+    "inventory": "2f2dad641966d96a7563b2bdbfeeda49a02ef22537ce20691ef8aaabca04427a"
+  },
+  "receiver": "51756700d696a4e39ccec04d85394c6ec56ef899",
+  "receipt": "6436549b4e3c8936426bdb01a83d69a078cc8c5994b40c187d286762cc30c408",
+  "fixed": "f2d753751cc44edd6519f3537af9b414bb75491bb374214b4905d9b68395938a",
+  "inputs": "8f1303dec66ced4781e4545ff99a6e3fb934d4c3d4115db532dda38b9d252b4c",
+  "archive": "f00ee82078dce250435752258f6735a52ce39755f1171a7152aa94e7bb5fc6ef",
+  "offlineLock": "3586c7a3e45409e7ba31f9e99c3236e15c03214ad69a1da79aa8406a30ae631e",
+  "payload": "329e298a7657391457522b68d17b040c1c1fed2e226b92749b5cc5698d794859",
+  "production": "5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68",
+  "candidate": "6fd664c87ca81da773b8fe25235ed7ebc2a6623f50ecf1b86046980c58e797da"
+}

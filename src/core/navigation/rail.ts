@@ -2177,7 +2177,7 @@ export function railGraph(parsed:RuleParsedBundle,context:NavigationContext,allo
 // 主入口：计算两车站建筑之间铁路方案
 // ------------------------------
 
-export async function solveBuildings(opt:RailOptions,parsed:RuleParsedBundle,context:NavigationContext,message:Message):Promise<NavRailPlan>{
+export async function solveBuildings(opt:RailOptions,parsed:RuleParsedBundle,context:NavigationContext,message:Message,prepared?:ReturnType<typeof railGraph>):Promise<NavRailPlan>{
   if(!context.settings.rail.enabled)throw Error(message('web.NavigationRailNewIntegrated.a0067fa4ea0f'));
   const parameters=context.settings.rail.parameters;
   opt={...opt,...(context.native?{transferWalkSpeed:opt.transferWalkSpeed??parameters.transferWalkSpeed,railSpeed:opt.railSpeed??parameters.railRideSpeed,stationTransferCostDivisor:opt.stationTransferCostDivisor??parameters.transferCostFactor,normalSamePlatformTransferCost:opt.normalSamePlatformTransferCost??parameters.normalPlatformTransferCost,interCompFlySpeed:opt.interCompFlySpeed??context.settings.common.elytraSpeed}:{})};
@@ -2208,9 +2208,11 @@ export async function solveBuildings(opt:RailOptions,parsed:RuleParsedBundle,con
     };
   }
 
-  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
+  const { occsByLine, platformToStation } = prepared
+    ? {occsByLine:new Map(),platformToStation:prepared.platformToStation}
+    : makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
 
-  const { graph, rideInfo, buildingPlatforms } = buildGraph(
+  const { graph, rideInfo, buildingPlatforms } = prepared ?? buildGraph(
     occsByLine,
     plfs,
     stas,
@@ -2525,7 +2527,9 @@ export async function solveRail(opt:RailQuery,parsed:RuleParsedBundle,context:Na
 
   // ---- 以下核心逻辑与 computeRailPlanBetweenBuildings 保持一致 ----
 
-  const { occsByLine, platformToStation } = makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
+  const { occsByLine, platformToStation } = prepared
+    ? {occsByLine:new Map(),platformToStation:prepared.platformToStation}
+    : makeOccs(plfs, stas, rles,!!railwayModel(context.configuration));
 
   const { graph, rideInfo, buildingPlatforms } = prepared ?? buildGraph(
     occsByLine,

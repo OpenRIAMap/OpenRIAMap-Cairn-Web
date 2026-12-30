@@ -286,6 +286,7 @@ export type ReviewReleaseLifecycle = {
 
 /** Public, storage-key-free projection of a durable SCF release state. */
 export type ReviewReleaseProgress = {
+  browse?:{operation:string;required:boolean};
   dataAlreadyCurrent?:boolean;
   commitUncertain?:boolean;
   publicationComplete?:boolean;

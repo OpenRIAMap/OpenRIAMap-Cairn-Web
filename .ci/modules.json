@@ -18,7 +18,13 @@
   ],
   "impacts": [
     {
-      "pattern": "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+      "pattern": "^scripts/config-tools/production-entry[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/|src/hosts/ria/(?:revisionCapabilities|unfinished|browseIndex|browseWire)|src/components/(?:Search/configSearch|Review/BrowseProgress|Settings/MapMode)|src/core/project/roadNetwork|scripts/config-tools/test-s13-ii|src/components/Navigation/)",
       "modules": [
         "*"
       ]
@@ -146,7 +152,8 @@
         "api/_networkDiagnostic.mjs",
         "api/configuration.mjs",
         "api/review-control.mjs",
-        "bounded-read-retry-no-write-replay"
+        "bounded-read-retry-no-write-replay",
+        "sync-original-id-inspect-and-retry"
       ],
       "modules": [
         "review"
@@ -6158,7 +6165,12 @@
       "owner": "Web review/data",
       "covers": [
         "sync-role-source-boundary",
-        "src/components/Settings/dataSnapshotSync.ts"
+        "browse-target-v2-release-verification",
+        "src/components/Rules/data/browseTarget.ts",
+        "sync-recovery-states",
+        "src/components/Settings/dataSnapshotSync.ts",
+        "sync-admission-valid-sequence",
+        "browse-six-groups-complete-readback"
       ],
       "modules": [
         "review",
@@ -6186,6 +6198,7 @@
       "owner": "Web review/data",
       "covers": [
         "sync-settings-real-ui",
+        "sync-read-only-recovery-ui",
         "scripts/browser/fixtures/data-sync-settings.tsx",
         "src/components/Settings/GitHubDataSyncSettings.tsx",
         "sync-explicit-takeover-cancel-confirm-replay",
@@ -6195,7 +6208,12 @@
         "sync-peer-status-and-fixed-actions",
         "sync-configuration-role-and-retry-target",
         "src/components/Settings/UploadLock.tsx",
-        "src/components/Settings/SettingsPanel.tsx"
+        "src/components/Settings/SettingsPanel.tsx",
+        "sync-pending-receipt-and-other-device",
+        "sync-reject-empty-accepted-reply",
+        "sync-definitive-rejection-unblocks-actions",
+        "lock-pending-do-not-repeat",
+        "lock-ordered-receipts-protected"
       ],
       "modules": [
         "review",
@@ -6204,12 +6222,12 @@
       "shard": "browser-review-cache-resources",
       "baseline": false,
       "fixture": "local SettingsPanel fixture with fake COS sync ports, isolated profile; no production writes",
-      "expectedSeconds": 65,
+      "expectedSeconds": 120,
       "timeoutSeconds": 180,
       "artifacts": [
         ".ci-results/browser/"
       ],
-      "timingEvidence": "2026-12-22 local isolated Chrome, Node 24: all lifecycle and both idempotent sync action scenarios passed in 43.05 seconds. Budget includes headroom for CI browser startup.",
+      "timingEvidence": "2026-12-30 Windows isolated Chrome 159 and Node 24. Measured 97.99 s for 25 checks including real response loss, receipt polling and cross-device refresh. Preserve polling and lifecycle coverage.",
       "longScenarioReason": "Retain real polling observations across minimize, close and logout, alongside both idempotent sync actions.",
       "workingDirectory": ".",
       "fullRequired": true
@@ -7205,7 +7223,10 @@
         "vendor/ria-validation.json",
         "scripts/relay/formal-configuration-context.mjs",
         "src/hosts/ria/validation.ts",
-        "src/core/audit/"
+        "src/core/audit/",
+        ".cairn/ria-integrated.json",
+        "scripts/ria/production.mjs",
+        "scripts/ria/production.lock.json"
       ],
       "modules": [
         "contract-release",
@@ -7221,6 +7242,204 @@
         "browser verification outputs"
       ],
       "timingEvidence": "Local estimate for loading the TS entry and comparing two current configuration snapshots.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "core-boundaries",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ci/core-boundary.test.mjs"
+      ],
+      "sourcePath": "scripts/ci/core-boundary.test.mjs",
+      "owner": "Web core",
+      "covers": [
+        "scripts/ci/core-boundary.test.mjs",
+        "scripts/ci/core-boundary.mjs",
+        "scripts/ci/core-trust.mjs",
+        ".cairn/core-ownership.json",
+        ".cairn/core-inputs.json",
+        "packages/",
+        "src/core/",
+        "src/studioCore/"
+      ],
+      "modules": [
+        "ci",
+        "contract-release"
+      ],
+      "shard": "baseline",
+      "baseline": true,
+      "fixture": "V09 ownership denial cases, TS graph, package roots, legacy forwarders.",
+      "expectedSeconds": 4,
+      "timeoutSeconds": 160,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial local estimate. Temporary paths and offline caches are unique per invocation.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "core-isolated-consumer",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ci/core-consumer.test.mjs"
+      ],
+      "sourcePath": "scripts/ci/core-consumer.test.mjs",
+      "owner": "Web core",
+      "covers": [
+        "scripts/ci/core-consumer.test.mjs",
+        "scripts/ci/core-boundary.mjs",
+        "scripts/ci/core-trust.mjs",
+        ".cairn/core-ownership.json",
+        ".cairn/core-inputs.json",
+        "packages/",
+        "src/core/",
+        "src/studioCore/",
+        "scripts/ci/core-host.cjs"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "capture"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Unique temporary source tree with only portable entries. Offline packed install, independent executable and type consumer.",
+      "expectedSeconds": 22,
+      "timeoutSeconds": 160,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Initial local estimate. Temporary paths and offline caches are unique per invocation.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "core-fixed-candidate",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ci/candidate/sync.test.mjs"
+      ],
+      "sourcePath": "scripts/ci/candidate/sync.test.mjs",
+      "owner": "Web core",
+      "covers": [
+        "scripts/ci/candidate/",
+        "scripts/ci/core-host.cjs",
+        "scripts/ci/core-trust.mjs",
+        "scripts/ci/core-boundary.mjs",
+        ".cairn/",
+        "packages/",
+        "src/core/"
+      ],
+      "modules": [
+        "contract-release",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install.",
+      "expectedSeconds": 80,
+      "timeoutSeconds": 420,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "The same approved source, actual archive, Git target and recovered receipt must survive a complete serial transaction. No shared fixture between jobs."
+    },
+    {
+      "id": "ria-fixed-trial",
+      "command": [
+        "node",
+        "--test",
+        "--test-isolation=none",
+        "scripts/ria/trial/trial.test.mjs"
+      ],
+      "sourcePath": "scripts/ria/trial/trial.test.mjs",
+      "owner": "RIA validation",
+      "covers": [
+        "scripts/ria/",
+        "src/hosts/ria/",
+        "vendor/",
+        "packages/",
+        ".cairn/"
+      ],
+      "modules": [
+        "contract-release",
+        "build",
+        "render",
+        "capture",
+        "data",
+        "studio",
+        "review",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Private rc.2 fixture, paired c27/c28 graphs, wrong-version refusals and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
+      "expectedSeconds": 105,
+      "timeoutSeconds": 540,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "First local offline installation plus six sequential host probes took 50s. Allow 20s for report comparison and 35s for reproducible build and drift checks.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "One offline npm installation must drive a common RIA kernel and real host execution. Keep memory-heavy checks serial."
+    },
+    {
+      "id": "test-native-c28",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-s13-ii.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-s13-ii.ts",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/test-s13-ii.ts",
+        "src/configStudio/",
+        "src/configRuntime/",
+        "src/hosts/ria/revisionCapabilities.ts",
+        "src/hosts/ria/unfinished.ts",
+        "src/hosts/ria/browseWire.ts",
+        "src/hosts/ria/browseIndex.ts",
+        "src/components/Rules/data/browseReader.ts",
+        "scripts/ria/browse-compiler.ts",
+        "scripts/ria/build-browse.mjs",
+        "src/core/navigation/",
+        "src/components/Navigation/",
+        "packages/",
+        "scripts/ria/c28.lock.json",
+        "vendor/configuration-r11/",
+        "scripts/config-tools/production-entry.ts",
+        "src/components/Review/BrowseProgress.tsx"
+      ],
+      "modules": [
+        "studio",
+        "contract-release",
+        "capture",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials. Execute the integrated validator and verify rule identity on intact and broken packages.",
+      "expectedSeconds": 36,
+      "timeoutSeconds": 240,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "S13-II Windows isolated archive and contract cases. Re-measure on CI.",
       "workingDirectory": ".",
       "fullRequired": true
     }
@@ -8928,6 +9147,31 @@
       "path": "scripts/config-tools/test-ria-validation.ts",
       "testId": "test-ria-validation",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/core-boundary.test.mjs",
+      "testId": "core-boundaries",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/core-consumer.test.mjs",
+      "testId": "core-isolated-consumer",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/candidate/sync.test.mjs",
+      "testId": "core-fixed-candidate",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ria/trial/trial.test.mjs",
+      "testId": "ria-fixed-trial",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-s13-ii.ts",
+      "testId": "test-native-c28",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {
@@ -9051,7 +9295,7 @@
       "purpose": "Configuration authoring, inheritance, migration and package activation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9066,7 +9310,7 @@
         "^src/components/Search/"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9079,7 +9323,7 @@
         "^src/components/(?:Measuring|Measurement)|^src/.*[Ww]orkflow"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9093,7 +9337,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9108,7 +9352,7 @@
         "^src/(?:offline/|components/Settings/)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9122,7 +9366,7 @@
         "^(?:api/|src/components/Review/|src/.*[Aa]uth)"
       ],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9133,7 +9377,7 @@
       "purpose": "Self-contained production build and offline shell artifacts",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"
@@ -9144,7 +9388,7 @@
       "purpose": "Registry completeness, conservative planning and strict aggregation",
       "impactPaths": [],
       "sharedDependencies": [
-        "^(?:\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
+        "^(?:packages/|\\.ci/|\\.github/|scripts/ci/|scripts/ria/|src/core/audit/|src/hosts/ria/validation|scripts/config-tools/test-ria-validation|scripts/relay/formal-configuration-context|project-config/|[.]cairn/|package(?:-lock)?\\.json$|tsconfig|vite\\.config|vercel\\.json|vendor/|public/|src/i18n/|src/feedback/|api/_networkDiagnostic|src/studioCore/|src/hosts/ria/studio|scripts/config-tools/test-studio-core|src/configStudio/|src/configRuntime/|src/core/(?:geometry|foundation|configuration|data|workflow|display|navigation)/|src/hosts/ria/(?:display|navigation)|scripts/config-tools/test-core-(?:display|navigation)|src/hosts/ria/workflow|scripts/config-tools/(?:workflow-offline|fixtures/core-workflow|test-core-workflow)|src/types|src/store|src/main|src/App|src/index|src/core/project/(?!road|navigation)|src/components/Rules/(?:core|configRuntime|data)/|src/components/Map/)",
         "^scripts/"
       ],
       "selection": "baseline plus affected; shared/uncertain -> full"

@@ -1,3 +1,4 @@
+import {preparedRows} from '../../hosts/ria/browseIndex';
 import { assertNavigationInput, captureNavigationContext, type NavigationContext } from './navigationRuntime';
 import type { Coordinate } from '@/types';
 import type { RouteHighlightData, RouteStyledSegment, RouteStationMarker } from '@/components/Map/RouteHighlightLayer';
@@ -112,9 +113,16 @@ export async function rebuildRoadGraphCacheForWorld(worldId:string,eps:number=DE
 
 /** Shared base topology. Query nodes are added only to navigation copies. */
 export async function loadRoadNetwork(worldId:string,opt:Parameters<typeof loadRoadFeatures>[1]={},eps:number=DEFAULT_EPS):Promise<RoadGraphCache>{
+  if(eps===DEFAULT_EPS){
+    const effective=await loadEffectiveRuleItemsForWorld(worldId,{fetcher:opt.fetcher});
+    const product=preparedRows(effective.items);
+    if(product)return product.network.road;
+  }
   return cachedRoadNetwork(worldId,await loadRoadFeatures(worldId,opt),eps);
 }
 export function roadNetworkFromRecords(worldId:string,records:Record<string,unknown>[],context:NavigationContext,signature:string,eps=DEFAULT_EPS):RoadGraphCache{
+  const product=eps===DEFAULT_EPS&&preparedRows(records);
+  if(product)return product.network.road;
   const input=context.settings.road.enabled?context:{...context,settings:{...context.settings,road:{...context.settings.road,enabled:true}}};
   assertNavigationInput(input,records,'road');
   const roads=records.map(record=>parseRoadFromRaw(record,input)).filter((road):road is RoadFeature=>Boolean(road));

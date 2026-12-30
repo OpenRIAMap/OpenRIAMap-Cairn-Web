@@ -26,7 +26,7 @@ function mergeSummaries(summaries:AuditSummary[],features:number):AuditSummary{
   return {total:combine(summaries.map(s=>s.total)),actors,features};
 }
 export default function ContributionAuditPanel({onClose,showNativeClose=false,configuration,formal=true}:{onClose:()=>void;showNativeClose?:boolean;configuration?:ConfigPackageV3;formal?:boolean}){
-  const {authorized,refresh}=useReleaseAuditAccess();
+  const {authorized,principal,refresh}=useReleaseAuditAccess();
   const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const [dateFrom,setFrom]=useState(today.slice(0,8)+'01'),[dateTo,setTo]=useState(today);
   const [userId,setUserId]=useState(''),[scope,setScope]=useState<ClassificationScope>({rows:[]}),[dataset,setDataset]=useState('');
@@ -36,30 +36,61 @@ export default function ContributionAuditPanel({onClose,showNativeClose=false,co
   const [includeSystem,setSystem]=useState(false),[includeClassification,setClassification]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[summary,setSummary]=useState<AuditSummary|null>(null),[rows,setRows]=useState<AuditOperation[]>([]),[status,setStatus]=useState(''),[coverage,setCoverage]=useState<AuditQueryResult['coverage']|null>(null),[detail,setDetail]=useState<AuditOperation|null>(null);
   const generation=useRef(0),abort=useRef<AbortController|null>(null);
-  const invalidate=()=>{generation.current++;abort.current?.abort();setBusy(false);setSummary(null);setRows([]);setStatus('');setCoverage(null);setDetail(null);setError('');};
-  useEffect(()=>{if(authorized!==true)invalidate();return()=>{generation.current++;abort.current?.abort();};},[authorized]);
+  type Page=AuditQueryResult & {format?:string;batchId?:string;requestHash?:string;rulesVersion?:string;featureKeys?:string[];chunkDays?:string[];priceComplete?:boolean;historyCovered?:boolean};
+  type Checkpoint={key:string;cursor:string|null;pages:number;summaries:AuditSummary[];features:Set<string>;preview:AuditOperation[];seen:Set<string>;binding?:string;elapsed:number};
+  const checkpoint=useRef<Checkpoint|null>(null),pause=useRef(false);
+  const [paused,setPaused]=useState(false);
+  const invalidate=()=>{generation.current++;abort.current?.abort();checkpoint.current=null;pause.current=false;setPaused(false);setBusy(false);setSummary(null);setRows([]);setStatus('');setCoverage(null);setDetail(null);setError('');};
+  const stop=()=>{pause.current=true;abort.current?.abort();generation.current++;setBusy(false);setPaused(true);setStatus('已暂停，保留最后确认的小计。')};
+  useEffect(()=>{invalidate();return()=>{generation.current++;abort.current?.abort();};},[authorized,principal,config?.projectId,config?.packageId,config?.revision,config?.contractRevision]);
   const changed=(apply:()=>void)=>{invalidate();apply();};
-  async function calculate(){
+  const denied=(e:unknown)=>/401|403|role-not-authorized|未授权|权限不足/.test(String(e));
+  async function calculate(resume=false){
+    if(!resume)invalidate();
     const token=++generation.current;abort.current?.abort();const controller=new AbortController();abort.current=controller;
-    setError('');setBusy(true);setSummary(null);setRows([]);setDetail(null);
+    pause.current=false;setPaused(false);setBusy(true);setError('');
     try{
-      setStatus(webMessage('web.ContributionAuditPanel.9d86cd444c30'));
-      if(!await refresh()||token!==generation.current)return;
-      const problems=config?classificationScopeProblems(scope,config):[];if(problems.length)throw Error(problems.join('；'));
+      setStatus('核对项目及权限…');
+      if(!await refresh()){if(token===generation.current)invalidate();return}
+      if(token!==generation.current)return;
+      const problems=config?classificationScopeProblems(scope,config):[];if(problems.length)throw Error(problems.join('，'));
       const selection=normalizeAuditSelection({schemaVersion:'cairnmap.contribution-selection.v1',userId,classificationScope:scope,datasetValue:dataset});
-      Object.values(prices).forEach(priceMicros);const queryEndpoint=reviewEndpoint('auditQuery');
-      setStatus(webMessage('web.ContributionAuditPanel.01bbee666cad'));
-      const summaries:AuditSummary[]=[],seen=new Set<string>(),preview:AuditOperation[]=[];let cursor:string|null=null,result:AuditQueryResult;
+      Object.values(prices).forEach(priceMicros);
+      const queryEndpoint=reviewEndpoint('auditQuery');
+      const input={dateFrom,dateTo,selection,prices:{...prices},includeSystem,includeClassification,format:'summary/2'};
+      const key=JSON.stringify([principal,config?.projectId,config?.packageId,config?.revision,config?.contractRevision,queryEndpoint,input]);
+      const cp:Checkpoint=resume&&checkpoint.current?checkpoint.current:{key,cursor:null,pages:0,summaries:[],features:new Set(),preview:[],seen:new Set(),elapsed:0};
+      if(cp.key!==key)throw Error('review-audit-query-stale');
+      checkpoint.current=cp;
       do{
-        result=await requestRiaContributionAudit('query',{dateFrom,dateTo,selection,prices:{...prices},includeSystem,includeClassification,...(cursor?{cursor}:{})},controller.signal,queryEndpoint);
-        if(token!==generation.current)return;
-        if(result.summary)summaries.push(result.summary);
-        for(const row of result.items){seen.add(row.worldId+':'+row.featureId);if(preview.length<200)preview.push(row);}
-        setSummary(mergeSummaries(summaries,seen.size));setRows([...preview]);setCoverage(result.coverage);cursor=result.nextCursor;
-        setStatus(cursor?webMessage('web.ContributionAuditPanel.2b26d30b69bd'):result.complete?webMessage('web.ContributionAuditPanel.8cd2ba79fdad'):webMessage('web.ContributionAuditPanel.9f0bd873cccc'));
-      }while(cursor);
-    }catch(e){if(token===generation.current){setError((e as Error).message);setStatus(webMessage('web.ContributionAuditPanel.066ea58593fd'));void refresh();}}
-    finally{if(token===generation.current)setBusy(false);}
+        const t=performance.now();
+        const result=await requestRiaContributionAudit('query',{...input,...(cp.cursor?{cursor:cp.cursor}:{})},controller.signal,queryEndpoint) as Page;
+        if(token!==generation.current||pause.current)return;
+        if(result.format!=='summary/2'||!result.batchId||!result.requestHash||!result.summary||!result.featureKeys||!result.rulesVersion)throw Error('review-audit-protocol-version');
+        const binding=result.requestHash+'/'+result.rulesVersion;
+        if(cp.binding&&cp.binding!==binding||cp.seen.has(result.batchId)||result.nextCursor&&result.nextCursor===cp.cursor)throw Error('review-audit-query-stale');
+        const features=new Set([...cp.features,...result.featureKeys]);
+        const summaries=[...cp.summaries,result.summary];
+        const aggregate=mergeSummaries(summaries,features.size);
+        cp.features=features;cp.summaries=summaries;cp.binding=binding;cp.seen.add(result.batchId);
+        cp.preview=[...cp.preview,...result.items].slice(0,200);
+        cp.pages++;cp.cursor=result.nextCursor;cp.elapsed+=performance.now()-t;
+        setSummary(aggregate);setRows(cp.preview);setCoverage(result.coverage);
+        const window=result.chunkDays??[];
+        setStatus([cp.cursor?'查询中，仅为小计':result.complete?'读取完成，估算完整':'读取结束，估算受限',
+          '第 '+cp.pages+' 批',window[0]+' 至 '+window[window.length-1],aggregate.total.operations+' 项行为',
+          Math.round(cp.elapsed)+' ms',result.historyCovered?'历史已覆盖':'历史覆盖受限',result.priceComplete?'已读计价完整':'计价受限'].join(' · '));
+      }while(cp.cursor);
+      checkpoint.current=null;
+    }catch(e){
+      if(token!==generation.current||pause.current)return;
+      if(denied(e)){invalidate();setError('授权已失效，已清除审计结果。');return}
+      const message=String((e as Error).message).split('请先核对原操作状态')[0];
+      const stale=/stale|cursor|version|integrity|missing|conflict/.test(message);
+      if(stale)checkpoint.current=null;
+      setPaused(!!checkpoint.current);setError(message);
+      setStatus(stale?'校验失败，请重新查询。已有小计不代表完整总额。':'本批未确认，仅保留上次成功的小计。');
+    }finally{if(token===generation.current)setBusy(false)}
   }
   return <AppCard data-draggable-proxy-close="true" className="cm-bounded-panel cm-audit-panel flex max-h-[76vh] w-[min(94vw,760px)] flex-col overflow-hidden border border-slate-200 bg-white text-slate-900 shadow-xl">
     <button type="button" data-draggable-close className="sr-only" aria-label={webMessage('web.ContributionAuditPanel.3fd47edce45b')} onClick={onClose}/>
@@ -74,11 +105,11 @@ export default function ContributionAuditPanel({onClose,showNativeClose=false,co
         </fieldset>
         <fieldset className="mt-4 grid grid-cols-2 gap-3 rounded border border-slate-200 p-3"><legend className="px-1 text-sm font-semibold">{webMessage('web.ContributionAuditPanel.f16a7f22de14')}</legend>{COUNT_KEYS.map((key,i)=><label key={key} className="text-sm">{labels[i]}{webMessage('web.ContributionAuditPanel.0f4371a7a9cf')}<input aria-label={labels[i]+'价格'} value={prices[key]??''} inputMode="decimal" placeholder={webMessage('web.ContributionAuditPanel.7f83922ba663')} className={input+' mt-1 w-full'} onChange={e=>changed(()=>updatePrice(key,e.target.value))}/></label>)}<label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={includeSystem} onChange={e=>changed(()=>setSystem(e.target.checked))}/>{webMessage('web.ContributionAuditPanel.8b63bc2518dc')}</label><label className="col-span-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={includeClassification} onChange={e=>changed(()=>setClassification(e.target.checked))}/>{webMessage('web.ContributionAuditPanel.ae62f2421cae')}</label></fieldset>
         <p role="status" className="mt-2 text-xs text-slate-500">{priceNotice}</p>
-        <div className="mt-4 flex gap-2"><AppButton className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy||pricesPending||!dateFrom||!dateTo} onClick={()=>void calculate()}>{busy?webMessage('web.ContributionAuditPanel.e1fa1bf0cd78'):webMessage('web.ContributionAuditPanel.e44976409a5d')}</AppButton>{busy?<AppButton className="rounded border px-4" onClick={invalidate}>{webMessage('web.ContributionAuditPanel.d2be45fdd9b6')}</AppButton>:null}</div>
+        <div className="mt-4 flex gap-2"><AppButton className="rounded bg-blue-600 px-4 py-2 text-white disabled:opacity-50" disabled={busy||pricesPending||!dateFrom||!dateTo} onClick={()=>void calculate()}>{busy?webMessage('web.ContributionAuditPanel.e1fa1bf0cd78'):webMessage('web.ContributionAuditPanel.e44976409a5d')}</AppButton>{busy?<AppButton onClick={stop}>暂停</AppButton>:null}{paused?<AppButton onClick={()=>void calculate(true)}>继续</AppButton>:null}{busy||paused||summary?<AppButton className="rounded border px-4" onClick={invalidate}>{webMessage('web.ContributionAuditPanel.d2be45fdd9b6')}</AppButton>:null}</div>
         {status?<p role="status" className="mt-3 text-sm">{status}</p>:null}
         {summary?<section className="mt-4 rounded border border-slate-200 p-3"><h3 className="font-bold">{webMessage('web.ContributionAuditPanel.f73c11e8804d')}{summary.total.amount}</h3><div className="mt-2 grid grid-cols-2 gap-2 text-sm">{COUNT_KEYS.map((key,i)=><div key={key}>{labels[i]}：{summary.total[key as keyof typeof summary.total]} × {prices[key]||'0'} = {formatMicros(BigInt(Number(summary.total[key]??0))*priceMicros(prices[key]))}</div>)}</div><p className="mt-2 text-xs">{webMessage('web.ContributionAuditPanel.0fe346c73c92')}{summary.features}{webMessage('web.ContributionAuditPanel.4b1053939806')}{summary.total.operations}{webMessage('web.ContributionAuditPanel.74bc997dc9c1')}{summary.total.deleted}{webMessage('web.ContributionAuditPanel.ea1bc1184061')}{summary.total.backfilled}{webMessage('web.ContributionAuditPanel.7f6b9ef25f2c')}{summary.total.unclassified}</p><p className="mt-1 text-xs">{webMessage('web.ContributionAuditPanel.688674580529')}{summary.total.geometryChanged}{webMessage('web.ContributionAuditPanel.766199617226')}{summary.total.geometryAddedEstimate}{webMessage('web.ContributionAuditPanel.0c742070bd05')}{summary.total.geometryRemovedEstimate}{webMessage('web.ContributionAuditPanel.3cc8f10e45e3')}</p><div className="mt-2 overflow-auto"><table className="w-full text-left text-sm"><thead><tr><th>{webMessage('web.ContributionAuditPanel.756122ee6296')}</th>{labels.map(x=><th key={x}>{x}</th>)}<th>{webMessage('web.ContributionAuditPanel.919daa651e48')}</th></tr></thead><tbody>{summary.actors.map(row=><tr key={row.actor}><td>{row.actor}</td>{COUNT_KEYS.map(key=><td key={key}>{row[key as keyof typeof row]}</td>)}<td>{row.amount}</td></tr>)}</tbody></table></div></section>:null}
         {coverage?<p className="mt-3 rounded border border-amber-200 bg-amber-50 p-3 text-xs">{coverage.enabled?webMessage('web.ContributionAuditPanel.af98e3907e7a')+coverage.enabledAt:webMessage('web.ContributionAuditPanel.00eaa436cfbc')}{webMessage('web.ContributionAuditPanel.106b166732db')}{coverage.pending.length}{webMessage('web.ContributionAuditPanel.c78588f23afd')}{coverage.unattributed}{webMessage('web.ContributionAuditPanel.d60f51edd82a')}</p>:null}
-        {rows.length?<details className="mt-3 rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">{webMessage('web.ContributionAuditPanel.1ccf7194b59b')}</summary>{rows.map(row=><div key={row.operationId} className="mt-2 border-t py-2 text-xs"><span>{row.day} · {row.actor??'未归属'} · {row.worldId} · {row.featureId} · {row.kind} · {row.fields.length}{webMessage('web.ContributionAuditPanel.36b4805c4f32')}</span><AppButton className="ml-2 underline" onClick={()=>{const token=generation.current;void requestRiaContributionAudit('detail',{releaseId:row.releaseId,operationId:row.operationId}).then(result=>{if(token===generation.current)setDetail(result as unknown as AuditOperation);}).catch(e=>{if(token===generation.current)setError(e.message);})}}>{webMessage('web.ContributionAuditPanel.f2f70a8190f9')}</AppButton></div>)}</details>:null}
+        {rows.length?<details className="mt-3 rounded border border-slate-200 p-3"><summary className="cursor-pointer text-sm font-semibold">{webMessage('web.ContributionAuditPanel.1ccf7194b59b')}</summary>{rows.map(row=><div key={row.operationId} className="mt-2 border-t py-2 text-xs"><span>{row.day} · {row.actor??'未归属'} · {row.worldId} · {row.featureId} · {row.kind} · {row.fields.length}{webMessage('web.ContributionAuditPanel.36b4805c4f32')}</span><AppButton className="ml-2 underline" onClick={()=>{const token=generation.current;void requestRiaContributionAudit('detail',{releaseId:row.releaseId,operationId:row.operationId}).then(result=>{if(token===generation.current)setDetail(result as unknown as AuditOperation);}).catch(e=>{if(token===generation.current){if(denied(e))invalidate();setError('明细读取失败 · '+String(e.message).split('请先核对原操作状态')[0]);}})}}>{webMessage('web.ContributionAuditPanel.f2f70a8190f9')}</AppButton></div>)}</details>:null}
         {detail?<details open className="mt-3"><summary>{webMessage('web.ContributionAuditPanel.ae15645d0521')}</summary><pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded bg-slate-50 p-3 text-xs">{JSON.stringify(detail,null,2)}</pre></details>:null}
       </>}
       {error?<p role="alert" className="mt-3 whitespace-pre-wrap rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>:null}

@@ -66,6 +66,17 @@ class Browser:
                 if not any(message in str(error) for message in ['Inspected target navigated or closed', 'Execution context was destroyed', 'Cannot find context']): raise
             time.sleep(.15)
         raise RuntimeError('Browser predicate timed out: ' + predicate)
+    def use_classic_studio_fixture(self):
+        # Header and accordion regressions target the retained classic UI.
+        # Seed only the first preference in a disposable local browser. Do not
+        # override later UI changes, edit buffers or pending uploads.
+        assert APP_URL.startswith('http://127.0.0.1:')
+        self.call('Page.addScriptToEvaluateOnNewDocument', {'source': '''
+          if(location.origin===ORIGIN && new URLSearchParams(location.search).get('workspace')==='config-studio'){
+            const key='cairnmap.studio.ui.openriamap-ria';
+            if(localStorage.getItem(key)===null)localStorage.setItem(key,'classic');
+          }
+        '''.replace('ORIGIN', json.dumps(APP_URL))})
     def navigate(self, query):
         self.call('Page.navigate', {'url': APP_URL + '/' + query})
         self.wait("document.querySelector('nav[aria-label=\"设计工作区\"]') !== null")

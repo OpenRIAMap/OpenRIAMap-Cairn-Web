@@ -1,0 +1,29 @@
+{
+  "projectId": "openriamap-ria",
+  "sourceCommit": "0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec",
+  "coreSha256": "679791463c2e0d2a163eb4bea94e2530d41d14311fe65cd26375a6c320a9a651",
+  "esbuild": "0.27.7",
+  "lockSha256": "00f87c6ee9e8433f5a68ac0cae354092127e9b032664a74a68c3dff0d4bbc880",
+  "projectInputs": {
+    "formal-data-source-runtime": {
+      "path": ".cairn/formal-data-source-runtime.json",
+      "sha256": "9a925beb75448ec20bd50503df9b97f1b5b2d0104598c34bdbb4cdf292b0fb38"
+    },
+    "ruleButtons": {
+      "path": "project-config/packages/openriamap-ria/environment/ruleButtons.json",
+      "sha256": "57f42999ea08bdbd4be021dbd248b6860fd0cfbecd9e2d528f22d72043239a74"
+    },
+    "sourceLinkModes": {
+      "path": "project-config/packages/openriamap-ria/environment/sourceLinkModes.json",
+      "sha256": "31eaf13b6d376d98193a32f9a8fcf3870f933ac0e222b9d53534293e70e93bbd"
+    },
+    "worlds": {
+      "path": "project-config/packages/openriamap-ria/environment/worlds.json",
+      "sha256": "e5b9ee2d1c32f68e0666c39c86e7a950effbe7e85c3a7dd416ffbcb15be7d22e"
+    }
+  },
+  "rulesVersion": "cairnmap-c28-candidate-1",
+  "manifestSha256": "2a8778850139c34d7561f81dcfe7eadb37edc5dc8e528756bfd81f4979e2609d",
+  "auditRulesVersion": "ria-contribution-audit.v1",
+  "auditManifestSha256": "af4abad8bf76e14de89707382d3b4041c65256dffbf59909581bbf6cd9258ea0"
+}

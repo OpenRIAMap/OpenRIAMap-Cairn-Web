@@ -15,7 +15,11 @@ const compilation=ts.createProgram(['src/studioCore/index.ts'],{module:ts.Module
   moduleResolution:ts.ModuleResolutionKind.Bundler,lib:['lib.es2022.d.ts'],types:[],strict:true,noEmit:true,skipLibCheck:true});
 assert.deepEqual(ts.getPreEmitDiagnostics(compilation).map(x=>ts.flattenDiagnosticMessageText(x.messageText,' ')),[]);
 const sources=compilation.getSourceFiles().filter(p=>!p.isDeclarationFile);
-for(const source of sources)assert.match(source.fileName.replaceAll('\\','/'),/src\/(studioCore|core)\//);
+const allowedSources=new Set<string>(JSON.parse(readFileSync('.cairn/core-inputs.json','utf8')).inputs);
+for(const source of sources){
+  const p=source.fileName.replaceAll('\\','/').replace(process.cwd().replaceAll('\\','/')+'/','');
+  assert.ok(p==='src/studioCore/index.ts'||allowedSources.has(p),p);
+}
 const hash=async(text:string)=>({sha256:createHash('sha256').update(text).digest('hex'),byteLength:Buffer.byteLength(text)});
 const address={projectId:'demo',environmentId:'local',workspaceId:'one'};
 const doc={schemaVersion:'cairnmap.config-package.v3',projectId:'demo',packageId:'local',nodes:[],workflows:[],contractRevision:27,revision:1} as unknown as Config;

@@ -41,6 +41,28 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
+      - name: Verify Core governance from the trusted parent
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MANUAL_PR: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          base="${BASE_SHA:-}"
+          if [[ -z "$base" && -n "${MANUAL_PR:-}" ]]; then base="$(git rev-parse HEAD^1)"; fi
+          if [[ -z "$base" ]]; then base="$(git rev-parse origin/main)"; fi
+          [[ "$base" =~ ^[0-9a-f]{40}$ ]]
+          ref="$base"
+          if [[ "$base" == 1ca8b18b6b8857047c79ba13c17b532216b42675 || "$base" == 0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec ]]; then
+            ref="7b29732a18b747a2b9ba37b66374d24e40e4dd33"
+            [[ "$(git rev-parse "$ref^")" == 0cdd2c44386a555fa7d2053a8a15ee3c782bb6ec ]]
+            git merge-base --is-ancestor "$ref" HEAD
+          fi
+          git show "$ref:scripts/ci/core-trust.mjs" > "$RUNNER_TEMP/core-trust.mjs"
+          node "$RUNNER_TEMP/core-trust.mjs" "$base"
+          integrated="5e7a126211d1d32b6021f493b8f8d1b35007ece7"
+          git show "$integrated:scripts/ci/integrated-trust.mjs" > "$RUNNER_TEMP/integrated-trust.mjs"
+          node "$RUNNER_TEMP/integrated-trust.mjs" "$base" "$integrated"
       - run: node scripts/ci/ci.mjs validate
       - id: plan
         run: node scripts/ci/ci.mjs plan
@@ -120,7 +142,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 1
+          fetch-depth: 0
           ref: ${{ needs.plan.outputs.checkout || github.sha }}
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020

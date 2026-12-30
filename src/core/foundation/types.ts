@@ -1075,6 +1075,10 @@ export type ParityEntry = {
 export type ParityReport = { schemaVersion: 'cairnmap.v1-parity-report.v2'; sourceManifestSha256?: string; entries: ParityEntry[]; generatedAt: string };
 
 export type ConfigPackageV3 = {
+  /** Only a same-release locator travels in the runtime body. */
+  studioAuthoring?: {format:'b1/1';entry:'studio.json'};
+  /** Editor workspace only. Never accepted on a runtime wire. */
+  studioWorking?: unknown;
   schemaVersion: 'cairnmap.config-package.v3';
   /** Contract revision is API compatibility, not the user-facing package revision. */
   contractRevision: 3 | 4 | import('./contract').NativeContractRevision;
@@ -1088,7 +1092,7 @@ export type ConfigPackageV3 = {
   engine?: ConfigEngineSettings;
   registries: ConfigRegistries;
   lookupTables?: LookupTable[];
-  application?: import('./applicationTypes').ApplicationSettings;
+  application?: import('../../../packages/core/foundation/application').ApplicationSettings;
   resources?: { iconLibraries: Array<{ library: 'pinhead'; version: string; manifestSha256: string }> };
   nodes: CategoryNode[];
   /** Required for V3.2-native packages; legacy node.containment is import-only. */

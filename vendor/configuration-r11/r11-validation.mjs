@@ -865,11 +865,11 @@ var require_stream_duplex = __commonJS({
     "use strict";
     var pna = require_process_nextick_args();
     var objectKeys = Object.keys || function(obj) {
-      var keys2 = [];
+      var keys3 = [];
       for (var key2 in obj) {
-        keys2.push(key2);
+        keys3.push(key2);
       }
-      return keys2;
+      return keys3;
     };
     module.exports = Duplex;
     var util = Object.create(require_util());
@@ -878,13 +878,13 @@ var require_stream_duplex = __commonJS({
     var Writable = require_stream_writable();
     util.inherits(Duplex, Readable);
     {
-      keys = objectKeys(Writable.prototype);
-      for (v = 0; v < keys.length; v++) {
-        method = keys[v];
+      keys2 = objectKeys(Writable.prototype);
+      for (v = 0; v < keys2.length; v++) {
+        method = keys2[v];
         if (!Duplex.prototype[method]) Duplex.prototype[method] = Writable.prototype[method];
       }
     }
-    var keys;
+    var keys2;
     var method;
     var v;
     function Duplex(options) {
@@ -6937,7 +6937,7 @@ var require_inflate = __commonJS({
       state.distcode = distfix;
       state.distbits = 5;
     }
-    function updatewindow(strm, src, end, copy) {
+    function updatewindow(strm, src, end, copy3) {
       var dist;
       var state = strm.state;
       if (state.window === null) {
@@ -6946,20 +6946,20 @@ var require_inflate = __commonJS({
         state.whave = 0;
         state.window = new utils.Buf8(state.wsize);
       }
-      if (copy >= state.wsize) {
+      if (copy3 >= state.wsize) {
         utils.arraySet(state.window, src, end - state.wsize, state.wsize, 0);
         state.wnext = 0;
         state.whave = state.wsize;
       } else {
         dist = state.wsize - state.wnext;
-        if (dist > copy) {
-          dist = copy;
+        if (dist > copy3) {
+          dist = copy3;
         }
-        utils.arraySet(state.window, src, end - copy, dist, state.wnext);
-        copy -= dist;
-        if (copy) {
-          utils.arraySet(state.window, src, end - copy, copy, 0);
-          state.wnext = copy;
+        utils.arraySet(state.window, src, end - copy3, dist, state.wnext);
+        copy3 -= dist;
+        if (copy3) {
+          utils.arraySet(state.window, src, end - copy3, copy3, 0);
+          state.wnext = copy3;
           state.whave = state.wsize;
         } else {
           state.wnext += dist;
@@ -6982,7 +6982,7 @@ var require_inflate = __commonJS({
       var hold;
       var bits;
       var _in, _out;
-      var copy;
+      var copy3;
       var from;
       var from_source;
       var here = 0;
@@ -7177,11 +7177,11 @@ var require_inflate = __commonJS({
             /* falls through */
             case EXTRA:
               if (state.flags & 1024) {
-                copy = state.length;
-                if (copy > have) {
-                  copy = have;
+                copy3 = state.length;
+                if (copy3 > have) {
+                  copy3 = have;
                 }
-                if (copy) {
+                if (copy3) {
                   if (state.head) {
                     len = state.head.extra_len - state.length;
                     if (!state.head.extra) {
@@ -7193,17 +7193,17 @@ var require_inflate = __commonJS({
                       next,
                       // extra field is limited to 65536 bytes
                       // - no need for additional size check
-                      copy,
+                      copy3,
                       /*len + copy > state.head.extra_max - len ? state.head.extra_max : copy,*/
                       len
                     );
                   }
                   if (state.flags & 512) {
-                    state.check = crc32(state.check, input, copy, next);
+                    state.check = crc32(state.check, input, copy3, next);
                   }
-                  have -= copy;
-                  next += copy;
-                  state.length -= copy;
+                  have -= copy3;
+                  next += copy3;
+                  state.length -= copy3;
                 }
                 if (state.length) {
                   break inf_leave;
@@ -7217,18 +7217,18 @@ var require_inflate = __commonJS({
                 if (have === 0) {
                   break inf_leave;
                 }
-                copy = 0;
+                copy3 = 0;
                 do {
-                  len = input[next + copy++];
+                  len = input[next + copy3++];
                   if (state.head && len && state.length < 65536) {
                     state.head.name += String.fromCharCode(len);
                   }
-                } while (len && copy < have);
+                } while (len && copy3 < have);
                 if (state.flags & 512) {
-                  state.check = crc32(state.check, input, copy, next);
+                  state.check = crc32(state.check, input, copy3, next);
                 }
-                have -= copy;
-                next += copy;
+                have -= copy3;
+                next += copy3;
                 if (len) {
                   break inf_leave;
                 }
@@ -7243,18 +7243,18 @@ var require_inflate = __commonJS({
                 if (have === 0) {
                   break inf_leave;
                 }
-                copy = 0;
+                copy3 = 0;
                 do {
-                  len = input[next + copy++];
+                  len = input[next + copy3++];
                   if (state.head && len && state.length < 65536) {
                     state.head.comment += String.fromCharCode(len);
                   }
-                } while (len && copy < have);
+                } while (len && copy3 < have);
                 if (state.flags & 512) {
-                  state.check = crc32(state.check, input, copy, next);
+                  state.check = crc32(state.check, input, copy3, next);
                 }
-                have -= copy;
-                next += copy;
+                have -= copy3;
+                next += copy3;
                 if (len) {
                   break inf_leave;
                 }
@@ -7389,23 +7389,23 @@ var require_inflate = __commonJS({
               state.mode = COPY;
             /* falls through */
             case COPY:
-              copy = state.length;
-              if (copy) {
-                if (copy > have) {
-                  copy = have;
+              copy3 = state.length;
+              if (copy3) {
+                if (copy3 > have) {
+                  copy3 = have;
                 }
-                if (copy > left) {
-                  copy = left;
+                if (copy3 > left) {
+                  copy3 = left;
                 }
-                if (copy === 0) {
+                if (copy3 === 0) {
                   break inf_leave;
                 }
-                utils.arraySet(output, input, next, copy, put);
-                have -= copy;
-                next += copy;
-                left -= copy;
-                put += copy;
-                state.length -= copy;
+                utils.arraySet(output, input, next, copy3, put);
+                have -= copy3;
+                next += copy3;
+                left -= copy3;
+                put += copy3;
+                state.length -= copy3;
                 break;
               }
               state.mode = TYPE;
@@ -7506,7 +7506,7 @@ var require_inflate = __commonJS({
                       break;
                     }
                     len = state.lens[state.have - 1];
-                    copy = 3 + (hold & 3);
+                    copy3 = 3 + (hold & 3);
                     hold >>>= 2;
                     bits -= 2;
                   } else if (here_val === 17) {
@@ -7522,7 +7522,7 @@ var require_inflate = __commonJS({
                     hold >>>= here_bits;
                     bits -= here_bits;
                     len = 0;
-                    copy = 3 + (hold & 7);
+                    copy3 = 3 + (hold & 7);
                     hold >>>= 3;
                     bits -= 3;
                   } else {
@@ -7538,16 +7538,16 @@ var require_inflate = __commonJS({
                     hold >>>= here_bits;
                     bits -= here_bits;
                     len = 0;
-                    copy = 11 + (hold & 127);
+                    copy3 = 11 + (hold & 127);
                     hold >>>= 7;
                     bits -= 7;
                   }
-                  if (state.have + copy > state.nlen + state.ndist) {
+                  if (state.have + copy3 > state.nlen + state.ndist) {
                     strm.msg = "invalid bit length repeat";
                     state.mode = BAD;
                     break;
                   }
-                  while (copy--) {
+                  while (copy3--) {
                     state.lens[state.have++] = len;
                   }
                 }
@@ -7766,39 +7766,39 @@ var require_inflate = __commonJS({
               if (left === 0) {
                 break inf_leave;
               }
-              copy = _out - left;
-              if (state.offset > copy) {
-                copy = state.offset - copy;
-                if (copy > state.whave) {
+              copy3 = _out - left;
+              if (state.offset > copy3) {
+                copy3 = state.offset - copy3;
+                if (copy3 > state.whave) {
                   if (state.sane) {
                     strm.msg = "invalid distance too far back";
                     state.mode = BAD;
                     break;
                   }
                 }
-                if (copy > state.wnext) {
-                  copy -= state.wnext;
-                  from = state.wsize - copy;
+                if (copy3 > state.wnext) {
+                  copy3 -= state.wnext;
+                  from = state.wsize - copy3;
                 } else {
-                  from = state.wnext - copy;
+                  from = state.wnext - copy3;
                 }
-                if (copy > state.length) {
-                  copy = state.length;
+                if (copy3 > state.length) {
+                  copy3 = state.length;
                 }
                 from_source = state.window;
               } else {
                 from_source = output;
                 from = put - state.offset;
-                copy = state.length;
+                copy3 = state.length;
               }
-              if (copy > left) {
-                copy = left;
+              if (copy3 > left) {
+                copy3 = left;
               }
-              left -= copy;
-              state.length -= copy;
+              left -= copy3;
+              state.length -= copy3;
               do {
                 output[put++] = from_source[from++];
-              } while (--copy);
+              } while (--copy3);
               if (state.length === 0) {
                 state.mode = LEN;
               }
@@ -8483,9 +8483,9 @@ var require_ZipFileWorker = __commonJS({
       this.currentFile = streamInfo["file"].name;
       var streamedContent = this.streamFiles && !streamInfo["file"].dir;
       if (streamedContent) {
-        var record = generateZipParts(streamInfo, streamedContent, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+        var record2 = generateZipParts(streamInfo, streamedContent, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
         this.push({
-          data: record.fileRecord,
+          data: record2.fileRecord,
           meta: { percent: 0 }
         });
       } else {
@@ -8495,8 +8495,8 @@ var require_ZipFileWorker = __commonJS({
     ZipFileWorker.prototype.closedSource = function(streamInfo) {
       this.accumulate = false;
       var streamedContent = this.streamFiles && !streamInfo["file"].dir;
-      var record = generateZipParts(streamInfo, streamedContent, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
-      this.dirRecords.push(record.dirRecord);
+      var record2 = generateZipParts(streamInfo, streamedContent, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+      this.dirRecords.push(record2.dirRecord);
       if (streamedContent) {
         this.push({
           data: generateDataDescriptors(streamInfo),
@@ -8504,7 +8504,7 @@ var require_ZipFileWorker = __commonJS({
         });
       } else {
         this.push({
-          data: record.fileRecord,
+          data: record2.fileRecord,
           meta: { percent: 0 }
         });
         while (this.contentBuffer.length) {
@@ -9848,14 +9848,14 @@ function code(value) {
   if (typeof value !== "string" || !safe.test(value)) throw Error("source-classification-code-invalid");
   return value;
 }
-function alias(record, first, second) {
-  const a = record[first], b = record[second];
+function alias(record2, first, second) {
+  const a = record2[first], b = record2[second];
   if (a !== void 0 && b !== void 0 && code(a) !== code(b)) throw Error("source-classification-alias-conflict:" + first);
   return code(a ?? b);
 }
-function resolveSourceClassification(config, record, input) {
+function resolveSourceClassification(config, record2, input) {
   if (!config?.nodes?.length) throw Error("source-classification-configuration-required");
-  const raw = { class: code(record.Class), kind: code(record.Kind) || void 0, skind: alias(record, "SKind", "Skind") || void 0, skind2: alias(record, "SKind2", "Skind2") || void 0 };
+  const raw = { class: code(record2.Class), kind: code(record2.Kind) || void 0, skind: alias(record2, "SKind", "Skind") || void 0, skind2: alias(record2, "SKind2", "Skind2") || void 0 };
   if (!raw.class || raw.skind && !raw.kind || raw.skind2 && !raw.skind) throw Error("source-classification-level-gap");
   const path2 = readableClassification(config, raw);
   if (!path2) throw Error("source-classification-unknown");
@@ -9949,9 +9949,9 @@ function fieldScope(field) {
   if (field.key === "extensions" || field.key.startsWith("extensions.")) return "extensions";
   return "root";
 }
-function readRecordPath(record, path2) {
-  if (Object.prototype.hasOwnProperty.call(record, path2)) return record[path2];
-  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record);
+function readRecordPath(record2, path2) {
+  if (Object.prototype.hasOwnProperty.call(record2, path2)) return record2[path2];
+  return path2.split(".").reduce((current, part) => current && typeof current === "object" && Object.prototype.hasOwnProperty.call(current, part) ? current[part] : void 0, record2);
 }
 function pathDepth(path2) {
   return [path2.class, path2.kind, path2.skind, path2.skind2].filter(Boolean).length;
@@ -10186,8 +10186,8 @@ function c26RelationIssues(config, records, missing = "error") {
   const issues = snapshot.validate(missing).map((d) => ({ severity: d.severity, code: "reference-" + d.code, path: "mounted/" + d.sourceId + "/" + d.path, message: d.message + (d.targetId ? " " + d.targetId : ""), targetId: d.targetId, affectedFeatures: [{ id: d.sourceId, name: d.sourceId }] }));
   if (config.application?.preferences.railwayRoles?.model?.version === "rail-v2") {
     const selectors = config.application.preferences.railwayRoles.selectors;
-    for (const record of records) for (const role of ["stationAreas", "stations", "platformFootprints"]) if (matchesClassificationRange(selectors[role] ?? [], rawClassification(record))) {
-      for (const path2 of RAIL_RETIRED_PATHS[role]) if (Object.prototype.hasOwnProperty.call(record, path2)) issues.push({ severity: "error", code: "rail-retired-reference", path: `mounted/${record.ID}/${path2}`, message: "\u65B0\u94C1\u8DEF\u6A21\u578B\u4E0D\u63A5\u53D7\u9000\u5F79\u5B57\u6BB5\uFF1B\u8BF7\u4F7F\u7528\u663E\u5F0F\u8FC1\u79FB\u5165\u53E3\u3002", affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
+    for (const record2 of records) for (const role of ["stationAreas", "stations", "platformFootprints"]) if (matchesClassificationRange(selectors[role] ?? [], rawClassification(record2))) {
+      for (const path2 of RAIL_RETIRED_PATHS[role]) if (Object.prototype.hasOwnProperty.call(record2, path2)) issues.push({ severity: "error", code: "rail-retired-reference", path: `mounted/${record2.ID}/${path2}`, message: "\u65B0\u94C1\u8DEF\u6A21\u578B\u4E0D\u63A5\u53D7\u9000\u5F79\u5B57\u6BB5\uFF1B\u8BF7\u4F7F\u7528\u663E\u5F0F\u8FC1\u79FB\u5165\u53E3\u3002", affectedFeatures: [{ id: String(record2.ID), name: String(record2.Name ?? record2.ID) }] });
     }
   }
   return issues;
@@ -10197,8 +10197,8 @@ function c26RelationIssues(config, records, missing = "error") {
 function stableConfigText(value) {
   if (Array.isArray(value)) return "[" + value.map((item) => stableConfigText(item) ?? "null").join(",") + "]";
   if (value && typeof value === "object") {
-    const record = value;
-    return "{" + Object.keys(record).sort().filter((key2) => record[key2] !== void 0).map((key2) => JSON.stringify(key2) + ":" + stableConfigText(record[key2])).join(",") + "}";
+    const record2 = value;
+    return "{" + Object.keys(record2).sort().filter((key2) => record2[key2] !== void 0).map((key2) => JSON.stringify(key2) + ":" + stableConfigText(record2[key2])).join(",") + "}";
   }
   return JSON.stringify(value);
 }
@@ -10243,7 +10243,7 @@ function workflowDerivedPointTokens(workflow) {
   return workflowCaptureSlots(workflow).flatMap((slot) => [slot, `${slot}_X`, `${slot}_Y`, `${slot}_Z`, `${slot}_HEIGHT`]);
 }
 function workflowOutputAssemblyOrder(workflow) {
-  const dependencies = workflow.outputs.map((output, index) => new Set(output.assignments.flatMap((assignment) => [...workflowExpressionTokens(parseWorkflowExpression(assignment.expression)), ...assignment.when ? [assignment.when.token] : []].flatMap((token) => {
+  const dependencies2 = workflow.outputs.map((output, index) => new Set(output.assignments.flatMap((assignment) => [...workflowExpressionTokens(parseWorkflowExpression(assignment.expression)), ...assignment.when ? [assignment.when.token] : []].flatMap((token) => {
     const match = /^ID_(\d+)$/.exec(token);
     if (!match) return [];
     const target = Number(match[1]) - 1;
@@ -10261,7 +10261,7 @@ function workflowOutputAssemblyOrder(workflow) {
     if (done.has(index)) return;
     if (visiting.has(index)) throw new Error("\u5DE5\u4F5C\u6D41\u8F93\u51FA ID \u4F9D\u8D56\u5F62\u6210\u5FAA\u73AF\u3002");
     visiting.add(index);
-    for (const dependency of dependencies[index]) visit(dependency);
+    for (const dependency of dependencies2[index]) visit(dependency);
     visiting.delete(index);
     done.add(index);
     order.push(index);
@@ -10567,10 +10567,10 @@ function normalizeTableRows(value) {
 }
 function tableDefinitionErrors(table) {
   if (!table || !Array.isArray(table.columns) || !table.columns.length || table.columns.length > TABLE_LIMITS.columns) return ["\u8868\u683C\u5FC5\u987B\u6709 1\u201316 \u5217\u3002"];
-  const keys = /* @__PURE__ */ new Set(), errors = [];
+  const keys2 = /* @__PURE__ */ new Set(), errors = [];
   for (const c of table.columns) {
-    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(c.key) || ["constructor", "prototype", "__proto__"].includes(c.key) || keys.has(c.key)) errors.push("\u8868\u683C\u5217\u952E\u5FC5\u987B\u5B89\u5168\u3001\u7A33\u5B9A\u4E14\u552F\u4E00\u3002");
-    keys.add(c.key);
+    if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(c.key) || ["constructor", "prototype", "__proto__"].includes(c.key) || keys2.has(c.key)) errors.push("\u8868\u683C\u5217\u952E\u5FC5\u987B\u5B89\u5168\u3001\u7A33\u5B9A\u4E14\u552F\u4E00\u3002");
+    keys2.add(c.key);
     if (!(c.label.zh.trim() || c.label.en.trim())) errors.push("\u8868\u683C\u5217\u9700\u8981\u540D\u79F0\u3002");
   }
   if (table.maxRows !== void 0 && (!Number.isInteger(table.maxRows) || table.maxRows < 1 || table.maxRows > TABLE_LIMITS.rows)) errors.push("\u8868\u683C\u884C\u6570\u4E0A\u9650\u5E94\u4E3A 1\u2013500\u3002");
@@ -12134,9 +12134,9 @@ function solveConditionWitness(groups, fields, pins = [], options = {}) {
       const field = literal.condition.field;
       byField.set(field, [...byField.get(field) ?? [], literal]);
     }
-    const keys = [...byField.keys()];
-    if (keys.some((key2) => !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/.test(key2) || key2.split(".").some((part) => ["__proto__", "prototype", "constructor"].includes(part)))) return { status: "unknown", reason: "\u6761\u4EF6\u5B57\u6BB5\u8DEF\u5F84\u65E0\u6548\u6216\u4E0D\u5B89\u5168\u3002" };
-    if (keys.some((key2, i) => keys.some((other, j) => i !== j && other.startsWith(key2 + ".")))) {
+    const keys2 = [...byField.keys()];
+    if (keys2.some((key2) => !/^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)*$/.test(key2) || key2.split(".").some((part) => ["__proto__", "prototype", "constructor"].includes(part)))) return { status: "unknown", reason: "\u6761\u4EF6\u5B57\u6BB5\u8DEF\u5F84\u65E0\u6548\u6216\u4E0D\u5B89\u5168\u3002" };
+    if (keys2.some((key2, i) => keys2.some((other, j) => i !== j && other.startsWith(key2 + ".")))) {
       unknown = true;
       continue;
     }
@@ -12958,7 +12958,7 @@ function createGeneration(input, bindings, selection, instanceId, generation) {
   if (![projectId, environmentId, locale].every((v) => typeof v === "string" && v.length > 0) || !Array.isArray(input.selection) || !Array.isArray(selection) || typeof bindings.clock?.now !== "function") {
     return failure("createContext", "CONTEXT_INVALID", "");
   }
-  const worlds = (bindings.worlds ?? []).map(({ id: id2, prefix, numericCode, label, enabled, default: primary }) => ({ id: id2, prefix, numericCode, label: { ...label }, enabled, default: primary }));
+  const worlds = (bindings.worlds ?? []).map(({ id: id2, prefix, numericCode, label, enabled: enabled2, default: primary }) => ({ id: id2, prefix, numericCode, label: { ...label }, enabled: enabled2, default: primary }));
   for (const [i, w] of worlds.entries()) {
     if (typeof w.id !== "string" || !w.id || typeof w.prefix !== "string" || !w.prefix || typeof w.enabled !== "boolean" || !Number.isSafeInteger(w.numericCode)) {
       return failure("createContext", "WORLD_INVALID", pointer("worlds", i));
@@ -13080,14 +13080,14 @@ function createApplicationRuntime(host, initial) {
   function bind(projectId, value) {
     const definition = structuredClone(value);
     const settings = resolveApplicationSettings(definition);
-    const operations = ["context.resolveWorld", "context.describeCapabilities"];
+    const operations2 = ["context.resolveWorld", "context.describeCapabilities"];
     const result = createContext2({
       projectId,
       environmentId: host.environmentId,
       locale: settings.preferences.language,
       hostApiVersion: CONTEXT_API_VERSION,
-      selection: operations
-    }, { clock: host.clock, worlds: settings.worlds, supportedOperations: operations });
+      selection: operations2
+    }, { clock: host.clock, worlds: settings.worlds, supportedOperations: operations2 });
     if (result.status !== "ok") throw Error(result.diagnostics[0].code);
     return { context: result.value, definition, settings };
   }
@@ -13625,9 +13625,9 @@ function standardTagFields(config, path2) {
   }
   return result;
 }
-function tagRecordErrors(config, path2, record) {
-  if (config.contractRevision < 11 || !record.tags || typeof record.tags !== "object") return [];
-  const fields = standardTagFields(config, path2), tags = record.tags, errors = [];
+function tagRecordErrors(config, path2, record2) {
+  if (config.contractRevision < 11 || !record2.tags || typeof record2.tags !== "object") return [];
+  const fields = standardTagFields(config, path2), tags = record2.tags, errors = [];
   for (const field of fields) {
     const value = tags[field.key.slice(5)];
     if (value === void 0 || value === null) continue;
@@ -13659,11 +13659,11 @@ function standardTagTableErrors(config) {
         if (meta.valueTableId && (!source || source.functionKind === "tagField")) fail(path2, "\u6807\u7B7E\u503C\u5BF9\u7167\u4E0D\u80FD\u5F15\u7528\u540D\u79F0\u76EE\u5F55\u6216\u7F3A\u5931\u8868\u683C\uFF0C\u9632\u6B62\u5FAA\u73AF\u3002");
         const values2 = effectiveOptionTable2(config, { optionTable: meta.valueTable, optionsTableId: meta.valueTableId });
         if (!meta.dynamicSource && !values2.rows.length) fail(path2, "\u4E0B\u62C9\u6807\u7B7E\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6709\u6548\u503C\u9009\u9879\u3002");
-        const keys = /* @__PURE__ */ new Set();
+        const keys2 = /* @__PURE__ */ new Set();
         for (const value of values2.rows) {
           const key2 = values2.valueType === "number" ? String(Number(value.value)) : value.value;
-          if (!value.value.trim() || keys.has(key2) || !(value.label.zh.trim() || value.label.en.trim()) || values2.valueType === "number" && !Number.isFinite(Number(value.value)) || values2.valueType === "boolean" && !["true", "false"].includes(value.value)) fail(path2, "\u6807\u7B7E\u503C\u5BF9\u7167\u5B58\u5728\u91CD\u590D\u3001\u7A7A\u540D\u79F0\u6216\u65E0\u6548\u4FDD\u5B58\u503C\u3002");
-          keys.add(key2);
+          if (!value.value.trim() || keys2.has(key2) || !(value.label.zh.trim() || value.label.en.trim()) || values2.valueType === "number" && !Number.isFinite(Number(value.value)) || values2.valueType === "boolean" && !["true", "false"].includes(value.value)) fail(path2, "\u6807\u7B7E\u503C\u5BF9\u7167\u5B58\u5728\u91CD\u590D\u3001\u7A7A\u540D\u79F0\u6216\u65E0\u6548\u4FDD\u5B58\u503C\u3002");
+          keys2.add(key2);
         }
       }
     }
@@ -13683,22 +13683,22 @@ function standardTagTableErrors(config) {
 function isBlankFieldValue(value) {
   return value == null || typeof value === "string" && value.trim() === "";
 }
-function recordFieldRequired(field, record) {
+function recordFieldRequired(field, record2) {
   const empty4 = (value) => isBlankFieldValue(value) || Array.isArray(value) && value.length === 0;
-  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record, condition.field) ?? ""))));
+  return Boolean(field.required || field.requiredWhen?.some((condition) => condition.kind === "always" || condition.kind === "fieldPresent" && !empty4(readRecordPath(record2, condition.field)) === condition.present || condition.kind === "fieldEquals" && String(readRecordPath(record2, condition.field) ?? "") === condition.value || condition.kind === "fieldIn" && condition.values.includes(String(readRecordPath(record2, condition.field) ?? ""))));
 }
 var plain2 = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 var safePath = (path2) => path2.split(".").every((key2) => key2 && !["__proto__", "prototype", "constructor"].includes(key2));
-function replacePath(record, path2, value) {
+function replacePath(record2, path2, value) {
   if (!safePath(path2)) return;
-  const keys = path2.split(".");
-  let node = record;
-  for (const key2 of keys.slice(0, -1)) {
+  const keys2 = path2.split(".");
+  let node = record2;
+  for (const key2 of keys2.slice(0, -1)) {
     if (!plain2(node[key2])) return;
     node = node[key2];
   }
-  if (value === void 0) delete node[keys[keys.length - 1]];
-  else node[keys[keys.length - 1]] = value;
+  if (value === void 0) delete node[keys2[keys2.length - 1]];
+  else node[keys2[keys2.length - 1]] = value;
 }
 function schemaBranches(schema, value) {
   if (schema.type && (schema.type === "array" ? !Array.isArray(value) : schema.type === "object" ? !plain2(value) : typeof value !== schema.type)) return [];
@@ -13737,21 +13737,21 @@ function groupSchemas(config, path2) {
   return schemas;
 }
 function omitOptionalFieldValues(config, path2, raw) {
-  const record = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
+  const record2 = structuredClone(raw), fields = resolveEffectiveFields(config, path2), groups = groupSchemas(config, path2);
   const protectedPaths = new Set(fields.filter((field) => field.emptyValue === "preserve" || recordFieldRequired(field, raw)).map((field) => field.key));
   for (const field of fields) {
     if (!safePath(field.key)) continue;
-    const value = readRecordPath(record, field.key), required = recordFieldRequired(field, raw);
+    const value = readRecordPath(record2, field.key), required = recordFieldRequired(field, raw);
     if (required && field.requiredWhen?.length && isBlankFieldValue(readRecordPath(raw, field.key))) throw Error(`${field.key} \u4E3A\u5FC5\u586B\u9879\u3002`);
     if (field.emptyValue === "preserve" && isBlankFieldValue(value)) continue;
     if (!required && isBlankFieldValue(value)) {
-      replacePath(record, field.key, void 0);
+      replacePath(record2, field.key, void 0);
       continue;
     }
     const schemas = [...field.valueSchema ? [field.valueSchema] : [], ...groups.get(field.key) ?? []];
-    if (schemas.length) replacePath(record, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
+    if (schemas.length) replacePath(record2, field.key, cleanStructured(value, schemas, field.key, protectedPaths));
   }
-  return record;
+  return record2;
 }
 
 // src/configStudio/workflowFieldControl.ts
@@ -13929,14 +13929,14 @@ function finalizeV3WorkflowRecord(config, output, raw, options) {
     if (field?.type === "boolean" && typeof value === "string") return value === "true" ? true : value === "false" ? false : value;
     return value;
   };
-  const record = clean(omitOptionalFieldValues(config, output.classification, input), "");
+  const record2 = clean(omitOptionalFieldValues(config, output.classification, input), "");
   const creator = String(raw.Creator ?? "").trim();
-  delete record.Creator;
-  if (creator) record.CreateBy = creator;
+  delete record2.Creator;
+  if (creator) record2.CreateBy = creator;
   const date = options.now;
-  record.CreateTime = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
-  record.Type = featureTypeFromGeometryType(output.geometry.selected);
-  return withCanonicalMultipartGeometry(record, options.geometry ?? multipartGeometryFromSinglePath(output.geometry.selected, options.coords));
+  record2.CreateTime = `${date.getFullYear()}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}`;
+  record2.Type = featureTypeFromGeometryType(output.geometry.selected);
+  return withCanonicalMultipartGeometry(record2, options.geometry ?? multipartGeometryFromSinglePath(output.geometry.selected, options.coords));
 }
 
 // src/core/workflow/assembly.ts
@@ -14028,12 +14028,12 @@ function createAssembler(services) {
       const system = workflowOutputSystem2(workflow, slots, { ...options, world }, output.id);
       for (const [otherIndex, result] of assembled) system[`ID_${otherIndex + 1}`] = result.record.ID ?? "";
       if (options.config && (!recordClassificationEligible2(options.config, classification, output.geometry.selected) || !outputAcceptsClassification2(options.config, output, classification))) throw new Error(`\u8F93\u51FA ${output.id} \u5FC5\u987B\u9009\u62E9\u6700\u7EC8\u5206\u7C7B\u4E0E\u6709\u6548\u51E0\u4F55\u3002`);
-      const record = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
+      const record2 = { World: world, Class: classification.class, ...classification.kind ? { Kind: classification.kind } : {}, ...classification.skind ? { SKind: classification.skind } : {}, ...classification.skind2 ? { SKind2: classification.skind2 } : {} };
       const actor = String(slots.actor ?? "").trim();
-      if (actor) record.Creator = actor;
+      if (actor) record2.Creator = actor;
       for (const namespace of ["tags", "extensions"]) {
         const value = parseStructuredOutput(namespace, slots[namespace]);
-        if (value && typeof value === "object" && !Array.isArray(value)) record[namespace] = clone(value);
+        if (value && typeof value === "object" && !Array.isArray(value)) record2[namespace] = clone(value);
       }
       const assignmentOrder = [...output.assignments.filter((assignment) => assignment.target === "ID"), ...output.assignments.filter((assignment) => assignment.target !== "ID")];
       for (const assignment of assignmentOrder) {
@@ -14044,9 +14044,9 @@ function createAssembler(services) {
           throw new Error(`\u7CFB\u7EDF\u5B57\u6BB5 ${assignment.target} \u4E0D\u80FD\u7531\u7EC4\u88C5\u8986\u76D6\u3002`);
         }
         const value = parseStructuredOutput(assignment.target, evaluateV3Expression(assignment.expression, slots, system));
-        if (value !== void 0) setPath2(record, assignment.target, value);
-        system.ID = record.ID ?? "";
-        system[`ID_${index + 1}`] = record.ID ?? "";
+        if (value !== void 0) setPath2(record2, assignment.target, value);
+        system.ID = record2.ID ?? "";
+        system[`ID_${index + 1}`] = record2.ID ?? "";
       }
       const custom = annotationsForOutput(workflow, slots, output.id);
       const dataset = workflow.steps.flatMap(workflowControlsInOrder).find((c) => c.kind === "dataset" && c.outputId === output.id);
@@ -14054,16 +14054,16 @@ function createAssembler(services) {
         const value = slots[dataset.slot ?? dataset.id];
         if (typeof value === "string" && value) {
           if (options.config && !datasetOptions2(options.config, world, classification).some((o) => o.value === value)) throw Error("\u6240\u5C5E\u6570\u636E\u96C6\u5DF2\u4E0D\u9002\u7528\u4E8E\u5F53\u524D\u4E16\u754C\u548C\u5206\u7C7B\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
-          record.tags ??= {};
-          record.tags.dataset = value;
-        } else if (record.tags && typeof record.tags === "object") delete record.tags.dataset;
+          record2.tags ??= {};
+          record2.tags.dataset = value;
+        } else if (record2.tags && typeof record2.tags === "object") delete record2.tags.dataset;
       }
       for (const namespace of ["tags", "extensions"]) if (Object.keys(custom[namespace]).length) {
-        if (record[namespace] != null && (typeof record[namespace] !== "object" || Array.isArray(record[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
-        record[namespace] ??= {};
-        mergeAnnotations(record[namespace], custom[namespace], namespace);
+        if (record2[namespace] != null && (typeof record2[namespace] !== "object" || Array.isArray(record2[namespace]))) throw new Error(`${namespace} \u81EA\u52A8\u7EC4\u88C5\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002`);
+        record2[namespace] ??= {};
+        mergeAnnotations(record2[namespace], custom[namespace], namespace);
       }
-      record.World = world;
+      record2.World = world;
       for (const step of workflow.steps.filter((step2) => step2.kind === "geometry" && enabledDrawing(step2, workflow, slots))) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === output.id) {
         const slot = step.drawing?.captureSlot;
         let value = binding.value === "height" ? slot ? slots[`${slot}_HEIGHT`] : void 0 : slot ? slots[slot] : void 0;
@@ -14075,11 +14075,11 @@ function createAssembler(services) {
           const entered = step.drawing.heightSlot ? slots[step.drawing.heightSlot] : void 0;
           value = { ...value, y: entered !== "" && entered != null ? Number(entered) : -64 };
         }
-        if (value !== void 0) setPath2(record, binding.target, value);
+        if (value !== void 0) setPath2(record2, binding.target, value);
       }
       const captured = options.coordinates?.[output.id];
       const geometry = captured && !Array.isArray(captured) ? captured : void 0;
-      const finalized = options.config && captured ? finalizeV3WorkflowRecord2(options.config, { ...output, classification }, record, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record;
+      const finalized = options.config && captured ? finalizeV3WorkflowRecord2(options.config, { ...output, classification }, record2, { coords: Array.isArray(captured) ? captured : [], geometry, preservePaths: [...annotationPaths(custom.tags, "tags"), ...annotationPaths(custom.extensions, "extensions")], now }) : record2;
       assembled.set(index, { outputId: output.id, classification, geometry: output.geometry.selected, record: finalized });
     }
     const results = workflow.outputs.flatMap((_, index) => assembled.has(index) ? [assembled.get(index)] : []);
@@ -14134,8 +14134,8 @@ function evaluateV3WorkflowOutputs(workflow, slots, options = {}) {
   Object.defineProperty(outputs, "executionSlots", { value: actual, enumerable: false });
   return outputs;
 }
-function recordPath(record) {
-  return { class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.Skind ?? record.SKind ? { skind: String(record.Skind ?? record.SKind) } : {}, ...record.Skind2 ?? record.SKind2 ? { skind2: String(record.Skind2 ?? record.SKind2) } : {} };
+function recordPath(record2) {
+  return { class: String(record2.Class ?? ""), ...record2.Kind ? { kind: String(record2.Kind) } : {}, ...record2.Skind ?? record2.SKind ? { skind: String(record2.Skind ?? record2.SKind) } : {}, ...record2.Skind2 ?? record2.SKind2 ? { skind2: String(record2.Skind2 ?? record2.SKind2) } : {} };
 }
 function validateV3WorkflowRecords(config, workflow, result, original) {
   const issues = [];
@@ -14181,8 +14181,8 @@ function validateV3WorkflowRecords(config, workflow, result, original) {
 }
 
 // src/configStudio/multipartPolicy.ts
-function recordCategory(record) {
-  return { class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.SKind ?? record.Skind ? { skind: String(record.SKind ?? record.Skind) } : {}, ...record.SKind2 ?? record.Skind2 ? { skind2: String(record.SKind2 ?? record.Skind2) } : {} };
+function recordCategory(record2) {
+  return { class: String(record2.Class ?? ""), ...record2.Kind ? { kind: String(record2.Kind) } : {}, ...record2.SKind ?? record2.Skind ? { skind: String(record2.SKind ?? record2.Skind) } : {}, ...record2.SKind2 ?? record2.Skind2 ? { skind2: String(record2.SKind2 ?? record2.Skind2) } : {} };
 }
 
 // src/configStudio/c16Migration.ts
@@ -14347,25 +14347,25 @@ function externalBindingIssues(config) {
 }
 
 // src/configStudio/structureCommit.ts
-var path = (record) => ({ class: String(record.Class ?? ""), kind: record.Kind, skind: record.SKind ?? record.Skind, skind2: record.SKind2 ?? record.Skind2 });
+var path = (record2) => ({ class: String(record2.Class ?? ""), kind: record2.Kind, skind: record2.SKind ?? record2.Skind, skind2: record2.SKind2 ?? record2.Skind2 });
 function assertStructureTargets(config, created, existing) {
   if (config.contractRevision < 10) return;
   const records = [...existing, ...created];
   const normalizeRuleSourceWorldId2 = (value) => config.application?.worlds.find((world) => [world.id, String(world.numericCode), world.prefix, world.label.zh, world.label.en].includes(value))?.id ?? value;
-  for (const record of created) {
-    const role = resolveNodeFieldSettings(config, path(record)).value.structure;
+  for (const record2 of created) {
+    const role = resolveNodeFieldSettings(config, path(record2)).value.structure;
     if (!role?.enabled || role.role !== "member") continue;
-    const id2 = role.hostField ? readRecordPath(record, role.hostField) : void 0, world = normalizeRuleSourceWorldId2(String(record.World ?? ""));
+    const id2 = role.hostField ? readRecordPath(record2, role.hostField) : void 0, world = normalizeRuleSourceWorldId2(String(record2.World ?? ""));
     const candidates = records.filter((row2) => normalizeRuleSourceWorldId2(String(row2.World ?? "")) === world && row2.ID === id2);
     const targetRole = candidates.length === 1 ? resolveNodeFieldSettings(config, path(candidates[0])).value.structure : void 0;
-    if (candidates.length !== 1 || !targetRole?.enabled || targetRole.role !== "main") throw Error(`\u9644\u5C5E ${record.ID} \u7684\u4E3B\u7ED3\u6784 ${String(id2)} \u4E0D\u5B58\u5728\u3001\u4E0D\u552F\u4E00\u6216\u672A\u542F\u7528\u4E3B\u7ED3\u6784\u8EAB\u4EFD\u3002`);
+    if (candidates.length !== 1 || !targetRole?.enabled || targetRole.role !== "main") throw Error(`\u9644\u5C5E ${record2.ID} \u7684\u4E3B\u7ED3\u6784 ${String(id2)} \u4E0D\u5B58\u5728\u3001\u4E0D\u552F\u4E00\u6216\u672A\u542F\u7528\u4E3B\u7ED3\u6784\u8EAB\u4EFD\u3002`);
   }
 }
 
 // src/configStudio/workflowEditing.ts
 var isHistoricalBuildingParent = (path2) => ["BUD", "FLR"].includes(path2.class) && path2.kind === "NOM" && !path2.skind && !path2.skind2;
 var isRetainedBuildingParent = (plan, path2) => isHistoricalBuildingParent(path2) || path2.class === "BUD" && plan.classifications.some((child) => pathMatchesScope(child, path2) && classificationPathKey(child) !== classificationPathKey(path2));
-var recordClassification = (record) => ({ class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.SKind ?? record.Skind ? { skind: String(record.SKind ?? record.Skind) } : {}, ...record.SKind2 ?? record.Skind2 ? { skind2: String(record.SKind2 ?? record.Skind2) } : {} });
+var recordClassification = (record2) => ({ class: String(record2.Class ?? ""), ...record2.Kind ? { kind: String(record2.Kind) } : {}, ...record2.SKind ?? record2.Skind ? { skind: String(record2.SKind ?? record2.Skind) } : {}, ...record2.SKind2 ?? record2.Skind2 ? { skind2: String(record2.SKind2 ?? record2.Skind2) } : {} });
 function compileWorkflowEditPlan(workflow, config) {
   workflow = resolveWorkflowFields(config, workflow);
   const errors = [];
@@ -14415,9 +14415,9 @@ function compileWorkflowEditPlan(workflow, config) {
 function conditionTokens(condition) {
   return [condition.token, ...(condition.all ?? condition.any ?? []).flatMap(conditionTokens)].filter(Boolean);
 }
-function setPath(record, path2, value) {
+function setPath(record2, path2, value) {
   if (!isSafeWorkflowTarget(path2)) throw Error("\u975E\u6CD5\u5B57\u6BB5\u8DEF\u5F84");
-  let node = record;
+  let node = record2;
   const parts = path2.split(".");
   for (const key2 of parts.slice(0, -1)) {
     if (node[key2] == null) node[key2] = {};
@@ -14427,9 +14427,9 @@ function setPath(record, path2, value) {
   if (value === void 0) delete node[parts[parts.length - 1]];
   else node[parts[parts.length - 1]] = structuredClone(value);
 }
-function removePath(record, path2) {
+function removePath(record2, path2) {
   const parts = path2.split(".");
-  let node = record;
+  let node = record2;
   for (const key2 of parts.slice(0, -1)) {
     if (!node[key2] || typeof node[key2] !== "object" || Array.isArray(node[key2])) return;
     node = node[key2];
@@ -14437,37 +14437,37 @@ function removePath(record, path2) {
   delete node[parts[parts.length - 1]];
 }
 var row = (key2, value, group) => ({ key: key2, ...group ? { group } : {}, type: value === null ? "null" : typeof value === "number" ? "number" : typeof value === "boolean" ? "bool" : typeof value === "object" ? "json" : "text", value: structuredClone(value) });
-function residualAnnotations(plan, record) {
-  const residual = structuredClone({ tags: record.tags ?? {}, extensions: record.extensions ?? {} });
+function residualAnnotations(plan, record2) {
+  const residual = structuredClone({ tags: record2.tags ?? {}, extensions: record2.extensions ?? {} });
   for (const a of plan.workflow.outputs[0].assignments) if (a.target.startsWith("tags.") || a.target.startsWith("extensions.")) removePath(residual, a.target);
   if (plan.controls.some((c) => c.kind === "dataset")) removePath(residual, "tags.dataset");
   const tags = Object.entries(residual.tags ?? {}).map(([key2, value]) => row(key2, value)), extensions = Object.entries(residual.extensions ?? {}).flatMap(([group, values2]) => Object.entries(values2 ?? {}).map(([key2, value]) => row(key2, value, group)));
   return { [plan.workflow.outputs[0].id]: { tags, extensions } };
 }
-function hydrateWorkflowEdit(plan, record) {
-  const classification = recordClassification(record);
+function hydrateWorkflowEdit(plan, record2) {
+  const classification = recordClassification(record2);
   if (plan.workflow.editor?.range ? !plan.classifications.some((path2) => classificationPathKey(path2) === classificationPathKey(classification)) : !pathMatchesScope(classification, plan.scope) || Boolean(plan.workflow.outputs[0].classificationGroup) && !plan.classifications.some((path2) => classificationPathKey(path2) === classificationPathKey(classification))) throw Error("\u8BB0\u5F55\u4E0D\u5728\u7F16\u8F91\u5DE5\u4F5C\u6D41\u7684\u4F5C\u7528\u8303\u56F4\u5185\u3002");
-  const slots = { EDIT_ID: record.ID };
+  const slots = { EDIT_ID: record2.ID };
   for (const control of plan.controls) {
     if (control.kind === "classificationPicker") {
       slots[control.slot ?? control.id] = JSON.stringify(classification);
       continue;
     }
     if (control.kind === "tagsExtensions") {
-      slots[control.id] = residualAnnotations(plan, record);
+      slots[control.id] = residualAnnotations(plan, record2);
       continue;
     }
     if (control.kind === "dataset") {
-      slots[control.slot ?? control.id] = readRecordPath(record, "tags.dataset");
+      slots[control.slot ?? control.id] = readRecordPath(record2, "tags.dataset");
       continue;
     }
     if (!control.slot) continue;
-    const values2 = plan.bindings.filter((b) => b.slot === control.slot).map((b) => readRecordPath(record, b.target));
+    const values2 = plan.bindings.filter((b) => b.slot === control.slot).map((b) => readRecordPath(record2, b.target));
     if (values2.some((v) => !annotationEqual(v, values2[0]))) throw Error(`\u69FD\u4F4D ${control.slot} \u7684\u591A\u4E2A\u56DE\u586B\u76EE\u6807\u5177\u6709\u4E0D\u540C\u503C\uFF0C\u4E0D\u80FD\u731C\u6D4B\u3002`);
     const statusDefault = values2[0] === void 0 && control.kind === "toggle" && control.required !== true && control.defaultValue === true && plan.bindings.some((b) => b.slot === control.slot && b.target === "Situation");
     slots[control.slot] = statusDefault ? true : structuredClone(values2[0]);
   }
-  const draft = { slots, classification, initialSlots: structuredClone(slots) }, filled = workflowEditSlots(plan, record, draft);
+  const draft = { slots, classification, initialSlots: structuredClone(slots) }, filled = workflowEditSlots(plan, record2, draft);
   return { ...draft, slots: filled, initialSlots: structuredClone(filled) };
 }
 function workflowEditSlots(plan, original, draft, supplied) {
@@ -14480,14 +14480,14 @@ function workflowEditSlots(plan, original, draft, supplied) {
 }
 function buildWorkflowEditRecord(plan, original, draft, options = {}) {
   if (isRetainedBuildingParent(plan, draft.classification) && plan.classifications.some((path2) => pathMatchesScope(path2, draft.classification) && classificationPathKey(path2) !== classificationPathKey(draft.classification)) && classificationPathKey(recordClassification(original)) !== classificationPathKey(draft.classification)) throw Error("\u5386\u53F2\u7236\u5206\u7C7B\u4EC5\u5141\u8BB8\u539F\u6709\u8BB0\u5F55\u4FDD\u7559\uFF0C\u5DF2\u7EC6\u5206\u8BB0\u5F55\u4E0D\u80FD\u9000\u56DE\u7236\u5206\u7C7B\u3002");
-  const record = structuredClone(original), slots = coerceWorkflowValues(plan.workflow, workflowEditSlots(plan, original, draft, options.geometry)), initial = draft.initialSlots;
+  const record2 = structuredClone(original), slots = coerceWorkflowValues(plan.workflow, workflowEditSlots(plan, original, draft, options.geometry)), initial = draft.initialSlots;
   const id2 = String(draft.slots.EDIT_ID ?? "").trim();
   if (!id2) throw Error("ID \u4E0D\u80FD\u4E3A\u7A7A\u3002");
-  record.ID = id2;
+  record2.ID = id2;
   if (plan.workflow.editor?.range ? !plan.classifications.some((path2) => classificationPathKey(path2) === classificationPathKey(draft.classification)) : !pathMatchesScope(draft.classification, plan.scope) || Boolean(plan.workflow.outputs[0].classificationGroup) && !plan.classifications.some((path2) => classificationPathKey(path2) === classificationPathKey(draft.classification))) throw Error("\u4E0D\u80FD\u5C06\u8981\u7D20\u6539\u4E3A\u5DE5\u4F5C\u6D41\u4F5C\u7528\u8303\u56F4\u4E4B\u5916\u7684\u5206\u7C7B\u3002");
   if (!annotationEqual(draft.classification, recordClassification(original))) {
-    for (const [key2, value] of [["Class", draft.classification.class], ["Kind", draft.classification.kind], ["SKind", draft.classification.skind], ["SKind2", draft.classification.skind2]]) if (value) record[key2] = value;
-    else delete record[key2];
+    for (const [key2, value] of [["Class", draft.classification.class], ["Kind", draft.classification.kind], ["SKind", draft.classification.skind], ["SKind2", draft.classification.skind2]]) if (value) record2[key2] = value;
+    else delete record2[key2];
   }
   const system = { ID: id2, World: original.World, Class: draft.classification.class, Kind: draft.classification.kind ?? "", Skind: draft.classification.skind ?? "", Skind2: draft.classification.skind2 ?? "", Creator: original.CreateBy ?? "" };
   Object.assign(system, Object.fromEntries(Object.entries(system).map(([key2, value]) => [`${key2}_1`, value])));
@@ -14498,29 +14498,29 @@ function buildWorkflowEditRecord(plan, original, draft, options = {}) {
     const context = workflowConditionContext(plan.workflow, slots, { [plan.workflow.outputs[0].id]: draft.classification });
     const managed = plan.controls.filter((c) => c.slot && workflowExpressionTokens(parseWorkflowExpression(assignment.expression)).includes(c.slot));
     if (!workflowConditionMatches(assignment.when, context) || managed.some((c) => !workflowControlActive(plan.workflow, c, slots, { [plan.workflow.outputs[0].id]: draft.classification }))) {
-      if (classificationDirty) removePath(record, assignment.target);
+      if (classificationDirty) removePath(record2, assignment.target);
       continue;
     }
     for (const c of managed) if (c.kind === "table" && c.slot && !annotationEqual(draft.slots[c.slot], initial[c.slot])) slots[c.slot] = normalizeTableRows(slots[c.slot]);
     const tokens = workflowExpressionTokens(parseWorkflowExpression(assignment.expression));
-    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath(record, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
+    if (tokens.some((t) => plan.controls.some((c) => c.slot === t) && !annotationEqual(draft.slots[t], initial[t]) || geometryDirty && geometryTokens.has(t) || /^ID(?:_1)?$/.test(t) && id2 !== String(original.ID) || classificationDirty && /^(Class|Kind|Skind|Skind2)(?:_1)?$/.test(t))) setPath(record2, assignment.target, evaluateWorkflowExpression(assignment.expression, slots, system));
   }
-  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath(record, binding.target, slots[binding.slot]);
+  for (const binding of plan.bindings) if (plan.workflow.steps.some((step) => step.drawing?.heightSlot === binding.slot) && !annotationEqual(draft.slots[binding.slot], initial[binding.slot])) setPath(record2, binding.target, slots[binding.slot]);
   for (const step of plan.workflow.steps) for (const binding of step.drawing?.bindings ?? []) if (binding.outputId === plan.workflow.outputs[0].id && (geometryDirty || step.drawing?.heightSlot && !annotationEqual(draft.slots[step.drawing.heightSlot], initial[step.drawing.heightSlot]))) {
     const capture = step.drawing?.captureSlot, value = capture ? slots[binding.value === "height" ? `${capture}_HEIGHT` : capture] : binding.value === "height" && step.drawing?.heightSlot ? slots[step.drawing.heightSlot] : void 0;
-    if (value !== void 0) setPath(record, binding.target, value);
+    if (value !== void 0) setPath(record2, binding.target, value);
   }
   for (const control of plan.controls.filter((c) => c.kind === "tagsExtensions")) if (!annotationEqual(draft.slots[control.id], initial[control.id])) {
     const before = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, initial, plan.workflow.outputs[0].id), after = annotationsForOutput({ ...plan.workflow, steps: [{ id: "annotations", kind: "form", label: { zh: "", en: "" }, controls: [control] }] }, draft.slots, plan.workflow.outputs[0].id);
     for (const namespace of ["tags", "extensions"]) {
-      for (const [key2, value] of Object.entries(before[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const child of Object.keys(value)) removePath(record, `${namespace}.${key2}.${child}`);
-      else removePath(record, `${namespace}.${key2}`);
-      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath(record, `${namespace}.${key2}.${child}`, data);
-      else setPath(record, `${namespace}.${key2}`, value);
+      for (const [key2, value] of Object.entries(before[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const child of Object.keys(value)) removePath(record2, `${namespace}.${key2}.${child}`);
+      else removePath(record2, `${namespace}.${key2}`);
+      for (const [key2, value] of Object.entries(after[namespace])) if (namespace === "extensions" && value && typeof value === "object") for (const [child, data] of Object.entries(value)) setPath(record2, `${namespace}.${key2}.${child}`, data);
+      else setPath(record2, `${namespace}.${key2}`, value);
     }
   }
-  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath(record, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
-  return record;
+  for (const c of plan.controls.filter((c2) => c2.kind === "dataset")) if (!annotationEqual(draft.slots[c.slot ?? c.id], initial[c.slot ?? c.id])) setPath(record2, "tags.dataset", draft.slots[c.slot ?? c.id] || void 0);
+  return record2;
 }
 
 // src/configStudio/workflowEditCommit.ts
@@ -14543,23 +14543,23 @@ function testWorkflowEditConversion(config, workflow, records = []) {
   const step = workflow.steps.find((s) => s.kind === "geometry"), coords = geometry.type === "Point" ? geometry.parts : geometry.type === "LineString" ? geometry.parts[0] : geometry.parts[0][0], captured = captureDrawingSnapshot(workflow, slots, { [drawingKey(step)]: { geometry, coordinates: coords, point: coords[0] } });
   const sample = evaluateV3WorkflowOutputs(workflow, captured.slots, { config, world: "zth", classifications: { [output.id]: path2 }, coordinates: { [output.id]: geometry }, now: /* @__PURE__ */ new Date("2026-10-12T00:00:00Z") })[0]?.record;
   if (!sample) throw Error("\u65E0\u6CD5\u751F\u6210\u5B9E\u9645\u7F16\u8F91\u8BD5\u9A8C\u8BB0\u5F55\u3002");
-  for (const record of [sample, ...matching]) {
-    const draft = hydrateWorkflowEdit(plan, record), result = buildWorkflowEditRecord(plan, record, draft);
-    if (JSON.stringify(result) !== JSON.stringify(record)) throw Error(`\u8BB0\u5F55 ${record.ID} \u65E0\u4FEE\u6539\u56DE\u586B\u8F93\u51FA\u53D1\u751F\u53D8\u5316\u3002`);
+  for (const record2 of [sample, ...matching]) {
+    const draft = hydrateWorkflowEdit(plan, record2), result = buildWorkflowEditRecord(plan, record2, draft);
+    if (JSON.stringify(result) !== JSON.stringify(record2)) throw Error(`\u8BB0\u5F55 ${record2.ID} \u65E0\u4FEE\u6539\u56DE\u586B\u8F93\u51FA\u53D1\u751F\u53D8\u5316\u3002`);
   }
   return { plan, report: [`\u4E09\u9875/\u5355\u8F93\u51FA/\u65E0\u989D\u5916\u7ED8\u5236/\u65E0\u542F\u7528\u6761\u4EF6\u901A\u8FC7`, `\u4FDD\u7559 ${plan.controls.length} \u4E2A\u6A21\u5757\uFF0C\u79FB\u9664 ${plan.removed.length} \u4E2A\u4EC5\u7528\u4E8E ID \u7684\u6A21\u5757`, `\u6837\u672C\u4E0E ${matching.length} \u6761\u73B0\u6709\u8BB0\u5F55\u5B9E\u9645\u56DE\u586B\u53CA\u65E0\u4FEE\u6539\u8F93\u51FA\u4E00\u81F4`] };
 }
 
 // src/core/foundation/contract.ts
-var NATIVE_CONFIG_REVISION = 27;
+var NATIVE_CONFIG_REVISION = 28;
 var CONTRACT_CAPABILITIES = {
   latest: NATIVE_CONFIG_REVISION,
-  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
-  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
-  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
-  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
-  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
-  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [26, 27]] }
+  native: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+  activation: [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+  category: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+  workflow: [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+  publication: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28],
+  migration: { baseline: 13, previousVersions: 5, steps: [[13, 14], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24], [24, 25], [25, 26], [26, 27], [27, 28]] }
 };
 var supportsContract = (capability, value) => typeof value === "number" && CONTRACT_CAPABILITIES[capability].includes(value);
 function isNativeConfigRevision(value) {
@@ -14673,8 +14673,8 @@ var railPlatformFields = ["platforms", "Platforms", "PLFS", "PLFs"];
 var connectFields = ["ConnectL", "connectL"];
 var blacklistFields = ["Blacklist", "blacklist"];
 var modeFields = ["Mode", "mode"];
-function firstBusinessField(record, names2) {
-  for (const name of names2) if (record[name] != null) return record[name];
+function firstBusinessField(record2, names2) {
+  for (const name of names2) if (record2[name] != null) return record2[name];
   return void 0;
 }
 var text2 = { type: "string" };
@@ -14721,15 +14721,15 @@ function validateBusinessJsonRecords(config, records) {
   }));
   const checksByPath = /* @__PURE__ */ new Map();
   const result = [];
-  for (const record of records) {
-    const raw = recordCategory(record);
+  for (const record2 of records) {
+    const raw = recordCategory(record2);
     const path2 = readableClassification(config, raw) ?? raw;
     const pathKey = classificationPathKey(path2);
     let checks = checksByPath.get(pathKey);
     if (!checks) {
       const selected = [];
-      const add = (keys) => {
-        for (const key2 of keys) selected.push([key2, VALUE_SCHEMA_TEMPLATES[businessJsonTemplateByField[key2]].schema]);
+      const add = (keys2) => {
+        for (const key2 of keys2) selected.push([key2, VALUE_SCHEMA_TEMPLATES[businessJsonTemplateByField[key2]].schema]);
       };
       const card = resolveCardConfiguration(config, path2, false);
       if (tradePaths.has(pathKey) || card?.mode === "component" && card.componentKey === "TRP") {
@@ -14748,11 +14748,11 @@ function validateBusinessJsonRecords(config, records) {
       checks = selected;
       checksByPath.set(pathKey, selected);
     }
-    const id2 = String(record.ID ?? "");
-    const worldId2 = config.application?.worlds.find((world) => [world.id, world.prefix, String(world.numericCode), world.label.zh, world.label.en].includes(String(record.World)))?.id;
+    const id2 = String(record2.ID ?? "");
+    const worldId2 = config.application?.worlds.find((world) => [world.id, world.prefix, String(world.numericCode), world.label.zh, world.label.en].includes(String(record2.World)))?.id;
     for (const [field, schema] of checks) {
-      if (record[field] === void 0) continue;
-      for (const message of validateStructuredValue(record[field], schema, field, true)) {
+      if (record2[field] === void 0) continue;
+      for (const message of validateStructuredValue(record2[field], schema, field, true)) {
         const separator = message.indexOf("\uFF1A");
         const location = message.slice(0, separator);
         result.push({
@@ -14762,7 +14762,7 @@ function validateBusinessJsonRecords(config, records) {
           worldId: worldId2,
           path: "mounted/" + id2 + "/" + location,
           message,
-          affectedFeatures: [{ id: id2, name: String(record.Name ?? id2) }]
+          affectedFeatures: [{ id: id2, name: String(record2.Name ?? id2) }]
         });
       }
     }
@@ -14780,7 +14780,7 @@ function parseFieldPath(path2) {
 }
 var formatDataPath = (parts) => parts.map((p, i) => typeof p === "number" ? `[${p}]` : (i ? "." : "") + p).join("");
 var wildcardPath = (parts) => parts.map((p, i) => typeof p === "number" ? "[*]" : (i ? "." : "") + p).join("");
-function rawFieldValue(record, path2) {
+function rawFieldValue(record2, path2) {
   const tokens = parseFieldPath(path2);
   const walk = (value, at) => {
     if (at === tokens.length) return value;
@@ -14788,35 +14788,35 @@ function rawFieldValue(record, path2) {
     if (token === "*") return Array.isArray(value) ? value.map((v) => walk(v, at + 1)) : void 0;
     return value && typeof value === "object" ? walk(value[token], at + 1) : void 0;
   };
-  return walk(record, 0);
+  return walk(record2, 0);
 }
-function normalizedRecordWorld(config, record, hint = "") {
-  const raw = String(record.World ?? hint);
+function normalizedRecordWorld(config, record2, hint = "") {
+  const raw = String(record2.World ?? hint);
   return config.application?.worlds.find((w) => [w.id, w.prefix, String(w.numericCode), w.label.zh, w.label.en].includes(raw))?.id ?? raw;
 }
 
 // src/core/navigation/navigationGeometry.ts
-function readNavigationGeometry(record, kind) {
-  const aliases = (kind === "Point" ? ["center", "Coord", "coord"] : kind === "LineString" ? ["plpoints", "points"] : ["conpoints", "flrpoints", "points", "Points"]).filter((key2) => Object.prototype.hasOwnProperty.call(record, key2));
-  const reads = [readMultipartGeometry(record, kind), ...aliases.map((key2) => readMultipartGeometry(record, kind, key2))];
+function readNavigationGeometry(record2, kind) {
+  const aliases = (kind === "Point" ? ["center", "Coord", "coord"] : kind === "LineString" ? ["plpoints", "points"] : ["conpoints", "flrpoints", "points", "Points"]).filter((key2) => Object.prototype.hasOwnProperty.call(record2, key2));
+  const reads = [readMultipartGeometry(record2, kind), ...aliases.map((key2) => readMultipartGeometry(record2, kind, key2))];
   const read = reads.find((value) => value.geometry) ?? reads[0];
   const conflict = reads.some((value) => value.geometry && JSON.stringify(value.geometry) !== JSON.stringify(read.geometry));
   const invalid = reads.find((value) => value.error)?.error ?? (conflict ? "geometry-field-conflict" : validateMultipartGeometry(read.geometry));
   const fail = (reason) => {
-    throw Error(`${String(record.ID ?? record.Name ?? "\u672A\u77E5\u8981\u7D20")} \u7684\u5BFC\u822A\u51E0\u4F55\u65E0\u6CD5\u5B89\u5168\u89E3\u6790\uFF1A${reason}\u3002`);
+    throw Error(`${String(record2.ID ?? record2.Name ?? "\u672A\u77E5\u8981\u7D20")} \u7684\u5BFC\u822A\u51E0\u4F55\u65E0\u6CD5\u5B89\u5168\u89E3\u6790\uFF1A${reason}\u3002`);
   };
   if (invalid || !read.geometry) return fail(invalid ?? "\u7F3A\u5C11\u51E0\u4F55\u5750\u6807");
   if (read.geometry.parts.length !== 1) return fail("\u4EC5\u652F\u6301\u5355\u90E8\u4EF6\u5BFC\u822A\u51E0\u4F55");
   if (read.geometry.type === "Polygon" && read.geometry.parts[0].length !== 1) return fail("\u5BFC\u822A\u6682\u4E0D\u652F\u6301\u542B\u5185\u6D1E\u7684\u8F66\u7AD9\u5EFA\u7B51");
   return read.geometry;
 }
-function navigationPoint(record) {
-  const geometry = readNavigationGeometry(record, "Point");
+function navigationPoint(record2) {
+  const geometry = readNavigationGeometry(record2, "Point");
   if (geometry.type !== "Point") throw Error("\u5BFC\u822A\u51E0\u4F55\u7C7B\u578B\u4E0D\u7B26");
   return geometry.parts[0];
 }
-function navigationLine(record) {
-  const geometry = readNavigationGeometry(record, "LineString");
+function navigationLine(record2) {
+  const geometry = readNavigationGeometry(record2, "LineString");
   if (geometry.type !== "LineString") throw Error("\u5BFC\u822A\u51E0\u4F55\u7C7B\u578B\u4E0D\u7B26");
   return geometry.parts[0];
 }
@@ -14824,11 +14824,11 @@ function navigationLine(record) {
 // src/core/navigation/railTurnouts.ts
 var turnoutMetrics = { geometryLocations: 0, geometryCacheHits: 0 };
 var lineGeometries = /* @__PURE__ */ new WeakMap();
-function turnoutLineGeometry(record) {
-  const refs = ["CoordL", "PLpoints", "Linepoints", "plpoints", "points"].map((key3) => record[key3]), key2 = refs.find((value) => value && typeof value === "object");
+function turnoutLineGeometry(record2) {
+  const refs = ["CoordL", "PLpoints", "Linepoints", "plpoints", "points"].map((key3) => record2[key3]), key2 = refs.find((value) => value && typeof value === "object");
   const old = key2 ? lineGeometries.get(key2) : void 0;
   if (old && refs.every((value, index) => Object.is(value, old.refs[index]))) return old.points;
-  const points = navigationLine(record);
+  const points = navigationLine(record2);
   if (key2) lineGeometries.set(key2, { refs, points });
   return points;
 }
@@ -14879,10 +14879,10 @@ function locateTurnoutPort(point, lineId, points, mode) {
   if (cache6.size > 256) cache6.delete(cache6.keys().next().value);
   return result;
 }
-function parseTurnout(record, config, model, records) {
-  const f = model.fields.turnouts, read = (path2) => rawFieldValue(record, path2), diagnostics = [];
+function parseTurnout(record2, config, model, records) {
+  const f = model.fields.turnouts, read = (path2) => rawFieldValue(record2, path2), diagnostics = [];
   const add = (path2, code2, message) => diagnostics.push({ path: path2, code: code2, message });
-  const id2 = String(read(f.id) ?? ""), name = String(read(f.name) ?? id2), enabled = read(f.enabled) !== false;
+  const id2 = String(read(f.id) ?? ""), name = String(read(f.name) ?? id2), enabled2 = read(f.enabled) !== false;
   const automatic = read(f.automatic), defaultLine = read(f.defaultLine), multi = read(f.multiDirection), control = read(f.control);
   if (typeof automatic !== "boolean") add(f.automatic, "auto-required", "Auto \u5FC5\u987B\u4E3A\u5E03\u5C14\u503C\uFF0Cfalse \u662F\u6709\u6548\u503C\u3002");
   if (typeof defaultLine !== "string" || !defaultLine.trim()) add(f.defaultLine, "default-required", "Default \u5FC5\u987B\u6307\u5411\u5DF2\u58F0\u660E\u7684\u6709\u6548\u51FA\u53E3\u3002");
@@ -14891,13 +14891,13 @@ function parseTurnout(record, config, model, records) {
   if (control !== void 0 && typeof control !== "string") add(f.control, "control-invalid", "Control \u5FC5\u987B\u662F\u591A\u884C\u6587\u5B57\u3002");
   let coordinate = { x: 0, y: -64, z: 0 };
   try {
-    coordinate = navigationPoint(record);
+    coordinate = navigationPoint(record2);
   } catch (error) {
     add("CoordP", "geometry-invalid", error.message);
   }
   const ports = [], rows = read(f.lines), ids = /* @__PURE__ */ new Set();
   if (!Array.isArray(rows) || !rows.length) add(f.lines, "lines-required", "\u9053\u5C94\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u58F0\u660E\u7684\u8FD0\u884C\u7EBF\u3002");
-  const world = normalizedRecordWorld(config, record);
+  const world = normalizedRecordWorld(config, record2);
   for (const [index, row2] of (Array.isArray(rows) ? rows : []).entries()) {
     const prefix = f.lines + "[" + index + "]", lineId = rawFieldValue(row2, f.lineId), rawMode = rawFieldValue(row2, f.ioMode), mode = rawMode === void 0 ? 0 : rawMode;
     if (typeof lineId !== "string" || !lineId.trim()) {
@@ -14933,7 +14933,7 @@ function parseTurnout(record, config, model, records) {
     ports.push({ ...port, available: available !== false });
   }
   if (typeof defaultLine === "string" && !ports.some((p) => p.available !== false && p.leave && p.lineId === defaultLine)) add(f.defaultLine, "default-no-exit", "Default \u4E0D\u5728\u5DF2\u58F0\u660E\u3001\u542F\u7528\u4E14\u5177\u6709\u79BB\u5F00\u7AEF\u53E3\u7684\u7EBF\u8DEF\u4E2D\u3002");
-  return { id: id2, name, coordinate, enabled, automatic: automatic === true, defaultLine: typeof defaultLine === "string" ? defaultLine : "", multiDirection: multi === true, control: typeof control === "string" ? control : "", ports, diagnostics };
+  return { id: id2, name, coordinate, enabled: enabled2, automatic: automatic === true, defaultLine: typeof defaultLine === "string" ? defaultLine : "", multiDirection: multi === true, control: typeof control === "string" ? control : "", ports, diagnostics };
 }
 function defaultTurnoutLine(ports) {
   const incoming = new Set(ports.filter((p) => p.available !== false && p.enter).map((p) => p.lineId)), both = [...new Set(ports.filter((p) => p.available !== false && p.leave && incoming.has(p.lineId)).map((p) => p.lineId))];
@@ -14974,69 +14974,69 @@ function railModelRecordIssues(config, records) {
   const model = railwayModel(config);
   if (!model) return [];
   const issues = [], shared = config.application.preferences.railwayRoles.selectors;
-  const is = (record, role) => matchesClassificationRange(shared[role] ?? [], rawClassification(record));
-  const world = (record) => normalizedRecordWorld(config, record);
-  const add = (record, path2, message, code2 = "rail-v2-record-invalid", targetId) => issues.push({ severity: "error", code: code2, path: `mounted/${record.ID}/${path2}`, message, ...targetId ? { targetId } : {}, affectedFeatures: [{ id: String(record.ID), name: String(record.Name ?? record.ID) }] });
-  const target = (record, id2, role, path2) => {
-    const candidates = records.filter((r) => world(r) === world(record) && is(r, role) && rawFieldValue(r, model.fields[role].id) === id2);
-    if (typeof id2 !== "string" || !id2 || candidates.length !== 1) add(record, path2, "\u4E3B\u5F15\u7528\u7F3A\u5931\u3001\u6B67\u4E49\u6216\u76EE\u6807\u89D2\u8272\u4E0D\u7B26\u3002", "rail-v2-reference-invalid", typeof id2 === "string" ? id2 : void 0);
+  const is = (record2, role) => matchesClassificationRange(shared[role] ?? [], rawClassification(record2));
+  const world = (record2) => normalizedRecordWorld(config, record2);
+  const add = (record2, path2, message, code2 = "rail-v2-record-invalid", targetId) => issues.push({ severity: "error", code: code2, path: `mounted/${record2.ID}/${path2}`, message, ...targetId ? { targetId } : {}, affectedFeatures: [{ id: String(record2.ID), name: String(record2.Name ?? record2.ID) }] });
+  const target = (record2, id2, role, path2) => {
+    const candidates = records.filter((r) => world(r) === world(record2) && is(r, role) && rawFieldValue(r, model.fields[role].id) === id2);
+    if (typeof id2 !== "string" || !id2 || candidates.length !== 1) add(record2, path2, "\u4E3B\u5F15\u7528\u7F3A\u5931\u3001\u6B67\u4E49\u6216\u76EE\u6807\u89D2\u8272\u4E0D\u7B26\u3002", "rail-v2-reference-invalid", typeof id2 === "string" ? id2 : void 0);
     return candidates.length === 1 ? candidates[0] : void 0;
   };
-  const owners = /* @__PURE__ */ new Map();
-  for (const record of records) {
-    if (is(record, "lines") && record.direction === 3) add(record, "direction", "\u65B0\u7248\u8FD0\u884C\u7EBF\u4E0D\u80FD\u4EE5 direction=3 \u8868\u8FBE\u5C55\u793A\u89D2\u8272\uFF0C\u8BF7\u8FC1\u79FB\u4E3A DPL\u3002");
-    if (is(record, "displayLines") && Object.prototype.hasOwnProperty.call(record, "direction")) add(record, "direction", "DPL \u4E0D\u4FDD\u5B58 direction\u3002");
-    if (is(record, "platforms")) {
-      const f = model.fields.platforms, rows = rawFieldValue(record, f.lines), sta = rawFieldValue(record, f.stationAreaId);
-      if (record.Connect === false) add(record, "Connect", "\u65E7\u8FDE\u63A5\u8282\u70B9\u987B\u663E\u5F0F\u8FC1\u79FB\u4E3A TOJ\uFF0C\u4E0D\u80FD\u7EE7\u7EED\u5145\u5F53\u4E58\u5BA2\u7AD9\u53F0\u3002");
-      if (sta !== void 0 && sta !== null && sta !== "") target(record, sta, "stationAreas", f.stationAreaId);
-      if (!Array.isArray(rows)) add(record, f.lines, "\u7ECF\u884C\u7EBF\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
+  const owners2 = /* @__PURE__ */ new Map();
+  for (const record2 of records) {
+    if (is(record2, "lines") && record2.direction === 3) add(record2, "direction", "\u65B0\u7248\u8FD0\u884C\u7EBF\u4E0D\u80FD\u4EE5 direction=3 \u8868\u8FBE\u5C55\u793A\u89D2\u8272\uFF0C\u8BF7\u8FC1\u79FB\u4E3A DPL\u3002");
+    if (is(record2, "displayLines") && Object.prototype.hasOwnProperty.call(record2, "direction")) add(record2, "direction", "DPL \u4E0D\u4FDD\u5B58 direction\u3002");
+    if (is(record2, "platforms")) {
+      const f = model.fields.platforms, rows = rawFieldValue(record2, f.lines), sta = rawFieldValue(record2, f.stationAreaId);
+      if (record2.Connect === false) add(record2, "Connect", "\u65E7\u8FDE\u63A5\u8282\u70B9\u987B\u663E\u5F0F\u8FC1\u79FB\u4E3A TOJ\uFF0C\u4E0D\u80FD\u7EE7\u7EED\u5145\u5F53\u4E58\u5BA2\u7AD9\u53F0\u3002");
+      if (sta !== void 0 && sta !== null && sta !== "") target(record2, sta, "stationAreas", f.stationAreaId);
+      if (!Array.isArray(rows)) add(record2, f.lines, "\u7ECF\u884C\u7EBF\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
       else for (const [index, row2] of rows.entries()) {
         if (!row2 || typeof row2 !== "object" || Array.isArray(row2)) {
-          add(record, f.lines + "[" + index + "]", "\u7ECF\u884C\u7EBF\u5FC5\u987B\u4FDD\u5B58\u4E3A\u5177\u6709 ID \u5B50\u5B57\u6BB5\u7684\u5BF9\u8C61\u3002");
+          add(record2, f.lines + "[" + index + "]", "\u7ECF\u884C\u7EBF\u5FC5\u987B\u4FDD\u5B58\u4E3A\u5177\u6709 ID \u5B50\u5B57\u6BB5\u7684\u5BF9\u8C61\u3002");
           continue;
         }
-        target(record, rawFieldValue(row2, f.lineId), "lines", f.lines + "[" + index + "]." + f.lineId);
+        target(record2, rawFieldValue(row2, f.lineId), "lines", f.lines + "[" + index + "]." + f.lineId);
       }
     }
-    if (is(record, "stations")) {
-      const f = model.fields.stations, rows = rawFieldValue(record, f.platforms), seen = /* @__PURE__ */ new Set();
-      if (rows !== void 0 && !Array.isArray(rows)) add(record, f.platforms, "\u5EFA\u7B51\u7AD9\u53F0\u5217\u8868\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
+    if (is(record2, "stations")) {
+      const f = model.fields.stations, rows = rawFieldValue(record2, f.platforms), seen = /* @__PURE__ */ new Set();
+      if (rows !== void 0 && !Array.isArray(rows)) add(record2, f.platforms, "\u5EFA\u7B51\u7AD9\u53F0\u5217\u8868\u5FC5\u987B\u662F\u7EDF\u4E00\u5BF9\u8C61\u6570\u7EC4\u3002");
       for (const [index, row2] of (Array.isArray(rows) ? rows : []).entries()) {
         const id2 = rawFieldValue(row2, f.platformId);
-        if (typeof id2 === "string" && seen.has(id2)) add(record, f.platforms + "[" + index + "]", "\u7AD9\u53F0\u91CD\u590D\u5217\u5165\u540C\u4E00\u5EFA\u7B51\u3002");
+        if (typeof id2 === "string" && seen.has(id2)) add(record2, f.platforms + "[" + index + "]", "\u7AD9\u53F0\u91CD\u590D\u5217\u5165\u540C\u4E00\u5EFA\u7B51\u3002");
         if (typeof id2 === "string") seen.add(id2);
-        const resolved = target(record, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
+        const resolved = target(record2, id2, "platforms", f.platforms + "[" + index + "]." + f.platformId);
         if (resolved) {
-          const key2 = world(record) + "/" + String(id2), list = owners.get(key2) ?? [];
-          list.push(record);
-          owners.set(key2, list);
+          const key2 = world(record2) + "/" + String(id2), list = owners2.get(key2) ?? [];
+          list.push(record2);
+          owners2.set(key2, list);
         }
       }
     }
-    if (is(record, "platformFootprints")) target(record, rawFieldValue(record, model.fields.platformFootprints.stationAreaId), "stationAreas", model.fields.platformFootprints.stationAreaId);
-    if (is(record, "stationAreas")) {
-      const id2 = rawFieldValue(record, model.fields.stationAreas.displayLineId);
-      if (id2 !== void 0 && id2 !== null && id2 !== "") target(record, id2, "displayLines", model.fields.stationAreas.displayLineId);
+    if (is(record2, "platformFootprints")) target(record2, rawFieldValue(record2, model.fields.platformFootprints.stationAreaId), "stationAreas", model.fields.platformFootprints.stationAreaId);
+    if (is(record2, "stationAreas")) {
+      const id2 = rawFieldValue(record2, model.fields.stationAreas.displayLineId);
+      if (id2 !== void 0 && id2 !== null && id2 !== "") target(record2, id2, "displayLines", model.fields.stationAreas.displayLineId);
     }
-    if (is(record, "turnouts")) {
-      const parsed = parseTurnout(record, config, model, records);
-      for (const d of parsed.diagnostics) add(record, d.path, d.message, "rail-v2-turnout-invalid");
-      if (Object.prototype.hasOwnProperty.call(record, "Connect")) add(record, "Connect", "TOJ \u4E0D\u518D\u4FDD\u5B58 Connect\u3002");
-      const rows = rawFieldValue(record, model.fields.turnouts.lines);
+    if (is(record2, "turnouts")) {
+      const parsed = parseTurnout(record2, config, model, records);
+      for (const d of parsed.diagnostics) add(record2, d.path, d.message, "rail-v2-turnout-invalid");
+      if (Object.prototype.hasOwnProperty.call(record2, "Connect")) add(record2, "Connect", "TOJ \u4E0D\u518D\u4FDD\u5B58 Connect\u3002");
+      const rows = rawFieldValue(record2, model.fields.turnouts.lines);
       if (Array.isArray(rows)) {
         for (const [index, row2] of rows.entries()) if (row2 && typeof row2 === "object") {
-          for (const field of ["Overtaking", "getin", "getout", "NextOT"]) if (Object.prototype.hasOwnProperty.call(row2, field)) add(record, model.fields.turnouts.lines + "[" + index + "]." + field, "TOJ \u4E0D\u4FDD\u5B58\u4E58\u5BA2\u7AD9\u53F0\u5F00\u5173\u3002");
+          for (const field of ["Overtaking", "getin", "getout", "NextOT"]) if (Object.prototype.hasOwnProperty.call(row2, field)) add(record2, model.fields.turnouts.lines + "[" + index + "]." + field, "TOJ \u4E0D\u4FDD\u5B58\u4E58\u5BA2\u7AD9\u53F0\u5F00\u5173\u3002");
         }
       }
     }
   }
-  for (const [key2, list] of owners) if (new Set(list.map((r) => String(r.ID))).size > 1) for (const record of list) add(record, model.fields.stations.platforms, "\u7AD9\u53F0 " + key2 + " \u540C\u65F6\u5C5E\u4E8E\u591A\u4E2A\u5EFA\u7B51\uFF0C\u9700\u660E\u786E\u5904\u7406\uFF0C\u4E0D\u80FD\u4EA7\u751F\u514D\u8D39\u8DE8\u5EFA\u7B51\u8FDE\u63A5\u3002");
+  for (const [key2, list] of owners2) if (new Set(list.map((r) => String(r.ID))).size > 1) for (const record2 of list) add(record2, model.fields.stations.platforms, "\u7AD9\u53F0 " + key2 + " \u540C\u65F6\u5C5E\u4E8E\u591A\u4E2A\u5EFA\u7B51\uFF0C\u9700\u660E\u786E\u5904\u7406\uFF0C\u4E0D\u80FD\u4EA7\u751F\u514D\u8D39\u8DE8\u5EFA\u7B51\u8FDE\u63A5\u3002");
   return issues;
 }
 
 // src/core/navigation/teleportAvailability.ts
-var teleportNodeAvailable = (record) => record.Situation !== false;
+var teleportNodeAvailable = (record2) => record2.Situation !== false;
 
 // src/configStudio/navigationValidation.ts
 var sharedBase = "application/preferences/railwayRoles";
@@ -15206,7 +15206,7 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
     if (pathsMatch(nav.teleport.selectors.warpPoints, rawClassification(r))) insert(warps, `${world(r)}/${String(r.ID ?? "").trim()}`, r);
   }
   const refs = (value) => Array.isArray(value) ? value.map((v) => typeof v === "object" && v ? String(v.ID ?? "") : String(v)) : [];
-  const field = (record, keys) => config.contractRevision >= 20 ? firstBusinessField(record, keys) : record[keys[0]];
+  const field = (record2, keys2) => config.contractRevision >= 20 ? firstBusinessField(record2, keys2) : record2[keys2[0]];
   const check = (r, id2, target) => {
     const candidates = ids.get(`${world(r)}/${id2}`) ?? [];
     if (candidates.length !== 1 || !role(candidates[0], target)) add(r, `\u94C1\u8DEF\u5173\u8054 ${id2} \u7F3A\u5931\u3001\u91CD\u590D\u6216\u89D2\u8272\u4E0D\u7B26\u3002`, sharedBase, false, { targetId: id2, businessKey: id2 });
@@ -15238,8 +15238,8 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
         const code2 = typeof v === "string" ? v : Array.isArray(v) ? String(v[0] ?? "") : v && typeof v === "object" ? String(v.code ?? v.tgt ?? v.ID ?? v.id ?? "") : "";
         if (!codes.has(code2)) add(r, `\u9053\u8DEF Mode ${code2} \u4E0D\u5728\u7ED1\u5B9A\u901F\u5EA6\u8868\u4E2D\u3002`, `${navBase}/road`);
       }
-      for (const keys of [connectFields, blacklistFields]) {
-        const value = field(r, keys), key2 = keys[0];
+      for (const keys2 of [connectFields, blacklistFields]) {
+        const value = field(r, keys2), key2 = keys2[0];
         if (!Array.isArray(value)) continue;
         for (const v of value) {
           const row2 = v && typeof v === "object" ? v : {};
@@ -15271,16 +15271,16 @@ function validateNavigationRecords(config, records, includeIssueTargets = false)
 
 // src/configStudio/structureRoleIndex.ts
 var STRUCTURE_CONTEXT_ID = "structure-role-context";
-var recordPath2 = (record) => {
-  const fi = record.featureInfo ?? {}, sig = record.meta.sig ?? {};
-  return { class: record.meta.Class ?? String(fi.Class ?? ""), kind: fi.Kind ?? sig.Kind, skind: fi.SKind ?? fi.Skind ?? sig.SKind ?? sig.Skind, skind2: fi.SKind2 ?? fi.Skind2 ?? sig.SKind2 ?? sig.Skind2 };
+var recordPath2 = (record2) => {
+  const fi = record2.featureInfo ?? {}, sig = record2.meta.sig ?? {};
+  return { class: record2.meta.Class ?? String(fi.Class ?? ""), kind: fi.Kind ?? sig.Kind, skind: fi.SKind ?? fi.Skind ?? sig.SKind ?? sig.Skind, skind2: fi.SKind2 ?? fi.Skind2 ?? sig.SKind2 ?? sig.Skind2 };
 };
-var recordValue = (record, key2) => key2 === "ID" ? record.featureInfo?.ID ?? record.meta.idValue : key2.split(".").reduce((value, key3) => value && typeof value === "object" ? value[key3] : void 0, record.featureInfo);
-var recordWorld = (record, config) => normalizeRuleSourceWorldId(String(record.featureInfo?.World ?? record.meta.World ?? ""), config?.application?.worlds);
-var recordId = (record) => String(recordValue(record, "ID") ?? "").trim();
-var values = (record, key2) => {
+var recordValue = (record2, key2) => key2 === "ID" ? record2.featureInfo?.ID ?? record2.meta.idValue : key2.split(".").reduce((value, key3) => value && typeof value === "object" ? value[key3] : void 0, record2.featureInfo);
+var recordWorld = (record2, config) => normalizeRuleSourceWorldId(String(record2.featureInfo?.World ?? record2.meta.World ?? ""), config?.application?.worlds);
+var recordId = (record2) => String(recordValue(record2, "ID") ?? "").trim();
+var values = (record2, key2) => {
   if (!key2) return [];
-  const value = recordValue(record, key2);
+  const value = recordValue(record2, key2);
   return (Array.isArray(value) ? value : [value]).flatMap((value2) => typeof value2 === "string" || typeof value2 === "number" ? [String(value2).trim()].filter(Boolean) : value2 && typeof value2 === "object" && "ID" in value2 && typeof value2.ID === "string" ? [value2.ID.trim()].filter(Boolean) : []);
 };
 var cache4 = /* @__PURE__ */ new WeakMap();
@@ -15288,18 +15288,18 @@ function buildStructureIndex(config, store) {
   const existing = cache4.get(store)?.get(config);
   if (existing) return existing;
   const result = { byUid: /* @__PURE__ */ new Map(), roles: /* @__PURE__ */ new Map(), hostsByMember: /* @__PURE__ */ new Map(), membersByHost: /* @__PURE__ */ new Map(), diagnostics: [] }, ids = /* @__PURE__ */ new Map();
-  const key2 = (record, id2 = recordId(record)) => `${recordWorld(record, config)}/${id2}`;
-  for (const record of store.all) {
-    if (record.featureInfo?.__disabled || record.meta.disabled) continue;
-    result.byUid.set(record.uid, record);
-    const id2 = recordId(record);
+  const key2 = (record2, id2 = recordId(record2)) => `${recordWorld(record2, config)}/${id2}`;
+  for (const record2 of store.all) {
+    if (record2.featureInfo?.__disabled || record2.meta.disabled) continue;
+    result.byUid.set(record2.uid, record2);
+    const id2 = recordId(record2);
     if (id2) {
-      const rows = ids.get(key2(record)) ?? [];
-      rows.push(record);
-      ids.set(key2(record), rows);
+      const rows = ids.get(key2(record2)) ?? [];
+      rows.push(record2);
+      ids.set(key2(record2), rows);
     }
-    const role = resolveNodeFieldSettings(config, recordPath2(record)).value.structure;
-    if (role?.enabled) result.roles.set(record, role);
+    const role = resolveNodeFieldSettings(config, recordPath2(record2)).value.structure;
+    if (role?.enabled) result.roles.set(record2, role);
   }
   const add = (host, member) => {
     const previous = result.hostsByMember.get(member);
@@ -15371,11 +15371,11 @@ function structureSelector(index, member) {
 }
 function validateMountedStructureRoles(config, records) {
   if (config.contractRevision < 10 || !records.length) return [];
-  const all = records.map((record, index2) => ({ uid: `mounted:${index2}`, type: "Points", featureInfo: record, meta: { Class: String(record.Class ?? ""), Type: "Points", World: record.World, idField: "ID", idValue: String(record.ID ?? ""), sig: {}, signatureKey: `mounted:${index2}`, groups: {} } }));
+  const all = records.map((record2, index2) => ({ uid: `mounted:${index2}`, type: "Points", featureInfo: record2, meta: { Class: String(record2.Class ?? ""), Type: "Points", World: record2.World, idField: "ID", idValue: String(record2.ID ?? ""), sig: {}, signatureKey: `mounted:${index2}`, groups: {} } }));
   const index = buildStructureIndex(config, { all });
   return index.diagnostics.map((diagnostic2) => {
-    const record = index.byUid.get(diagnostic2.record);
-    return { severity: diagnostic2.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic2.code}`, path: `mounted/${recordId(record)}`, message: diagnostic2.message, count: 1, affectedFeatures: [{ id: recordId(record), name: String(record?.featureInfo?.Name ?? "") }] };
+    const record2 = index.byUid.get(diagnostic2.record);
+    return { severity: diagnostic2.code.includes("ambiguous") ? "error" : "warning", code: `mounted-${diagnostic2.code}`, path: `mounted/${recordId(record2)}`, message: diagnostic2.message, count: 1, affectedFeatures: [{ id: recordId(record2), name: String(record2?.featureInfo?.Name ?? "") }] };
   });
 }
 
@@ -15479,6 +15479,239 @@ function canonicalRenderFields(group) {
   return normalize(group);
 }
 
+// packages/core/configuration/material.ts
+function freeze(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const item of Object.values(value)) freeze(item);
+    Object.freeze(value);
+  }
+  return value;
+}
+function readJson(text3) {
+  const value = JSON.parse(text3);
+  const stack = [];
+  let i = 0;
+  while (i < text3.length) {
+    const c = text3.charCodeAt(i++);
+    if (c === 34) {
+      const start = i;
+      let escaped = false;
+      while (i < text3.length && text3.charCodeAt(i) !== 34) {
+        if (text3.charCodeAt(i) === 92) {
+          escaped = true;
+          i++;
+        }
+        i++;
+      }
+      const end = i++;
+      while (text3.charCodeAt(i) <= 32) i++;
+      if (text3.charCodeAt(i) === 58) {
+        const name = escaped ? JSON.parse(text3.slice(start - 1, end + 1)) : text3.slice(start, end);
+        const names2 = stack[stack.length - 1] ??= /* @__PURE__ */ new Set();
+        if (names2.has(name)) throw Error("DUPLICATE_JSON_KEY");
+        names2.add(name);
+      }
+    } else if (c === 123 || c === 91) {
+      if (stack.length >= 256) throw Error("JSON_TOO_DEEP");
+      stack.push(void 0);
+    } else if (c === 125 || c === 93) stack.pop();
+    else if (c === 45 || c >= 48 && c <= 57) {
+      const start = i - 1;
+      while (i < text3.length) {
+        const d = text3.charCodeAt(i);
+        if ((d < 48 || d > 57) && d !== 46 && d !== 69 && d !== 101 && d !== 43 && d !== 45) break;
+        i++;
+      }
+      const n = Number(text3.slice(start, i));
+      if (!Number.isFinite(n) || Object.is(n, -0) || Number.isInteger(n) && !Number.isSafeInteger(n)) throw Error("NUMBER_INVALID");
+    }
+  }
+  return value;
+}
+
+// packages/core/configuration/modules.ts
+var operations = freeze({
+  "context": ["createContext", "resolveWorld", "describeCapabilities", "dispose"],
+  "settings": ["resolveSettings", "diff"],
+  "configuration": ["prepare", "activate"],
+  "validation": ["inspect", "explain"],
+  "data.view": ["openView", "lookup", "query", "close"],
+  "data.reader": ["read"],
+  "workflow": ["describe", "evaluate", "complete"],
+  "workflow.session": ["save", "resume", "acceptPart"],
+  "workflow.external": ["describeSupport", "invoke", "resume"],
+  "display.rules": ["describeFeature", "describeLayer"],
+  "display.layout": ["layout", "hit"],
+  "navigation": ["plan", "explain"],
+  "navigation.rail": ["buildRail", "routeRail"],
+  "navigation.road": ["buildRoad", "routeRoad"],
+  "navigation.teleport": ["buildTeleport", "routeTeleport"]
+});
+
+// packages/studio-core/model.ts
+function copy2(v) {
+  return readJson(JSON.stringify(v));
+}
+
+// packages/studio-core/portable.ts
+var visualSlots = {
+  fontSize: "label.style.size",
+  offsetX: "label.offsetX",
+  offsetY: "label.offsetY",
+  font: "label.style.family",
+  iconSize: "style.pointSymbol.icon.item.sizePx",
+  radius: "style.pointSymbol.fallback.size",
+  width: "style.weight",
+  opacity: "style.strokeOpacity",
+  fillOpacity: "style.fillOpacity",
+  outline: "style.stroke.color",
+  fill: "style.fill.color",
+  placement: "label.candidatePlacement",
+  textHalo: "style.halo.widthPx",
+  cap: "style.lineCap",
+  join: "style.lineJoin",
+  dash: "style.dashPreset",
+  bold: "label.style.modifiers.bold",
+  italic: "label.style.modifiers.italic"
+};
+var b1assert = (test, reason) => {
+  if (!test) throw Error("B1 \xB7 " + reason);
+};
+var b1shape = (o, fields) => b1assert(o && typeof o === "object" && !Array.isArray(o) && Object.keys(o).sort().join(" ") === fields.split(" ").sort().join(" "), "\u8D44\u6599\u5B57\u6BB5\u4E0D\u5B8C\u6574\u6216\u8D85\u51FA\u8303\u56F4");
+var b1name = (k) => typeof k === "string" && k.length > 0 && k.length <= 160 && !["prototype", "constructor", "__proto__"].includes(k);
+var b1slots = (o) => {
+  b1assert(o && typeof o === "object" && !Array.isArray(o), "\u53C2\u6570\u987B\u4E3A\u5BF9\u8C61");
+  for (const [k, v] of Object.entries(o)) {
+    b1assert(Object.prototype.hasOwnProperty.call(visualSlots, k), "\u65E0\u6743\u8C03\u6574 " + k);
+    if (["bold", "italic"].includes(k)) b1assert(typeof v === "boolean", k);
+    else if (["font", "placement", "outline", "fill", "cap", "join", "dash"].includes(k)) b1assert(b1name(v), k);
+    else b1assert(typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 4096 && (k.startsWith("offset") || v >= 0) && (!/opacity/i.test(k) || v <= 1) && (!["fontSize", "iconSize"].includes(k) || v > 0), k);
+  }
+};
+function inspectVisualLibrary(library) {
+  b1shape(library, "format definitions bindings");
+  b1assert(library.format === "b1/1" && Array.isArray(library.definitions) && Array.isArray(library.bindings) && library.bindings.length <= 5e4 && library.definitions.length <= 4096, "\u7248\u672C\u6216\u6570\u91CF\u5F02\u5E38");
+  const defs = /* @__PURE__ */ new Map(), seen = /* @__PURE__ */ new Set();
+  for (const d of library.definitions) {
+    const overrides = Object.prototype.hasOwnProperty.call(d, "variantTemplates");
+    b1shape(d, "id label origin version geometry representation template base variants" + (overrides ? " variantTemplates" : ""));
+    if (overrides) {
+      b1assert(d.variantTemplates && typeof d.variantTemplates === "object" && !Array.isArray(d.variantTemplates), "\u6A21\u677F\u8986\u76D6\u4E0D\u662F\u6620\u5C04");
+      for (const [id2, t] of Object.entries(d.variantTemplates))
+        b1assert(b1name(id2) && b1name(t) && Object.prototype.hasOwnProperty.call(d.variants, id2), "\u53D8\u4F53\u6A21\u677F\u4E0D\u5B58\u5728");
+    }
+    b1assert([d.id, d.label, d.template, d.representation].every(b1name) && ["Point", "LineString", "Polygon"].includes(d.geometry) && ["builtin", "project"].includes(d.origin) && typeof d.version === "string" && /^\d+\.\d+\.\d+$/.test(d.version) && !defs.has(d.id), "\u5B9A\u4E49\u91CD\u590D\u6216\u7248\u672C\u5F02\u5E38");
+    b1slots(d.base);
+    b1assert(d.variants && typeof d.variants === "object" && !Array.isArray(d.variants) && Object.keys(d.variants).length > 0, "\u7F3A\u5C11\u53D8\u4F53");
+    for (const [id2, v] of Object.entries(d.variants)) {
+      b1assert(b1name(id2), "\u975E\u6CD5\u53D8\u4F53");
+      b1slots(v);
+    }
+    defs.set(d.id, d);
+  }
+  for (const b of library.bindings) {
+    b1shape(b, "key definition version variant fixed");
+    const d = defs.get(b.definition);
+    b1assert(typeof b.key === "string" && !seen.has(b.key) && d && d.version === b.version && b1name(b.variant) && Object.prototype.hasOwnProperty.call(d.variants, b.variant), "\u91CD\u590D\u3001\u60AC\u7A7A\u5F15\u7528\u6216\u7248\u672C\u6F02\u79FB");
+    b1slots(b.fixed);
+    seen.add(b.key);
+  }
+  return defs;
+}
+function visualOwner(c, node, geometry, id2) {
+  return JSON.stringify([c.projectId, c.packageId, node, geometry, id2]);
+}
+function currentAppearance(rule) {
+  const slots = {};
+  for (const [k, path2] of Object.entries(visualSlots)) {
+    if ((k === "fill" || k === "outline") && rule.style?.[k === "fill" ? "fill" : "stroke"]?.mode !== "fixed") continue;
+    const v = path2.split(".").reduce((obj, p) => obj?.[p], rule);
+    if (["number", "string", "boolean"].includes(typeof v)) slots[k] = v;
+  }
+  return slots;
+}
+function expandAppearance(rule, geometry, d, b) {
+  const r = copy2(rule);
+  b1assert(r.representation !== "hidden" && d.geometry === geometry && d.representation === r.representation && d.id === b.definition && b.version === d.version && Object.prototype.hasOwnProperty.call(d.variants, b.variant), "\u539F\u51E0\u4F55\u3001\u8868\u793A\u6216\u53D8\u4F53\u4E0D\u517C\u5BB9");
+  const available = currentAppearance(r);
+  const slots = { ...d.base, ...d.variants[b.variant], ...b.fixed };
+  b1slots(slots);
+  for (const [k, v] of Object.entries(slots)) {
+    if (!Object.prototype.hasOwnProperty.call(available, k)) {
+      b1assert(!Object.prototype.hasOwnProperty.call(b.fixed, k), "\u56FA\u5B9A\u9879\u5DF2\u5931\u6548 " + k);
+      continue;
+    }
+    const parts = visualSlots[k].split(".");
+    const last = parts.pop();
+    parts.reduce((x, p) => x[p], r)[last] = v;
+  }
+  r.logic = { ...r.logic, templateId: d.variantTemplates?.[b.variant] ?? d.template };
+  return r;
+}
+
+// src/configStudio/visualLibrary.ts
+function libraryOf(c) {
+  if (c.contractRevision !== 28) throw Error("\u8BF7\u5148\u5347\u7EA7\u5DE5\u4F5C\u7A3F\u5230 c28");
+  if (c.studioAuthoring && !c.studioWorking) throw Error("\u7F3A\u5C11\u540C\u53D1\u5E03\u7684 studio.json\uFF0C\u4FDD\u7559\u53EF\u8BFB\u6B63\u6587\uFF0C\u7981\u6B62\u8986\u76D6");
+  const lib = c.studioWorking ?? { format: "b1/1", definitions: [], bindings: [] };
+  inspectVisualLibrary(lib);
+  return lib;
+}
+function owners(c) {
+  const out = /* @__PURE__ */ new Map();
+  for (const n of c.nodes) for (const [geometry, profile2] of Object.entries(n.geometryProfiles)) {
+    for (const rule of profile2?.zoomPriority?.rules ?? []) {
+      const key2 = visualOwner(c, n.nodeId, geometry, rule.id);
+      if (out.has(key2)) throw Error("\u89C4\u5219\u7EC4\u5408\u952E\u91CD\u590D " + key2);
+      out.set(key2, { node: n.nodeId, geometry, rule });
+    }
+  }
+  return out;
+}
+function checkAuthoring(c, needed = false) {
+  if (c.studioWorking === void 0 && !c.studioAuthoring) return;
+  if (c.contractRevision !== 28 || c.studioAuthoring?.entry !== "studio.json" || c.studioAuthoring.format !== "b1/1") throw Error("c28 \u540C\u53D1\u5E03\u8D44\u6599\u5B9A\u4F4D\u65E0\u6548");
+  if (!needed && c.studioWorking === void 0) return;
+  const lib = libraryOf(c), d = inspectVisualLibrary(lib), map = owners(c);
+  const templates = new Map(c.engine?.renderTemplates?.map((t) => [t.id, t.geometry]));
+  for (const preset of d.values()) {
+    for (const id2 of [preset.template, ...Object.values(preset.variantTemplates ?? {})]) {
+      if (templates.get(id2) !== preset.geometry) throw Error("\u6A21\u677F\u7F3A\u5931\u6216\u51E0\u4F55\u4E0D\u5339\u914D " + id2);
+    }
+  }
+  for (const b of lib.bindings) {
+    const item = map.get(b.key);
+    if (!item) throw Error("\u7F3A\u5931\u5B9A\u4E49\u89C4\u5219 " + b.key);
+    const v = expandAppearance(item.rule, item.geometry, d.get(b.definition), b);
+    if (stableConfigText(v) !== stableConfigText(item.rule)) throw Error("\u5C55\u5F00\u503C\u4E0E\u7ED1\u5B9A\u4E0D\u4E00\u81F4 " + b.key);
+  }
+}
+function c28Problems(c) {
+  const out = [];
+  const fail = (message) => out.push({ path: "config/application/navigation/combined", message });
+  const settings = c.application?.navigation?.combined;
+  if (settings) {
+    if (c.contractRevision !== 28) fail("combined \u8981\u6C42 c28");
+    const valid = (x) => Number.isSafeInteger(x) && x >= 0;
+    for (const value of [settings.mainChanges, ...Object.values(settings.estimates).flatMap((x) => [x.walk, x.flight])]) {
+      if (!valid(value.default) || !valid(value.max) || value.default > value.max) fail("\u989D\u5EA6\u987B\u4E3A\u975E\u8D1F\u6574\u6570\uFF0C\u9ED8\u8BA4\u503C\u4E0D\u5F97\u8D85\u8FC7\u4E0A\u9650");
+    }
+    if (![settings.sameNetworkBreaks, settings.shortWalkPreference, settings.auxiliaryWalkMax].every(valid)) fail("\u8054\u7A0B\u6B21\u6570\u548C\u9608\u503C\u987B\u4E3A\u975E\u8D1F\u6574\u6570");
+  }
+  try {
+    checkAuthoring(c);
+  } catch (error) {
+    out.push({ path: "config/studioAuthoring", message: String(error) });
+  }
+  return out;
+}
+function attachStudio(c, data, sha2562) {
+  if (!c.studioAuthoring || !data || Object.prototype.hasOwnProperty.call(c, "studioWorking") || data.format !== "b1/1" || data.bodySha256 !== sha2562 || data.projectId !== c.projectId || data.packageId !== c.packageId || data.revision !== c.revision || Object.keys(data).sort().join(",") !== "bodySha256,format,library,packageId,projectId,revision") throw Error("\u7F16\u8F91\u8D44\u6599\u4E0E\u6B63\u6587\u8EAB\u4EFD\u4E0D\u4E00\u81F4");
+  const next = { ...c, studioWorking: data.library };
+  checkAuthoring(next, true);
+  return next;
+}
+
 // src/configStudio/c25Validation.ts
 function c25TextProblems(config) {
   const issues = [];
@@ -15542,6 +15775,21 @@ var native_contract_schema_generated_default = {
     t1: {
       type: "object",
       properties: {
+        format: {
+          const: "b1/1"
+        },
+        entry: {
+          const: "studio.json"
+        }
+      },
+      required: [
+        "format",
+        "entry"
+      ]
+    },
+    t2: {
+      type: "object",
+      properties: {
         zh: {
           type: "string"
         },
@@ -15554,7 +15802,7 @@ var native_contract_schema_generated_default = {
         "en"
       ]
     },
-    t3: {
+    t4: {
       type: "object",
       properties: {
         field: {
@@ -15573,7 +15821,7 @@ var native_contract_schema_generated_default = {
         "required"
       ]
     },
-    t4: {
+    t5: {
       type: "object",
       properties: {
         minZoom: {
@@ -15595,7 +15843,7 @@ var native_contract_schema_generated_default = {
         "retainRadiusPx"
       ]
     },
-    t5: {
+    t6: {
       type: "object",
       properties: {
         polygonMinScreenAreaPx: {
@@ -15615,7 +15863,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t9: {
+    t10: {
       type: "object",
       properties: {
         kind: {
@@ -15655,7 +15903,7 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t10: {
+    t11: {
       type: "object",
       properties: {
         color: {
@@ -15674,7 +15922,7 @@ var native_contract_schema_generated_default = {
         "opacity"
       ]
     },
-    t12: {
+    t13: {
       type: "object",
       properties: {
         value: {
@@ -15702,7 +15950,7 @@ var native_contract_schema_generated_default = {
         "color"
       ]
     },
-    t11: {
+    t12: {
       type: "object",
       properties: {
         mode: {
@@ -15714,7 +15962,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t12"
+            ref: "t13"
           }
         },
         fallbackColor: {
@@ -15728,7 +15976,7 @@ var native_contract_schema_generated_default = {
         "fallbackColor"
       ]
     },
-    t13: {
+    t14: {
       type: "object",
       properties: {
         mode: {
@@ -15743,7 +15991,7 @@ var native_contract_schema_generated_default = {
         "color"
       ]
     },
-    t14: {
+    t15: {
       type: "object",
       properties: {
         mode: {
@@ -15772,7 +16020,7 @@ var native_contract_schema_generated_default = {
         "field"
       ]
     },
-    t16: {
+    t17: {
       type: "object",
       properties: {
         class: {
@@ -15804,7 +16052,7 @@ var native_contract_schema_generated_default = {
         "class"
       ]
     },
-    t18: {
+    t19: {
       type: "object",
       properties: {
         id: {
@@ -15821,7 +16069,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         path: {
-          ref: "t16"
+          ref: "t17"
         }
       },
       required: [
@@ -15830,13 +16078,13 @@ var native_contract_schema_generated_default = {
         "path"
       ]
     },
-    t17: {
+    t18: {
       type: "object",
       properties: {
         rows: {
           type: "array",
           items: {
-            ref: "t18"
+            ref: "t19"
           }
         }
       },
@@ -15844,19 +16092,19 @@ var native_contract_schema_generated_default = {
         "rows"
       ]
     },
-    t15: {
+    t16: {
       type: "object",
       properties: {
         mode: {
           const: "external"
         },
         target: {
-          ref: "t16"
+          ref: "t17"
         },
         targetScope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -15881,7 +16129,7 @@ var native_contract_schema_generated_default = {
         "targetColorField"
       ]
     },
-    t19: {
+    t20: {
       type: "object",
       properties: {
         mode: {
@@ -15913,7 +16161,7 @@ var native_contract_schema_generated_default = {
         "strategy"
       ]
     },
-    t8: {
+    t9: {
       type: "object",
       properties: {
         enabled: {
@@ -15969,14 +16217,14 @@ var native_contract_schema_generated_default = {
         symbol: {
           anyOf: [
             {
-              ref: "t9"
+              ref: "t10"
             }
           ]
         },
         outline: {
           anyOf: [
             {
-              ref: "t10"
+              ref: "t11"
             }
           ]
         },
@@ -15990,10 +16238,7 @@ var native_contract_schema_generated_default = {
         strokeColorBinding: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -16002,7 +16247,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         }
@@ -16014,23 +16262,23 @@ var native_contract_schema_generated_default = {
         "strokeOpacity"
       ]
     },
-    t7: {
+    t8: {
       type: "object",
       properties: {
         hover: {
-          ref: "t8"
+          ref: "t9"
         },
         selected: {
-          ref: "t8"
+          ref: "t9"
         },
         searchResult: {
-          ref: "t8"
+          ref: "t9"
         },
         editing: {
-          ref: "t8"
+          ref: "t9"
         },
         deletionMarked: {
-          ref: "t8"
+          ref: "t9"
         },
         hitTolerancePx: {
           type: "number"
@@ -16045,17 +16293,17 @@ var native_contract_schema_generated_default = {
         "hitTolerancePx"
       ]
     },
-    t6: {
+    t7: {
       type: "object",
       properties: {
         Point: {
-          ref: "t7"
+          ref: "t8"
         },
         LineString: {
-          ref: "t7"
+          ref: "t8"
         },
         Polygon: {
-          ref: "t7"
+          ref: "t8"
         }
       },
       required: [
@@ -16064,7 +16312,7 @@ var native_contract_schema_generated_default = {
         "Polygon"
       ]
     },
-    t20: {
+    t21: {
       type: "object",
       properties: {
         overlay: {
@@ -16087,7 +16335,7 @@ var native_contract_schema_generated_default = {
         "point-top"
       ]
     },
-    t23: {
+    t24: {
       type: "object",
       properties: {
         mode: {
@@ -16119,7 +16367,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t24: {
+    t25: {
       type: "object",
       properties: {
         adaptiveWrap: {
@@ -16226,7 +16474,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t25: {
+    t26: {
       type: "object",
       properties: {
         profile: {
@@ -16963,7 +17211,7 @@ var native_contract_schema_generated_default = {
         "profile"
       ]
     },
-    t27: {
+    t28: {
       type: "object",
       properties: {
         x: {
@@ -16978,7 +17226,7 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t28: {
+    t29: {
       type: "object",
       properties: {
         name: {
@@ -16997,7 +17245,7 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t26: {
+    t27: {
       type: "object",
       properties: {
         candidatePlacement: {
@@ -17073,7 +17321,7 @@ var native_contract_schema_generated_default = {
         offsetPx: {
           anyOf: [
             {
-              ref: "t27"
+              ref: "t28"
             }
           ]
         },
@@ -17082,7 +17330,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t28"
+                ref: "t29"
               }
             }
           ]
@@ -17120,7 +17368,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t29: {
+    t30: {
       type: "object",
       properties: {
         weightMode: {
@@ -17281,7 +17529,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t31: {
+    t32: {
       type: "object",
       properties: {
         x: {
@@ -17315,13 +17563,13 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t30: {
+    t31: {
       type: "object",
       properties: {
         boundsAdjustment: {
           anyOf: [
             {
-              ref: "t31"
+              ref: "t32"
             }
           ]
         },
@@ -17454,7 +17702,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t32: {
+    t33: {
       type: "object",
       properties: {
         preferCenterCandidate: {
@@ -17592,7 +17840,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t33: {
+    t34: {
       type: "object",
       properties: {
         enabled: {
@@ -17694,7 +17942,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t34: {
+    t35: {
       type: "object",
       properties: {
         whenNoLabelText: {
@@ -17761,11 +18009,11 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t36: {
+    t37: {
       type: "object",
       properties: {
         target: {
-          ref: "t16"
+          ref: "t17"
         },
         sourceField: {
           anyOf: [
@@ -17797,11 +18045,11 @@ var native_contract_schema_generated_default = {
         "behavior"
       ]
     },
-    t37: {
+    t38: {
       type: "object",
       properties: {
         target: {
-          ref: "t16"
+          ref: "t17"
         },
         behavior: {
           anyOf: [
@@ -17847,14 +18095,14 @@ var native_contract_schema_generated_default = {
         "behavior"
       ]
     },
-    t38: {
+    t39: {
       type: "object",
       properties: {
         primaryScope: {
-          ref: "t17"
+          ref: "t18"
         },
         overlayScope: {
-          ref: "t17"
+          ref: "t18"
         },
         switchZoom: {
           type: "number"
@@ -17866,7 +18114,7 @@ var native_contract_schema_generated_default = {
         "switchZoom"
       ]
     },
-    t39: {
+    t40: {
       type: "object",
       properties: {
         field: {
@@ -17899,7 +18147,7 @@ var native_contract_schema_generated_default = {
         "switchZoom"
       ]
     },
-    t40: {
+    t41: {
       type: "object",
       properties: {
         bindingId: {
@@ -17922,7 +18170,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t35: {
+    t36: {
       type: "object",
       properties: {
         mode: {
@@ -17953,35 +18201,35 @@ var native_contract_schema_generated_default = {
         sameId: {
           anyOf: [
             {
-              ref: "t36"
+              ref: "t37"
             }
           ]
         },
         coincidentPoint: {
           anyOf: [
             {
-              ref: "t37"
+              ref: "t38"
             }
           ]
         },
         classificationLineChoice: {
           anyOf: [
             {
-              ref: "t38"
+              ref: "t39"
             }
           ]
         },
         lineContainmentChoice: {
           anyOf: [
             {
-              ref: "t39"
+              ref: "t40"
             }
           ]
         },
         activeContextMember: {
           anyOf: [
             {
-              ref: "t40"
+              ref: "t41"
             }
           ]
         }
@@ -17990,7 +18238,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t42: {
+    t43: {
       type: "object",
       properties: {
         enabled: {
@@ -18065,14 +18313,14 @@ var native_contract_schema_generated_default = {
         symbol: {
           anyOf: [
             {
-              ref: "t9"
+              ref: "t10"
             }
           ]
         },
         outline: {
           anyOf: [
             {
-              ref: "t10"
+              ref: "t11"
             }
           ]
         },
@@ -18086,10 +18334,7 @@ var native_contract_schema_generated_default = {
         strokeColorBinding: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -18098,61 +18343,64 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         }
       },
       required: []
     },
-    t41: {
+    t42: {
       type: "object",
       properties: {
         hover: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         },
         selected: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         },
         searchResult: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         },
         editing: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         },
         deletionMarked: {
           anyOf: [
             {
-              ref: "t42"
+              ref: "t43"
             }
           ]
         }
       },
       required: []
     },
-    t22: {
+    t23: {
       type: "object",
       properties: {
         screenGate: {
           anyOf: [
             {
-              ref: "t23"
+              ref: "t24"
             }
           ]
         },
@@ -18185,104 +18433,104 @@ var native_contract_schema_generated_default = {
         labelText: {
           anyOf: [
             {
-              ref: "t24"
+              ref: "t25"
             }
           ]
         },
         lineLabel: {
           anyOf: [
             {
-              ref: "t25"
+              ref: "t26"
             }
           ]
         },
         anchor: {
           anyOf: [
             {
-              ref: "t26"
+              ref: "t27"
             }
           ]
         },
         polygonCandidates: {
           anyOf: [
             {
-              ref: "t29"
+              ref: "t30"
             }
           ]
         },
         collision: {
           anyOf: [
             {
-              ref: "t30"
+              ref: "t31"
             }
           ]
         },
         stability: {
           anyOf: [
             {
-              ref: "t32"
+              ref: "t33"
             }
           ]
         },
         density: {
           anyOf: [
             {
-              ref: "t33"
+              ref: "t34"
             }
           ]
         },
         fallback: {
           anyOf: [
             {
-              ref: "t34"
+              ref: "t35"
             }
           ]
         },
         visibility: {
           anyOf: [
             {
-              ref: "t35"
+              ref: "t36"
             }
           ]
         },
         interaction: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         }
       },
       required: []
     },
-    t21: {
+    t22: {
       type: "object",
       properties: {
         Point: {
           anyOf: [
             {
-              ref: "t22"
+              ref: "t23"
             }
           ]
         },
         LineString: {
           anyOf: [
             {
-              ref: "t22"
+              ref: "t23"
             }
           ]
         },
         Polygon: {
           anyOf: [
             {
-              ref: "t22"
+              ref: "t23"
             }
           ]
         }
       },
       required: []
     },
-    t43: {
+    t44: {
       type: "object",
       properties: {
         Point: {
@@ -18336,13 +18584,13 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t46: {
+    t47: {
       type: "object",
       properties: {
         screenGate: {
           anyOf: [
             {
-              ref: "t23"
+              ref: "t24"
             }
           ]
         },
@@ -18375,7 +18623,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t48: {
+    t49: {
       type: "object",
       properties: {
         adaptiveWrap: {
@@ -18452,7 +18700,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t49: {
+    t50: {
       type: "object",
       properties: {
         whenNoLabelText: {
@@ -18487,40 +18735,40 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t47: {
+    t48: {
       type: "object",
       properties: {
         labelText: {
           anyOf: [
             {
-              ref: "t48"
+              ref: "t49"
             }
           ]
         },
         fallback: {
           anyOf: [
             {
-              ref: "t49"
+              ref: "t50"
             }
           ]
         }
       },
       required: []
     },
-    t50: {
+    t51: {
       type: "object",
       properties: {
         visibility: {
           anyOf: [
             {
-              ref: "t35"
+              ref: "t36"
             }
           ]
         }
       },
       required: []
     },
-    t52: {
+    t53: {
       type: "object",
       properties: {
         strategy: {
@@ -18586,7 +18834,7 @@ var native_contract_schema_generated_default = {
         offsetPx: {
           anyOf: [
             {
-              ref: "t27"
+              ref: "t28"
             }
           ]
         },
@@ -18595,7 +18843,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t28"
+                ref: "t29"
               }
             }
           ]
@@ -18623,7 +18871,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t53: {
+    t54: {
       type: "object",
       properties: {
         preferViewportCenter: {
@@ -18777,40 +19025,40 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t51: {
+    t52: {
       type: "object",
       properties: {
         anchor: {
           anyOf: [
             {
-              ref: "t52"
+              ref: "t53"
             }
           ]
         },
         polygonCandidates: {
           anyOf: [
             {
-              ref: "t53"
+              ref: "t54"
             }
           ]
         }
       },
       required: []
     },
-    t54: {
+    t55: {
       type: "object",
       properties: {
         stability: {
           anyOf: [
             {
-              ref: "t32"
+              ref: "t33"
             }
           ]
         }
       },
       required: []
     },
-    t56: {
+    t57: {
       type: "object",
       properties: {
         mode: {
@@ -19529,20 +19777,20 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t55: {
+    t56: {
       type: "object",
       properties: {
         lineLabel: {
           anyOf: [
             {
-              ref: "t56"
+              ref: "t57"
             }
           ]
         }
       },
       required: []
     },
-    t58: {
+    t59: {
       type: "object",
       properties: {
         enabled: {
@@ -19611,7 +19859,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t59: {
+    t60: {
       type: "object",
       properties: {
         id: {
@@ -19626,13 +19874,13 @@ var native_contract_schema_generated_default = {
         "limit"
       ]
     },
-    t57: {
+    t58: {
       type: "object",
       properties: {
         collision: {
           anyOf: [
             {
-              ref: "t30"
+              ref: "t31"
             }
           ]
         },
@@ -19646,21 +19894,21 @@ var native_contract_schema_generated_default = {
         density: {
           anyOf: [
             {
-              ref: "t58"
+              ref: "t59"
             }
           ]
         },
         screenBudget: {
           anyOf: [
             {
-              ref: "t59"
+              ref: "t60"
             }
           ]
         }
       },
       required: []
     },
-    t62: {
+    t63: {
       type: "object",
       properties: {
         kind: {
@@ -19733,7 +19981,7 @@ var native_contract_schema_generated_default = {
         "rounding"
       ]
     },
-    t61: {
+    t62: {
       type: "object",
       properties: {
         mode: {
@@ -19749,7 +19997,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t62"
+              ref: "t63"
             }
           ]
         }
@@ -19758,61 +20006,61 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t60: {
+    t61: {
       type: "object",
       properties: {
         priority: {
           anyOf: [
             {
-              ref: "t61"
+              ref: "t62"
             }
           ]
         }
       },
       required: []
     },
-    t63: {
+    t64: {
       type: "object",
       properties: {
         interaction: {
           anyOf: [
             {
-              ref: "t41"
+              ref: "t42"
             }
           ]
         }
       },
       required: []
     },
-    t45: {
+    t46: {
       type: "object",
       properties: {
         admission: {
-          ref: "t46"
-        },
-        text: {
           ref: "t47"
         },
-        visibility: {
-          ref: "t50"
+        text: {
+          ref: "t48"
         },
-        candidates: {
+        visibility: {
           ref: "t51"
         },
-        stability: {
-          ref: "t54"
+        candidates: {
+          ref: "t52"
         },
-        line: {
+        stability: {
           ref: "t55"
         },
+        line: {
+          ref: "t56"
+        },
         collision: {
-          ref: "t57"
+          ref: "t58"
         },
         priority: {
-          ref: "t60"
+          ref: "t61"
         },
         interaction: {
-          ref: "t63"
+          ref: "t64"
         }
       },
       required: [
@@ -19827,7 +20075,7 @@ var native_contract_schema_generated_default = {
         "interaction"
       ]
     },
-    t44: {
+    t45: {
       type: "object",
       properties: {
         id: {
@@ -19847,13 +20095,13 @@ var native_contract_schema_generated_default = {
           ]
         },
         name: {
-          ref: "t1"
+          ref: "t2"
         },
         description: {
-          ref: "t1"
+          ref: "t2"
         },
         modules: {
-          ref: "t45"
+          ref: "t46"
         }
       },
       required: [
@@ -19864,7 +20112,7 @@ var native_contract_schema_generated_default = {
         "modules"
       ]
     },
-    t65: {
+    t66: {
       type: "object",
       properties: {
         gridSizePx: {
@@ -19889,7 +20137,7 @@ var native_contract_schema_generated_default = {
         "gridSizePx"
       ]
     },
-    t66: {
+    t67: {
       type: "object",
       properties: {
         minZoom: {
@@ -19899,7 +20147,7 @@ var native_contract_schema_generated_default = {
           type: "number"
         },
         grid: {
-          ref: "t65"
+          ref: "t66"
         }
       },
       required: [
@@ -19908,25 +20156,25 @@ var native_contract_schema_generated_default = {
         "grid"
       ]
     },
-    t64: {
+    t65: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         name: {
-          ref: "t1"
+          ref: "t2"
         },
         description: {
-          ref: "t1"
+          ref: "t2"
         },
         defaultGrid: {
-          ref: "t65"
+          ref: "t66"
         },
         zoomGrids: {
           type: "array",
           items: {
-            ref: "t66"
+            ref: "t67"
           }
         }
       },
@@ -19938,35 +20186,35 @@ var native_contract_schema_generated_default = {
         "zoomGrids"
       ]
     },
-    t2: {
+    t3: {
       type: "object",
       properties: {
         world: {
-          ref: "t3"
-        },
-        contextView: {
           ref: "t4"
         },
-        screenGateDefaults: {
+        contextView: {
           ref: "t5"
         },
-        interactionBaselines: {
+        screenGateDefaults: {
           ref: "t6"
         },
+        interactionBaselines: {
+          ref: "t7"
+        },
         paneDefaults: {
-          ref: "t20"
+          ref: "t21"
         },
         renderDefaults: {
           anyOf: [
             {
-              ref: "t21"
+              ref: "t22"
             }
           ]
         },
         missingRenderRule: {
           anyOf: [
             {
-              ref: "t43"
+              ref: "t44"
             }
           ]
         },
@@ -19975,7 +20223,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t44"
+                ref: "t45"
               }
             }
           ]
@@ -19985,7 +20233,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t64"
+                ref: "t65"
               }
             }
           ]
@@ -19999,14 +20247,14 @@ var native_contract_schema_generated_default = {
         "paneDefaults"
       ]
     },
-    t69: {
+    t70: {
       type: "object",
       properties: {
         value: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         }
       },
       required: [
@@ -20014,19 +20262,19 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t68: {
+    t69: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         options: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         }
       },
@@ -20036,14 +20284,14 @@ var native_contract_schema_generated_default = {
         "options"
       ]
     },
-    t71: {
+    t72: {
       type: "object",
       properties: {
         key: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         type: {
           anyOf: [
@@ -20078,14 +20326,14 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t70: {
+    t71: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         allowedClasses: {
           anyOf: [
@@ -20102,7 +20350,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t71"
+                ref: "t72"
               }
             }
           ]
@@ -20113,7 +20361,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t67: {
+    t68: {
       type: "object",
       properties: {
         optionSets: {
@@ -20121,7 +20369,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t68"
+                ref: "t69"
               }
             }
           ]
@@ -20129,37 +20377,37 @@ var native_contract_schema_generated_default = {
         cardLayouts: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         },
         cardComponents: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         },
         displayProfiles: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         },
         specialDisplayLogic: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         },
         workflowControls: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         },
         workflowBlocks: {
           type: "array",
           items: {
-            ref: "t70"
+            ref: "t71"
           }
         }
       },
@@ -20172,7 +20420,7 @@ var native_contract_schema_generated_default = {
         "workflowBlocks"
       ]
     },
-    t75: {
+    t76: {
       type: "object",
       properties: {
         valueType: {
@@ -20191,7 +20439,7 @@ var native_contract_schema_generated_default = {
         rows: {
           type: "array",
           items: {
-            ref: "t69"
+            ref: "t70"
           }
         }
       },
@@ -20200,7 +20448,7 @@ var native_contract_schema_generated_default = {
         "rows"
       ]
     },
-    t74: {
+    t75: {
       type: "object",
       properties: {
         kind: {
@@ -20238,7 +20486,7 @@ var native_contract_schema_generated_default = {
         valueTable: {
           anyOf: [
             {
-              ref: "t75"
+              ref: "t76"
             }
           ]
         },
@@ -20262,14 +20510,14 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t76: {
+    t77: {
       type: "object",
       properties: {
         world: {
           type: "string"
         },
         scope: {
-          ref: "t17"
+          ref: "t18"
         }
       },
       required: [
@@ -20277,14 +20525,14 @@ var native_contract_schema_generated_default = {
         "scope"
       ]
     },
-    t78: {
+    t79: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         x: {
           type: "number"
@@ -20304,7 +20552,7 @@ var native_contract_schema_generated_default = {
         "z"
       ]
     },
-    t77: {
+    t78: {
       type: "object",
       properties: {
         world: {
@@ -20320,7 +20568,7 @@ var native_contract_schema_generated_default = {
         returnPoints: {
           type: "array",
           items: {
-            ref: "t78"
+            ref: "t79"
           }
         }
       },
@@ -20329,14 +20577,14 @@ var native_contract_schema_generated_default = {
         "returnPoints"
       ]
     },
-    t73: {
+    t74: {
       type: "object",
       properties: {
         value: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         functionValue: {
           anyOf: [
@@ -20344,13 +20592,13 @@ var native_contract_schema_generated_default = {
               type: "number"
             },
             {
-              ref: "t74"
-            },
-            {
-              ref: "t76"
+              ref: "t75"
             },
             {
               ref: "t77"
+            },
+            {
+              ref: "t78"
             }
           ]
         }
@@ -20360,14 +20608,14 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t72: {
+    t73: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         valueType: {
           anyOf: [
@@ -20404,7 +20652,7 @@ var native_contract_schema_generated_default = {
         rows: {
           type: "array",
           items: {
-            ref: "t73"
+            ref: "t74"
           }
         }
       },
@@ -20416,7 +20664,7 @@ var native_contract_schema_generated_default = {
         "rows"
       ]
     },
-    t80: {
+    t81: {
       type: "object",
       properties: {
         mapTitle: {
@@ -20431,7 +20679,7 @@ var native_contract_schema_generated_default = {
         "tabTitle"
       ]
     },
-    t82: {
+    t83: {
       type: "object",
       properties: {
         zh: {
@@ -20446,7 +20694,7 @@ var native_contract_schema_generated_default = {
         "en"
       ]
     },
-    t83: {
+    t84: {
       type: "object",
       properties: {
         x: {
@@ -20465,7 +20713,7 @@ var native_contract_schema_generated_default = {
         "z"
       ]
     },
-    t84: {
+    t85: {
       type: "object",
       properties: {
         id: {
@@ -20506,7 +20754,7 @@ var native_contract_schema_generated_default = {
         "tilescale"
       ]
     },
-    t85: {
+    t86: {
       type: "object",
       properties: {
         baseUrl: {
@@ -20563,7 +20811,7 @@ var native_contract_schema_generated_default = {
         "retryDelay"
       ]
     },
-    t81: {
+    t82: {
       type: "object",
       properties: {
         id: {
@@ -20576,7 +20824,7 @@ var native_contract_schema_generated_default = {
           type: "number"
         },
         label: {
-          ref: "t82"
+          ref: "t83"
         },
         enabled: {
           type: "boolean"
@@ -20585,7 +20833,7 @@ var native_contract_schema_generated_default = {
           type: "boolean"
         },
         center: {
-          ref: "t83"
+          ref: "t84"
         },
         mapLink: {
           type: "string"
@@ -20607,21 +20855,21 @@ var native_contract_schema_generated_default = {
         projection: {
           anyOf: [
             {
-              ref: "t84"
+              ref: "t85"
             }
           ]
         },
         tiles: {
           anyOf: [
             {
-              ref: "t85"
+              ref: "t86"
             }
           ]
         },
         projectionOverride: {
           anyOf: [
             {
-              ref: "t84"
+              ref: "t85"
             }
           ]
         }
@@ -20637,7 +20885,7 @@ var native_contract_schema_generated_default = {
         "mapLink"
       ]
     },
-    t87: {
+    t88: {
       type: "object",
       properties: {},
       required: [],
@@ -20648,7 +20896,7 @@ var native_contract_schema_generated_default = {
         }
       }
     },
-    t90: {
+    t91: {
       type: "object",
       properties: {
         class: {
@@ -20680,13 +20928,13 @@ var native_contract_schema_generated_default = {
         "class"
       ]
     },
-    t89: {
+    t90: {
       type: "object",
       properties: {
         scope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -20695,7 +20943,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t90"
+                ref: "t91"
               }
             }
           ]
@@ -20743,7 +20991,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t92: {
+    t93: {
       type: "object",
       properties: {
         targetId: {
@@ -20768,7 +21016,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t91: {
+    t92: {
       type: "object",
       properties: {
         exclusiveWith: {
@@ -20796,7 +21044,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t92"
+                ref: "t93"
               }
             }
           ]
@@ -20834,7 +21082,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t88: {
+    t89: {
       type: "object",
       properties: {
         id: {
@@ -20894,17 +21142,17 @@ var native_contract_schema_generated_default = {
           ]
         },
         criteria: {
-          ref: "t89"
+          ref: "t90"
         },
         behavior: {
           anyOf: [
             {
-              ref: "t91"
+              ref: "t92"
             }
           ]
         },
         names: {
-          ref: "t82"
+          ref: "t83"
         },
         size: {
           anyOf: [
@@ -20933,7 +21181,7 @@ var native_contract_schema_generated_default = {
         "group"
       ]
     },
-    t86: {
+    t87: {
       type: "object",
       properties: {
         storageKey: {
@@ -20955,12 +21203,12 @@ var native_contract_schema_generated_default = {
           }
         },
         byWorld: {
-          ref: "t87"
+          ref: "t88"
         },
         items: {
           type: "array",
           items: {
-            ref: "t88"
+            ref: "t89"
           }
         }
       },
@@ -20973,14 +21221,14 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t94: {
+    t95: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t82"
+          ref: "t83"
         },
         enabled: {
           type: "boolean"
@@ -21023,7 +21271,7 @@ var native_contract_schema_generated_default = {
         "transport"
       ]
     },
-    t95: {
+    t96: {
       type: "object",
       properties: {
         sourceIds: {
@@ -21049,14 +21297,14 @@ var native_contract_schema_generated_default = {
         "branch"
       ]
     },
-    t97: {
+    t98: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t82"
+          ref: "t83"
         },
         baseUrl: {
           type: "string"
@@ -21072,7 +21320,7 @@ var native_contract_schema_generated_default = {
         "default"
       ]
     },
-    t96: {
+    t97: {
       type: "object",
       properties: {
         storageKey: {
@@ -21087,7 +21335,7 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t97"
+            ref: "t98"
           }
         }
       },
@@ -21097,7 +21345,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t93: {
+    t94: {
       type: "object",
       properties: {
         storageKey: {
@@ -21125,14 +21373,14 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t94"
+            ref: "t95"
           }
         },
         github: {
-          ref: "t95"
+          ref: "t96"
         },
         linkModes: {
-          ref: "t96"
+          ref: "t97"
         }
       },
       required: [
@@ -21145,7 +21393,7 @@ var native_contract_schema_generated_default = {
         "linkModes"
       ]
     },
-    t101: {
+    t102: {
       type: "object",
       properties: {
         name: {
@@ -21170,7 +21418,7 @@ var native_contract_schema_generated_default = {
         "name"
       ]
     },
-    t100: {
+    t101: {
       type: "object",
       properties: {
         baseUrlTemplate: {
@@ -21242,7 +21490,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         attribution: {
-          ref: "t101"
+          ref: "t102"
         },
         maxRetries: {
           anyOf: [
@@ -21265,20 +21513,20 @@ var native_contract_schema_generated_default = {
         "attribution"
       ]
     },
-    t99: {
+    t100: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t82"
+          ref: "t83"
         },
         enabled: {
           type: "boolean"
         },
         sources: {
-          ref: "t93"
+          ref: "t94"
         },
         dataPathTemplate: {
           type: "string"
@@ -21287,7 +21535,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         tiles: {
-          ref: "t100"
+          ref: "t101"
         }
       },
       required: [
@@ -21300,7 +21548,7 @@ var native_contract_schema_generated_default = {
         "tiles"
       ]
     },
-    t102: {
+    t103: {
       type: "object",
       properties: {},
       required: [],
@@ -21308,7 +21556,7 @@ var native_contract_schema_generated_default = {
         type: "string"
       }
     },
-    t98: {
+    t99: {
       type: "object",
       properties: {
         kind: {
@@ -21327,11 +21575,11 @@ var native_contract_schema_generated_default = {
         groups: {
           type: "array",
           items: {
-            ref: "t99"
+            ref: "t100"
           }
         },
         bindings: {
-          ref: "t102"
+          ref: "t103"
         }
       },
       required: [
@@ -21341,7 +21589,7 @@ var native_contract_schema_generated_default = {
         "bindings"
       ]
     },
-    t104: {
+    t105: {
       type: "object",
       properties: {
         id: {
@@ -21427,7 +21675,7 @@ var native_contract_schema_generated_default = {
         "exclusiveWith"
       ]
     },
-    t105: {
+    t106: {
       type: "object",
       properties: {
         endpoint: {
@@ -21461,17 +21709,17 @@ var native_contract_schema_generated_default = {
         "requestTimeoutMs"
       ]
     },
-    t103: {
+    t104: {
       type: "object",
       properties: {
         items: {
           type: "array",
           items: {
-            ref: "t104"
+            ref: "t105"
           }
         },
         players: {
-          ref: "t105"
+          ref: "t106"
         }
       },
       required: [
@@ -21479,7 +21727,7 @@ var native_contract_schema_generated_default = {
         "players"
       ]
     },
-    t107: {
+    t108: {
       type: "object",
       properties: {
         start: {
@@ -21498,7 +21746,7 @@ var native_contract_schema_generated_default = {
         "logout"
       ]
     },
-    t108: {
+    t109: {
       type: "object",
       properties: {
         oauthClientId: {
@@ -21525,7 +21773,7 @@ var native_contract_schema_generated_default = {
         "brokerSecret"
       ]
     },
-    t106: {
+    t107: {
       type: "object",
       properties: {
         enabled: {
@@ -21538,7 +21786,7 @@ var native_contract_schema_generated_default = {
           const: "openriamap-review-v1"
         },
         auth: {
-          ref: "t107"
+          ref: "t108"
         },
         control: {
           type: "string"
@@ -21578,7 +21826,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         serverReferences: {
-          ref: "t108"
+          ref: "t109"
         }
       },
       required: [
@@ -21592,7 +21840,7 @@ var native_contract_schema_generated_default = {
         "serverReferences"
       ]
     },
-    t110: {
+    t111: {
       type: "object",
       properties: {
         featuresCreated: {
@@ -21615,7 +21863,7 @@ var native_contract_schema_generated_default = {
         "optionalEdited"
       ]
     },
-    t111: {
+    t112: {
       type: "object",
       properties: {
         homepageLimit: {
@@ -21634,7 +21882,7 @@ var native_contract_schema_generated_default = {
         "debounceMs"
       ]
     },
-    t112: {
+    t113: {
       type: "object",
       properties: {
         transferWalkSpeed: {
@@ -21657,18 +21905,18 @@ var native_contract_schema_generated_default = {
         "normalPlatformTransferCost"
       ]
     },
-    t114: {
+    t115: {
       type: "object",
       properties: {
         lines: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21676,12 +21924,12 @@ var native_contract_schema_generated_default = {
         platforms: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21689,12 +21937,12 @@ var native_contract_schema_generated_default = {
         stationAreas: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21702,12 +21950,12 @@ var native_contract_schema_generated_default = {
         stations: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21715,12 +21963,12 @@ var native_contract_schema_generated_default = {
         turnouts: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21728,12 +21976,12 @@ var native_contract_schema_generated_default = {
         platformFootprints: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21741,12 +21989,12 @@ var native_contract_schema_generated_default = {
         displayLines: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -21759,7 +22007,7 @@ var native_contract_schema_generated_default = {
         "stations"
       ]
     },
-    t115: {
+    t116: {
       type: "object",
       properties: {
         version: {
@@ -21768,25 +22016,6 @@ var native_contract_schema_generated_default = {
       },
       required: [
         "version"
-      ]
-    },
-    t118: {
-      type: "object",
-      properties: {
-        id: {
-          type: "string"
-        },
-        name: {
-          type: "string"
-        },
-        color: {
-          type: "string"
-        }
-      },
-      required: [
-        "id",
-        "name",
-        "color"
       ]
     },
     t119: {
@@ -21817,6 +22046,25 @@ var native_contract_schema_generated_default = {
         name: {
           type: "string"
         },
+        color: {
+          type: "string"
+        }
+      },
+      required: [
+        "id",
+        "name",
+        "color"
+      ]
+    },
+    t121: {
+      type: "object",
+      properties: {
+        id: {
+          type: "string"
+        },
+        name: {
+          type: "string"
+        },
         stationAreaId: {
           type: "string"
         },
@@ -21831,7 +22079,7 @@ var native_contract_schema_generated_default = {
         "color"
       ]
     },
-    t121: {
+    t122: {
       type: "object",
       properties: {
         id: {
@@ -21862,7 +22110,7 @@ var native_contract_schema_generated_default = {
         "stationAreaId"
       ]
     },
-    t122: {
+    t123: {
       type: "object",
       properties: {
         id: {
@@ -21881,7 +22129,7 @@ var native_contract_schema_generated_default = {
         "displayLineId"
       ]
     },
-    t123: {
+    t124: {
       type: "object",
       properties: {
         id: {
@@ -21904,7 +22152,7 @@ var native_contract_schema_generated_default = {
         "platformId"
       ]
     },
-    t124: {
+    t125: {
       type: "object",
       properties: {
         id: {
@@ -21955,29 +22203,29 @@ var native_contract_schema_generated_default = {
         "control"
       ]
     },
-    t117: {
+    t118: {
       type: "object",
       properties: {
         lines: {
-          ref: "t118"
-        },
-        displayLines: {
           ref: "t119"
         },
-        platformFootprints: {
+        displayLines: {
           ref: "t120"
         },
-        platforms: {
+        platformFootprints: {
           ref: "t121"
         },
-        stationAreas: {
+        platforms: {
           ref: "t122"
         },
-        stations: {
+        stationAreas: {
           ref: "t123"
         },
-        turnouts: {
+        stations: {
           ref: "t124"
+        },
+        turnouts: {
+          ref: "t125"
         }
       },
       required: [
@@ -21990,14 +22238,14 @@ var native_contract_schema_generated_default = {
         "turnouts"
       ]
     },
-    t116: {
+    t117: {
       type: "object",
       properties: {
         version: {
           const: "rail-v2"
         },
         fields: {
-          ref: "t117"
+          ref: "t118"
         }
       },
       required: [
@@ -22005,22 +22253,22 @@ var native_contract_schema_generated_default = {
         "fields"
       ]
     },
-    t113: {
+    t114: {
       type: "object",
       properties: {
         schemaVersion: {
           const: "cairnmap.railway-roles.v1"
         },
         selectors: {
-          ref: "t114"
+          ref: "t115"
         },
         model: {
           anyOf: [
             {
-              ref: "t115"
+              ref: "t116"
             },
             {
-              ref: "t116"
+              ref: "t117"
             }
           ]
         }
@@ -22030,7 +22278,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t125: {
+    t126: {
       type: "object",
       properties: {
         logicalInitialZoom: {
@@ -22057,7 +22305,7 @@ var native_contract_schema_generated_default = {
         "dragging"
       ]
     },
-    t126: {
+    t127: {
       type: "object",
       properties: {
         position: {
@@ -22079,7 +22327,7 @@ var native_contract_schema_generated_default = {
         "compact"
       ]
     },
-    t127: {
+    t128: {
       type: "object",
       properties: {
         allowUpload: {
@@ -22094,7 +22342,7 @@ var native_contract_schema_generated_default = {
         "allowExternalLink"
       ]
     },
-    t109: {
+    t110: {
       type: "object",
       properties: {
         roadContinuousRendering: {
@@ -22110,7 +22358,7 @@ var native_contract_schema_generated_default = {
         auditCalculationDefaults: {
           anyOf: [
             {
-              ref: "t110"
+              ref: "t111"
             }
           ]
         },
@@ -22125,32 +22373,32 @@ var native_contract_schema_generated_default = {
           ]
         },
         search: {
-          ref: "t111"
+          ref: "t112"
         },
         navigation: {
-          anyOf: [
-            {
-              ref: "t112"
-            }
-          ]
-        },
-        railwayRoles: {
           anyOf: [
             {
               ref: "t113"
             }
           ]
         },
+        railwayRoles: {
+          anyOf: [
+            {
+              ref: "t114"
+            }
+          ]
+        },
         map: {
-          ref: "t125"
+          ref: "t126"
         },
         toolbar: {
-          ref: "t126"
+          ref: "t127"
         },
         pictureControls: {
           anyOf: [
             {
-              ref: "t127"
+              ref: "t128"
             }
           ]
         }
@@ -22162,20 +22410,104 @@ var native_contract_schema_generated_default = {
         "toolbar"
       ]
     },
-    t129: {
+    t133: {
+      type: "object",
+      properties: {
+        default: {
+          type: "number"
+        },
+        max: {
+          type: "number"
+        }
+      },
+      required: [
+        "default",
+        "max"
+      ]
+    },
+    t132: {
+      type: "object",
+      properties: {
+        walk: {
+          ref: "t133"
+        },
+        flight: {
+          ref: "t133"
+        }
+      },
+      required: [
+        "walk",
+        "flight"
+      ]
+    },
+    t131: {
+      type: "object",
+      properties: {
+        end: {
+          ref: "t132"
+        },
+        facility: {
+          ref: "t132"
+        },
+        gap: {
+          ref: "t132"
+        },
+        total: {
+          ref: "t132"
+        }
+      },
+      required: [
+        "end",
+        "facility",
+        "gap",
+        "total"
+      ]
+    },
+    t130: {
+      type: "object",
+      properties: {
+        schemaVersion: {
+          const: 1
+        },
+        estimates: {
+          ref: "t131"
+        },
+        mainChanges: {
+          ref: "t133"
+        },
+        sameNetworkBreaks: {
+          type: "number"
+        },
+        auxiliaryWalkMax: {
+          type: "number"
+        },
+        shortWalkPreference: {
+          type: "number"
+        }
+      },
+      required: [
+        "schemaVersion",
+        "estimates",
+        "mainChanges",
+        "sameNetworkBreaks",
+        "auxiliaryWalkMax",
+        "shortWalkPreference"
+      ]
+    },
+    t134: {
       type: "object",
       properties: {
         enabled: {
           type: "boolean"
         },
         name: {
-          ref: "t1"
+          ref: "t2"
         },
         parameters: {
-          ref: "t112"
+          ref: "t113"
         },
         selectors: {
-          ref: "t114"
+          ref: "t115"
         }
       },
       required: [
@@ -22185,18 +22517,18 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t131: {
+    t136: {
       type: "object",
       properties: {
         teleportPoints: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -22204,12 +22536,12 @@ var native_contract_schema_generated_default = {
         warpPoints: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -22220,20 +22552,20 @@ var native_contract_schema_generated_default = {
         "warpPoints"
       ]
     },
-    t130: {
+    t135: {
       type: "object",
       properties: {
         enabled: {
           type: "boolean"
         },
         name: {
-          ref: "t1"
+          ref: "t2"
         },
         hubTableId: {
           type: "string"
         },
         selectors: {
-          ref: "t131"
+          ref: "t136"
         }
       },
       required: [
@@ -22243,18 +22575,18 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t133: {
+    t138: {
       type: "object",
       properties: {
         roads: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             },
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -22264,20 +22596,20 @@ var native_contract_schema_generated_default = {
         "roads"
       ]
     },
-    t132: {
+    t137: {
       type: "object",
       properties: {
         enabled: {
           type: "boolean"
         },
         name: {
-          ref: "t1"
+          ref: "t2"
         },
         travelModesTableId: {
           type: "string"
         },
         selectors: {
-          ref: "t133"
+          ref: "t138"
         }
       },
       required: [
@@ -22287,7 +22619,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t134: {
+    t139: {
       type: "object",
       properties: {
         elytraSpeed: {
@@ -22302,23 +22634,30 @@ var native_contract_schema_generated_default = {
         "walkSpeed"
       ]
     },
-    t128: {
+    t129: {
       type: "object",
       properties: {
+        combined: {
+          anyOf: [
+            {
+              ref: "t130"
+            }
+          ]
+        },
         schemaVersion: {
           const: "cairnmap.navigation.v1"
         },
         rail: {
-          ref: "t129"
+          ref: "t134"
         },
         teleport: {
-          ref: "t130"
+          ref: "t135"
         },
         road: {
-          ref: "t132"
+          ref: "t137"
         },
         common: {
-          ref: "t134"
+          ref: "t139"
         }
       },
       required: [
@@ -22329,7 +22668,7 @@ var native_contract_schema_generated_default = {
         "common"
       ]
     },
-    t139: {
+    t144: {
       type: "object",
       properties: {
         text: {
@@ -22391,13 +22730,13 @@ var native_contract_schema_generated_default = {
         "text"
       ]
     },
-    t138: {
+    t143: {
       type: "object",
       properties: {
         runs: {
           type: "array",
           items: {
-            ref: "t139"
+            ref: "t144"
           }
         }
       },
@@ -22405,13 +22744,13 @@ var native_contract_schema_generated_default = {
         "runs"
       ]
     },
-    t137: {
+    t142: {
       type: "object",
       properties: {
         paragraphs: {
           type: "array",
           items: {
-            ref: "t138"
+            ref: "t143"
           }
         }
       },
@@ -22419,7 +22758,7 @@ var native_contract_schema_generated_default = {
         "paragraphs"
       ]
     },
-    t136: {
+    t141: {
       type: "object",
       properties: {
         loginOnly: {
@@ -22452,7 +22791,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         content: {
-          ref: "t137"
+          ref: "t142"
         }
       },
       required: [
@@ -22463,13 +22802,13 @@ var native_contract_schema_generated_default = {
         "content"
       ]
     },
-    t135: {
+    t140: {
       type: "object",
       properties: {
         items: {
           type: "array",
           items: {
-            ref: "t136"
+            ref: "t141"
           }
         }
       },
@@ -22477,7 +22816,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t140: {
+    t145: {
       type: "object",
       properties: {
         path: {
@@ -22512,13 +22851,13 @@ var native_contract_schema_generated_default = {
         "playerTooltip"
       ]
     },
-    t79: {
+    t80: {
       type: "object",
       properties: {
         titles: {
           anyOf: [
             {
-              ref: "t80"
+              ref: "t81"
             }
           ]
         },
@@ -22528,63 +22867,63 @@ var native_contract_schema_generated_default = {
         worlds: {
           type: "array",
           items: {
-            ref: "t81"
+            ref: "t82"
           }
         },
         buttons: {
-          ref: "t86"
+          ref: "t87"
         },
         sources: {
           anyOf: [
             {
-              ref: "t93"
+              ref: "t94"
             },
             {
-              ref: "t98"
+              ref: "t99"
             }
           ]
         },
         modules: {
-          ref: "t103"
+          ref: "t104"
         },
         review: {
-          ref: "t106"
+          ref: "t107"
         },
         preferences: {
-          ref: "t109"
+          ref: "t110"
         },
         navigation: {
           anyOf: [
             {
-              ref: "t128"
+              ref: "t129"
             }
           ]
         },
         workflowAvailability: {
           anyOf: [
             {
-              ref: "t87"
+              ref: "t88"
             }
           ]
         },
         announcements: {
           anyOf: [
             {
-              ref: "t135"
+              ref: "t140"
             }
           ]
         },
         about: {
           anyOf: [
             {
-              ref: "t137"
+              ref: "t142"
             }
           ]
         },
         externalLayers: {
           anyOf: [
             {
-              ref: "t140"
+              ref: "t145"
             }
           ]
         }
@@ -22599,7 +22938,7 @@ var native_contract_schema_generated_default = {
         "preferences"
       ]
     },
-    t142: {
+    t147: {
       type: "object",
       properties: {
         library: {
@@ -22618,13 +22957,13 @@ var native_contract_schema_generated_default = {
         "manifestSha256"
       ]
     },
-    t141: {
+    t146: {
       type: "object",
       properties: {
         iconLibraries: {
           type: "array",
           items: {
-            ref: "t142"
+            ref: "t147"
           }
         }
       },
@@ -22632,41 +22971,41 @@ var native_contract_schema_generated_default = {
         "iconLibraries"
       ]
     },
-    t144: {
+    t149: {
       type: "object",
       properties: {
         class: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         kind: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         skind: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         skind2: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         }
       },
       required: []
     },
-    t145: {
+    t150: {
       type: "object",
       properties: {
         fields: {
@@ -22695,7 +23034,7 @@ var native_contract_schema_generated_default = {
         "card"
       ]
     },
-    t146: {
+    t151: {
       type: "object",
       properties: {
         fields: {
@@ -22751,7 +23090,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t147: {
+    t152: {
       type: "object",
       properties: {
         fields: {
@@ -22813,7 +23152,7 @@ var native_contract_schema_generated_default = {
         "card"
       ]
     },
-    t149: {
+    t154: {
       type: "object",
       properties: {
         kind: {
@@ -22824,7 +23163,7 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t150: {
+    t155: {
       type: "object",
       properties: {
         kind: {
@@ -22849,7 +23188,7 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t151: {
+    t156: {
       type: "object",
       properties: {
         kind: {
@@ -22885,7 +23224,7 @@ var native_contract_schema_generated_default = {
         "scope"
       ]
     },
-    t152: {
+    t157: {
       type: "object",
       properties: {
         kind: {
@@ -22904,7 +23243,7 @@ var native_contract_schema_generated_default = {
         "value"
       ]
     },
-    t153: {
+    t158: {
       type: "object",
       properties: {
         kind: {
@@ -22926,7 +23265,7 @@ var native_contract_schema_generated_default = {
         "values"
       ]
     },
-    t154: {
+    t159: {
       type: "object",
       properties: {
         kind: {
@@ -22945,11 +23284,11 @@ var native_contract_schema_generated_default = {
         "present"
       ]
     },
-    t155: {
+    t160: {
       type: "object",
       properties: {
         targetScope: {
-          ref: "t17"
+          ref: "t18"
         },
         matchField: {
           type: "string"
@@ -22984,14 +23323,14 @@ var native_contract_schema_generated_default = {
         "fields"
       ]
     },
-    t157: {
+    t162: {
       type: "object",
       properties: {
         key: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         type: {
           anyOf: [
@@ -23020,13 +23359,13 @@ var native_contract_schema_generated_default = {
         "type"
       ]
     },
-    t156: {
+    t161: {
       type: "object",
       properties: {
         columns: {
           type: "array",
           items: {
-            ref: "t157"
+            ref: "t162"
           }
         },
         maxRows: {
@@ -23048,15 +23387,15 @@ var native_contract_schema_generated_default = {
         "columns"
       ]
     },
-    t159: {
+    t164: {
       type: "object",
       properties: {},
       required: [],
       additionalProperties: {
-        ref: "t158"
+        ref: "t163"
       }
     },
-    t158: {
+    t163: {
       type: "object",
       properties: {
         type: {
@@ -23083,7 +23422,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t158"
+                ref: "t163"
               }
             }
           ]
@@ -23091,7 +23430,7 @@ var native_contract_schema_generated_default = {
         properties: {
           anyOf: [
             {
-              ref: "t159"
+              ref: "t164"
             }
           ]
         },
@@ -23108,7 +23447,7 @@ var native_contract_schema_generated_default = {
         items: {
           anyOf: [
             {
-              ref: "t158"
+              ref: "t163"
             }
           ]
         },
@@ -23166,14 +23505,14 @@ var native_contract_schema_generated_default = {
         labels: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         description: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
@@ -23200,14 +23539,14 @@ var native_contract_schema_generated_default = {
         inheritanceTarget: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t160"
             }
           ]
         }
       },
       required: []
     },
-    t160: {
+    t165: {
       type: "object",
       properties: {
         registryKey: {
@@ -23225,7 +23564,7 @@ var native_contract_schema_generated_default = {
         "registryKey"
       ]
     },
-    t161: {
+    t166: {
       type: "object",
       properties: {
         workflow: {
@@ -23271,7 +23610,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t162: {
+    t167: {
       type: "object",
       properties: {
         classCode: {
@@ -23293,7 +23632,7 @@ var native_contract_schema_generated_default = {
         "matchField"
       ]
     },
-    t148: {
+    t153: {
       type: "object",
       properties: {
         fieldId: {
@@ -23405,22 +23744,22 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t149"
-                  },
-                  {
-                    ref: "t150"
-                  },
-                  {
-                    ref: "t151"
-                  },
-                  {
-                    ref: "t152"
-                  },
-                  {
-                    ref: "t153"
-                  },
-                  {
                     ref: "t154"
+                  },
+                  {
+                    ref: "t155"
+                  },
+                  {
+                    ref: "t156"
+                  },
+                  {
+                    ref: "t157"
+                  },
+                  {
+                    ref: "t158"
+                  },
+                  {
+                    ref: "t159"
                   }
                 ]
               }
@@ -23428,17 +23767,17 @@ var native_contract_schema_generated_default = {
           ]
         },
         labels: {
-          ref: "t1"
+          ref: "t2"
         },
         description: {
-          ref: "t1"
+          ref: "t2"
         },
         options: {
           anyOf: [
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -23453,7 +23792,7 @@ var native_contract_schema_generated_default = {
         optionTable: {
           anyOf: [
             {
-              ref: "t75"
+              ref: "t76"
             }
           ]
         },
@@ -23498,14 +23837,14 @@ var native_contract_schema_generated_default = {
         inheritanceTarget: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t160"
             }
           ]
         },
         table: {
           anyOf: [
             {
-              ref: "t156"
+              ref: "t161"
             }
           ]
         },
@@ -23535,14 +23874,14 @@ var native_contract_schema_generated_default = {
         valueSchema: {
           anyOf: [
             {
-              ref: "t158"
+              ref: "t163"
             }
           ]
         },
         optionSource: {
           anyOf: [
             {
-              ref: "t160"
+              ref: "t165"
             }
           ]
         },
@@ -23574,14 +23913,14 @@ var native_contract_schema_generated_default = {
         scenes: {
           anyOf: [
             {
-              ref: "t161"
+              ref: "t166"
             }
           ]
         },
         reference: {
           anyOf: [
             {
-              ref: "t162"
+              ref: "t167"
             }
           ]
         },
@@ -23616,7 +23955,7 @@ var native_contract_schema_generated_default = {
         "description"
       ]
     },
-    t164: {
+    t169: {
       type: "object",
       properties: {
         enabled: {
@@ -23686,11 +24025,11 @@ var native_contract_schema_generated_default = {
         "role"
       ]
     },
-    t168: {
+    t173: {
       type: "object",
       properties: {
         path: {
-          ref: "t16"
+          ref: "t17"
         },
         fieldId: {
           type: "string"
@@ -23705,11 +24044,11 @@ var native_contract_schema_generated_default = {
         "key"
       ]
     },
-    t167: {
+    t172: {
       type: "object",
       properties: {
         source: {
-          ref: "t168"
+          ref: "t173"
         },
         fingerprint: {
           type: "string"
@@ -23727,7 +24066,7 @@ var native_contract_schema_generated_default = {
         "fingerprint"
       ]
     },
-    t166: {
+    t171: {
       type: "object",
       properties: {
         mode: {
@@ -23746,14 +24085,14 @@ var native_contract_schema_generated_default = {
         classificationLabel: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         fallbackClassificationLabel: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
@@ -23789,7 +24128,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -23797,7 +24136,7 @@ var native_contract_schema_generated_default = {
         prefillAudit: {
           anyOf: [
             {
-              ref: "t167"
+              ref: "t172"
             }
           ]
         }
@@ -23806,7 +24145,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t169: {
+    t174: {
       type: "object",
       properties: {
         mode: {
@@ -23871,7 +24210,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t165: {
+    t170: {
       type: "object",
       properties: {
         enabled: {
@@ -23901,10 +24240,10 @@ var native_contract_schema_generated_default = {
           ]
         },
         subtitle: {
-          ref: "t166"
+          ref: "t171"
         },
         extension: {
-          ref: "t169"
+          ref: "t174"
         }
       },
       required: [
@@ -23914,40 +24253,40 @@ var native_contract_schema_generated_default = {
         "extension"
       ]
     },
-    t163: {
+    t168: {
       type: "object",
       properties: {
         structure: {
           anyOf: [
             {
-              ref: "t164"
+              ref: "t169"
             }
           ]
         },
         search: {
           anyOf: [
             {
-              ref: "t165"
+              ref: "t170"
             }
           ]
         }
       },
       required: []
     },
-    t170: {
+    t175: {
       type: "object",
       properties: {
         structure: {
           anyOf: [
             {
-              ref: "t164"
+              ref: "t169"
             }
           ]
         }
       },
       required: []
     },
-    t173: {
+    t178: {
       type: "object",
       properties: {
         weight: {
@@ -23981,7 +24320,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t174: {
+    t179: {
       type: "object",
       properties: {
         zLevel: {
@@ -24006,7 +24345,7 @@ var native_contract_schema_generated_default = {
         "zLevel"
       ]
     },
-    t176: {
+    t181: {
       type: "object",
       properties: {
         role: {
@@ -24058,7 +24397,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t62"
+              ref: "t63"
             }
           ]
         },
@@ -24075,7 +24414,7 @@ var native_contract_schema_generated_default = {
         "basePriority"
       ]
     },
-    t175: {
+    t180: {
       type: "object",
       properties: {
         visible: {
@@ -24096,28 +24435,28 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t149"
-              },
-              {
-                ref: "t150"
-              },
-              {
-                ref: "t151"
-              },
-              {
-                ref: "t152"
-              },
-              {
-                ref: "t153"
-              },
-              {
                 ref: "t154"
+              },
+              {
+                ref: "t155"
+              },
+              {
+                ref: "t156"
+              },
+              {
+                ref: "t157"
+              },
+              {
+                ref: "t158"
+              },
+              {
+                ref: "t159"
               }
             ]
           }
         },
         collision: {
-          ref: "t176"
+          ref: "t181"
         }
       },
       required: [
@@ -24127,7 +24466,7 @@ var native_contract_schema_generated_default = {
         "collision"
       ]
     },
-    t180: {
+    t185: {
       type: "object",
       properties: {
         min: {
@@ -24142,7 +24481,7 @@ var native_contract_schema_generated_default = {
         "max"
       ]
     },
-    t182: {
+    t187: {
       type: "object",
       properties: {
         kind: {
@@ -24231,7 +24570,7 @@ var native_contract_schema_generated_default = {
         "operator"
       ]
     },
-    t184: {
+    t189: {
       type: "object",
       properties: {
         id: {
@@ -24253,16 +24592,16 @@ var native_contract_schema_generated_default = {
         condition: {
           anyOf: [
             {
-              ref: "t152"
+              ref: "t157"
             },
             {
-              ref: "t153"
+              ref: "t158"
             },
             {
-              ref: "t154"
+              ref: "t159"
             },
             {
-              ref: "t182"
+              ref: "t187"
             }
           ]
         }
@@ -24273,7 +24612,7 @@ var native_contract_schema_generated_default = {
         "condition"
       ]
     },
-    t185: {
+    t190: {
       type: "object",
       properties: {
         id: {
@@ -24288,7 +24627,7 @@ var native_contract_schema_generated_default = {
         "expression"
       ]
     },
-    t183: {
+    t188: {
       type: "object",
       properties: {
         expression: {
@@ -24307,7 +24646,7 @@ var native_contract_schema_generated_default = {
         terms: {
           type: "array",
           items: {
-            ref: "t184"
+            ref: "t189"
           }
         },
         groups: {
@@ -24315,7 +24654,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t185"
+                ref: "t190"
               }
             }
           ]
@@ -24326,7 +24665,7 @@ var native_contract_schema_generated_default = {
         "terms"
       ]
     },
-    t181: {
+    t186: {
       type: "object",
       properties: {
         op: {
@@ -24347,19 +24686,19 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t152"
+                ref: "t157"
               },
               {
-                ref: "t153"
+                ref: "t158"
               },
               {
-                ref: "t154"
+                ref: "t159"
               },
               {
-                ref: "t181"
+                ref: "t186"
               },
               {
-                ref: "t182"
+                ref: "t187"
               }
             ]
           }
@@ -24367,7 +24706,7 @@ var native_contract_schema_generated_default = {
         formula: {
           anyOf: [
             {
-              ref: "t183"
+              ref: "t188"
             }
           ]
         }
@@ -24377,16 +24716,16 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t179: {
+    t184: {
       type: "object",
       properties: {
         zoom: {
-          ref: "t180"
+          ref: "t185"
         },
         fields: {
           anyOf: [
             {
-              ref: "t181"
+              ref: "t186"
             }
           ]
         }
@@ -24395,7 +24734,7 @@ var native_contract_schema_generated_default = {
         "zoom"
       ]
     },
-    t187: {
+    t192: {
       type: "object",
       properties: {
         enabled: {
@@ -24407,10 +24746,7 @@ var native_contract_schema_generated_default = {
         color: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24419,7 +24755,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         }
@@ -24430,7 +24769,7 @@ var native_contract_schema_generated_default = {
         "color"
       ]
     },
-    t188: {
+    t193: {
       type: "object",
       properties: {
         enabled: {
@@ -24442,10 +24781,7 @@ var native_contract_schema_generated_default = {
         color: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24454,7 +24790,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -24469,7 +24808,7 @@ var native_contract_schema_generated_default = {
         "showInner"
       ]
     },
-    t189: {
+    t194: {
       type: "object",
       properties: {
         x: {
@@ -24484,7 +24823,7 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t193: {
+    t198: {
       type: "object",
       properties: {
         x: {
@@ -24499,11 +24838,11 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t192: {
+    t197: {
       type: "object",
       properties: {
         offsetPx: {
-          ref: "t193"
+          ref: "t198"
         },
         anchor: {
           anyOf: [
@@ -24532,20 +24871,20 @@ var native_contract_schema_generated_default = {
         "visibility"
       ]
     },
-    t191: {
+    t196: {
       type: "object",
       properties: {
         behavior: {
           anyOf: [
             {
-              ref: "t192"
+              ref: "t197"
             }
           ]
         },
         halo: {
           anyOf: [
             {
-              ref: "t187"
+              ref: "t192"
             }
           ]
         },
@@ -24606,10 +24945,7 @@ var native_contract_schema_generated_default = {
         stroke: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24618,17 +24954,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         fill: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24637,7 +24973,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -24660,7 +24999,7 @@ var native_contract_schema_generated_default = {
         "fillOpacity"
       ]
     },
-    t195: {
+    t200: {
       type: "object",
       properties: {
         value: {
@@ -24680,7 +25019,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t191"
+          ref: "t196"
         }
       },
       required: [
@@ -24688,7 +25027,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t194: {
+    t199: {
       type: "object",
       properties: {
         field: {
@@ -24697,7 +25036,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t195"
+            ref: "t200"
           }
         }
       },
@@ -24706,7 +25045,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t190: {
+    t195: {
       type: "object",
       properties: {
         kind: {
@@ -24723,12 +25062,12 @@ var native_contract_schema_generated_default = {
           ]
         },
         shape: {
-          ref: "t191"
+          ref: "t196"
         },
         mapping: {
           anyOf: [
             {
-              ref: "t194"
+              ref: "t199"
             }
           ]
         }
@@ -24738,7 +25077,7 @@ var native_contract_schema_generated_default = {
         "shape"
       ]
     },
-    t199: {
+    t204: {
       type: "object",
       properties: {
         shape: {
@@ -24770,10 +25109,7 @@ var native_contract_schema_generated_default = {
         fill: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24782,17 +25118,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         stroke: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24801,7 +25137,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -24825,7 +25164,7 @@ var native_contract_schema_generated_default = {
         "strokeOpacity"
       ]
     },
-    t201: {
+    t206: {
       type: "object",
       properties: {
         mode: {
@@ -24881,7 +25220,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t202: {
+    t207: {
       type: "object",
       properties: {
         x: {
@@ -24896,14 +25235,14 @@ var native_contract_schema_generated_default = {
         "y"
       ]
     },
-    t200: {
+    t205: {
       type: "object",
       properties: {
         anchor: {
-          ref: "t201"
+          ref: "t206"
         },
         offsetPx: {
-          ref: "t202"
+          ref: "t207"
         }
       },
       required: [
@@ -24911,20 +25250,20 @@ var native_contract_schema_generated_default = {
         "offsetPx"
       ]
     },
-    t198: {
+    t203: {
       type: "object",
       properties: {
         behavior: {
           anyOf: [
             {
-              ref: "t192"
+              ref: "t197"
             }
           ]
         },
         halo: {
           anyOf: [
             {
-              ref: "t187"
+              ref: "t192"
             }
           ]
         },
@@ -24940,10 +25279,7 @@ var native_contract_schema_generated_default = {
         foreground: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -24952,7 +25288,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -24962,12 +25301,12 @@ var native_contract_schema_generated_default = {
         plate: {
           anyOf: [
             {
-              ref: "t199"
+              ref: "t204"
             }
           ]
         },
         placement: {
-          ref: "t200"
+          ref: "t205"
         }
       },
       required: [
@@ -24979,14 +25318,14 @@ var native_contract_schema_generated_default = {
         "placement"
       ]
     },
-    t197: {
+    t202: {
       type: "object",
       properties: {
         mode: {
           const: "single"
         },
         item: {
-          ref: "t198"
+          ref: "t203"
         }
       },
       required: [
@@ -24994,7 +25333,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t204: {
+    t209: {
       type: "object",
       properties: {
         value: {
@@ -25014,7 +25353,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t198"
+          ref: "t203"
         }
       },
       required: [
@@ -25022,7 +25361,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t203: {
+    t208: {
       type: "object",
       properties: {
         mode: {
@@ -25034,7 +25373,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t204"
+            ref: "t209"
           }
         }
       },
@@ -25044,7 +25383,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t196: {
+    t201: {
       type: "object",
       properties: {
         kind: {
@@ -25053,15 +25392,15 @@ var native_contract_schema_generated_default = {
         icon: {
           anyOf: [
             {
-              ref: "t197"
+              ref: "t202"
             },
             {
-              ref: "t203"
+              ref: "t208"
             }
           ]
         },
         fallback: {
-          ref: "t191"
+          ref: "t196"
         }
       },
       required: [
@@ -25070,7 +25409,7 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t208: {
+    t213: {
       type: "object",
       properties: {
         width: {
@@ -25085,26 +25424,26 @@ var native_contract_schema_generated_default = {
         "height"
       ]
     },
-    t207: {
+    t212: {
       type: "object",
       properties: {
         sizePx: {
-          ref: "t208"
+          ref: "t213"
         },
         placement: {
-          ref: "t200"
+          ref: "t205"
         },
         halo: {
           anyOf: [
             {
-              ref: "t187"
+              ref: "t192"
             }
           ]
         },
         behavior: {
           anyOf: [
             {
-              ref: "t192"
+              ref: "t197"
             }
           ]
         }
@@ -25114,14 +25453,14 @@ var native_contract_schema_generated_default = {
         "placement"
       ]
     },
-    t206: {
+    t211: {
       type: "object",
       properties: {
         mode: {
           const: "fixed"
         },
         presentation: {
-          ref: "t207"
+          ref: "t212"
         },
         url: {
           type: "string"
@@ -25143,7 +25482,7 @@ var native_contract_schema_generated_default = {
         "url"
       ]
     },
-    t209: {
+    t214: {
       type: "object",
       properties: {
         mode: {
@@ -25153,7 +25492,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         presentation: {
-          ref: "t207"
+          ref: "t212"
         }
       },
       required: [
@@ -25162,7 +25501,7 @@ var native_contract_schema_generated_default = {
         "presentation"
       ]
     },
-    t210: {
+    t215: {
       type: "object",
       properties: {
         mode: {
@@ -25175,7 +25514,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         presentation: {
-          ref: "t207"
+          ref: "t212"
         }
       },
       required: [
@@ -25185,7 +25524,7 @@ var native_contract_schema_generated_default = {
         "presentation"
       ]
     },
-    t212: {
+    t217: {
       type: "object",
       properties: {
         value: {
@@ -25205,7 +25544,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         presentation: {
-          ref: "t207"
+          ref: "t212"
         },
         url: {
           type: "string"
@@ -25227,7 +25566,7 @@ var native_contract_schema_generated_default = {
         "url"
       ]
     },
-    t211: {
+    t216: {
       type: "object",
       properties: {
         mode: {
@@ -25239,7 +25578,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t212"
+            ref: "t217"
           }
         }
       },
@@ -25249,7 +25588,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t205: {
+    t210: {
       type: "object",
       properties: {
         kind: {
@@ -25258,21 +25597,21 @@ var native_contract_schema_generated_default = {
         image: {
           anyOf: [
             {
-              ref: "t206"
-            },
-            {
-              ref: "t209"
-            },
-            {
-              ref: "t210"
-            },
-            {
               ref: "t211"
+            },
+            {
+              ref: "t214"
+            },
+            {
+              ref: "t215"
+            },
+            {
+              ref: "t216"
             }
           ]
         },
         fallback: {
-          ref: "t191"
+          ref: "t196"
         }
       },
       required: [
@@ -25281,19 +25620,19 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t213: {
+    t218: {
       type: "object",
       properties: {
         pointSymbol: {
           anyOf: [
             {
-              ref: "t190"
+              ref: "t195"
             },
             {
-              ref: "t196"
+              ref: "t201"
             },
             {
-              ref: "t205"
+              ref: "t210"
             }
           ]
         }
@@ -25302,7 +25641,7 @@ var native_contract_schema_generated_default = {
         "pointSymbol"
       ]
     },
-    t214: {
+    t219: {
       type: "object",
       properties: {
         source: {
@@ -25348,23 +25687,23 @@ var native_contract_schema_generated_default = {
         "fallback"
       ]
     },
-    t186: {
+    t191: {
       type: "object",
       properties: {
         halo: {
           anyOf: [
             {
-              ref: "t187"
+              ref: "t192"
             },
             {
-              ref: "t188"
+              ref: "t193"
             }
           ]
         },
         symbolOffsetPx: {
           anyOf: [
             {
-              ref: "t189"
+              ref: "t194"
             }
           ]
         },
@@ -25413,27 +25752,27 @@ var native_contract_schema_generated_default = {
         pointSymbol: {
           anyOf: [
             {
-              ref: "t190"
+              ref: "t195"
             },
             {
-              ref: "t196"
+              ref: "t201"
             },
             {
-              ref: "t205"
+              ref: "t210"
             }
           ]
         },
         midpoint: {
           anyOf: [
             {
-              ref: "t213"
+              ref: "t218"
             }
           ]
         },
         icon: {
           anyOf: [
             {
-              ref: "t214"
+              ref: "t219"
             }
           ]
         },
@@ -25454,10 +25793,7 @@ var native_contract_schema_generated_default = {
         stroke: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25466,17 +25802,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         fill: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25485,7 +25821,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -25548,7 +25887,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t217: {
+    t222: {
       type: "object",
       properties: {
         italic: {
@@ -25584,7 +25923,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t218: {
+    t223: {
       type: "object",
       properties: {
         lineHeightRatio: {
@@ -25602,10 +25941,7 @@ var native_contract_schema_generated_default = {
         textColor: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25614,17 +25950,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         backgroundColor: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25633,17 +25969,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         strokeColor: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25652,7 +25988,10 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
@@ -25671,7 +26010,7 @@ var native_contract_schema_generated_default = {
         "strokeWidth"
       ]
     },
-    t216: {
+    t221: {
       type: "object",
       properties: {
         family: {
@@ -25708,17 +26047,14 @@ var native_contract_schema_generated_default = {
         modifiers: {
           anyOf: [
             {
-              ref: "t217"
+              ref: "t222"
             }
           ]
         },
         color: {
           anyOf: [
             {
-              ref: "t11"
-            },
-            {
-              ref: "t13"
+              ref: "t12"
             },
             {
               ref: "t14"
@@ -25727,14 +26063,17 @@ var native_contract_schema_generated_default = {
               ref: "t15"
             },
             {
-              ref: "t19"
+              ref: "t16"
+            },
+            {
+              ref: "t20"
             }
           ]
         },
         pill: {
           anyOf: [
             {
-              ref: "t218"
+              ref: "t223"
             }
           ]
         }
@@ -25744,7 +26083,7 @@ var native_contract_schema_generated_default = {
         "size"
       ]
     },
-    t219: {
+    t224: {
       type: "object",
       properties: {},
       required: [],
@@ -25759,7 +26098,7 @@ var native_contract_schema_generated_default = {
         ]
       }
     },
-    t222: {
+    t227: {
       type: "object",
       properties: {
         visible: {
@@ -25768,7 +26107,7 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t216"
+              ref: "t221"
             }
           ]
         },
@@ -25859,7 +26198,7 @@ var native_contract_schema_generated_default = {
         fallbackValueFormats: {
           anyOf: [
             {
-              ref: "t219"
+              ref: "t224"
             }
           ]
         },
@@ -25952,7 +26291,7 @@ var native_contract_schema_generated_default = {
         "visible"
       ]
     },
-    t221: {
+    t226: {
       type: "object",
       properties: {
         value: {
@@ -25972,7 +26311,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         item: {
-          ref: "t222"
+          ref: "t227"
         }
       },
       required: [
@@ -25980,7 +26319,7 @@ var native_contract_schema_generated_default = {
         "item"
       ]
     },
-    t220: {
+    t225: {
       type: "object",
       properties: {
         field: {
@@ -25989,7 +26328,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t221"
+            ref: "t226"
           }
         }
       },
@@ -25998,7 +26337,7 @@ var native_contract_schema_generated_default = {
         "entries"
       ]
     },
-    t215: {
+    t220: {
       type: "object",
       properties: {
         visible: {
@@ -26007,7 +26346,7 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t216"
+              ref: "t221"
             }
           ]
         },
@@ -26098,7 +26437,7 @@ var native_contract_schema_generated_default = {
         fallbackValueFormats: {
           anyOf: [
             {
-              ref: "t219"
+              ref: "t224"
             }
           ]
         },
@@ -26187,7 +26526,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         collision: {
-          ref: "t176"
+          ref: "t181"
         },
         mode: {
           anyOf: [
@@ -26202,7 +26541,7 @@ var native_contract_schema_generated_default = {
         mapping: {
           anyOf: [
             {
-              ref: "t220"
+              ref: "t225"
             }
           ]
         }
@@ -26212,7 +26551,7 @@ var native_contract_schema_generated_default = {
         "collision"
       ]
     },
-    t224: {
+    t229: {
       type: "object",
       properties: {
         point: {
@@ -26268,94 +26607,94 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t223: {
+    t228: {
       type: "object",
       properties: {
         triggers: {
-          ref: "t224"
+          ref: "t229"
         }
       },
       required: [
         "triggers"
       ]
     },
-    t226: {
+    t231: {
       type: "object",
       properties: {
         admission: {
-          anyOf: [
-            {
-              ref: "t46"
-            }
-          ]
-        },
-        text: {
           anyOf: [
             {
               ref: "t47"
             }
           ]
         },
-        visibility: {
+        text: {
           anyOf: [
             {
-              ref: "t50"
+              ref: "t48"
             }
           ]
         },
-        candidates: {
+        visibility: {
           anyOf: [
             {
               ref: "t51"
             }
           ]
         },
-        stability: {
+        candidates: {
           anyOf: [
             {
-              ref: "t54"
+              ref: "t52"
             }
           ]
         },
-        line: {
+        stability: {
           anyOf: [
             {
               ref: "t55"
             }
           ]
         },
+        line: {
+          anyOf: [
+            {
+              ref: "t56"
+            }
+          ]
+        },
         collision: {
           anyOf: [
             {
-              ref: "t57"
+              ref: "t58"
             }
           ]
         },
         priority: {
           anyOf: [
             {
-              ref: "t60"
+              ref: "t61"
             }
           ]
         },
         interaction: {
           anyOf: [
             {
-              ref: "t63"
+              ref: "t64"
             }
           ]
         }
       },
       required: []
     },
-    t225: {
+    t230: {
       type: "object",
       properties: {
         templateId: {
           type: "string"
         },
         overrides: {
-          ref: "t226"
+          ref: "t231"
         }
       },
       required: [
@@ -26363,7 +26702,7 @@ var native_contract_schema_generated_default = {
         "overrides"
       ]
     },
-    t228: {
+    t233: {
       type: "object",
       properties: {
         mode: {
@@ -26386,7 +26725,7 @@ var native_contract_schema_generated_default = {
         metric: {
           anyOf: [
             {
-              ref: "t62"
+              ref: "t63"
             }
           ]
         }
@@ -26395,7 +26734,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t227: {
+    t232: {
       type: "object",
       properties: {
         id: {
@@ -26406,22 +26745,22 @@ var native_contract_schema_generated_default = {
           items: {
             anyOf: [
               {
-                ref: "t149"
-              },
-              {
-                ref: "t150"
-              },
-              {
-                ref: "t151"
-              },
-              {
-                ref: "t152"
-              },
-              {
-                ref: "t153"
-              },
-              {
                 ref: "t154"
+              },
+              {
+                ref: "t155"
+              },
+              {
+                ref: "t156"
+              },
+              {
+                ref: "t157"
+              },
+              {
+                ref: "t158"
+              },
+              {
+                ref: "t159"
               }
             ]
           }
@@ -26448,35 +26787,35 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t186"
+              ref: "t191"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t215"
+              ref: "t220"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t174"
+              ref: "t179"
             }
           ]
         },
         priority: {
           anyOf: [
             {
-              ref: "t228"
+              ref: "t233"
             }
           ]
         },
         extensions: {
           anyOf: [
             {
-              ref: "t22"
+              ref: "t23"
             }
           ]
         }
@@ -26486,13 +26825,13 @@ var native_contract_schema_generated_default = {
         "when"
       ]
     },
-    t230: {
+    t235: {
       type: "object",
       properties: {},
       required: [],
       additionalProperties: {}
     },
-    t231: {
+    t236: {
       type: "object",
       properties: {
         preserveFallback: {
@@ -26515,55 +26854,55 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t229: {
+    t234: {
       type: "object",
       properties: {
         predicates: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         visibility: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         geometry: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         symbol: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         collision: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         selection: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
@@ -26580,14 +26919,14 @@ var native_contract_schema_generated_default = {
         legacyRuntime: {
           anyOf: [
             {
-              ref: "t231"
+              ref: "t236"
             }
           ]
         }
       },
       required: []
     },
-    t178: {
+    t183: {
       type: "object",
       properties: {
         id: {
@@ -26606,7 +26945,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t179"
+              ref: "t184"
             }
           ]
         },
@@ -26646,42 +26985,42 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t186"
+              ref: "t191"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t215"
+              ref: "t220"
             }
           ]
         },
         interaction: {
           anyOf: [
             {
-              ref: "t223"
+              ref: "t228"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t174"
+              ref: "t179"
             }
           ]
         },
         extensions: {
           anyOf: [
             {
-              ref: "t22"
+              ref: "t23"
             }
           ]
         },
         logic: {
           anyOf: [
             {
-              ref: "t225"
+              ref: "t230"
             }
           ]
         },
@@ -26690,7 +27029,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t227"
+                ref: "t232"
               }
             }
           ]
@@ -26698,7 +27037,7 @@ var native_contract_schema_generated_default = {
         advanced: {
           anyOf: [
             {
-              ref: "t229"
+              ref: "t234"
             }
           ]
         },
@@ -26738,7 +27077,7 @@ var native_contract_schema_generated_default = {
         priority: {
           anyOf: [
             {
-              ref: "t228"
+              ref: "t233"
             }
           ]
         }
@@ -26747,13 +27086,13 @@ var native_contract_schema_generated_default = {
         "id"
       ]
     },
-    t177: {
+    t182: {
       type: "object",
       properties: {
         rules: {
           type: "array",
           items: {
-            ref: "t178"
+            ref: "t183"
           }
         }
       },
@@ -26761,18 +27100,18 @@ var native_contract_schema_generated_default = {
         "rules"
       ]
     },
-    t232: {
+    t237: {
       type: "object",
       properties: {
         triggers: {
-          ref: "t224"
+          ref: "t229"
         }
       },
       required: [
         "triggers"
       ]
     },
-    t233: {
+    t238: {
       type: "object",
       properties: {
         ruleIds: {
@@ -26800,7 +27139,7 @@ var native_contract_schema_generated_default = {
         "specialLogicKeys"
       ]
     },
-    t172: {
+    t177: {
       type: "object",
       properties: {
         renderState: {
@@ -26839,38 +27178,38 @@ var native_contract_schema_generated_default = {
         style: {
           anyOf: [
             {
-              ref: "t173"
+              ref: "t178"
             }
           ]
         },
         geometryStack: {
           anyOf: [
             {
-              ref: "t174"
+              ref: "t179"
             }
           ]
         },
         label: {
           anyOf: [
             {
-              ref: "t175"
+              ref: "t180"
             }
           ]
         },
         zoomPriority: {
-          ref: "t177"
+          ref: "t182"
         },
         interaction: {
           anyOf: [
             {
-              ref: "t232"
+              ref: "t237"
             }
           ]
         },
         legacyDisplay: {
           anyOf: [
             {
-              ref: "t233"
+              ref: "t238"
             }
           ]
         }
@@ -26881,34 +27220,34 @@ var native_contract_schema_generated_default = {
         "zoomPriority"
       ]
     },
-    t171: {
+    t176: {
       type: "object",
       properties: {
         Point: {
           anyOf: [
             {
-              ref: "t172"
+              ref: "t177"
             }
           ]
         },
         LineString: {
           anyOf: [
             {
-              ref: "t172"
+              ref: "t177"
             }
           ]
         },
         Polygon: {
           anyOf: [
             {
-              ref: "t172"
+              ref: "t177"
             }
           ]
         }
       },
       required: []
     },
-    t234: {
+    t239: {
       type: "object",
       properties: {
         enabled: {
@@ -26943,7 +27282,7 @@ var native_contract_schema_generated_default = {
         "enabled"
       ]
     },
-    t237: {
+    t242: {
       type: "object",
       properties: {
         token: {
@@ -27009,7 +27348,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t237"
+                ref: "t242"
               }
             }
           ]
@@ -27019,7 +27358,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t237"
+                ref: "t242"
               }
             }
           ]
@@ -27030,7 +27369,7 @@ var native_contract_schema_generated_default = {
         "operator"
       ]
     },
-    t238: {
+    t243: {
       type: "object",
       properties: {
         nodeId: {
@@ -27045,7 +27384,7 @@ var native_contract_schema_generated_default = {
         "fieldId"
       ]
     },
-    t239: {
+    t244: {
       type: "object",
       properties: {
         nodeId: {
@@ -27060,7 +27399,7 @@ var native_contract_schema_generated_default = {
         "itemId"
       ]
     },
-    t240: {
+    t245: {
       type: "object",
       properties: {
         colorSource: {
@@ -27161,7 +27500,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t241: {
+    t246: {
       type: "object",
       properties: {
         targetRole: {
@@ -27174,14 +27513,14 @@ var native_contract_schema_generated_default = {
         targetClassification: {
           anyOf: [
             {
-              ref: "t16"
+              ref: "t17"
             }
           ]
         },
         targetScope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -27239,7 +27578,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t243: {
+    t248: {
       type: "object",
       properties: {
         mode: {
@@ -27250,7 +27589,7 @@ var native_contract_schema_generated_default = {
         "mode"
       ]
     },
-    t244: {
+    t249: {
       type: "object",
       properties: {
         mode: {
@@ -27279,7 +27618,7 @@ var native_contract_schema_generated_default = {
         "structures"
       ]
     },
-    t242: {
+    t247: {
       type: "object",
       properties: {
         sourceMode: {
@@ -27311,7 +27650,7 @@ var native_contract_schema_generated_default = {
         terminalScope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -27337,10 +27676,10 @@ var native_contract_schema_generated_default = {
         deduplication: {
           anyOf: [
             {
-              ref: "t243"
+              ref: "t248"
             },
             {
-              ref: "t244"
+              ref: "t249"
             }
           ]
         },
@@ -27389,13 +27728,13 @@ var native_contract_schema_generated_default = {
         "missing"
       ]
     },
-    t236: {
+    t241: {
       type: "object",
       properties: {
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         },
@@ -27405,14 +27744,14 @@ var native_contract_schema_generated_default = {
         fieldBinding: {
           anyOf: [
             {
-              ref: "t238"
+              ref: "t243"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t238"
+              ref: "t243"
             }
           ]
         },
@@ -27426,7 +27765,7 @@ var native_contract_schema_generated_default = {
         optionTable: {
           anyOf: [
             {
-              ref: "t75"
+              ref: "t76"
             }
           ]
         },
@@ -27446,14 +27785,14 @@ var native_contract_schema_generated_default = {
         inheritFrom: {
           anyOf: [
             {
-              ref: "t239"
+              ref: "t244"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t167"
+              ref: "t172"
             }
           ]
         },
@@ -27534,7 +27873,7 @@ var native_contract_schema_generated_default = {
         label: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
@@ -27563,7 +27902,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -27571,21 +27910,21 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t240"
+              ref: "t245"
             }
           ]
         },
         relation: {
           anyOf: [
             {
-              ref: "t241"
+              ref: "t246"
             }
           ]
         },
         capsules: {
           anyOf: [
             {
-              ref: "t242"
+              ref: "t247"
             }
           ]
         }
@@ -27597,7 +27936,7 @@ var native_contract_schema_generated_default = {
         "renderer"
       ]
     },
-    t245: {
+    t250: {
       type: "object",
       properties: {
         enabled: {
@@ -27667,7 +28006,7 @@ var native_contract_schema_generated_default = {
         "includeSystem"
       ]
     },
-    t235: {
+    t240: {
       type: "object",
       properties: {
         mode: {
@@ -27676,13 +28015,13 @@ var native_contract_schema_generated_default = {
         items: {
           type: "array",
           items: {
-            ref: "t236"
+            ref: "t241"
           }
         },
         remaining: {
           anyOf: [
             {
-              ref: "t245"
+              ref: "t250"
             }
           ]
         }
@@ -27692,7 +28031,7 @@ var native_contract_schema_generated_default = {
         "items"
       ]
     },
-    t246: {
+    t251: {
       type: "object",
       properties: {
         mode: {
@@ -27704,7 +28043,7 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
@@ -27714,7 +28053,7 @@ var native_contract_schema_generated_default = {
         "layoutId"
       ]
     },
-    t247: {
+    t252: {
       type: "object",
       properties: {
         mode: {
@@ -27726,7 +28065,7 @@ var native_contract_schema_generated_default = {
         options: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
@@ -27736,7 +28075,7 @@ var native_contract_schema_generated_default = {
         "componentKey"
       ]
     },
-    t248: {
+    t253: {
       type: "object",
       properties: {
         classCode: {
@@ -27765,7 +28104,7 @@ var native_contract_schema_generated_default = {
         source: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
@@ -27775,19 +28114,19 @@ var native_contract_schema_generated_default = {
         "displayRuleIds"
       ]
     },
-    t143: {
+    t148: {
       type: "object",
       properties: {
         nodeId: {
           type: "string"
         },
         path: {
-          ref: "t16"
+          ref: "t17"
         },
         classificationLabels: {
           anyOf: [
             {
-              ref: "t144"
+              ref: "t149"
             }
           ]
         },
@@ -27800,48 +28139,48 @@ var native_contract_schema_generated_default = {
         inheritDown: {
           anyOf: [
             {
-              ref: "t145"
+              ref: "t150"
             }
           ]
         },
         receiveFromParent: {
           anyOf: [
             {
-              ref: "t146"
+              ref: "t151"
             }
           ]
         },
         policies: {
           anyOf: [
             {
-              ref: "t147"
+              ref: "t152"
             }
           ]
         },
         fields: {
           type: "array",
           items: {
-            ref: "t148"
+            ref: "t153"
           }
         },
         fieldSettings: {
           anyOf: [
             {
-              ref: "t163"
+              ref: "t168"
             }
           ]
         },
         displaySettings: {
           anyOf: [
             {
-              ref: "t170"
+              ref: "t175"
             }
           ]
         },
         searchSettings: {
           anyOf: [
             {
-              ref: "t165"
+              ref: "t170"
             }
           ]
         },
@@ -27859,32 +28198,32 @@ var native_contract_schema_generated_default = {
           ]
         },
         geometryProfiles: {
-          ref: "t171"
+          ref: "t176"
         },
         containment: {
           anyOf: [
             {
-              ref: "t234"
+              ref: "t239"
             }
           ]
         },
         card: {
           anyOf: [
             {
-              ref: "t235"
+              ref: "t240"
             },
             {
-              ref: "t246"
+              ref: "t251"
             },
             {
-              ref: "t247"
+              ref: "t252"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t248"
+              ref: "t253"
             }
           ]
         }
@@ -27897,11 +28236,11 @@ var native_contract_schema_generated_default = {
         "geometryProfiles"
       ]
     },
-    t250: {
+    t255: {
       type: "object",
       properties: {
         classification: {
-          ref: "t16"
+          ref: "t17"
         },
         referenceField: {
           type: "string"
@@ -27912,20 +28251,20 @@ var native_contract_schema_generated_default = {
         "referenceField"
       ]
     },
-    t249: {
+    t254: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         host: {
-          ref: "t250"
+          ref: "t255"
         },
         member: {
-          ref: "t250"
+          ref: "t255"
         },
         memberSelectorField: {
           anyOf: [
@@ -27960,7 +28299,7 @@ var native_contract_schema_generated_default = {
         "profile"
       ]
     },
-    t253: {
+    t258: {
       type: "object",
       properties: {
         slot: {
@@ -27975,7 +28314,7 @@ var native_contract_schema_generated_default = {
         "target"
       ]
     },
-    t252: {
+    t257: {
       type: "object",
       properties: {
         enabled: {
@@ -27994,14 +28333,14 @@ var native_contract_schema_generated_default = {
         scope: {
           anyOf: [
             {
-              ref: "t16"
+              ref: "t17"
             }
           ]
         },
         range: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -28010,7 +28349,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t253"
+                ref: "t258"
               }
             }
           ]
@@ -28020,7 +28359,7 @@ var native_contract_schema_generated_default = {
         "enabled"
       ]
     },
-    t254: {
+    t259: {
       type: "object",
       properties: {
         required: {
@@ -28031,7 +28370,7 @@ var native_contract_schema_generated_default = {
         "required"
       ]
     },
-    t256: {
+    t261: {
       type: "object",
       properties: {
         kind: {
@@ -28046,7 +28385,7 @@ var native_contract_schema_generated_default = {
         "controlId"
       ]
     },
-    t257: {
+    t262: {
       type: "object",
       properties: {
         kind: {
@@ -28058,7 +28397,7 @@ var native_contract_schema_generated_default = {
         children: {
           type: "array",
           items: {
-            ref: "t256"
+            ref: "t261"
           }
         }
       },
@@ -28068,14 +28407,14 @@ var native_contract_schema_generated_default = {
         "children"
       ]
     },
-    t258: {
+    t263: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         initialOpen: {
           anyOf: [
@@ -28093,7 +28432,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t261: {
+    t266: {
       type: "object",
       properties: {
         placeholder: {
@@ -28116,21 +28455,21 @@ var native_contract_schema_generated_default = {
         reference: {
           anyOf: [
             {
-              ref: "t162"
+              ref: "t167"
             }
           ]
         },
         table: {
           anyOf: [
             {
-              ref: "t156"
+              ref: "t161"
             }
           ]
         },
         inheritanceTarget: {
           anyOf: [
             {
-              ref: "t155"
+              ref: "t160"
             }
           ]
         },
@@ -28173,14 +28512,14 @@ var native_contract_schema_generated_default = {
           ]
         },
         labels: {
-          ref: "t1"
+          ref: "t2"
         },
         options: {
           anyOf: [
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -28231,22 +28570,22 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t149"
-                  },
-                  {
-                    ref: "t150"
-                  },
-                  {
-                    ref: "t151"
-                  },
-                  {
-                    ref: "t152"
-                  },
-                  {
-                    ref: "t153"
-                  },
-                  {
                     ref: "t154"
+                  },
+                  {
+                    ref: "t155"
+                  },
+                  {
+                    ref: "t156"
+                  },
+                  {
+                    ref: "t157"
+                  },
+                  {
+                    ref: "t158"
+                  },
+                  {
+                    ref: "t159"
                   }
                 ]
               }
@@ -28284,7 +28623,7 @@ var native_contract_schema_generated_default = {
         valueSchema: {
           anyOf: [
             {
-              ref: "t158"
+              ref: "t163"
             }
           ]
         }
@@ -28297,7 +28636,7 @@ var native_contract_schema_generated_default = {
         "input"
       ]
     },
-    t260: {
+    t265: {
       type: "object",
       properties: {
         nodeId: {
@@ -28307,7 +28646,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         snapshot: {
-          ref: "t261"
+          ref: "t266"
         },
         overrides: {
           type: "array",
@@ -28323,7 +28662,7 @@ var native_contract_schema_generated_default = {
         "overrides"
       ]
     },
-    t262: {
+    t267: {
       type: "object",
       properties: {
         registryKey: {
@@ -28334,7 +28673,7 @@ var native_contract_schema_generated_default = {
         "registryKey"
       ]
     },
-    t264: {
+    t269: {
       type: "object",
       properties: {
         matcher: {
@@ -28373,7 +28712,7 @@ var native_contract_schema_generated_default = {
         "maxResults"
       ]
     },
-    t263: {
+    t268: {
       type: "object",
       properties: {
         excludeSourceId: {
@@ -28387,12 +28726,12 @@ var native_contract_schema_generated_default = {
           ]
         },
         target: {
-          ref: "t16"
+          ref: "t17"
         },
         scope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -28517,7 +28856,7 @@ var native_contract_schema_generated_default = {
         coarse: {
           anyOf: [
             {
-              ref: "t264"
+              ref: "t269"
             }
           ]
         }
@@ -28527,27 +28866,27 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t266: {
+    t271: {
       type: "object",
       properties: {
         optionTable: {
           anyOf: [
             {
-              ref: "t75"
+              ref: "t76"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t238"
+              ref: "t243"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t167"
+              ref: "t172"
             }
           ]
         },
@@ -28562,7 +28901,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         kind: {
           anyOf: [
@@ -28613,7 +28952,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -28643,7 +28982,7 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t263"
+              ref: "t268"
             }
           ]
         },
@@ -28688,7 +29027,7 @@ var native_contract_schema_generated_default = {
         fieldSource: {
           anyOf: [
             {
-              ref: "t260"
+              ref: "t265"
             }
           ]
         },
@@ -28697,7 +29036,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t237"
+                ref: "t242"
               }
             }
           ]
@@ -28725,13 +29064,13 @@ var native_contract_schema_generated_default = {
         "kind"
       ]
     },
-    t265: {
+    t270: {
       type: "object",
       properties: {
         itemFields: {
           type: "array",
           items: {
-            ref: "t266"
+            ref: "t271"
           }
         },
         storage: {
@@ -28764,7 +29103,7 @@ var native_contract_schema_generated_default = {
         addLabel: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         }
@@ -28773,7 +29112,7 @@ var native_contract_schema_generated_default = {
         "itemFields"
       ]
     },
-    t267: {
+    t272: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -28788,13 +29127,13 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t259: {
+    t264: {
       type: "object",
       properties: {
         structuredField: {
           anyOf: [
             {
-              ref: "t238"
+              ref: "t243"
             }
           ]
         },
@@ -28808,28 +29147,28 @@ var native_contract_schema_generated_default = {
         table: {
           anyOf: [
             {
-              ref: "t156"
+              ref: "t161"
             }
           ]
         },
         optionTable: {
           anyOf: [
             {
-              ref: "t75"
+              ref: "t76"
             }
           ]
         },
         optionsFieldRef: {
           anyOf: [
             {
-              ref: "t238"
+              ref: "t243"
             }
           ]
         },
         prefillAudit: {
           anyOf: [
             {
-              ref: "t167"
+              ref: "t172"
             }
           ]
         },
@@ -28932,12 +29271,12 @@ var native_contract_schema_generated_default = {
           ]
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         fieldSource: {
           anyOf: [
             {
-              ref: "t260"
+              ref: "t265"
             }
           ]
         },
@@ -28984,7 +29323,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t237"
+                ref: "t242"
               }
             }
           ]
@@ -28994,7 +29333,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t69"
+                ref: "t70"
               }
             }
           ]
@@ -29009,7 +29348,7 @@ var native_contract_schema_generated_default = {
         optionSource: {
           anyOf: [
             {
-              ref: "t262"
+              ref: "t267"
             }
           ]
         },
@@ -29031,14 +29370,14 @@ var native_contract_schema_generated_default = {
         search: {
           anyOf: [
             {
-              ref: "t263"
+              ref: "t268"
             }
           ]
         },
         classificationScope: {
           anyOf: [
             {
-              ref: "t16"
+              ref: "t17"
             }
           ]
         },
@@ -29062,7 +29401,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         },
@@ -29079,14 +29418,14 @@ var native_contract_schema_generated_default = {
         group: {
           anyOf: [
             {
-              ref: "t265"
+              ref: "t270"
             }
           ]
         },
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t267"
+              ref: "t272"
             }
           ]
         },
@@ -29100,7 +29439,7 @@ var native_contract_schema_generated_default = {
         legacyBlock: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
@@ -29112,7 +29451,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t268: {
+    t273: {
       type: "object",
       properties: {
         tagsEnabled: {
@@ -29127,7 +29466,7 @@ var native_contract_schema_generated_default = {
         "extensionsEnabled"
       ]
     },
-    t270: {
+    t275: {
       type: "object",
       properties: {
         id: {
@@ -29137,7 +29476,7 @@ var native_contract_schema_generated_default = {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         required: {
           anyOf: [
@@ -29152,7 +29491,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         }
@@ -29163,7 +29502,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t271: {
+    t276: {
       type: "object",
       properties: {
         outputId: {
@@ -29189,7 +29528,7 @@ var native_contract_schema_generated_default = {
         "value"
       ]
     },
-    t269: {
+    t274: {
       type: "object",
       properties: {
         enabledFromThisPage: {
@@ -29241,7 +29580,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t270"
+                ref: "t275"
               }
             }
           ]
@@ -29291,7 +29630,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t271"
+                ref: "t276"
               }
             }
           ]
@@ -29299,7 +29638,7 @@ var native_contract_schema_generated_default = {
       },
       required: []
     },
-    t255: {
+    t260: {
       type: "object",
       properties: {
         layout: {
@@ -29309,10 +29648,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t256"
+                    ref: "t261"
                   },
                   {
-                    ref: "t257"
+                    ref: "t262"
                   }
                 ]
               }
@@ -29324,7 +29663,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t258"
+                ref: "t263"
               }
             }
           ]
@@ -29352,12 +29691,12 @@ var native_contract_schema_generated_default = {
           ]
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         subtitle: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
@@ -29366,7 +29705,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t259"
+                ref: "t264"
               }
             }
           ]
@@ -29411,7 +29750,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         },
@@ -29425,21 +29764,21 @@ var native_contract_schema_generated_default = {
         tagsExtensions: {
           anyOf: [
             {
-              ref: "t268"
+              ref: "t273"
             }
           ]
         },
         drawing: {
           anyOf: [
             {
-              ref: "t269"
+              ref: "t274"
             }
           ]
         },
         legacyPage: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
@@ -29450,7 +29789,7 @@ var native_contract_schema_generated_default = {
         "label"
       ]
     },
-    t274: {
+    t279: {
       type: "object",
       properties: {
         id: {
@@ -29467,7 +29806,7 @@ var native_contract_schema_generated_default = {
           ]
         },
         path: {
-          ref: "t16"
+          ref: "t17"
         },
         condition: {
           anyOf: [
@@ -29486,13 +29825,13 @@ var native_contract_schema_generated_default = {
         "path"
       ]
     },
-    t273: {
+    t278: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t274"
+            ref: "t279"
           }
         }
       },
@@ -29500,7 +29839,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t275: {
+    t280: {
       type: "object",
       properties: {
         id: {
@@ -29515,7 +29854,7 @@ var native_contract_schema_generated_default = {
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         }
@@ -29526,7 +29865,7 @@ var native_contract_schema_generated_default = {
         "expression"
       ]
     },
-    t276: {
+    t281: {
       type: "object",
       properties: {
         selected: {
@@ -29567,7 +29906,7 @@ var native_contract_schema_generated_default = {
         "selected"
       ]
     },
-    t272: {
+    t277: {
       type: "object",
       properties: {
         id: {
@@ -29576,39 +29915,39 @@ var native_contract_schema_generated_default = {
         label: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         classification: {
           anyOf: [
             {
-              ref: "t16"
+              ref: "t17"
             }
           ]
         },
         classificationGroup: {
           anyOf: [
             {
-              ref: "t273"
+              ref: "t278"
             }
           ]
         },
         assignments: {
           type: "array",
           items: {
-            ref: "t275"
+            ref: "t280"
           }
         },
         when: {
           anyOf: [
             {
-              ref: "t237"
+              ref: "t242"
             }
           ]
         },
         geometry: {
-          ref: "t276"
+          ref: "t281"
         }
       },
       required: [
@@ -29617,13 +29956,13 @@ var native_contract_schema_generated_default = {
         "geometry"
       ]
     },
-    t279: {
+    t284: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t274"
+            ref: "t279"
           }
         }
       },
@@ -29631,7 +29970,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t278: {
+    t283: {
       type: "object",
       properties: {
         role: {
@@ -29668,12 +30007,12 @@ var native_contract_schema_generated_default = {
         label: {
           anyOf: [
             {
-              ref: "t1"
+              ref: "t2"
             }
           ]
         },
         classificationGroup: {
-          ref: "t279"
+          ref: "t284"
         },
         captureWorkflowId: {
           anyOf: [
@@ -29688,7 +30027,7 @@ var native_contract_schema_generated_default = {
         "classificationGroup"
       ]
     },
-    t281: {
+    t286: {
       type: "object",
       properties: {
         workflowId: {
@@ -29703,14 +30042,14 @@ var native_contract_schema_generated_default = {
         "bindingId"
       ]
     },
-    t280: {
+    t285: {
       type: "object",
       properties: {
         bindingId: {
           type: "string"
         },
         source: {
-          ref: "t281"
+          ref: "t286"
         },
         classificationGroup: {
           type: "undefined"
@@ -29724,13 +30063,13 @@ var native_contract_schema_generated_default = {
         "source"
       ]
     },
-    t283: {
+    t288: {
       type: "object",
       properties: {
         selectors: {
           type: "array",
           items: {
-            ref: "t274"
+            ref: "t279"
           }
         }
       },
@@ -29738,7 +30077,7 @@ var native_contract_schema_generated_default = {
         "selectors"
       ]
     },
-    t284: {
+    t289: {
       type: "object",
       properties: {
         excludeSourceId: {
@@ -29754,7 +30093,7 @@ var native_contract_schema_generated_default = {
         scope: {
           anyOf: [
             {
-              ref: "t17"
+              ref: "t18"
             }
           ]
         },
@@ -29834,7 +30173,7 @@ var native_contract_schema_generated_default = {
         "cacheScope"
       ]
     },
-    t282: {
+    t287: {
       type: "object",
       properties: {
         bindingId: {
@@ -29844,10 +30183,10 @@ var native_contract_schema_generated_default = {
           type: "undefined"
         },
         classificationGroup: {
-          ref: "t283"
+          ref: "t288"
         },
         search: {
-          ref: "t284"
+          ref: "t289"
         }
       },
       required: [
@@ -29856,7 +30195,7 @@ var native_contract_schema_generated_default = {
         "search"
       ]
     },
-    t277: {
+    t282: {
       type: "object",
       properties: {
         componentKey: {
@@ -29897,7 +30236,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t16"
+                ref: "t17"
               }
             }
           ]
@@ -29907,7 +30246,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t278"
+                ref: "t283"
               }
             }
           ]
@@ -29919,10 +30258,10 @@ var native_contract_schema_generated_default = {
               items: {
                 anyOf: [
                   {
-                    ref: "t280"
+                    ref: "t285"
                   },
                   {
-                    ref: "t282"
+                    ref: "t287"
                   }
                 ]
               }
@@ -29935,7 +30274,7 @@ var native_contract_schema_generated_default = {
         "reason"
       ]
     },
-    t285: {
+    t290: {
       type: "object",
       properties: {
         runtimeMode: {
@@ -29955,28 +30294,28 @@ var native_contract_schema_generated_default = {
         output: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         },
         source: {
           anyOf: [
             {
-              ref: "t230"
+              ref: "t235"
             }
           ]
         }
       },
       required: []
     },
-    t251: {
+    t256: {
       type: "object",
       properties: {
         id: {
           type: "string"
         },
         label: {
-          ref: "t1"
+          ref: "t2"
         },
         mode: {
           anyOf: [
@@ -30001,34 +30340,34 @@ var native_contract_schema_generated_default = {
         editor: {
           anyOf: [
             {
-              ref: "t252"
+              ref: "t257"
             }
           ]
         },
         actor: {
           anyOf: [
             {
-              ref: "t254"
+              ref: "t259"
             }
           ]
         },
         target: {
           anyOf: [
             {
-              ref: "t16"
+              ref: "t17"
             }
           ]
         },
         steps: {
           type: "array",
           items: {
-            ref: "t255"
+            ref: "t260"
           }
         },
         outputs: {
           type: "array",
           items: {
-            ref: "t272"
+            ref: "t277"
           }
         },
         assignments: {
@@ -30036,7 +30375,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t275"
+                ref: "t280"
               }
             }
           ]
@@ -30044,14 +30383,14 @@ var native_contract_schema_generated_default = {
         external: {
           anyOf: [
             {
-              ref: "t277"
+              ref: "t282"
             }
           ]
         },
         legacy: {
           anyOf: [
             {
-              ref: "t285"
+              ref: "t290"
             }
           ]
         }
@@ -30064,7 +30403,7 @@ var native_contract_schema_generated_default = {
         "outputs"
       ]
     },
-    t287: {
+    t292: {
       type: "object",
       properties: {
         kind: {
@@ -30121,7 +30460,7 @@ var native_contract_schema_generated_default = {
         "status"
       ]
     },
-    t286: {
+    t291: {
       type: "object",
       properties: {
         schemaVersion: {
@@ -30137,7 +30476,7 @@ var native_contract_schema_generated_default = {
         entries: {
           type: "array",
           items: {
-            ref: "t287"
+            ref: "t292"
           }
         },
         generatedAt: {
@@ -30153,6 +30492,14 @@ var native_contract_schema_generated_default = {
     t0: {
       type: "object",
       properties: {
+        studioAuthoring: {
+          anyOf: [
+            {
+              ref: "t1"
+            }
+          ]
+        },
+        studioWorking: {},
         schemaVersion: {
           const: "cairnmap.config-package.v3"
         },
@@ -30165,7 +30512,7 @@ var native_contract_schema_generated_default = {
               const: 4
             },
             {
-              const: 27
+              const: 28
             },
             {
               const: 5
@@ -30232,6 +30579,9 @@ var native_contract_schema_generated_default = {
             },
             {
               const: 26
+            },
+            {
+              const: 27
             }
           ]
         },
@@ -30245,7 +30595,7 @@ var native_contract_schema_generated_default = {
           type: "number"
         },
         displayName: {
-          ref: "t1"
+          ref: "t2"
         },
         sourceManifestSha256: {
           anyOf: [
@@ -30257,19 +30607,19 @@ var native_contract_schema_generated_default = {
         engine: {
           anyOf: [
             {
-              ref: "t2"
+              ref: "t3"
             }
           ]
         },
         registries: {
-          ref: "t67"
+          ref: "t68"
         },
         lookupTables: {
           anyOf: [
             {
               type: "array",
               items: {
-                ref: "t72"
+                ref: "t73"
               }
             }
           ]
@@ -30277,21 +30627,21 @@ var native_contract_schema_generated_default = {
         application: {
           anyOf: [
             {
-              ref: "t79"
+              ref: "t80"
             }
           ]
         },
         resources: {
           anyOf: [
             {
-              ref: "t141"
+              ref: "t146"
             }
           ]
         },
         nodes: {
           type: "array",
           items: {
-            ref: "t143"
+            ref: "t148"
           }
         },
         contextBindings: {
@@ -30299,7 +30649,7 @@ var native_contract_schema_generated_default = {
             {
               type: "array",
               items: {
-                ref: "t249"
+                ref: "t254"
               }
             }
           ]
@@ -30307,13 +30657,13 @@ var native_contract_schema_generated_default = {
         workflows: {
           type: "array",
           items: {
-            ref: "t251"
+            ref: "t256"
           }
         },
         parity: {
           anyOf: [
             {
-              ref: "t286"
+              ref: "t291"
             }
           ]
         }
@@ -30571,9 +30921,9 @@ function validateNativeStructure(value, options = {}) {
     }
     if (schema.type === "object") {
       if (!value2 || typeof value2 !== "object" || Array.isArray(value2)) return [{ path: path2, message: "\u914D\u7F6E\u503C\u5FC5\u987B\u4E3A\u5BF9\u8C61\u3002" }];
-      const record = value2;
-      const issues2 = (schema.required ?? []).filter((key2) => record[key2] === void 0).map((key2) => ({ path: `${path2}/${key2}`, message: "\u7F3A\u5C11\u5FC5\u9700\u7684\u914D\u7F6E\u5C5E\u6027\u3002" }));
-      for (const [key2, item] of Object.entries(record)) {
+      const record2 = value2;
+      const issues2 = (schema.required ?? []).filter((key2) => record2[key2] === void 0).map((key2) => ({ path: `${path2}/${key2}`, message: "\u7F3A\u5C11\u5FC5\u9700\u7684\u914D\u7F6E\u5C5E\u6027\u3002" }));
+      for (const [key2, item] of Object.entries(record2)) {
         if (item === void 0) continue;
         const shape2 = schema.properties?.[key2] ?? schema.additionalProperties;
         if (!shape2 || ["__proto__", "constructor", "prototype"].includes(key2)) issues2.push({ path: `${path2}/${key2}`, message: `\u672A\u77E5\u6216\u4E0D\u5B89\u5168\u7684\u914D\u7F6E\u5C5E\u6027 ${key2}\u3002` });
@@ -30591,7 +30941,7 @@ function validateNativeStructure(value, options = {}) {
   if (config.contractRevision < 24 && config.application?.preferences.roadContinuousRendering !== void 0) issues.push({ path: "config/application/preferences/roadContinuousRendering", message: "\u9053\u8DEF\u8FDE\u7EED\u663E\u793A\u6700\u4F4E\u8981\u6C42\u5951\u7EA6 c24\u3002" });
   issues.push(...c25TextProblems(config));
   issues.push(...c26ConfigurationProblems(config, options.referenceContext));
-  issues.push(...c27ConfigurationProblems(config));
+  issues.push(...c27ConfigurationProblems(config), ...c28Problems(config));
   const c15 = config.contractRevision >= 15;
   if (config.contractRevision >= 20) visitC20RetiredSettings(config, (item) => {
     issues.push({ path: "config/" + item.path, message: "\u6B64\u914D\u7F6E\u952E\u5DF2\u5728 c20 \u9000\u5F79\uFF0C\u8BF7\u901A\u8FC7\u65E7\u5951\u7EA6\u8FC1\u79FB\u5BFC\u5165\u3002" });
@@ -30821,12 +31171,12 @@ function workflowQueryFieldKeys(config, search) {
     const role = resolveNodeFieldSettings(config, node.path).value.structure;
     return role?.enabled && role.role === "main";
   }).map((node) => node.path) : search.scope ? resolveClassificationScope(config, search.scope) : listCategoryPaths(config, search.target);
-  const keys = /* @__PURE__ */ new Set();
+  const keys2 = /* @__PURE__ */ new Set();
   for (const path2 of paths) {
-    for (const key2 of SYSTEM_FIELD_KEYS) if (config.contractRevision < 8 || !["Skind", "Skind2"].includes(key2)) keys.add(key2);
-    for (const field of resolveEffectiveFields(config, path2)) keys.add(field.key);
+    for (const key2 of SYSTEM_FIELD_KEYS) if (config.contractRevision < 8 || !["Skind", "Skind2"].includes(key2)) keys2.add(key2);
+    for (const field of resolveEffectiveFields(config, path2)) keys2.add(field.key);
   }
-  return [...keys];
+  return [...keys2];
 }
 function scopeCommonFields(config, scope) {
   const sets = resolveClassificationScope(config, scope).map((path2) => resolveSelectableFields(config, path2));
@@ -31188,7 +31538,7 @@ function validateProfile(profile2, geometry, path2, config, sourcePath, issues) 
   const allowed = new Set(allowedTriggerKeys(geometry));
   if (config.contractRevision < 15) {
     const triggers = profile2.interaction?.triggers ?? {};
-    for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !allowed.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", path2, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
+    for (const [key2, enabled2] of Object.entries(triggers)) if (enabled2 && !allowed.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", path2, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
     if (profile2.enabled && !Object.values(triggers).some(Boolean)) issue(issues, "warning", "interaction-trigger-none", path2, "\u5DF2\u542F\u7528\u7684\u51E0\u4F55\u7C7B\u578B\u6CA1\u6709\u4EA4\u4E92\u89E6\u53D1\u5668\uFF0C\u5C06\u4E0D\u80FD\u901A\u8FC7\u5730\u56FE\u6253\u5F00\u4FE1\u606F\u5361\u3002");
   }
   if (!profile2.zoomPriority.rules.length && !(config.contractRevision >= 9 && profile2.renderState === "unconfigured")) issue(issues, "error", "render-rule-missing", path2, "\u6BCF\u79CD\u5DF2\u542F\u7528\u51E0\u4F55\u81F3\u5C11\u9700\u8981\u4E00\u4E2A\u6E32\u67D3\u89C4\u5219\u3002");
@@ -31198,7 +31548,7 @@ function validateProfile(profile2, geometry, path2, config, sourcePath, issues) 
     const rulePath = `${path2}/renderRules/${rule.id || index + 1}`;
     if (config.contractRevision >= 15) {
       const triggers = rule.interaction?.triggers ?? {}, permitted = /* @__PURE__ */ new Set([...allowed, "point"]);
-      for (const [key2, enabled] of Object.entries(triggers)) if (enabled && !permitted.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", rulePath, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
+      for (const [key2, enabled2] of Object.entries(triggers)) if (enabled2 && !permitted.has(key2)) issue(issues, "error", "interaction-trigger-geometry-invalid", rulePath, `${key2} \u4E0D\u9002\u7528\u4E8E ${geometry}\u3002`);
       const active = rule.representation === "labelOnly" ? ["label"] : geometry === "Point" || rule.representation === "point" ? ["point", "label"] : [...allowed];
       if (profile2.enabled && rule.representation !== "hidden" && !active.some((key2) => triggers[key2])) issue(issues, "warning", "interaction-trigger-none", rulePath, "\u672C\u89C4\u5219\u672A\u542F\u7528\u5F53\u524D\u663E\u793A\u79CD\u7C7B\u7684\u4EA4\u4E92\u89E6\u53D1\u5668\u3002");
     }
@@ -31703,13 +32053,13 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
         issue(issues, "error", "workflow-repeat-group-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5FC5\u987B\u81F3\u5C11\u5B9A\u4E49\u4E00\u4E2A\u9879\u76EE\u5B57\u6BB5\u3002");
         continue;
       }
-      const keys = /* @__PURE__ */ new Set();
+      const keys2 = /* @__PURE__ */ new Set();
       if (group.storage !== void 0 && !["object", "scalar"].includes(group.storage)) issue(issues, "error", "workflow-repeat-group-storage-invalid", controlPath, "\u91CD\u590D\u5B57\u6BB5\u7EC4\u4FDD\u5B58\u5F62\u5F0F\u65E0\u6548\u3002");
       if (group.storage === "scalar" && group.itemFields.length !== 1) issue(issues, "error", "workflow-repeat-group-scalar-shape-invalid", controlPath, "\u7EAF\u503C\u6570\u7EC4\u5FC5\u987B\u4E14\u53EA\u80FD\u5B9A\u4E49\u4E00\u4E2A\u7EC4\u5B57\u6BB5\u3002");
       for (const field of group.itemFields) {
         const fieldPath2 = `${controlPath}/group/${field.key}`;
-        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath2, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
-        keys.add(field.key);
+        if (group.storage === "scalar" ? field.key.trim() !== "" : !/^[A-Za-z][A-Za-z0-9_]*$/.test(field.key) || keys2.has(field.key)) issue(issues, "error", "workflow-repeat-group-field-invalid", fieldPath2, group.storage === "scalar" ? "\u7EAF\u503C\u6570\u7EC4\u7684\u552F\u4E00\u7EC4\u5B57\u6BB5\u5FC5\u987B\u7559\u7A7A\u4FDD\u5B58\u952E\u3002" : "\u91CD\u590D\u5B57\u6BB5\u7EC4\u5B57\u6BB5\u540D\u5FC5\u987B\u4EE5\u5B57\u6BCD\u5F00\u5934\u4E14\u4E0D\u80FD\u91CD\u590D\u3002");
+        keys2.add(field.key);
         validateOptions(field, fieldPath2);
         if (field.kind === "featureSearch" || field.kind === "coarseSearch") validateSearch(field, config, fieldPath2, issues);
       }
@@ -31733,11 +32083,11 @@ function validateWorkflow(workflow, config, issues, designNotes = []) {
     }
   } else issues.push(...validateWorkflowWrites(config.contractRevision < 8 ? migrateWorkflowDrawings(workflow) : workflow, (path2) => resolveSelectableFields(config, path2)));
 }
-function conditionMatches(record, conditions) {
+function conditionMatches(record2, conditions) {
   if (!conditions?.length) return true;
   return conditions.every((condition) => {
     if (condition.kind === "always" || condition.kind === "zoomRange" || condition.kind === "bboxArea") return true;
-    const raw = readRecordPath(record, condition.field);
+    const raw = readRecordPath(record2, condition.field);
     const value = String(raw ?? "").trim();
     if (condition.kind === "fieldEquals") return value === condition.value;
     if (condition.kind === "fieldIn") return condition.values.includes(value);
@@ -31747,21 +32097,21 @@ function conditionMatches(record, conditions) {
 function empty3(value) {
   return value == null || typeof value === "string" && !value.trim() || Array.isArray(value) && !value.length;
 }
-function recordId2(record, index) {
-  return String(record.ID ?? `${String(record.World ?? "unknown-world")}/${String(record.Class ?? "unknown-class")}/${index}`);
+function recordId2(record2, index) {
+  return String(record2.ID ?? `${String(record2.World ?? "unknown-world")}/${String(record2.Class ?? "unknown-class")}/${index}`);
 }
-function recordName(record) {
-  return String(record.Name ?? record.ID ?? "\u672A\u547D\u540D\u8981\u7D20");
+function recordName(record2) {
+  return String(record2.Name ?? record2.ID ?? "\u672A\u547D\u540D\u8981\u7D20");
 }
 function aggregateMountedIssues(records, config) {
   const grouped = /* @__PURE__ */ new Map();
-  records.forEach((record, index) => {
-    const path2 = { class: String(record.Class ?? ""), ...record.Kind ? { kind: String(record.Kind) } : {}, ...record.Skind ?? record.SKind ? { skind: String(record.Skind ?? record.SKind) } : {}, ...record.Skind2 ?? record.SKind2 ? { skind2: String(record.Skind2 ?? record.SKind2) } : {} };
-    for (const field of resolveEffectiveFields(config, path2).filter((item) => item.required && item.validateExistingData && conditionMatches(record, item.requiredWhen))) {
-      if (!empty3(readRecordPath(record, field.key))) continue;
+  records.forEach((record2, index) => {
+    const path2 = { class: String(record2.Class ?? ""), ...record2.Kind ? { kind: String(record2.Kind) } : {}, ...record2.Skind ?? record2.SKind ? { skind: String(record2.Skind ?? record2.SKind) } : {}, ...record2.Skind2 ?? record2.SKind2 ? { skind2: String(record2.Skind2 ?? record2.SKind2) } : {} };
+    for (const field of resolveEffectiveFields(config, path2).filter((item) => item.required && item.validateExistingData && conditionMatches(record2, item.requiredWhen))) {
+      if (!empty3(readRecordPath(record2, field.key))) continue;
       const key2 = `mounted-data-required-field-missing|${field.key}|${classificationPathKey(path2)}`;
       const prior = grouped.get(key2) ?? { severity: "error", code: "mounted-data-required-field-missing", path: `mounted/${classificationPathKey(path2)}/${field.key}`, field: field.key, expected: "required", message: `\u7F3A\u5C11\u5FC5\u586B\u5B57\u6BB5 ${field.key}\uFF08${classificationPathKey(path2)}\uFF09\u3002`, affectedFeatures: [], count: 0 };
-      prior.affectedFeatures?.push({ id: recordId2(record, index), name: recordName(record) });
+      prior.affectedFeatures?.push({ id: recordId2(record2, index), name: recordName(record2) });
       prior.count = (prior.count ?? 0) + 1;
       grouped.set(key2, prior);
     }
@@ -32036,8 +32386,8 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
     paths.add(pathKey);
     const parent = parentClassificationPath(node.path);
     if (parent && !hasCategoryNode2(config, parent)) issue(issues, "error", "category-parent-missing", base, "\u5B50\u5206\u7C7B\u8282\u70B9\u5FC5\u987B\u5177\u6709\u8FDE\u7EED\u7684\u7236\u5206\u7C7B\u8282\u70B9\u3002");
-    const keys = /* @__PURE__ */ new Set();
-    node.fields.forEach((field, index2) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index2}`, keys, issues));
+    const keys2 = /* @__PURE__ */ new Set();
+    node.fields.forEach((field, index2) => validateField(effectiveOptionsOwner(config, field), `${base}/fields/${index2}`, keys2, issues));
     const identities = /* @__PURE__ */ new Map();
     for (const field of resolveEffectiveFields(config, node.path)) {
       const prior = identities.get(field.fieldId);
@@ -32111,9 +32461,9 @@ function validateConfigPackageIndexed(config, mountedRecords, cacheResolution) {
   if (!config.parity) issue(issues, "warning", "v1-parity-report-pending", "parity", "V1 \u8BED\u4E49\u8FC1\u79FB\u5C1A\u672A\u6267\u884C\uFF1B\u5F53\u524D\u4EC5\u53EF\u4F5C\u4E3A V3 \u539F\u751F\u8BD5\u9A8C\u5305\u3002");
   else for (const entry of config.parity.entries.filter((item) => item.status === "unsupported")) issue(issues, "warning", "v1-parity-unsupported-pending", `parity/${entry.kind}/${entry.id}`, `V1 \u914D\u7F6E ${entry.id} \u5C1A\u672A\u8FC1\u79FB\uFF1A${entry.details ?? "\u672A\u8BF4\u660E\u539F\u56E0"}\u3002`);
   const mounted = aggregateMountedIssues(mountedRecords, config);
-  for (const record of mountedRecords) for (const field of resolveEffectiveFields(config, { class: String(record.Class ?? ""), kind: record.Kind, skind: record.SKind ?? record.Skind, skind2: record.SKind2 ?? record.Skind2 })) if (field.valueSchema) {
-    const value = readRecordPath(record, field.key);
-    if (value !== void 0 && value !== null) for (const message of validateStructuredValue(value, field.valueSchema, field.key)) mounted.push({ severity: "error", code: "mounted-field-structure-invalid", path: "mounted/" + String(record.ID ?? "") + "/" + field.key, message, relatedPaths: config.nodes.filter((n) => n.fields.some((f) => f.key === field.key)).map((n) => "nodes/" + n.nodeId), affectedFeatures: [{ id: String(record.ID ?? ""), name: String(record.Name ?? record.ID ?? "") }] });
+  for (const record2 of mountedRecords) for (const field of resolveEffectiveFields(config, { class: String(record2.Class ?? ""), kind: record2.Kind, skind: record2.SKind ?? record2.Skind, skind2: record2.SKind2 ?? record2.Skind2 })) if (field.valueSchema) {
+    const value = readRecordPath(record2, field.key);
+    if (value !== void 0 && value !== null) for (const message of validateStructuredValue(value, field.valueSchema, field.key)) mounted.push({ severity: "error", code: "mounted-field-structure-invalid", path: "mounted/" + String(record2.ID ?? "") + "/" + field.key, message, relatedPaths: config.nodes.filter((n) => n.fields.some((f) => f.key === field.key)).map((n) => "nodes/" + n.nodeId), affectedFeatures: [{ id: String(record2.ID ?? ""), name: String(record2.Name ?? record2.ID ?? "") }] });
   }
   mounted.push(...validateBusinessJsonRecords(config, mountedRecords), ...validateNavigationRecords(config, mountedRecords));
   mounted.push(...c26RelationIssues(config, mountedRecords));
@@ -32130,50 +32480,50 @@ function resolveNodeFieldSettings(config, path2) {
   const key2 = classificationPathKey(path2), cached = cache5.get(config)?.get(key2);
   if (cached) return cached;
   if (config.contractRevision >= 18) {
-    const value2 = {}, owners2 = {};
+    const value2 = {}, owners3 = {};
     let display = true, search = true;
     for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
       if (index > 0 && (!display || node.receiveFromParent?.display === false)) {
         delete value2.structure;
-        delete owners2.structure;
+        delete owners3.structure;
       }
       if (index > 0 && (!search || node.receiveFromParent?.search === false)) {
         delete value2.search;
-        delete owners2.search;
+        delete owners3.search;
       }
       if (node.displaySettings?.structure) {
         value2.structure = node.displaySettings.structure;
-        owners2.structure = node.nodeId;
+        owners3.structure = node.nodeId;
       }
       if (node.searchSettings) {
         value2.search = node.searchSettings;
-        owners2.search = node.nodeId;
+        owners3.search = node.nodeId;
       }
       display = inheritanceControls(node).display;
       search = inheritanceControls(node).search === true;
     }
-    return { value: value2, owners: owners2 };
+    return { value: value2, owners: owners3 };
   }
-  const value = {}, owners = {}, fixed = /* @__PURE__ */ new Set();
+  const value = {}, owners2 = {}, fixed = /* @__PURE__ */ new Set();
   let propagate = true;
   for (const [index, node] of resolveCategoryNodes(config, path2).entries()) {
     if (index > 0) for (const module of ["structure", "search"]) {
       if (propagate && value[module] && (module === "structure" || value.search?.inheritance === "sealed")) fixed.add(module);
       else if (!propagate && !fixed.has(module)) {
         delete value[module];
-        delete owners[module];
+        delete owners2[module];
       }
     }
     for (const module of ["structure", "search"]) if (!fixed.has(module) && node.fieldSettings?.[module]) {
       Object.assign(value, { [module]: node.fieldSettings[module] });
-      owners[module] = node.nodeId;
+      owners2[module] = node.nodeId;
     }
     propagate = inheritanceControls(node).fields;
   }
-  const result = { value, owners };
+  const result = { value, owners: owners2 };
   if (Object.isFrozen(config)) {
     Object.freeze(value);
-    Object.freeze(owners);
+    Object.freeze(owners2);
     Object.freeze(result);
     let entries = cache5.get(config);
     if (!entries) {
@@ -32263,14 +32613,14 @@ function fieldReferenceDeclarations(field) {
 }
 var plans = /* @__PURE__ */ new WeakMap();
 var relationMetrics = { compiledPlans: 0, snapshots: 0, reads: 0, cacheHits: 0 };
-function declarationsFor(config, record) {
+function declarationsFor(config, record2) {
   let cache6 = plans.get(config);
   if (!cache6) {
     cache6 = /* @__PURE__ */ new Map();
     plans.set(config, cache6);
     relationMetrics.compiledPlans++;
   }
-  const path2 = rawClassification(record), key2 = [path2.class, path2.kind, path2.skind, path2.skind2].join("/");
+  const path2 = rawClassification(record2), key2 = [path2.class, path2.kind, path2.skind, path2.skind2].join("/");
   let rows = cache6.get(key2);
   if (!rows) {
     rows = resolveEffectiveFields(config, path2).flatMap(fieldReferenceDeclarations);
@@ -32278,12 +32628,12 @@ function declarationsFor(config, record) {
   }
   return rows;
 }
-function slotsAt(record, declaration) {
+function slotsAt(record2, declaration) {
   const out = [];
   const tokens = parseFieldPath(declaration.path);
   const visit = (value, at, path2) => {
     if (at === tokens.length) {
-      if (typeof value === "string" && value.trim()) out.push({ source: record, path: path2, declaration: declaration.target, value });
+      if (typeof value === "string" && value.trim()) out.push({ source: record2, path: path2, declaration: declaration.target, value });
       return;
     }
     const token = tokens[at];
@@ -32291,25 +32641,25 @@ function slotsAt(record, declaration) {
       if (Array.isArray(value)) value.forEach((row2, index) => visit(row2, at + 1, [...path2, index]));
     } else if (value && typeof value === "object" && Object.prototype.hasOwnProperty.call(value, token)) visit(value[token], at + 1, [...path2, token]);
   };
-  visit(record, 0, []);
+  visit(record2, 0, []);
   return out;
 }
-function businessSlots(config, record) {
+function businessSlots(config, record2) {
   const shared = config.application?.preferences.railwayRoles?.selectors;
   const nav = config.application?.navigation;
-  const path2 = rawClassification(record), out = [];
+  const path2 = rawClassification(record2), out = [];
   const range = (scope) => !!scope && matchesClassificationRange(scope, path2);
-  const add = (field, target, keys = ["ID"]) => {
+  const add = (field, target, keys2 = ["ID"]) => {
     if (!target) return;
     const declaration = { targetScope: { rows: scopeRows(target) }, matchField: "ID", fields: [] };
-    const v = record[field];
-    if (typeof v === "string" && v.trim()) out.push({ source: record, path: [field], value: v, declaration });
+    const v = record2[field];
+    if (typeof v === "string" && v.trim()) out.push({ source: record2, path: [field], value: v, declaration });
     else if (Array.isArray(v)) v.forEach((row2, index) => {
-      if (typeof row2 === "string" && row2.trim()) out.push({ source: record, path: [field, index], value: row2, declaration });
-      else if (Array.isArray(row2) && typeof row2[0] === "string") out.push({ source: record, path: [field, index, 0], value: row2[0], declaration });
+      if (typeof row2 === "string" && row2.trim()) out.push({ source: record2, path: [field, index], value: row2, declaration });
+      else if (Array.isArray(row2) && typeof row2[0] === "string") out.push({ source: record2, path: [field, index, 0], value: row2[0], declaration });
       else if (row2 && typeof row2 === "object") {
-        const k = keys.find((k2) => typeof row2[k2] === "string");
-        if (k) out.push({ source: record, path: [field, index, k], value: row2[k], declaration });
+        const k = keys2.find((k2) => typeof row2[k2] === "string");
+        if (k) out.push({ source: record2, path: [field, index, k], value: row2[k], declaration });
       }
     });
   };
@@ -32320,7 +32670,7 @@ function businessSlots(config, record) {
         if (!target) return;
         const targetSpec = { targetScope: { rows: scopeRows(target) }, matchField, fields: [] };
         const declaredPath = field + (rowId ? "[*]." + rowId : "");
-        out.push(...slotsAt(record, { path: declaredPath, target: targetSpec }));
+        out.push(...slotsAt(record2, { path: declaredPath, target: targetSpec }));
       };
       if (range(shared.platforms)) {
         bind(model.fields.platforms.lines, shared.lines, model.fields.lines.id, model.fields.platforms.lineId);
@@ -32346,7 +32696,7 @@ function businessSlots(config, record) {
   if (structure?.enabled && structure.role === "member" && structure.hostField) {
     const declaration = { targetScope: { rows: [...new Set(config.nodes.map((node) => node.path.class))].map((classCode) => ({ id: "structure-main-" + classCode, condition: "include", path: { class: classCode } })) }, matchField: "ID", fields: [] };
     mainRoleTargets.add(declaration);
-    out.push(...slotsAt(record, { path: structure.hostField, target: declaration }));
+    out.push(...slotsAt(record2, { path: structure.hostField, target: declaration }));
   }
   if (nav && range(nav.road.selectors.roads)) for (const key2 of ["ConnectL", "connectL", "Blacklist", "blacklist"]) add(key2, nav.road.selectors.roads, ["tgt", "Tgt", "ID", "id"]);
   return out;
@@ -32358,15 +32708,15 @@ var FeatureRelationSnapshot = class {
     this.identity = identity2;
     this.worldHint = worldHint;
     relationMetrics.snapshots++;
-    records.forEach((record, index) => {
-      this.ordinal.set(record, index);
-      const declarations = declarationsFor(config, record);
-      this.declarations.set(record, new Map(declarations.map((d) => [d.path, d.target])));
+    records.forEach((record2, index) => {
+      this.ordinal.set(record2, index);
+      const declarations = declarationsFor(config, record2);
+      this.declarations.set(record2, new Map(declarations.map((d) => [d.path, d.target])));
       const exact = /* @__PURE__ */ new Map();
-      for (const slot of [...businessSlots(config, record), ...declarations.flatMap((d) => slotsAt(record, d))]) exact.set(formatDataPath(slot.path), slot);
+      for (const slot of [...businessSlots(config, record2), ...declarations.flatMap((d) => slotsAt(record2, d))]) exact.set(formatDataPath(slot.path), slot);
       for (const slot of exact.values()) {
         this.slots.push(slot);
-        const key2 = this.key(record, slot.value, slot.declaration.matchField);
+        const key2 = this.key(record2, slot.value, slot.declaration.matchField);
         const previous = this.reverse.get(key2) ?? [];
         previous.push(slot);
         this.reverse.set(key2, previous);
@@ -32388,18 +32738,18 @@ var FeatureRelationSnapshot = class {
   originOf(value) {
     return this.origins.get(value);
   }
-  key(record, value, field = "ID") {
-    return normalizedRecordWorld(this.config, record, this.worldHint) + "\0" + field + "\0" + value;
+  key(record2, value, field = "ID") {
+    return normalizedRecordWorld(this.config, record2, this.worldHint) + "\0" + field + "\0" + value;
   }
   index(field) {
     let index = this.indexes.get(field);
     if (!index) {
       index = /* @__PURE__ */ new Map();
-      for (const record of this.records) {
-        const value = rawFieldValue(record, field);
+      for (const record2 of this.records) {
+        const value = rawFieldValue(record2, field);
         if (typeof value !== "string" && typeof value !== "number") continue;
-        const key2 = this.key(record, String(value), field), rows = index.get(key2) ?? [];
-        rows.push(record);
+        const key2 = this.key(record2, String(value), field), rows = index.get(key2) ?? [];
+        rows.push(record2);
         index.set(key2, rows);
       }
       this.indexes.set(field, index);
@@ -32421,13 +32771,13 @@ var FeatureRelationSnapshot = class {
       const candidates = this.targets(slot.source, slot.value, slot.declaration);
       if (candidates.length !== 1) issues.push({ severity: !candidates.length ? missing : "error", code: !candidates.length ? "missing" : "ambiguous", sourceId: String(slot.source.ID), path: formatDataPath(slot.path), targetId: slot.value, message: !candidates.length ? "\u5F15\u7528\u76EE\u6807\u4E0D\u5B58\u5728\u3002" : "\u5F15\u7528\u76EE\u6807\u4E0D\u552F\u4E00\u3002" });
     }
-    for (const record of this.records) for (const d of declarationsFor(this.config, record)) if (d.target.fields.length) this.read(record, d.path, "inherited");
+    for (const record2 of this.records) for (const d of declarationsFor(this.config, record2)) if (d.target.fields.length) this.read(record2, d.path, "inherited");
     for (const d of this.diagnostics) if (["cycle", "budget", "invalid"].includes(d.code)) issues.push({ ...d, severity: "error" });
     return issues;
   }
-  read(record, path2, mode = "inherited") {
-    if (mode === "raw") return rawFieldValue(record, path2);
-    const cacheKey = this.ordinal.get(record) + "\0" + mode + "\0" + path2;
+  read(record2, path2, mode = "inherited") {
+    if (mode === "raw") return rawFieldValue(record2, path2);
+    const cacheKey = this.ordinal.get(record2) + "\0" + mode + "\0" + path2;
     if (this.reads.has(cacheKey)) {
       relationMetrics.cacheHits++;
       return this.reads.get(cacheKey).value;
@@ -32488,7 +32838,7 @@ var FeatureRelationSnapshot = class {
       };
       return visit(source, 0, []);
     };
-    let value = read(record, parseFieldPath(path2));
+    let value = read(record2, parseFieldPath(path2));
     if (diagnostics.some((d) => ["cycle", "invalid", "budget"].includes(d.code))) value = void 0;
     this.diagnostics.push(...diagnostics);
     this.reads.set(cacheKey, { value, diagnostics });
@@ -32823,7 +33173,9 @@ async function readRawNativePackage(file, options = {}) {
   const isZip = bytes[0] === 80 && bytes[1] === 75;
   if (!isZip) {
     importProgress(options, "\u68C0\u67E5 JSON \u7ED3\u6784\u4E0E\u7248\u672C");
-    return parseConfigJson(new TextDecoder().decode(bytes));
+    const value = parseConfigJson(new TextDecoder().decode(bytes));
+    if (isRecord(value) && (Object.prototype.hasOwnProperty.call(value, "studioWorking") || value.studioAuthoring)) throw Error("\u5E26\u6709\u7F16\u8F91\u5F15\u7528\u7684\u5DE5\u4F5C\u7A3F\u9700\u8981\u5B8C\u6574 ZIP");
+    return value;
   }
   const entries = inspectConfigZip(bytes);
   importProgress(options, "\u68C0\u67E5\u5F52\u6863\u76EE\u5F55");
@@ -32853,6 +33205,10 @@ async function readRawNativePackage(file, options = {}) {
   const report = parseConfigJson(new TextDecoder("utf-8", { fatal: true }).decode(bodies.get("reports/validation-report.json")));
   if (!isRecord(report) || !validDesignNotes(report.designNotes)) throw Error("\u6838\u9A8C\u62A5\u544A\u7684\u8BBE\u8BA1\u671F\u8BF4\u660E\u7ED3\u6784\u65E0\u6548\u3002");
   importProgress(options, "\u8FC1\u79FB\u4E0E\u68C0\u67E5\u914D\u7F6E\u7ED3\u6784");
+  if (Object.prototype.hasOwnProperty.call(raw, "studioWorking")) throw Error("\u6B63\u5F0F\u6B63\u6587\u4E0D\u53EF\u5185\u5D4C\u5DE5\u4F5C\u7A3F");
+  const side = bodies.get("studio.json");
+  if (Boolean(side) !== Boolean(raw.studioAuthoring)) throw Error("\u7F16\u8F91\u8D44\u6599\u7F3A\u5931\u6216\u672A\u58F0\u660E");
+  if (side) return attachStudio(raw, parseConfigJson(new TextDecoder("utf-8", { fatal: true }).decode(side)), await sha256(bodies.get("config.json")));
   return raw;
 }
 
@@ -32863,21 +33219,21 @@ var featureGeometryFields = ["CoordP", "CoordL", "CoordG", "coordinate", "coordi
 var reserved = /* @__PURE__ */ new Set([...header, ...metadata, ...featureGeometryFields]);
 function orderFeatureFields(value, configuration, origin) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
-  const record = value;
-  const configured = configuration ? resolveEffectiveFields(configuration, recordCategory(origin ?? record)).map((field) => field.key.split(".")[0]).filter((key2) => !reserved.has(key2)) : [];
-  const custom = Object.keys(record).filter((key2) => !reserved.has(key2)).sort();
-  const keys = /* @__PURE__ */ new Set([...header, ...configured, ...custom, ...metadata, ...featureGeometryFields]);
-  return Object.fromEntries([...keys].filter((key2) => Object.prototype.hasOwnProperty.call(record, key2)).map((key2) => [key2, record[key2]]));
+  const record2 = value;
+  const configured = configuration ? resolveEffectiveFields(configuration, recordCategory(origin ?? record2)).map((field) => field.key.split(".")[0]).filter((key2) => !reserved.has(key2)) : [];
+  const custom = Object.keys(record2).filter((key2) => !reserved.has(key2)).sort();
+  const keys2 = /* @__PURE__ */ new Set([...header, ...configured, ...custom, ...metadata, ...featureGeometryFields]);
+  return Object.fromEntries([...keys2].filter((key2) => Object.prototype.hasOwnProperty.call(record2, key2)).map((key2) => [key2, record2[key2]]));
 }
 
 // scripts/config-tools/server-validation-entry.ts
-var rulesVersion = "cairnmap-c27-production-5";
+var rulesVersion = "cairnmap-c28-candidate-1";
 var validateConfiguration = validateConfigPackage;
-function describeAuditFields(config, record) {
+function describeAuditFields(config, record2) {
   if (!config) return {};
-  const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw;
+  const raw = recordCategory(record2), path2 = readableClassification(config, raw) ?? raw;
   if (!hasCategoryNode2(config, path2)) return {};
-  return Object.fromEntries(resolveEffectiveFields(config, path2).map((field) => [field.key, { required: recordFieldRequired(field, record), type: field.type, format: field.format ?? null, source: "frozen-configuration" }]));
+  return Object.fromEntries(resolveEffectiveFields(config, path2).map((field) => [field.key, { required: recordFieldRequired(field, record2), type: field.type, format: field.format ?? null, source: "frozen-configuration" }]));
 }
 async function validateConfigurationArchive(bytes) {
   const config = await readRawNativePackage(new File([bytes], "configuration.zip"));
@@ -32890,47 +33246,47 @@ async function validateConfigurationArchive(bytes) {
 function validatePublishedRecords(config, records) {
   return validateConfigPackage(config, records);
 }
-function validateRecordGeometry(config, record) {
-  const raw = recordCategory(record), path2 = readableClassification(config, raw) ?? raw, node = config.nodes.find((node2) => JSON.stringify(node2.path) === JSON.stringify(path2));
+function validateRecordGeometry(config, record2) {
+  const raw = recordCategory(record2), path2 = readableClassification(config, raw) ?? raw, node = config.nodes.find((node2) => JSON.stringify(node2.path) === JSON.stringify(path2));
   if (!hasCategoryNode2(config, path2) || !node) return ["configuration-unknown-final-classification"];
-  const type = node.geometryType ?? geometryTypeFromFeatureType(record.Type);
+  const type = node.geometryType ?? geometryTypeFromFeatureType(record2.Type);
   if (!type) return ["configuration-geometry-not-defined"];
   if (!recordClassificationEligible(config, path2, type)) return ["configuration-unknown-final-classification"];
-  if (geometryTypeFromFeatureType(record.Type) !== type) return ["configuration-record-type-mismatch"];
-  const profile2 = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record, type);
+  if (geometryTypeFromFeatureType(record2.Type) !== type) return ["configuration-record-type-mismatch"];
+  const profile2 = resolveGeometryProfile(config, path2, type), read = readMultipartGeometry(record2, type);
   const error = read.error ?? validateMultipartGeometry(read.geometry);
   return [...!profile2?.enabled ? ["configuration-geometry-disabled"] : [], ...error ? [error] : [], ...read.geometry && read.geometry.parts.length > 1 && !profile2?.allowMultipleParts ? ["configuration-single-part-required"] : []];
 }
 function worldId(config, value) {
   return config.application?.worlds.find((world) => [world.id, String(world.numericCode), world.prefix, world.label.zh, world.label.en].includes(String(value)))?.id;
 }
-function validateIncomingRecord(config, record, expectedWorld) {
-  const errors = validateRecordGeometry(config, record);
+function validateIncomingRecord(config, record2, expectedWorld) {
+  const errors = validateRecordGeometry(config, record2);
   if (errors.length) return errors;
-  const world = worldId(config, record.World);
+  const world = worldId(config, record2.World);
   if (!world || expectedWorld && world !== expectedWorld) return ["configuration-record-world-mismatch"];
-  const raw = recordCategory(record), classification = readableClassification(config, raw) ?? raw, geometry = config.nodes.find((node) => JSON.stringify(node.path) === JSON.stringify(classification)).geometryType ?? geometryTypeFromFeatureType(record.Type);
+  const raw = recordCategory(record2), classification = readableClassification(config, raw) ?? raw, geometry = config.nodes.find((node) => JSON.stringify(node.path) === JSON.stringify(classification)).geometryType ?? geometryTypeFromFeatureType(record2.Type);
   const output = { id: "incoming-record", ...config.contractRevision >= 15 ? { classificationGroup: { selectors: [{ id: "record", mode: "self", path: classification }] } } : { classification }, geometry: { selected: geometry }, assignments: [] };
-  return validateV3WorkflowRecords(config, { outputs: [output] }, [{ outputId: output.id, classification, geometry, record }]).map((issue2) => issue2.message);
+  return validateV3WorkflowRecords(config, { outputs: [output] }, [{ outputId: output.id, classification, geometry, record: record2 }]).map((issue2) => issue2.message);
 }
 function validateIncomingBatch(config, created, existing, deletes = [], options = {}) {
-  const identity2 = (record) => `${worldId(config, record.World)}:${record.ID}`;
+  const identity2 = (record2) => `${worldId(config, record2.World)}:${record2.ID}`;
   const writes = /* @__PURE__ */ new Map();
-  for (const record of created) {
-    const key2 = identity2(record);
+  for (const record2 of created) {
+    const key2 = identity2(record2);
     if (writes.has(key2)) throw Error("configuration-record-id-duplicate");
-    writes.set(key2, record);
+    writes.set(key2, record2);
   }
   const removed = new Set(deletes.map((item) => JSON.stringify([item.worldId, item.classCode, item.featureId])));
   const resolvedTargets = /* @__PURE__ */ new Map();
   const resolvedRemoved = /* @__PURE__ */ new Set();
   if (options.resolved) {
     const current = /* @__PURE__ */ new Map();
-    for (const record of existing) {
-      if (record.OID === void 0) continue;
-      const key2 = JSON.stringify([worldId(config, record.World), record.OID]);
+    for (const record2 of existing) {
+      if (record2.OID === void 0) continue;
+      const key2 = JSON.stringify([worldId(config, record2.World), record2.OID]);
       if (current.has(key2)) throw Error("configuration-batch-oid-ambiguous");
-      current.set(key2, record);
+      current.set(key2, record2);
     }
     for (const target of options.resolved) {
       const original = current.get(JSON.stringify([target.worldId, target.oid]));
@@ -32942,19 +33298,19 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
       }
       resolvedRemoved.add(original);
     }
-    for (const [recordIndex, record] of created.entries()) if (record.OID !== void 0 && (!parseFeatureOid(record.OID) || !resolvedTargets.has(recordIndex))) throw Error("configuration-batch-oid-plan-invalid");
+    for (const [recordIndex, record2] of created.entries()) if (record2.OID !== void 0 && (!parseFeatureOid(record2.OID) || !resolvedTargets.has(recordIndex))) throw Error("configuration-batch-oid-plan-invalid");
   }
-  const surviving = existing.filter((record) => readableClassification(config, recordCategory(record)) && !removed.has(JSON.stringify([worldId(config, record.World), record.Class, record.ID]))).filter((record) => {
-    if (options.resolved) return !resolvedRemoved.has(record);
-    const update = writes.get(identity2(record));
-    if (update && existing.filter((row2) => identity2(row2) === identity2(record)).length !== 1) throw Error("configuration-record-id-ambiguous");
+  const surviving = existing.filter((record2) => readableClassification(config, recordCategory(record2)) && !removed.has(JSON.stringify([worldId(config, record2.World), record2.Class, record2.ID]))).filter((record2) => {
+    if (options.resolved) return !resolvedRemoved.has(record2);
+    const update = writes.get(identity2(record2));
+    if (update && existing.filter((row2) => identity2(row2) === identity2(record2)).length !== 1) throw Error("configuration-record-id-ambiguous");
     return !update;
   });
   const final = [...surviving, ...created];
   if (options.resolved) {
     const ids = /* @__PURE__ */ new Set();
-    for (const record of final) {
-      const key2 = identity2(record);
+    for (const record2 of final) {
+      const key2 = identity2(record2);
       if (ids.has(key2)) throw Error("configuration-batch-id-duplicate");
       ids.add(key2);
     }
@@ -32962,16 +33318,16 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   const relations = c26RelationIssues(config, final, "error");
   if (relations.some((issue2) => issue2.severity === "error")) throw Object.assign(Error("configuration-inheritance-relations-invalid"), { issues: relations });
   const demotedHosts = /* @__PURE__ */ new Set();
-  for (const [recordIndex, record] of created.entries()) {
-    const category = recordCategory(record), key2 = identity2(record);
-    if (category.class !== "BUD" || category.kind !== "SUB" || category.skind !== "BUM" || geometryTypeFromFeatureType(record.Type) !== "Polygon") continue;
+  for (const [recordIndex, record2] of created.entries()) {
+    const category = recordCategory(record2), key2 = identity2(record2);
+    if (category.class !== "BUD" || category.kind !== "SUB" || category.skind !== "BUM" || geometryTypeFromFeatureType(record2.Type) !== "Polygon") continue;
     const matched = resolvedTargets.get(recordIndex);
     const prior = options.resolved ? matched ? [matched] : [] : existing.filter((row2) => identity2(row2) === key2);
     if (prior.length !== 1 || prior[0].Class !== "BUD" || geometryTypeFromFeatureType(prior[0].Type) !== "Polygon") continue;
     const before = resolveNodeFieldSettings(config, recordCategory(prior[0])).value.structure, after = resolveNodeFieldSettings(config, category).value.structure;
-    if (!before?.enabled || before.role !== "main" || !after?.enabled || after.role !== "member" || validateIncomingRecord(config, record, worldId(config, record.World)).length) continue;
+    if (!before?.enabled || before.role !== "main" || !after?.enabled || after.role !== "member" || validateIncomingRecord(config, record2, worldId(config, record2.World)).length) continue;
     try {
-      assertStructureTargets(config, [record], final.filter((row2) => row2 !== record));
+      assertStructureTargets(config, [record2], final.filter((row2) => row2 !== record2));
       demotedHosts.add(key2);
     } catch {
     }
@@ -32980,28 +33336,34 @@ function validateIncomingBatch(config, created, existing, deletes = [], options 
   if (businessJsonIssues.length) throw Object.assign(Error("configuration-batch-business-json-invalid: " + businessJsonIssues.slice(0, 5).map((issue2) => issue2.path + " \xB7 " + issue2.message).join(" / ")), { issues: businessJsonIssues });
   if (options.checkAffectedStructures) {
     const touched = /* @__PURE__ */ new Set([...writes.keys(), ...Array.from(resolvedRemoved, identity2), ...deletes.map((item) => `${item.worldId}:${item.featureId}`)]);
-    const issues = final.flatMap((record) => {
-      const role = resolveNodeFieldSettings(config, recordCategory(record)).value.structure;
+    const issues = final.flatMap((record2) => {
+      const role = resolveNodeFieldSettings(config, recordCategory(record2)).value.structure;
       if (!role?.enabled || role.role !== "member") return [];
-      const target = role.hostField ? readRecordPath(record, role.hostField) : void 0;
+      const target = role.hostField ? readRecordPath(record2, role.hostField) : void 0;
       const targetId = typeof target === "string" ? target : void 0;
-      const world = worldId(config, record.World);
-      if (writes.get(identity2(record)) !== record && !touched.has(`${world}:${targetId}`)) return [];
-      if (writes.get(identity2(record)) !== record && demotedHosts.has(`${world}:${targetId}`)) return [];
+      const world = worldId(config, record2.World);
+      if (writes.get(identity2(record2)) !== record2 && !touched.has(`${world}:${targetId}`)) return [];
+      if (writes.get(identity2(record2)) !== record2 && demotedHosts.has(`${world}:${targetId}`)) return [];
       try {
-        assertStructureTargets(config, [record], final.filter((row2) => row2 !== record));
+        assertStructureTargets(config, [record2], final.filter((row2) => row2 !== record2));
         return [];
       } catch (error) {
-        return [{ message: error.message, worldId: world, targetId, businessKey: targetId, affectedFeatures: [{ id: String(record.ID) }] }];
+        return [{ message: error.message, worldId: world, targetId, businessKey: targetId, affectedFeatures: [{ id: String(record2.ID) }] }];
       }
     });
     if (issues.length) throw Object.assign(Error("configuration-batch-structure-invalid"), { issues });
   } else assertStructureTargets(config, created, surviving);
-  const touchedWorlds = /* @__PURE__ */ new Set([...created.map((record) => worldId(config, record.World)), ...deletes.map((row2) => row2.worldId), ...(options.resolved ?? []).map((row2) => row2.worldId)]);
+  const touchedWorlds = /* @__PURE__ */ new Set([...created.map((record2) => worldId(config, record2.World)), ...deletes.map((row2) => row2.worldId), ...(options.resolved ?? []).map((row2) => row2.worldId)]);
   const reviewWorlds = options.reviewTeleportWorlds === void 0 ? void 0 : new Set(options.reviewTeleportWorlds);
   if (reviewWorlds && (!Array.isArray(options.reviewTeleportWorlds) || reviewWorlds.size !== options.reviewTeleportWorlds.length || reviewWorlds.size !== touchedWorlds.size || [...touchedWorlds].some((world) => !reviewWorlds.has(world)))) throw Error("configuration-review-world-scope-invalid");
   const navigationIssues = validateNavigationRecords(config, final, Boolean(options.checkAffectedStructures || reviewWorlds)).filter((issue2) => issue2.severity === "error" && (!reviewWorlds || !issue2.path?.endsWith("/teleport") || reviewWorlds.has(issue2.worldId)));
   if (navigationIssues.length) throw Object.assign(Error("configuration-navigation-relations-invalid"), { issues: navigationIssues });
+}
+
+// scripts/config-tools/production-entry.ts
+var rulesVersion2 = "cairnmap-c28-production-1";
+async function validateConfigurationArchive2(bytes) {
+  return { ...await validateConfigurationArchive(bytes), rulesVersion: rulesVersion2 };
 }
 export {
   CONTRACT_CAPABILITIES,
@@ -33020,11 +33382,11 @@ export {
   rawFieldValue,
   resolveFeatureIdentity,
   resolveSourceClassification,
-  rulesVersion,
+  rulesVersion2 as rulesVersion,
   sourceClassificationClasses,
   validateBusinessJsonRecords,
   validateConfiguration,
-  validateConfigurationArchive,
+  validateConfigurationArchive2 as validateConfigurationArchive,
   validateIncomingBatch,
   validateIncomingRecord,
   validateMediaPolicy,

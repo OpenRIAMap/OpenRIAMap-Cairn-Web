@@ -28,6 +28,7 @@ export async function decodeVerifiedConfiguration(identity: ConfigurationIdentit
     if(error instanceof Error && error.message==='CONFIG_IDENTITY_MISMATCH')throw Error('正式配置与发布身份不一致。');
     throw error;
   }
+  if(Object.prototype.hasOwnProperty.call(config,'studioWorking'))throw Error('正式正文禁止内嵌编辑稿。');
   if (!receiptMatches(identity, receipt)) {
     const report = validateConfigPackage(config);
     if (!report.valid) throw Error('正式配置核验未通过：' + report.issues.filter(issue => issue.severity === 'error').slice(0, 4).map(issue => issue.message).join('；'));

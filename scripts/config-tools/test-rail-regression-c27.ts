@@ -18,9 +18,9 @@ import JSZip from 'jszip';
 
 const source=JSON.parse(fs.readFileSync('public/configuration/releases/2cf712ab843948a956f7b7fcfeef033fe64653a5fc22435ebe72364b63fdb92a/config.json','utf8'));
 const before=structuredClone(source),{config,report}=buildC27RailConfiguration(source);
-assert.deepEqual(JSON.parse(runtimeCapabilityBytes().toString()).configurationContracts,[26,27],'The deployed capability document must advertise both the current c27 app and existing c26 railway data');
+assert.deepEqual(JSON.parse(runtimeCapabilityBytes().toString()).configurationContracts,[26,27,28],'The local c28 reader retains c26 and c27 railway support');
 assert.deepEqual(source,before,'Candidate generation never mutates the production source');
-assert.equal(report.migratorVersion,'c27-1');assert.equal(validateConfigPackage(config).valid,true);
+assert.equal(config.contractRevision,27);assert.equal(report.migratorVersion,'c27-1');assert.equal(validateConfigPackage(config).valid,true);
 assert.deepEqual(config.nodes.filter(n=>n.path.class!=='RIL'),source.nodes.filter((n:any)=>n.path.class!=='RIL'));
 for(const prior of source.workflows.filter((w:any)=>w.editor?.enabled&&w.id!=='v3-editor-sta'))assert.deepEqual(config.workflows.find(w=>w.id===prior.id),prior,'Keep existing editing definitions: '+prior.id);
 for(const template of [source,config]){

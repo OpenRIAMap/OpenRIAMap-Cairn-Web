@@ -1,96 +1,125 @@
-// The RIA build owns adoption. Consumers verify a candidate and never repair it.
-import { build, version } from 'esbuild';
-import { createHash } from 'node:crypto';
-import { isBuiltin } from 'node:module';
-import { readFile, mkdir, writeFile, realpath } from 'node:fs/promises';
-import { relative, resolve, isAbsolute, sep, dirname } from 'node:path';
-import { pathToFileURL } from 'node:url';
+// RIA keeps two independently pinned graphs. No Git checkout, network, receiver
+// or writable production vendor is required by the production prebuild.
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {readFile, writeFile, mkdir, mkdtemp, realpath, rm} from 'node:fs/promises';
+import {resolve, dirname, join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {assemble as buildCurrent} from './c28-validation.mjs';
 
-const root = resolve(import.meta.dirname, '../..');
-const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const json = obj => Buffer.from(JSON.stringify(obj, null, 2) + '\n');
-const lf = text => text.replaceAll('\r\n', '\n');
-const normalized = async path => lf(await readFile(resolve(root, path), 'utf8'));
-const auditPath = 'src/core/audit/contributionContract.mjs';
-const entry = 'scripts/config-tools/server-validation-entry.ts';
-const specPath = 'scripts/ria/validation.lock.json';
-const fail = message => { throw Error('RIA validation: ' + message); };
+const root = resolve(import.meta.dirname,'../..');
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const releaseKey = 'ria-validation.json';
+const manifestKey = 'configuration-r11/manifest.json';
+const productionPin = '5129633c7fabae036f9c19179ea8474ba7a3ae4e547ffbc5f0e4cabe7ff61b68';
+const candidatePin = '6fd664c87ca81da773b8fe25235ed7ebc2a6623f50ecf1b86046980c58e797da';
+const read = async key => {
+  const file = join(root,key);
+  assert.equal(await realpath(file),file,'redirected RIA input '+key);
+  return readFile(file);
+};
+const lf = async key => (await read(key)).toString().replaceAll('\r\n','\n');
+const match = (bytes,pin,name) => {
+  assert.equal(sha(bytes),pin,'RIA identity mismatch '+name);
+  return bytes;
+};
 
-async function source(path) {
-  const file = resolve(root, path);
-  const local = relative(root, await realpath(file));
-  if (local.split(sep).includes('..') || isAbsolute(local) || local.split(sep).join('/') !== path)
-    fail('input outside the pinned source tree: ' + path);
-  return normalized(path);
+// The five archived inputs are data, not a second source of Core edits.
+// Execute only the exact original assembler bound by the production release.
+// Its real esbuild output, original LF sources and project pins must all match.
+async function rebuildOriginal() {
+  const old = JSON.parse(match(await read('scripts/ria/frozen/'+releaseKey),productionPin,releaseKey));
+  const manifest = JSON.parse(match(await read('scripts/ria/frozen/manifest.json'),old.validator.manifestSha256,manifestKey));
+  const snapshot = JSON.parse(await lf('scripts/ria/frozen/c27-inputs.json'));
+  const assembler = match(await lf('scripts/ria/frozen/c27-assembler.mjs.txt'),
+    old.build.assemblerSha256,'c27 assembler');
+  const lock = match(await lf('scripts/ria/validation.lock.json'),old.build.adoptionSha256,'c27 lock');
+  assert.equal(Object.keys(manifest.sources).length,old.build.inputCount);
+  assert.deepEqual(Object.keys(snapshot).sort(),[
+    'scripts/config-tools/server-validation-entry.ts','src/configStudio/native-contract-schema.generated.json',
+    'src/configStudio/nativeArchive.ts','src/configStudio/nativeContractValidation.ts','src/core/foundation/contract.ts'
+  ]);
+  const tmp = await mkdtemp(join(root,'.ria-c27-'));
+  const write = async (key,bytes) => {
+    const file = join(tmp,key);
+    await mkdir(dirname(file),{recursive:true});
+    await writeFile(file,bytes,{flag:'wx'});
+  };
+  try {
+    const packages = new Set();
+    for (const [key,pin] of Object.entries(manifest.sources)) {
+      const bytes = Object.hasOwn(snapshot,key) ? snapshot[key] : await lf(key);
+      match(bytes,pin,key);
+      await write(key,bytes);
+      if (key.startsWith('node_modules/')) packages.add(key.split('/')[1]);
+    }
+    for (const pkg of packages) {
+      const name = 'node_modules/'+pkg+'/package.json';
+      await write(name,await read(name));
+    }
+    for (const key of ['package.json','package-lock.json','tsconfig.json','tsconfig.app.json','tsconfig.node.json'])
+      await write(key,await read(key));
+    await write('scripts/ria/validation.lock.json',lock);
+    const entry = 'scripts/ria/assemble-validation.mjs';
+    await write(entry,assembler);
+    const original = await import(pathToFileURL(join(tmp,entry)));
+    const files = await original.assemble();
+    match(files.get(releaseKey),productionPin,'rebuilt c27');
+    return files;
+  } finally {
+    await rm(tmp,{recursive:true,force:true,maxRetries:3});
+  }
+}
+
+export function verifyPair(production,current) {
+  match(production.get(releaseKey),productionPin,'c27');
+  match(current.get(releaseKey),candidatePin,'c28');
+  const old = JSON.parse(production.get(releaseKey));
+  const next = JSON.parse(current.get(releaseKey));
+  assert.equal(next.previousRelease,productionPin);
+  assert.equal(next.scope,'s13-link-local');
+  assert.deepEqual(next.projectInputs,old.projectInputs);
+  assert.equal(next.projectId,old.projectId);
+  assert.deepEqual(next.audit,old.audit);
+  assert.equal(next.build.lockSha256,old.build.lockSha256);
+  assert.equal(old.validator.rulesVersion,'cairnmap-c27-production-5');
+  assert.equal(next.validator.rulesVersion,'cairnmap-c28-candidate-1');
+  for (const [files,r] of [[production,old],[current,next]]) {
+    assert.equal(files.size,5);
+    for (const [file,manifest,pin] of [['configuration-r11/r11-validation.mjs',manifestKey,r.validator],
+      ['contribution-audit/contributionContract.mjs','contribution-audit/manifest.json',r.audit]]) {
+      match(files.get(file),pin.sha256,file);
+      const m=JSON.parse(match(files.get(manifest),pin.manifestSha256,manifest));
+      assert.equal(m.sha256,pin.sha256);
+      assert.equal(m.rulesVersion,pin.rulesVersion);
+    }
+  }
+}
+
+export async function paired() {
+  const production = await rebuildOriginal();
+  const current = await buildCurrent();
+  verifyPair(production,current);
+  return {production,current};
 }
 
 export async function assemble() {
-  const lockText = await normalized(specPath);
-  const lock = JSON.parse(lockText);
-  if (lock.projectId !== 'openriamap-ria' || lock.esbuild !== version ||
-      !/^[0-9a-f]{40}$/.test(lock.sourceCommit) || digest(await normalized('package-lock.json')) !== lock.lockSha256)
-    fail('unverified project, internal snapshot or toolchain');
-
-  // Inject these four inputs into the existing RIA entry instead of looking up
-  // a live project, the current configuration, or a user's local overrides.
-  const inputs = new Map();
-  for (const [key, pin] of Object.entries(lock.projectInputs)) {
-    const body = await readFile(resolve(root, pin.path));
-    if (digest(body) !== pin.sha256) fail('project input mismatch: ' + key);
-    inputs.set(resolve(root, pin.path), body);
-  }
-  const result = await build({
-    absWorkingDir: root, entryPoints: [entry], outfile: 'r11-validation.mjs',
-    write: false, bundle: true, preserveSymlinks: true, format: 'esm',
-    platform: 'node', target: 'node20', packages: 'bundle',
-    alias: { '@': resolve(root, 'src') }, metafile: true,
-    plugins: [{ name: 'ria-inputs', setup(builder) {
-      builder.onResolve({ filter: /^(react|react-dom|leaflet|zustand)(\/|$)/ }, ({path}) => fail('browser dependency ' + path));
-      builder.onLoad({ filter: /\.json$/ }, ({path}) => {
-        if (inputs.has(path)) return { contents: inputs.get(path), loader: 'json' };
-      });
-    }}],
-  });
-  const outputs = Object.values(result.metafile.outputs);
-  if (outputs.length !== 1 || result.warnings.length || outputs[0].imports.some(x => !isBuiltin(x.path)))
-    fail('unresolved dependency or unexpected output');
-  const sources = {};
-  for (const name of Object.keys(result.metafile.inputs).sort()) {
-    const path = name.replaceAll('\\', '/');
-    sources[path] = digest(await source(path));
-  }
-  if (inputs.size !== 4 || Object.values(lock.projectInputs).some(pin => sources[pin.path] !== pin.sha256))
-    fail('project inputs missing from graph');
-  const core = Object.fromEntries(Object.entries(sources).filter(([p]) => p.startsWith('src/core/')));
-  const coreSha256 = digest(json(core));
-  const body = Buffer.from(result.outputFiles[0].contents);
-  const manifest = json({ schemaVersion:'cairnmap.validation-kernel.v1', rulesVersion:lock.rulesVersion,
-    sha256:digest(body), sourceTextEol:'LF', sources });
-  if (coreSha256 !== lock.coreSha256 || digest(manifest) !== lock.manifestSha256)
-    fail('candidate differs from the RIA adoption lock: ' + digest(manifest));
-  const audit = Buffer.from(await source(auditPath));
-  if (digest(audit) !== sources[auditPath]) fail('unbound contribution audit');
-  const auditManifest = json({ schemaVersion:'ria-contribution-audit-source.v1', rulesVersion:lock.auditRulesVersion,
-    source:'OpenRIAMap-Cairn-Web/' + auditPath, sha256:digest(audit) });
-  if (digest(auditManifest) !== lock.auditManifestSha256) fail('audit manifest mismatch');
-
-  // A separate release record avoids including the manifest's hash in itself.
-  const release = json({
-    schemaVersion:'ria.validation-release.v1', projectId:lock.projectId,
-    core:{ kind:'internal-web', sourceCommit:lock.sourceCommit, inputs:core, sha256:coreSha256 },
-    projectInputs:lock.projectInputs,
-    build:{ entry, lockSha256:lock.lockSha256, adoptionSha256:digest(lockText),
-      assemblerSha256:digest(await normalized('scripts/ria/assemble-validation.mjs')),
-      esbuild:version, target:'node20', inputCount:Object.keys(sources).length },
-    validator:{ rulesVersion:lock.rulesVersion, sha256:digest(body), manifestSha256:digest(manifest) },
-    audit:{ rulesVersion:lock.auditRulesVersion, sha256:digest(audit), manifestSha256:digest(auditManifest) },
-  });
-  return new Map([
-    ['configuration-r11/r11-validation.mjs',body], ['configuration-r11/manifest.json',manifest],
-    ['contribution-audit/contributionContract.mjs',audit], ['contribution-audit/manifest.json',auditManifest],
-    ['ria-validation.json',release],
-  ]);
+  const {production,current} = await paired();
+  const {assemble:buildIntegrated} = await import('./production.mjs');
+  const files = await buildIntegrated();
+  const value = JSON.parse(match(files.get(releaseKey),'01ee0e338665c0fdc99a4749c5bd04aa8c7a0081d5b6138009c2f250f7ae4838','integrated RIA'));
+  assert.equal(value.scope,'ria-integrated');
+  assert.equal(value.previousRelease,productionPin);
+  assert.equal(value.validator.rulesVersion,'cairnmap-c28-production-1');
+  const local = JSON.parse(current.get(releaseKey));
+  assert.deepEqual(value.core,local.core);
+  assert.deepEqual(value.projectInputs,local.projectInputs);
+  assert.deepEqual(value.audit,JSON.parse(production.get(releaseKey)).audit);
+  return files;
 }
+const auditPath = 'src/core/audit/contributionContract.mjs';
+const digest = sha;
+const fail = message => { throw Error('RIA validation: ' + message); };
 
 export async function checkWeb() {
   const files = await assemble();

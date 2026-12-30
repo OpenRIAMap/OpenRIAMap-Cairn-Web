@@ -12,7 +12,8 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
   assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')).map(x=>x.path)).size,44);
-  const original=actual.coverage.filter(x=>!['test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation'].includes(x.testId));
+  assert.equal(actual.coverage.filter(x=>x.testId==='test-native-c28').length,1);
+  const original=actual.coverage.filter(x=>!['test-native-c28','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
   assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
     ['scripts/config-tools/test-core-configuration.ts']);
@@ -26,7 +27,14 @@ test('real registry has complete immutable baseline coverage and distinct canoni
     ['scripts/config-tools/test-core-navigation.ts']);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-studio-core').map(x=>x.path),['scripts/config-tools/test-studio-core.ts']);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-ria-validation').map(x=>x.path),['scripts/config-tools/test-ria-validation.ts']);
-  for(const path of ['scripts/ria/validation.lock.json','scripts/ria/assemble-validation.mjs','src/hosts/ria/validation.ts','scripts/config-tools/test-ria-validation.ts','src/core/audit/contributionContract.mjs','src/studioCore/model.ts','src/hosts/ria/studioFiles.ts','scripts/config-tools/test-studio-core.ts','src/core/navigation/index.ts','src/hosts/ria/navigation.ts','scripts/config-tools/test-core-navigation.ts','src/core/display/solver.ts','src/hosts/ria/display.ts','scripts/config-tools/test-core-display.ts','src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
+  assert.deepEqual(actual.coverage.filter(x=>['core-boundaries','core-isolated-consumer'].includes(x.testId)).map(x=>x.path),
+    ['scripts/ci/core-boundary.test.mjs','scripts/ci/core-consumer.test.mjs']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='core-fixed-candidate').map(x=>x.path),
+    ['scripts/ci/candidate/sync.test.mjs']);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='ria-fixed-trial').map(x=>x.path),
+    ['scripts/ria/trial/trial.test.mjs']);
+  for(const path of ['scripts/ria/trial/adapter.mjs','scripts/ria/trial/release.lock.json','scripts/ci/candidate/sync.mjs','scripts/ci/candidate/verify.mjs','packages/core/display/index.ts','packages/studio-core/index.ts','.cairn/core-inputs.json',
+    '.cairn/core-ownership.json','scripts/ci/core-consumer.test.mjs','scripts/ci/core-host.cjs','scripts/ria/validation.lock.json','scripts/ria/assemble-validation.mjs','src/hosts/ria/validation.ts','scripts/config-tools/test-ria-validation.ts','src/core/audit/contributionContract.mjs','src/studioCore/model.ts','src/hosts/ria/studioFiles.ts','scripts/config-tools/test-studio-core.ts','src/core/navigation/index.ts','src/hosts/ria/navigation.ts','scripts/config-tools/test-core-navigation.ts','src/core/display/solver.ts','src/hosts/ria/display.ts','scripts/config-tools/test-core-display.ts','src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
     const plan=select(actual,[{status:'M',path}]);
     assert.equal(plan.tests.length,actual.tests.length);
   }
@@ -77,4 +85,14 @@ test('mixed historical source coverage follows its actual runtime modules',()=>{
  for(const source of ['scripts/config-tools/test-layout-performance.ts','scripts/config-tools/test-c24.ts','scripts/config-tools/test-c25-typography.ts']){
   assert(selected.tests.includes(actual.tests.find(t=>t.sourcePath===source).id),source+' must follow rendering changes');
  }
+});
+
+test('integrated Web grant cannot authorize another owner, inventory or distribution',async()=>{
+ const {authorize}=await import('./integrated-trust.mjs');
+ const [approval,state,inputs]=['ria-integrated','core-ownership','core-inputs'].map(k=>fs.readFileSync('.cairn/'+k+'.json','utf8').replaceAll('\r\n','\n'));
+ const repo=JSON.parse(state).repository;
+ authorize(approval,repo,state,inputs);
+ for(const args of [[approval.replace('false','true'),repo,state,inputs],[approval,repo+'/fork',state,inputs],
+   [approval,repo,state.replace('web-0003','web-0004'),inputs],[approval,repo,state,inputs+' ']])
+   assert.throws(()=>authorize(...args),/unapproved/);
 });

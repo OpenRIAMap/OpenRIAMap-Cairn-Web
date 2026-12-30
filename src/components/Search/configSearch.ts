@@ -1,3 +1,4 @@
+import {preparedSearch} from '../../hosts/ria/browseIndex';
 import type {CategorySearch,ConfigPackageV3} from '../../configStudio/types';
 import type {FeatureRecord} from '../Rules/rendering/renderPrimitives';
 import {resolveNodeFieldSettings} from '../../configStudio/nodeFieldSettings';
@@ -18,6 +19,11 @@ export function categorySearchIndex(config:ConfigPackageV3,records:FeatureRecord
     if(record.featureInfo?.__disabled||(record.meta as unknown as {disabled?:boolean}).disabled)continue;
     const id=recordId(record),key=`${recordWorld(record)}/${id}`;
     if(id){const matches=result.ids.get(key)??[];matches.push(record);result.ids.set(key,matches);}
+    const prepared=preparedSearch(record.featureInfo);
+    if(prepared){
+      const entry={record,order,hay:prepared.hay,search:prepared.search,priority:prepared.priority};
+      result.entries.push(entry);result.byRecord.set(record,entry);continue;
+    }
     const path=recordPath(record),search=resolveNodeFieldSettings(config,path).value.search??defaultSearch;
     if(!search.enabled)continue;
     const name=getRuleDisplayName(record),fields=resolveEffectiveFields(config,path);
