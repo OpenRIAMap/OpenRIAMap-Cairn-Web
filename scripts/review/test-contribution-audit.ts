@@ -18,3 +18,11 @@ for(const operation of ['contribution-audit-query','contribution-audit-detail','
   assert.throws(()=>normalizeReviewControlRequest({operation,query:{cosKey:'secret'}},{principalId:'actual'}),/invalid-review-query/);
 }
 console.log('Contribution audit Web package generation, full error report, neutral boundary and protected Broker: PASS');
+
+import {auditCompleteness} from '../../src/components/Review/auditCompleteness';
+for(let mask=0;mask<32;mask++){
+  const page={nextCursor:mask&1?null:'page-2',readComplete:Boolean(mask&2),historyCovered:Boolean(mask&4),
+    priceComplete:Boolean(mask&8),complete:Boolean(mask&16)};
+  assert.equal(auditCompleteness(page).estimate,mask===31,JSON.stringify(page));
+}
+assert.equal(auditCompleteness({nextCursor:null,complete:true}).estimate,false);

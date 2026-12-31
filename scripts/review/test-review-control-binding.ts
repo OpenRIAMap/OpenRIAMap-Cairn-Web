@@ -47,3 +47,46 @@ if (submissionCalls.length !== 8 || submissionCalls.some((call) => call.url !== 
 if (!String(submissionCalls[1].init?.body).includes('"operation":"approve"')) throw new Error('submission action mapping failed');
 if (!String(submissionCalls[2].init?.body).includes('"limit":10')) throw new Error('release feed limit must be clamped to Dispatcher range');
 console.log('Review submission control binding test: PASS');
+
+import assert from 'node:assert/strict';
+import {queryPublication,sanitizePublication,savePublication,pendingPublication,loadPublication,forgetPublication,
+  type OriginalPublication} from '../../src/components/Review/releaseLookup';
+import {isReviewWrite} from '../../src/feedback/network';
+import type {ReviewReleaseControlPort} from '../../src/components/Review/contracts';
+{
+  const actor={principalId:'me',roles:['maintainer']};
+  const request={requestId:'first-001',idempotencyKey:'key-001',correlationId:'cid-1',action:'publish' as const,
+    occurredAt:new Date().toISOString(),expectedStateVersion:0,actor,submissionId:'item',targetRevisionId:'revision'};
+  const attempt:OriginalPublication={scope:'board-7',started:Date.now(),command:{operation:'publish-precheck',
+    request,precheckProtocol:'pending-v2',selectedSubmissionIds:['item'],expectedBoardVersion:7}};
+  const storage=new Map<string,string>();
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
+    setItem:(k:string,v:string)=>storage.set(k,v),getItem:(k:string)=>storage.get(k),removeItem:(k:string)=>storage.delete(k)}});
+  savePublication({...attempt,command:{...attempt.command,request:{...request,secret:'forbidden'} as typeof request}});
+  assert(!JSON.stringify([...storage]).includes('forbidden'));
+  assert.equal(loadPublication('other'),undefined);assert.equal(loadPublication('me')?.scope,'board-7');
+  assert(!sanitizePublication(attempt,'me',attempt.started+86400001));
+  assert(!pendingPublication(attempt,{status:409,code:'conflict'}));
+  const deliveryId='cd0c3aa6-81d2-4d45-91b3-e582bb0a53b8';
+  const pending=pendingPublication(attempt,{status:503,code:'dispatcher-command-pending',deliveryId})!;
+  assert.equal(pending.deliveryId,deliveryId);
+  assert.equal(isReviewWrite('release-lookup'),false);
+  const signal=new AbortController().signal;
+  const records:unknown[]=[];
+  const svc=createRiaReviewSubmissionAdapter(async(_url,init)=>{
+    records.push(JSON.parse(String(init?.body)));
+    return Response.json({state:'unknown',operation:attempt.command.operation,requestId:request.requestId});
+  });
+  assert.equal((await queryPublication(svc,actor,pending,signal)).state,'unknown');
+  assert.deepEqual(records,[{operation:'release-lookup',deliveryId,original:attempt.command}]);
+  const older={getReleaseGate:async()=>({attemptId:null,gateVersion:4,state:'idle'})} as ReviewReleaseControlPort;
+  assert.equal((await queryPublication(older,actor,pending,signal)).state,'unknown');
+  for(const patch of [{requestId:'another'},{state:'report'},{state:'progress'}]){
+    const invalid={...older,lookupPublication:async()=>({operation:attempt.command.operation,requestId:request.requestId,state:'unknown',...patch})} as ReviewReleaseControlPort;
+    assert.equal((await queryPublication(invalid,actor,pending,signal)).state,'conflict');
+  }
+  forgetPublication(pending);assert.equal(loadPublication('me'),undefined);
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,get(){throw Error('unavailable');}});
+  assert(savePublication(attempt));assert.equal(loadPublication('me'),undefined);
+  Reflect.deleteProperty(globalThis,'sessionStorage');
+}

@@ -11,6 +11,7 @@ import {
   type ReviewArchiveReconciliationProgress,
   type ReviewPackagePrecheckReport,
   type ReviewPackageRevision,
+  type PublicationLookup,
   type ReviewReleaseConfirmationRequest,
   type ReviewReleaseControlPort,
   type ReviewReleaseControlReport,
@@ -75,18 +76,21 @@ async function requestControl<T>(fetcher: ReviewWorkflowFetch, body: Record<stri
     payload = await response.json();
   } catch (cause) {
     if(signal?.aborted||(cause as Error)?.name==='AbortError')throw cause;
-    throw new ReviewOperationError({
+    throw Object.assign(new ReviewOperationError({
       code: 'review-control-invalid-response',
       message: diagnosticError('review',response,null,write,(cause as Error)?.name==='TimeoutError'?'timeout':(cause as Error)?.name==='SyntaxError'?'parse':'body').message,
       retryable: !write && response.status >= 500,
-    });
+    }),{status:response.status,uncertain:write});
   }
   if (!response.ok) {
     const problem=operationError(payload,response.status);
     const info=diagnosticError('review',response,payload,write);
     if(response.status>=500||response.status===423||info.uncertain)problem.message=info.message;
     else if((payload as {diagnosticId?:string})?.diagnosticId)problem.message+=' · '+info.message;
-    if(write)Object.assign(problem,{retryable:false});
+    const deliveryId=(payload as {deliveryId?:unknown})?.deliveryId;
+    Object.assign(problem,{status:response.status,diagnostic:info.diagnostic,uncertain:info.uncertain,
+      ...(write?{retryable:false}:{}),
+      ...(typeof deliveryId==='string'&&/^[a-f0-9-]{36}$/.test(deliveryId)?{deliveryId}:{})});
     throw problem;
   }
   return payload as T;
@@ -200,6 +204,8 @@ export function createRiaReviewSubmissionAdapter(fetcher: ReviewWorkflowFetch = 
     }),
     precheckFailedRecovery: (selectedSubmissionIds:string[], _actor:ReviewAuthorizationContext,originReleaseHints?:import('./contracts').ReviewRecoveryOriginHint[])=>requestControl<ReviewFailedRecoveryReport>(fetcher,{operation:'failed-recovery-precheck',selectedSubmissionIds,originReleaseHints}),
     confirmFailedRecovery: (requestId:string,candidates:ReviewFailedRecoveryCandidate[],_actor:ReviewAuthorizationContext)=>requestControl<ReviewFailedRecoveryResult>(fetcher,{operation:'failed-recovery-confirm',request:{requestId},candidates}),
+    lookupPublication: (original,deliveryId,signal) => requestControl<PublicationLookup>(
+      fetcher,{operation:'release-lookup',original,deliveryId},signal),
     getReleaseGate: async (_actor: ReviewAuthorizationContext) => normalizeGate(await requestControl<ReviewReleaseGateSnapshot | null>(fetcher, { operation: 'release-gate' })),
     runReleasePrecheck: (request: ReviewReleaseControlRequest, _actor: ReviewAuthorizationContext) => requestControl<ReviewReleaseControlReport>(fetcher, {
       operation: 'publish-precheck',

@@ -572,7 +572,7 @@ export function SettingsPanel({ onClose, guardConfigurationChange, onOpenConfigS
           {projectAssetsEnabled() ? <SettingsSection title={webMessage('web.SettingsPanel.c3001beb0f69')} icon={Layers} grouped={false}><ConfigurationSourceSettings formal={formalConfiguration} guardConfigurationChange={guardConfigurationChange}/></SettingsSection> : null}
         </SettingsDisclosure>:null}
         {dataSource.worldId&&canUseDataSync(versionSession,dataSource.worldId)?<SettingsDisclosure title={webMessage('web.SettingsPanel.8dd597bd5d21')} icon={ShieldCheck}><SettingsSection title={webMessage('web.SettingsPanel.8dd597bd5d21')} icon={ShieldCheck}><UploadLock key={'lock-'+versionSession.principalId+sourceScope} worldId={dataSource.worldId} onDenied={()=>setVersionSession({status:'anonymous'})}/>
-            <GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope])} worldId={dataSource.worldId} canConfigure onDenied={()=>setVersionSession({status:'anonymous'})}/>
+            <GitHubDataSyncSettings key={JSON.stringify([versionSession.principalId,versionSession.roles,sourceScope,dataSource.worldId])} worldId={dataSource.worldId} canConfigure onDenied={()=>setVersionSession({status:'anonymous'})}/>
             {projectAssetsEnabled()?<GalleryMaintenance worldId={dataSource.worldId}/>:null}</SettingsSection></SettingsDisclosure>:null}
       </div>
     </AppCard>

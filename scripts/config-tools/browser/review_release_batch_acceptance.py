@@ -13,6 +13,10 @@ for scenario in ('duplicate', 'write-delete', 'reselect'):
     b.wait("document.body.innerText.includes('Release batch B.zip')")
     b.click('全选可发布包')
     b.click('发布前检查')
+    if scenario != 'duplicate':
+        b.wait("Boolean(document.querySelector('[data-publication-status=continue]'))")
+        assert b.evaluate("publicationCounts.writes===1 && publicationCounts.lookups===1")
+        b.click('继续预检')
     b.wait("document.body.innerText.includes('ZTEST') && document.body.innerText.includes('revision-a') && document.body.innerText.includes('revision-b')")
     publish = "[...document.querySelectorAll('button')].find(el=>el.textContent.trim()==='发布')"
     if scenario == 'duplicate':
@@ -38,6 +42,40 @@ for scenario in ('duplicate', 'write-delete', 'reselect'):
         b.wait("document.body.innerText.includes('发布前检查通过。')")
         assert not b.evaluate(publish + '.disabled')
     checks.append(scenario)
+
+for reload_after_timeout in (False, True):
+    b.call('Page.navigate', {'url': APP_URL + '/scripts/browser/fixtures/review-release-batch.html?scenario=delayed'})
+    b.wait("document.body.innerText.includes('Release batch B.zip')")
+    b.click('全选可发布包')
+    b.click('发布前检查')
+    b.wait("Boolean(document.querySelector('[data-publication-status=checking]'))")
+    assert b.evaluate("publicationCounts.writes===1")
+    if reload_after_timeout:
+        b.call('Page.reload')
+    b.wait("document.body.innerText.includes('已找回原检查报告')")
+    assert not b.evaluate(publish + '.disabled')
+    assert b.evaluate("publicationCounts.writes")==int(not reload_after_timeout)
+    b.click('发布')
+    b.click('确认发布')
+    b.wait("document.body.innerText.includes('发布 ID：review-progress-fixture')")
+    assert b.evaluate("publicationCounts.confirms===1 && publicationCounts.lookups>=2")
+    assert b.evaluate("document.querySelector('[data-publication-history]').textContent.includes('14290496-881b-4145-b53d-b8a57f0b15b9')")
+    assert not b.evaluate("document.body.innerText.includes('发布未进入执行队列')")
+    checks.append('reopen' if reload_after_timeout else 'slow')
+    b.screenshot('review-original-'+checks[-1]+'.png')
+
+b.call('Page.navigate', {'url': APP_URL + '/scripts/browser/fixtures/review-release-batch.html?scenario=expiry'})
+b.wait("document.body.innerText.includes('Release batch B.zip')")
+b.click('全选可发布包')
+b.click('发布前检查')
+b.wait("Boolean(document.querySelector('[data-release-expiry]'))")
+b.click('发布')
+confirm="[...document.querySelectorAll('button')].find(el=>el.textContent.trim()==='确认发布')"
+b.wait("!!("+confirm+") && !"+confirm+".disabled")
+b.wait(confirm+".disabled",7)
+b.evaluate(confirm+".click()")
+assert b.evaluate('publicationCounts.confirms===0')
+checks.append('expiry-while-confirming')
 
 for scenario in ('progress-reason', 'progress-unknown', 'progress-legacy', 'progress-running'):
     b.call('Page.navigate', {'url': APP_URL + '/scripts/browser/fixtures/review-release-batch.html?scenario=' + scenario})

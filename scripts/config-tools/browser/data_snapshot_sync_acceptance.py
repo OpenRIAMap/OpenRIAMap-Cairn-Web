@@ -97,6 +97,26 @@ assert not b.evaluate("document.body.innerText.includes('解除该等待项')")
 assert not b.errors,b.errors
 checks.append({'scenario':'ordered-mirror','manualClearBlocked':True})
 b.call('Page.close');b.ws.close()
+for kind,diagnostic in [('502','c73c44c5'),('35','b649815b'),('429','c73c44c5'),('403',None)]:
+ b=page('scenario=refresh&phase='+kind)
+ b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")
+ b.click('管理员设置');b.click('GitHub 数据镜像');b.click('查看与请求同步')
+ b.wait("Boolean(document.querySelector('[data-sync-last-read]'))")
+ if kind=='403':
+  b.wait("!document.querySelector('[data-sync-last-read]')",18)
+ else:
+  b.wait("Boolean(document.querySelector('[data-sync-read-warning]'))",18)
+  assert b.evaluate("document.body.innerText.includes('当前执行与排队')")
+  if kind=='429':
+   time.sleep(5.5)
+   assert b.evaluate("window.dataSyncFixture.calls.length===2")
+  else:
+   b.wait("!document.querySelector('[data-sync-read-warning]')",18)
+   assert b.evaluate("document.querySelector('[data-sync-read-history]').textContent.includes('"+diagnostic+"')")
+   b.screenshot('mirror-recovered-'+kind+'.png')
+ assert b.evaluate("window.dataSyncFixture.calls.every(row=>row.request.action==='inspect')")
+ checks.append({'scenario':kind,'isolatedReadsOnly':True})
+ b.call('Page.close');b.ws.close()
 for scenario in ['maintainer','lost','disabled']:
  b=page('scenario='+scenario)
  b.wait("[...document.querySelectorAll('summary')].some(e=>e.textContent.includes('GitHub 数据镜像'))")

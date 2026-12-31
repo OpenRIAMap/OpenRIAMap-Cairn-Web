@@ -155,3 +155,24 @@ console.log('Network stages, transport causes, HTTP codes, JSON safety and log c
     assert.ok(traces.some(row=>JSON.parse(row).retry));
   } finally {console.error=priorError;console.info=priorInfo;}
 }
+
+// M02 Only a normalized original and a locator are accepted. No caller-supplied key.
+const principal={principalId:'alice'};
+const originalCheck={operation:'publish-precheck',request:{...request,actor:principal,action:'publish'},
+  selectedSubmissionIds:['submission-1'],expectedBoardVersion:125,precheckProtocol:'pending-v2'};
+const traceId=crypto.randomUUID();
+const lookup={operation:'release-lookup',original:originalCheck,deliveryId:traceId};
+const resolvedLookup=normalizeReviewControlRequest(lookup,principal);
+assert.deepEqual(resolvedLookup.original,normalizeReviewControlRequest(originalCheck,principal));
+assert.deepEqual(resolvedLookup.actor,principal);
+for(const patch of [{deliveryId:'../../x'},{key:'private'},{diagnosticId:traceId},
+  {original:{...originalCheck,actor:principal}},{original:{operation:'status-save'}},{original:{...originalCheck,extra:2}}])
+  assert.throws(()=>normalizeReviewControlRequest({...lookup,...patch},principal),/invalid/);
+assert.throws(()=>normalizeReviewControlRequest(lookup,{principalId:'other'}),/invalid/);
+for(const deliveryId of [traceId,'path/elsewhere']){
+  let tries=0;
+  const res=await diagnosedJson('publish-confirm',async()=>{
+    ++tries;return Response.json({error:'dispatcher-command-pending',deliveryId},{status:503});
+  });
+  assert.equal(tries,1);assert.equal(res.payload.deliveryId,deliveryId===traceId?traceId:undefined);
+}

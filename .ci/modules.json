@@ -153,7 +153,8 @@
         "api/configuration.mjs",
         "api/review-control.mjs",
         "bounded-read-retry-no-write-replay",
-        "sync-original-id-inspect-and-retry"
+        "sync-original-id-inspect-and-retry",
+        "M02 read-only release lookup signature, request scope and delivery reference"
       ],
       "modules": [
         "review"
@@ -4442,7 +4443,9 @@
       "sourcePath": "scripts/review/test-contribution-audit.ts",
       "owner": "Web review",
       "covers": [
-        "scripts/review/test-contribution-audit.ts"
+        "scripts/review/test-contribution-audit.ts",
+        "src/components/Review/auditCompleteness.ts",
+        "src/components/Review/ContributionAuditPanel.tsx"
       ],
       "modules": [
         "capture",
@@ -4562,7 +4565,9 @@
       "sourcePath": "scripts/review/test-review-control-binding.ts",
       "owner": "Web review",
       "covers": [
-        "scripts/review/test-review-control-binding.ts"
+        "scripts/review/test-review-control-binding.ts",
+        "src/components/Review/releaseLookup.ts",
+        "M02 session scope, ordered reads and restoration"
       ],
       "modules": [
         "review"
@@ -5788,7 +5793,8 @@
       "owner": "Web contract-release",
       "covers": [
         "scripts/config-tools/browser/review_release_batch_acceptance.py",
-        "rebase progress reason and unknown-code fallback; legacy recheck and normal running display retained"
+        "rebase progress reason and unknown-code fallback; legacy recheck and normal running display retained",
+        "M02 slow precheck, read-only recovery, explicit continuation, no duplicate publication"
       ],
       "modules": [
         "review",
@@ -6170,7 +6176,9 @@
         "sync-recovery-states",
         "src/components/Settings/dataSnapshotSync.ts",
         "sync-admission-valid-sequence",
-        "browse-six-groups-complete-readback"
+        "browse-six-groups-complete-readback",
+        "src/components/Settings/syncObservation.ts",
+        "M03 task-specific read errors and out-of-order observations"
       ],
       "modules": [
         "review",
@@ -6213,7 +6221,8 @@
         "sync-reject-empty-accepted-reply",
         "sync-definitive-rejection-unblocks-actions",
         "lock-pending-do-not-repeat",
-        "lock-ordered-receipts-protected"
+        "lock-ordered-receipts-protected",
+        "M03 #34 #35 timeouts preserve snapshot, authentication, permissions and rate limits"
       ],
       "modules": [
         "review",
@@ -9254,6 +9263,14 @@
     {
       "path": "scripts/config-tools/browser/browse_mode_acceptance.py",
       "testId": "browse-mode-browser"
+    },
+    {
+      "path": "src/components/Review/auditCompleteness.ts",
+      "testId": "test-contribution-audit-f16eb3b1"
+    },
+    {
+      "path": "src/components/Review/ContributionAuditPanel.tsx",
+      "testId": "test-contribution-audit-f16eb3b1"
     }
   ],
   "exclusions": {

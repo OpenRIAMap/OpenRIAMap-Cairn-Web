@@ -1,3 +1,6 @@
+import {pendingPublication, loadPublication, type OriginalPublication} from './releaseLookup';
+import {useReleaseLookup} from './useReleaseLookup';
+import type {ReviewReleaseConfirmationRequest,ReviewReleaseControlRequest} from './contracts';
 import {BrowseProgress,rememberRelease,pendingBrowse} from './BrowseProgress';
 import {webMessage} from '../../i18n/web';
 import { FailedSubmissionRecovery } from './FailedSubmissionRecovery';
@@ -251,26 +254,65 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       setPackageReport(null);
     }
     priorDetailRevision.current={id:detail.submissionId,current:detail.currentRevisionId};
-  },[detail?.submissionId,detail?.currentRevisionId,detailOwnsActiveWorkspace,activeWorkspaceRevisionId]);
+  },[detail,detailOwnsActiveWorkspace,activeWorkspaceRevisionId]);
 
   const precheckGeneration=useRef(0);
-  const ongoingPrecheck=useRef<{key:string;request:Parameters<typeof releaseControl.runReleasePrecheck>[0]}>();
+  const hydratedActor=useRef<string>();
+  const [publicationReceipts,setPublicationReceipts]=useState<{
+    actor:string;request:string;diagnostic?:string;at:number;
+  }[]>([]);
+  const invalidatePrecheck=useCallback(()=>{precheckGeneration.current++;},[]);
   const selectionVersionKey=releasePrecheckScopeKey(selectedEntries,board?.boardVersion,actor.principalId)+JSON.stringify(selectedEntries.map(entry=>{const row=submissions.find(s=>s.submissionId===entry.submissionId);return [entry.submissionId,row?.currentRevisionId,row?.displayRevisionId,row?.stateVersion];}));
   const recoveryFinalizationPending=selectedEntries.some(entry=>submissions.some(row=>row.submissionId===entry.submissionId&&row.recovery?.finalizationState==='pending'));
   const recoveryNeedsSave=selectedEntries.some(entry=>{const item=submissions.find(row=>row.submissionId===entry.submissionId);return item&&recoveryNeedsSavedDecision(item,entry);});
-  const publishReady=!recoveryFinalizationPending&&!recoveryNeedsSave&&releasePrecheckCanPublish({dirty,currentKey:selectionVersionKey,reportKey:releaseReportKey,report:releaseReport,gate:releaseGate});
+  const lookup=useReleaseLookup(actor,releaseControl,(record,reply)=>{
+    if(['report','progress','failed','stale'].includes(reply.state)){
+      precheckGeneration.current++;
+      const item={actor:actor.principalId,request:record.command.request.requestId,
+        diagnostic:record.diagnosticId,at:Date.now()};
+      setPublicationReceipts(rows=>[item,...rows.filter(row=>row.request!==item.request)].slice(0,5));
+    }
+    if(reply.state==='report' && reply.result){
+      const cmd=record.command;
+      if(cmd.operation!=='publish-precheck')return;
+      setPrecheckScope({key:record.scope,packages:cmd.selectedSubmissionIds.map(submissionId=>({
+        submissionId,packageName:submissions.find(s=>s.submissionId===submissionId)?.packageName??submissionId}))});
+      setReleaseReport(reply.result);
+      setReleaseReportKey(record.scope);
+      setReleaseGate(normalizeGate(reply.result.gate));
+      setMessage(webMessage('web.publication.recovered'));
+    } else if(reply.state==='progress' && reply.release){
+      setReleaseGate(normalizeGate(reply.gate));
+      setActiveReleaseId(reply.release.releaseId);
+      setReleaseProgress(reply.release);
+      setMessage(webMessage('web.publication.accepted'));
+    } else if(reply.gate)setReleaseGate(reply.gate);
+  });
+  const {begin:beginLookup,clear:clearLookup,observe,view:original,blocksNew}=lookup;
+  const expiry=releaseGate?.state==='awaiting-confirmation'?releaseGate.leaseExpiresAt:undefined;
+  const [,refreshExpiry]=useState(0);
+  useEffect(()=>{
+    const remaining=Date.parse(expiry??'')-Date.now();
+    if(!Number.isFinite(remaining) || remaining<=0)return;
+    const timer=window.setTimeout(()=>refreshExpiry(n=>n+1),Math.min(remaining+1,2_147_483_647));
+    return ()=>window.clearTimeout(timer);
+  },[expiry]);
+  const publishReady=(!releaseGate?.owner || releaseGate.owner.principalId===actor.principalId) &&
+    (!releaseGate?.precheckReportSha256 || releaseGate.precheckReportSha256===releaseReport?.report?.reportSha256) &&
+    !original&&!recoveryFinalizationPending&&!recoveryNeedsSave&&releasePrecheckCanPublish({dirty,currentKey:selectionVersionKey,reportKey:releaseReportKey,report:releaseReport,gate:releaseGate});
   useEffect(()=>{
     // Only an identity/lifetime change ends this subscription. Checkboxes never do.
-    ongoingPrecheck.current=undefined;
+    setPendingConfirmation(null);setWriteDeleteAcknowledged(false);setReleaseGate(null);
+    setActiveReleaseId(null);setReleaseProgress(null);setPublicationReceipts([]);
     setPrecheckScope(null);
     setReleaseReport(null);
     setReleaseReportKey(undefined);
     setBusy(previous=>previous==='release-precheck'?null:previous);
-    return()=>{precheckGeneration.current++;};
-  },[actor.principalId]);
+    return invalidatePrecheck;
+  },[actor.principalId,invalidatePrecheck]);
 
   const afterFailedRecovery = async (ids:string[]) => {
-    precheckGeneration.current++; ongoingPrecheck.current=undefined;
+    precheckGeneration.current++;
     setReleaseReport(null);setPrecheckScope(null);setReleaseReportKey(undefined);
     const refreshed=await refreshList({preserveMessage:true,preserveDraft:draft.filter(row=>!ids.includes(row.submissionId))});
     if(!refreshed)throw Error(webMessage('web.ReviewStatusBoardPanel.1d6f10cd1622'));
@@ -330,7 +372,11 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       setBoard({ ...remoteBoard, entries: hydrated });
       const preserved = new Map(preserveDraft.map(entry=>[entry.submissionId,entry]));
       setDraft(hydrated.map(entry=>preserved.get(entry.submissionId)??entry));
-      setSelectedIds((previous) => new Set([...previous].filter((id) => items.some((item) => item.submissionId === id && !isHistoricalArchiveCandidate(item, hydrated.find((entry) => entry.submissionId === id))))));
+      const saved=hydratedActor.current!==currentActor.principalId?loadPublication(currentActor.principalId)?.command:undefined;
+      hydratedActor.current=currentActor.principalId;
+      const resume=saved?.operation==='publish-precheck' && saved.expectedBoardVersion===remoteBoard.boardVersion ?
+        saved.selectedSubmissionIds:undefined;
+      setSelectedIds((previous) => new Set([...(resume??previous)].filter((id) => items.some((item) => item.submissionId === id && !isHistoricalArchiveCandidate(item, hydrated.find((entry) => entry.submissionId === id))))));
       setHistoricalArchiveSelectedIds((previous) => new Set([...previous].filter((id) => items.some((item) => item.submissionId === id && isHistoricalArchiveCandidate(item, hydrated.find((entry) => entry.submissionId === id))))));
       setDetailId((previous) => previous && items.some((item) => item.submissionId === previous) ? previous : null);
       return true;
@@ -507,8 +553,8 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     });
   }, [actor, releaseControl]);
 
-  const releasePrecheck = useCallback(async () => {
-    if (!board || !selectedEntries.length) return;
+  const releasePrecheck = useCallback(async (resume?:OriginalPublication) => {
+    if (blocksNew || !board || !selectedEntries.length) return;
     if(recoveryFinalizationPending){setMessage(webMessage('web.ReviewStatusBoardPanel.3fd39d376198'));return;}
     if(recoveryNeedsSave){setMessage(webMessage('web.ReviewStatusBoardPanel.14f2c9dcbaee'));return;}
     if (dirty) {
@@ -525,17 +571,8 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     setReleaseReportKey(undefined);
     setMessage(null);
     setBusy('release-precheck');
+    let saved:OriginalPublication|undefined;
     try {
-      const sessionKey='cairnmap-review-precheck:'+actor.principalId;
-      if(!ongoingPrecheck.current)try{
-        const saved=JSON.parse(sessionStorage.getItem(sessionKey)??'null');
-        // Keep the idempotency identity saved by pages before scope canonicalization.
-        const legacyKey=selectedEntries.map(entry=>entry.submissionId+':'+entry.decisionRevisionId).join('|')+':'+board.boardVersion;
-        const ids=selectedEntries.map(entry=>entry.submissionId).sort();
-        const savedIds=saved?.request?.selectedSubmissionIds;
-        const sameIds=Array.isArray(savedIds)&&savedIds.length===ids.length&&[...savedIds].sort().every((id,index)=>id===ids[index]);
-        if((saved?.key===key||saved?.key===legacyKey)&&sameIds&&saved.request.expectedBoardVersion===board.boardVersion&&saved.savedAt>Date.now()-24*60*60*1000&&typeof saved.request?.request?.idempotencyKey==='string'&&saved.request.request.actor?.principalId===actor.principalId)ongoingPrecheck.current={key,request:saved.request};
-      }catch{/* Session storage is optional; server identity checks remain authoritative. */}
       const gate = normalizeGate(await releaseControl.getReleaseGate(actor));
       if(generation!==precheckGeneration.current)return;
       setReleaseGate(gate);
@@ -554,28 +591,38 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         }
         return;
       }
-      const request=ongoingPrecheck.current?.key===key?ongoingPrecheck.current.request:{precheckProtocol:'pending-v2' as const,replaceAttemptId:canReplace?gate.attemptId??undefined:undefined,selectedSubmissionIds:selectedEntries.map(entry=>entry.submissionId),expectedBoardVersion:board.boardVersion,request:{requestId:createId('release-precheck'),correlationId:createId('release-correlation'),idempotencyKey:createId('release-idempotency'),submissionId:owner.submissionId,targetRevisionId:approved.decisionRevisionId!,expectedStateVersion:owner.stateVersion,action:'publish' as const,occurredAt:new Date().toISOString(),actor}};
-      ongoingPrecheck.current={key,request};
-      try{sessionStorage.setItem(sessionKey,JSON.stringify({key,request,savedAt:Date.now()}));}catch{/* The current page can still resume without storage. */}
-      let pendingResult=false;
-      for(const delay of [0,1000,2000,4000,8000,10000,...Array<number>(12).fill(15000)]){
-        if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
-        if(generation!==precheckGeneration.current)return;
-        const result=await releaseControl.runReleasePrecheck(request,actor);
-        if(generation!==precheckGeneration.current)return;
-        setReleaseReport(result);setReleaseReportKey(key);setReleaseGate(normalizeGate(result.gate));
-        pendingResult=result.decision==='pending';
-        if(!pendingResult){ongoingPrecheck.current=undefined;try{sessionStorage.removeItem(sessionKey);}catch{/* optional storage */}setMessage(result.decision==='ready'?webMessage('web.ReviewStatusBoardPanel.fec118117c05'):null);break;}
-        setMessage(webMessage('web.ReviewStatusBoardPanel.ea6af4380c8b'));
+      const prior=resume?.command;
+      if(resume && (prior?.operation!=='publish-precheck'||resume.scope!==key||gate.state!=='prechecking'||
+          gate.attemptId!==releaseGate?.attemptId||gate.gateVersion!==releaseGate.gateVersion||!canReplace||
+          isReviewReleaseGateLeaseExpired(gate))){
+        setMessage(webMessage('web.publication.stale'));return;
       }
-      if(pendingResult)setMessage(webMessage('web.ReviewStatusBoardPanel.486afb01a330'));
-
+      // A continued batch is an explicit write, with a fresh delivery/request
+      // identity. Keep its domain idempotency key to reuse the same Gate.
+      const request:ReviewReleaseControlRequest=prior?.operation==='publish-precheck'
+        ? {precheckProtocol:'pending-v2',selectedSubmissionIds:prior.selectedSubmissionIds,
+           expectedBoardVersion:prior.expectedBoardVersion,replaceAttemptId:prior.replaceAttemptId,
+           request:{...prior.request,requestId:createId('release-precheck'),correlationId:createId('release-correlation'),
+             occurredAt:new Date().toISOString()}}
+        : {precheckProtocol:'pending-v2' as const,replaceAttemptId:canReplace?gate.attemptId??undefined:undefined,selectedSubmissionIds:selectedEntries.map(entry=>entry.submissionId),expectedBoardVersion:board.boardVersion,request:{requestId:createId('release-precheck'),correlationId:createId('release-correlation'),idempotencyKey:createId('release-idempotency'),submissionId:owner.submissionId,targetRevisionId:approved.decisionRevisionId!,expectedStateVersion:owner.stateVersion,action:'publish' as const,occurredAt:new Date().toISOString(),actor}};
+      saved=beginLookup({command:{operation:'publish-precheck',...request},scope:key,started:Date.now()});
+      const result=await releaseControl.runReleasePrecheck(request,actor);
+      if(generation!==precheckGeneration.current)return;
+      setReleaseReport(result);setReleaseReportKey(key);setReleaseGate(normalizeGate(result.gate));
+      if(result.decision==='pending')observe(saved);
+      else {
+        clearLookup(saved);
+        setMessage(result.decision==='ready'?webMessage('web.ReviewStatusBoardPanel.fec118117c05'):null);
+      }
     } catch (error) {
-      if(generation===precheckGeneration.current)setMessage(describeError(error));
+      if(generation!==precheckGeneration.current)return;
+      const record=saved&&pendingPublication(saved,error);
+      if(record)observe(record);
+      else {if(saved)clearLookup(saved);setMessage(describeError(error));}
     } finally {
       if(generation===precheckGeneration.current)setBusy(null);
     }
-  }, [actor, board, recoveryFinalizationPending, recoveryNeedsSave, dirty, draft, releaseControl, selectedEntries, selectionVersionKey, submissionAdapter, submissions]);
+  }, [blocksNew,beginLookup,observe,clearLookup,releaseGate,actor, board, recoveryFinalizationPending, recoveryNeedsSave, dirty, draft, releaseControl, selectedEntries, selectionVersionKey, submissionAdapter, submissions]);
 
   const publish = useCallback(async () => {
     if (!releaseReport?.gate?.attemptId || !releaseReport.report?.reportSha256 || !publishReady) return;
@@ -599,14 +646,23 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
       confirmLabel: webMessage('web.ReviewStatusBoardPanel.c8f73143f3b8'),
       tone: 'green',
       onConfirm: async () => {
+        if(!releaseGate||isReviewReleaseGateLeaseExpired(releaseGate)){
+          setMessage(webMessage('web.ReviewStatusBoardPanel.30bbf63cdec6'));return;
+        }
         setBusy('publish');
-        try {
-          const result = await releaseControl.confirmRelease({
+        setMessage(null);
+        const generation=++precheckGeneration.current;
+        const command:ReviewReleaseConfirmationRequest={
             attemptId: releaseReport.gate!.attemptId!, expectedGateVersion: releaseReport.gate!.gateVersion,
             precheckReportSha256: releaseReport.report!.reportSha256!,
             ...(needsWriteDeleteConfirmation?{acceptedWriteDeleteReportSha256:releaseReport.report!.reportSha256!}:{}),
             request: { requestId: createId('publish'), correlationId: createId('publish-correlation'), idempotencyKey: createId('publish-idempotency'), submissionId: owner.submissionId, targetRevisionId: approved.decisionRevisionId!, expectedStateVersion: owner.stateVersion, action: 'publish', occurredAt: new Date().toISOString(), actor },
-          }, actor);
+        };
+        const saved=beginLookup({command:{...command,operation:'publish-confirm'},scope:selectionVersionKey,started:Date.now()});
+        try {
+          const result=await releaseControl.confirmRelease(command,actor);
+          if(generation!==precheckGeneration.current)return;
+          clearLookup(saved);
           setReleaseReport(result);
           setReleaseGate(normalizeGate(result.gate));
           if(result.decision==='stale'){
@@ -620,32 +676,23 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
           setMessage(webMessage('web.ReviewStatusBoardPanel.0ffbbaf02335'));
           await refreshList({ preserveMessage: true });
         } catch (error) {
-          // A failed confirmation does not mean the server accepted a job.
-          // Drop the stale local precheck/report first, then make the next UI
-          // state come from the release authority instead of a prior click.
+          if(generation!==precheckGeneration.current)return;
           setReleaseReport(null);
-          setActiveReleaseId(null);
-          setReleaseProgress(null);
+          setReleaseReportKey(undefined);
+          const pending=pendingPublication(saved,error);
+          if(pending){observe(pending);return;}
+          clearLookup(saved);
           try {
-            const gate = normalizeGate(await releaseControl.getReleaseGate(actor));
-            setReleaseGate(gate);
-            // A transport error can arrive after a server-side acceptance.
-            // Only restore progress when the authority proves that a release
-            // actually owns an active Gate; otherwise there is no fake queue.
-            if (gate.releaseId && ['queueing', 'running', 'mirroring'].includes(gate.state)) {
-              setActiveReleaseId(gate.releaseId);
-              setReleaseProgress({ releaseId: gate.releaseId, state: gate.state });
-            }
-          } catch {
-            setReleaseGate(createIdleReviewReleaseGate());
-          }
-          setMessage(publishConfirmationFailureMessage(error));
+            const gate=normalizeGate(await releaseControl.getReleaseGate(actor));
+            if(generation===precheckGeneration.current)setReleaseGate(gate);
+          } catch { /* A failed read cannot assert an idle Gate. */ }
+          if(generation===precheckGeneration.current)setMessage(publishConfirmationFailureMessage(error));
         } finally {
-          setBusy(null);
+          if(generation===precheckGeneration.current)setBusy(null);
         }
       },
     });
-  }, [actor, publishReady, refreshList, releaseControl, releaseGate, releaseReport, selectedEntries, submissions]);
+  }, [actor, beginLookup, clearLookup, observe, selectionVersionKey, publishReady, refreshList, releaseControl, releaseGate, releaseReport, selectedEntries, submissions]);
 
   const openPublicReleaseRecord = useCallback(() => {
     window.dispatchEvent(new CustomEvent('ria:open-public-release-record'));
@@ -730,11 +777,12 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
     const recoveryKey = `${actor.principalId}:${releaseRecoveryEpoch}`;
     if (actor.principalId === 'anonymous' || recoveredReleaseActorRef.current === recoveryKey || !submissionAdapter.getReleaseFeed) return undefined;
     recoveredReleaseActorRef.current = recoveryKey;
+    const generation=precheckGeneration.current;
     void Promise.all([
       submissionAdapter.getReleaseFeed(actor, 10),
       releaseControl.getReleaseGate(actor),
     ]).then(([items, gateValue]) => {
-      if (cancelled) return;
+      if (cancelled || generation!==precheckGeneration.current) return;
       const gate = normalizeGate(gateValue);
       setReleaseGate(gate);
       const activeFromGate = gate.releaseId && ['queueing', 'running', 'mirroring'].includes(gate.state)
@@ -747,7 +795,7 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
         setReleaseProgress({ releaseId: recovered.releaseId, state: recovered.state });
       }
     }).catch((error) => {
-      if (cancelled) return;
+      if (cancelled || generation!==precheckGeneration.current) return;
       recoveredReleaseActorRef.current = null;
       setMessage(describeError(error));
     });
@@ -758,21 +806,27 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
   useEffect(() => {
     if (!activeReleaseId || !releaseControl.getReleaseProgress) return;
     let cancelled = false;
+    let timer:number|undefined;
     const poll = async () => {
       try {
         const progress = await releaseControl.getReleaseProgress!(activeReleaseId, actor);
-        if (cancelled) return;
+        if (cancelled || progress.releaseId!==activeReleaseId) return;
         if(progress.browse?.required&&progress.state!=='completed')rememberRelease(activeReleaseId);
         else if(!progress.browse?.required&&pendingBrowse()===activeReleaseId)rememberRelease(null);
         setReleaseProgress(progress);
+        if(['completed','rebase-required','cancelled','infrastructure-failed','failed'].includes(progress.state))return;
       } catch (error) {
-        if (!cancelled) setReleaseProgress((previous) => previous ? { ...previous, error: describeError(error) } : { releaseId: activeReleaseId, state: 'unknown', error: describeError(error) });
+        if(cancelled)return;
+        const status=(error as {status?:number})?.status;
+        if(status===401||status===403){setReleaseProgress(null);setActiveReleaseId(null);return;}
+        setReleaseProgress((previous) => previous ? { ...previous, error: describeError(error) } : { releaseId: activeReleaseId, state: 'unknown', error: describeError(error) });
+        if(status===429)return;
       }
+      if(!cancelled)timer=window.setTimeout(()=>void poll(),5000);
     };
     void poll();
-    const interval = window.setInterval(() => void poll(), 5000);
-    return () => { cancelled = true; window.clearInterval(interval); };
-  }, [activeReleaseId, actor, releaseControl]);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [activeReleaseId, actor, releaseControl, releaseRecoveryEpoch]);
 
   const resumeCosArchive=()=>{
     if(!activeReleaseId||!submissionAdapter.reconcileReleaseArchive)return;
@@ -806,13 +860,36 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
           })}</div>
           {historicalArchiveCandidates.length ? <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3"><div className="flex items-center justify-between gap-2"><div><div className="font-semibold text-amber-900">{webMessage('web.ReviewStatusBoardPanel.3e41d0595756')}</div><p className="mt-1 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.55401d149aab')}</p></div><span className="text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.c7ea8fc7d9ee')}{historicalArchiveCandidates.length}</span></div><div className="mt-2 flex items-center justify-between"><button type="button" className="text-xs text-amber-900 underline" onClick={() => setHistoricalArchiveSelectedIds(new Set(historicalArchiveCandidates.map((item) => item.submissionId)))}>{webMessage('web.ReviewStatusBoardPanel.44ab91b6484d')}</button><AppButton disabled={!historicalArchiveSelectedIds.size || busy !== null || !actor.roles.includes('maintainer')} onClick={reconcileHistoricalArchives} className="justify-center rounded-xl bg-amber-600 px-3 py-2 text-xs text-white hover:bg-amber-700 disabled:bg-amber-300"><Archive className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.b1209a4e5076')}</AppButton></div>{!actor.roles.includes('maintainer') ? <p className="mt-2 text-xs text-amber-800">{webMessage('web.ReviewStatusBoardPanel.c3b6ca86255a')}</p> : null}</div> : null}
           <FailedSubmissionRecovery ids={submissions.filter(item=>item.state==='failed'&&selectedIds.has(item.submissionId)).map(item=>item.submissionId)} actor={actor} control={releaseControl} disabled={busy!==null} label={webMessage('web.ReviewStatusBoardPanel.5f81d20c328d')} showWhenEmpty observed={submissions} onWorking={active=>setBusy(active?'failed-recovery':null)} onRecovered={afterFailedRecovery}/>
-          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || recoveryFinalizationPending || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.e98757c9875d')}</AppButton><AppButton disabled={!selectedEntries.length || dirty || recoveryNeedsSave || recoveryFinalizationPending || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.5fbee954c904')}</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.b61f333b91b2')}</AppButton></div>
+          <div className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3"><AppButton disabled={!selectedEntries.length || recoveryFinalizationPending || busy !== null} onClick={() => void saveStatus()} className="justify-center rounded-xl bg-orange-600 px-2 py-2 text-xs text-white hover:bg-orange-700 disabled:bg-orange-300"><CheckCircle2 className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.e98757c9875d')}</AppButton><AppButton disabled={blocksNew || !selectedEntries.length || dirty || recoveryNeedsSave || recoveryFinalizationPending || busy !== null} onClick={() => void releasePrecheck()} className="justify-center rounded-xl bg-blue-600 px-2 py-2 text-xs text-white hover:bg-blue-700 disabled:bg-blue-300"><ClipboardCheck className="h-3.5 w-3.5" />{original?webMessage('web.publication.restart'):webMessage('web.ReviewStatusBoardPanel.5fbee954c904')}</AppButton><AppButton disabled={!publishReady || busy !== null} onClick={() => void publish()} className="justify-center rounded-xl bg-green-600 px-2 py-2 text-xs text-white hover:bg-green-700 disabled:bg-green-300"><Send className="h-3.5 w-3.5" />{webMessage('web.ReviewStatusBoardPanel.b61f333b91b2')}</AppButton></div>
           {recoveryNeedsSave?<p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.cd0e3de7eec9')}</p>:null}
           {dirty ? <p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.83cd465dd8a3')}</p> : null}
+          {original?<section data-publication-status={original.state} aria-live="polite" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:bg-amber-950 dark:text-amber-50">
+            <b>{webMessage('web.publication.'+original.state)}</b>
+            {original.at?<p>{webMessage('web.publication.checked')} {new Date(original.at).toLocaleTimeString()}</p>:null}
+            <div className="break-all select-text">{original.details} {original.record.diagnosticId}</div>
+            {original.running?<p>{webMessage('web.publication.wait')}</p>:null}
+            <div className="mt-2 flex gap-2 flex-wrap">
+              {original.state!=='denied'?<AppButton disabled={original.running||!!busy}
+                onClick={()=>observe(original.record,true)} className="rounded-lg border px-2 py-1">
+                {webMessage(original.record.command.operation==='publish-precheck'?'web.publication.queryCheck':'web.publication.queryPublish')}
+              </AppButton>:null}
+              {original.state==='continue'?<AppButton disabled={original.record.scope!==selectionVersionKey||dirty||!!busy||original.running}
+                className="rounded-lg bg-blue-600 px-2 py-1 text-white" onClick={()=>void releasePrecheck(original.record)}>
+                {webMessage('web.publication.resume')}
+              </AppButton>:null}
+            </div>
+          </section>:null}
+          {publicationReceipts.length && publicationReceipts[0].actor===actor.principalId && original?.state!=='denied'?
+            <details className="text-xs" data-publication-history>
+              <summary>{webMessage('web.publication.history')}</summary>
+              {publicationReceipts.map(item=><p key={item.request} className="select-text break-all">
+                {new Date(item.at).toLocaleString()} · {item.request} {item.diagnostic}</p>)}
+            </details>:null}
           {precheckScope?<section data-review-precheck-scope className="rounded border border-gray-200 p-3 text-xs">
             <div role="status" className="font-semibold">{busy==='release-precheck'?webMessage('web.ReviewStatusBoardPanel.0218084a6cd9'):webMessage('web.ReviewStatusBoardPanel.e0f2a9443187')} · {precheckScope.packages.length}{webMessage('web.ReviewStatusBoardPanel.883cf1c0dad2')}</div>
             <p className="mt-1 break-words" title={precheckScope.packages.map(item=>`${item.packageName}（${item.submissionId}）`).join('、')}>{webMessage('web.ReviewStatusBoardPanel.1982b45fd44a')}{precheckScope.packages.slice(0,3).map(item=>item.packageName).join('、')}{precheckScope.packages.length>3?'……':''}</p>
             {precheckScope.key!==selectionVersionKey?<p className="mt-1 text-amber-700">{webMessage('web.ReviewStatusBoardPanel.a6c6983288a3')}</p>:null}
+            {expiry&&Number.isFinite(Date.parse(expiry))?<p data-release-expiry>{webMessage('web.publication.expiry')} {new Date(expiry).toLocaleString()}</p>:null}
             {releaseGate&&isReviewReleaseGateLeaseExpired(releaseGate)?<p className="mt-1 text-amber-700">{webMessage('web.ReviewStatusBoardPanel.45dd3e3aa947')}</p>:null}
           </section>:null}
           {reportView(releaseReport, '发布前检查报告','服务端',getApplicationSettings().preferences.language)}

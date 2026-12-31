@@ -1,3 +1,4 @@
+import {auditCompleteness} from './auditCompleteness';
 import {webMessage} from '../../i18n/web';
 import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
 import {getApplicationSettings,reviewEndpoint} from '@/core/project/applicationRuntime';
@@ -36,7 +37,7 @@ export default function ContributionAuditPanel({onClose,showNativeClose=false,co
   const [includeSystem,setSystem]=useState(false),[includeClassification,setClassification]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[summary,setSummary]=useState<AuditSummary|null>(null),[rows,setRows]=useState<AuditOperation[]>([]),[status,setStatus]=useState(''),[coverage,setCoverage]=useState<AuditQueryResult['coverage']|null>(null),[detail,setDetail]=useState<AuditOperation|null>(null);
   const generation=useRef(0),abort=useRef<AbortController|null>(null);
-  type Page=AuditQueryResult & {format?:string;batchId?:string;requestHash?:string;rulesVersion?:string;featureKeys?:string[];chunkDays?:string[];priceComplete?:boolean;historyCovered?:boolean};
+  type Page=AuditQueryResult & {format?:string;batchId?:string;requestHash?:string;rulesVersion?:string;featureKeys?:string[];chunkDays?:string[];readComplete?:boolean;priceComplete?:boolean;historyCovered?:boolean};
   type Checkpoint={key:string;cursor:string|null;pages:number;summaries:AuditSummary[];features:Set<string>;preview:AuditOperation[];seen:Set<string>;binding?:string;elapsed:number};
   const checkpoint=useRef<Checkpoint|null>(null),pause=useRef(false);
   const [paused,setPaused]=useState(false);
@@ -67,7 +68,8 @@ export default function ContributionAuditPanel({onClose,showNativeClose=false,co
         const result=await requestRiaContributionAudit('query',{...input,...(cp.cursor?{cursor:cp.cursor}:{})},controller.signal,queryEndpoint) as Page;
         if(token!==generation.current||pause.current)return;
         if(result.format!=='summary/2'||!result.batchId||!result.requestHash||!result.summary||!result.featureKeys||!result.rulesVersion)throw Error('review-audit-protocol-version');
-        const binding=result.requestHash+'/'+result.rulesVersion;
+        const binding=JSON.stringify([result.requestHash,result.rulesVersion,
+          (result.coverage as {watermark?:string}|undefined)?.watermark]);
         if(cp.binding&&cp.binding!==binding||cp.seen.has(result.batchId)||result.nextCursor&&result.nextCursor===cp.cursor)throw Error('review-audit-query-stale');
         const features=new Set([...cp.features,...result.featureKeys]);
         const summaries=[...cp.summaries,result.summary];
@@ -77,9 +79,11 @@ export default function ContributionAuditPanel({onClose,showNativeClose=false,co
         cp.pages++;cp.cursor=result.nextCursor;cp.elapsed+=performance.now()-t;
         setSummary(aggregate);setRows(cp.preview);setCoverage(result.coverage);
         const window=result.chunkDays??[];
-        setStatus([cp.cursor?'查询中，仅为小计':result.complete?'读取完成，估算完整':'读取结束，估算受限',
+        const quality=auditCompleteness(result);
+        setStatus([cp.cursor?'查询中，仅为小计':quality.estimate?'读取完成，估算完整':
+          quality.read?webMessage('web.audit.restricted'):webMessage('web.audit.incomplete'),
           '第 '+cp.pages+' 批',window[0]+' 至 '+window[window.length-1],aggregate.total.operations+' 项行为',
-          Math.round(cp.elapsed)+' ms',result.historyCovered?'历史已覆盖':'历史覆盖受限',result.priceComplete?'已读计价完整':'计价受限'].join(' · '));
+          Math.round(cp.elapsed)+' ms',quality.history?'历史已覆盖':'历史覆盖受限',quality.prices?'已读计价完整':'计价受限'].join(' · '));
       }while(cp.cursor);
       checkpoint.current=null;
     }catch(e){
