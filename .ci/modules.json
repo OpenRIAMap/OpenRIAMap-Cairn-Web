@@ -2438,7 +2438,9 @@
         "scripts/config-tools/build-server-validation.mjs",
         "scripts/ria/",
         "vendor/ria-validation.json",
-        "src/core/audit/"
+        "src/core/audit/",
+        "scripts/ria/history.mjs",
+        "scripts/ria/frozen/assembly.json.gz"
       ],
       "modules": [
         "studio"
@@ -7244,7 +7246,11 @@
         "src/core/audit/",
         ".cairn/ria-integrated.json",
         "scripts/ria/production.mjs",
-        "scripts/ria/production.lock.json"
+        "scripts/ria/production.lock.json",
+        "scripts/ria/history.mjs",
+        "scripts/ria/frozen/assembly.json.gz",
+        "scripts/ria/candidate-browse.json",
+        "scripts/ria/build-browse.mjs"
       ],
       "modules": [
         "contract-release",

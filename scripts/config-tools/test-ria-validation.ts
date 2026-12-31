@@ -85,8 +85,16 @@ try {
  assert.equal(pin.build,textHash('scripts/ria/build-browse.mjs'));
  assert.equal(pin.lock,textHash('package-lock.json'));
  assert.equal(pin.release,relay.validationRelease);
- execFileSync(process.execPath,['scripts/ria/build-browse.mjs',out]);
+ const {historicalBrowse}=await import('../ria/history.mjs');
+ await historicalBrowse(out);
  assert.equal(hash(join(out,'browse.cjs')),pin.compiler);
  assert.equal(hash(join(out,'manifest.json')),pin.manifest);
  assert.equal(Object.keys(read(join(out,'manifest.json')).sources).length,pin.inputs);
+ // The historical result does not stand in for a live candidate.
+ const candidate=read('scripts/ria/candidate-browse.json');
+ const live=join(dir,'candidate');
+ execFileSync(process.execPath,['scripts/ria/build-browse.mjs',live]);
+ assert.equal(hash(join(live,'browse.cjs')),candidate.compiler);
+ assert.equal(hash(join(live,'manifest.json')),candidate.manifest);
+ assert.equal(Object.keys(read(join(live,'manifest.json')).sources).length,candidate.inputs);
 } finally {rmSync(dir,{recursive:true,force:true})}
