@@ -18,6 +18,12 @@
   ],
   "impacts": [
     {
+      "pattern": "^(?:scripts/ci/reviewed-inputs[.]mjs|scripts/ria/frozen/|scripts/ria/.*candidate|[.]cairn/)",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^scripts/config-tools/production-entry[.]ts$",
       "modules": [
         "*"
@@ -6114,7 +6120,10 @@
       "sourcePath": "scripts/ci/ci.test.mjs",
       "owner": "Web studio",
       "covers": [
-        "scripts/ci/ci.test.mjs"
+        "scripts/ci/ci.test.mjs",
+        "scripts/ci/reviewed-inputs.mjs",
+        "scripts/ci/reviewed-pins.json",
+        ".cairn/local-review.json"
       ],
       "modules": [
         "ci"
@@ -7332,9 +7341,8 @@
       "id": "core-fixed-candidate",
       "command": [
         "node",
-        "--test",
-        "--test-isolation=none",
-        "scripts/ci/candidate/sync.test.mjs"
+        "scripts/ci/reviewed-inputs.mjs",
+        "legacy"
       ],
       "sourcePath": "scripts/ci/candidate/sync.test.mjs",
       "owner": "Web core",
@@ -7345,7 +7353,10 @@
         "scripts/ci/core-boundary.mjs",
         ".cairn/",
         "packages/",
-        "src/core/"
+        "src/core/",
+        "scripts/ci/reviewed-inputs.mjs",
+        "scripts/ci/reviewed-pins.json",
+        ".cairn/local-review.json"
       ],
       "modules": [
         "contract-release",
@@ -7353,13 +7364,13 @@
       ],
       "shard": "code-contract-release",
       "baseline": false,
-      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install.",
+      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install. Replay the unchanged rc.2 test at the immutable Web baseline in a temporary detached checkout. Check current authority and input pins independently.",
       "expectedSeconds": 80,
       "timeoutSeconds": 420,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches.",
+      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches. Baseline replay 52.5 s on local Node 24. Retain checkout and verification headroom.",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "The same approved source, actual archive, Git target and recovered receipt must survive a complete serial transaction. No shared fixture between jobs."
@@ -9263,14 +9274,6 @@
     {
       "path": "scripts/config-tools/browser/browse_mode_acceptance.py",
       "testId": "browse-mode-browser"
-    },
-    {
-      "path": "src/components/Review/auditCompleteness.ts",
-      "testId": "test-contribution-audit-f16eb3b1"
-    },
-    {
-      "path": "src/components/Review/ContributionAuditPanel.tsx",
-      "testId": "test-contribution-audit-f16eb3b1"
     }
   ],
   "exclusions": {

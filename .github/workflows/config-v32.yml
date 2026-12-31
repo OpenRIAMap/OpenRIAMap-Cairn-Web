@@ -60,9 +60,12 @@ jobs:
           fi
           git show "$ref:scripts/ci/core-trust.mjs" > "$RUNNER_TEMP/core-trust.mjs"
           node "$RUNNER_TEMP/core-trust.mjs" "$base"
-          integrated="5e7a126211d1d32b6021f493b8f8d1b35007ece7"
-          git show "$integrated:scripts/ci/integrated-trust.mjs" > "$RUNNER_TEMP/integrated-trust.mjs"
-          node "$RUNNER_TEMP/integrated-trust.mjs" "$base" "$integrated"
+          # The new check also executes the original integration verifier on its unchanged sources.
+          scriptPin="575bbcdbe1f8dae622da376151f1df47a35004bc8a670b316018af24e226a136"
+          inputsPin="902e23543e6cafda14f8eb5d23917b2f03b283140ac08b4d157f8c7e499c5abd"
+          git show HEAD:scripts/ci/reviewed-inputs.mjs > "$RUNNER_TEMP/reviewed-inputs.mjs"
+          echo "$scriptPin  $RUNNER_TEMP/reviewed-inputs.mjs" | sha256sum --check -
+          node "$RUNNER_TEMP/reviewed-inputs.mjs" "$base" "$scriptPin" "$inputsPin"
       - run: node scripts/ci/ci.mjs validate
       - id: plan
         run: node scripts/ci/ci.mjs plan

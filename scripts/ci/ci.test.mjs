@@ -114,3 +114,24 @@ test('integrated Web grant cannot authorize another owner, inventory or distribu
    [approval,repo,state.replace('web-0003','web-0004'),inputs],[approval,repo,state,inputs+' ']])
    assert.throws(()=>authorize(...args),/unapproved/);
 });
+
+test('B250 has two independently pinned checks and rejects a changed input, missing input or transfer',async()=>{
+ const {verifyList}=await import('./reviewed-inputs.mjs');
+ const {createHash}=await import('node:crypto');
+ const text=p=>fs.readFileSync(p,'utf8').replaceAll('\r\n','\n');
+ const pins=JSON.parse(text('scripts/ci/reviewed-pins.json'));
+ const workflow=text('.github/workflows/config-v32.yml');
+ for(const [key,file] of [['tool','scripts/ci/reviewed-inputs.mjs'],['inputs','.cairn/local-review.json']]){
+   assert.equal(createHash('sha256').update(text(file)).digest('hex'),pins[key]);
+   assert(workflow.includes(pins[key]));
+ }
+ const review=JSON.parse(text('.cairn/local-review.json'));
+ const {inputs}=JSON.parse(text('.cairn/core-inputs.json'));
+ verifyList(review,inputs,text);
+ assert.throws(()=>verifyList({...review,transfer:true},inputs,text),/scope/);
+ assert.throws(()=>verifyList(review,inputs.slice(1),text),/inventory/);
+ assert.throws(()=>verifyList(review,inputs,f=>text(f)+' '),/mismatch/);
+ for(const path of ['scripts/ci/reviewed-inputs.mjs','.cairn/local-review.json','scripts/ria/frozen/assembly.json.gz']){
+   assert.equal(select(actual,[{status:'M',path}],{mode:'auto'}).selection,'full');
+ }
+});
