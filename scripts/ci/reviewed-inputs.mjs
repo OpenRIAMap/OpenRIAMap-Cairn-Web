@@ -38,7 +38,7 @@ function replay(legacy){
   requireThat(realpathSync(parent)===parent,'output');
   const home=mkdtempSync(join(parent,'review-'));
   const cwd=join(home,'base');
-  git('-c','core.autocrlf=false','worktree','add','-q','--detach',cwd,baseline);
+  git('-c','core.autocrlf=false','-c','core.eol=lf','worktree','add','-q','--detach',cwd,baseline);
   const run=(...args)=>execFileSync(process.execPath,args,{cwd,stdio:'inherit'});
   try{
     run(old,baseline,grant);
