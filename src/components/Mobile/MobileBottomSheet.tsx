@@ -93,9 +93,9 @@ export default function MobileBottomSheet({
           </div>
 
           <div className={previewMode ? 'max-h-0 overflow-hidden' : 'block'} aria-hidden={previewMode}>
-            {/* At minimum map zoom a long route may no longer shrink. Reserve
-                space for the map and sheet header only while showing plans. */}
-            <div className="max-h-[58vh] overflow-y-auto p-2 pb-4 has-[[data-journey-plans]]:max-h-[clamp(10rem,100dvh_-_19rem_-_var(--ria-mobile-safe-bottom,0px),58vh)]">
+            {/* At minimum map zoom a long route may no longer shrink. Keep
+                the map, coordinate readout and header clear while showing plans. */}
+            <div className="max-h-[58vh] overflow-y-auto p-2 pb-4 has-[[data-journey-plans]]:max-h-[clamp(10rem,100dvh_-_21rem_-_var(--ria-mobile-safe-bottom,0px),58vh)]">
               {children}
             </div>
           </div>

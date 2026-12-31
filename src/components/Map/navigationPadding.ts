@@ -7,10 +7,13 @@ export function navigationPadding(container: HTMLElement, results?: HTMLElement 
   const view = container.getBoundingClientRect();
   const rect = panel.getBoundingClientRect();
   if (panel.classList.contains('cm-mobile-sheet')) {
-    // Allow for the search box above and the tool buttons at the right.
+    // The coordinate readout follows the sheet via a ResizeObserver. Its old
+    // position can still be on screen when a result has just been mounted.
+    const bottomInset = 52; // 18 px gap to the sheet, 21 px readout, 13 px breathing room
+    const topInset = 68;
     const available = Math.max(0, rect.top - view.top);
-    if (available < 96) return {padding: [16, 16]};
-    return {paddingTopLeft: [16, 68], paddingBottomRight: [64, view.bottom - rect.top + 12]};
+    if (available < topInset + bottomInset + 16) return {padding: [16, 16]};
+    return {paddingTopLeft: [16, topInset], paddingBottomRight: [64, view.bottom - rect.top + bottomInset]};
   }
   const left = Math.max(0, rect.left - view.left);
   const right = Math.max(0, view.right - rect.right);
