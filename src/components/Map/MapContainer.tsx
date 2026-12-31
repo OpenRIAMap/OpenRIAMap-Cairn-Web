@@ -36,6 +36,7 @@ import { PlayerLayer } from './PlayerLayer';
 import {panToManualPlayer} from './playerFocus';
 import { nextPlayerPollDelayMs } from '@/lib/playerPollingPolicy';
 import { RouteHighlightLayer, type RouteHighlightData } from './RouteHighlightLayer';
+import { navigationPadding } from './navigationPadding';
 import { LineHighlightLayer } from './LineHighlightLayer';
 import { WorldSwitcher } from './WorldSwitcher';
 import { SearchBar, type SearchResult } from '../Search/SearchBar';
@@ -299,6 +300,7 @@ function MapContainer({ configRuntime, configLab = false }: { configRuntime?: Co
   const [currentWorld, setCurrentWorld] = useState(() => enabledApplicationWorldId(normalizeRuleSourceWorldId(initialPendingShareRef.current?.target.worldId ?? savedSettings?.currentWorld ?? applicationWorld('').id)));
   const [navigationInitialEndPoint, setNavigationInitialEndPoint] = useState<NavigationInitialPoint | null>(null);
   const [routeHighlight, setRouteHighlight] = useState<RouteHighlightData | null>(null);
+  const [routeClearVersion, setRouteClearVersion] = useState(0);
 
   const switchMapWorld = useCallback((worldId: string, recenter = false) => {
     if (currentWorld !== worldId) {
@@ -1662,7 +1664,7 @@ if (mapStyle === 'sketch') {
   }, [stations, landmarks]);
 
   // 导航路径找到时的处理
-const handleRouteFound = useCallback((route: RouteHighlightData | Array<{ coord: Coordinate }>) => {
+const handleRouteFound = useCallback((route: RouteHighlightData | Array<{ coord: Coordinate }>, journeyPanel?: HTMLElement | null) => {
   setHighlightedLine(null); // 清除线路高亮
 
   // 统一归一化为 RouteHighlightData
@@ -1692,9 +1694,20 @@ const handleRouteFound = useCallback((route: RouteHighlightData | Array<{ coord:
   const bounds = L.latLngBounds(
     allCoords.map(c => proj.locationToLatLng(c.x, c.y || 64, c.z))
   );
-  map.fitBounds(bounds, { padding: [50, 50] });
+  map.fitBounds(bounds, navigationPadding(map.getContainer(), journeyPanel));
 }, []);
 
+  const handleNavigationPoint = useCallback((coord: Coordinate, journeyPanel?: HTMLElement | null) => {
+    const map = leafletMapRef.current;
+    const proj = projectionRef.current;
+    if (!map || !proj) return;
+    const point = proj.locationToLatLng(coord.x, coord.y || 64, coord.z);
+    if (journeyPanel) {
+      map.fitBounds(L.latLngBounds([point]), {...navigationPadding(map.getContainer(), journeyPanel), maxZoom: 5});
+    } else {
+      map.setView(point, 5);
+    }
+  }, []);
 
   // 世界切换处理
   const handleWorldChange = useCallback(async (worldId: string) => {
@@ -2034,15 +2047,10 @@ map.on('mousemove', handleMouseMove);
             players={PLAYER_FEATURE_ENABLED ? players : []}
             worldId={currentWorld}
             onRouteFound={handleRouteFound}
+            routeClearVersion={routeClearVersion}
             onClose={closeMobileSheet}
             initialEndPoint={navigationInitialEndPoint}
-            onPointClick={(coord) => {
-              const map = leafletMapRef.current;
-              const proj = projectionRef.current;
-              if (!map || !proj) return;
-              const latLng = proj.locationToLatLng(coord.x, coord.y || 64, coord.z);
-              map.setView(latLng, 5);
-            }}
+            onPointClick={handleNavigationPoint}
           />
         );
       case 'attributeQuery':
@@ -2289,7 +2297,10 @@ case 'players':
 
         {hasRoute && (
           <AppButton
-            onClick={() => setRouteHighlight(null)}
+            onClick={() => {
+              setRouteHighlight(null);
+              setRouteClearVersion(version => version + 1);
+            }}
             className="bg-gray-500 hover:bg-gray-600 text-white px-3 py-1.5 rounded-lg shadow-lg flex items-center gap-2 w-fit text-sm"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2456,6 +2467,8 @@ case 'players':
         <DraggablePanel
           id="navigation"
           defaultPosition={{ x: 16, y: 240 }}
+          constrainToMap={!!configRuntime?.application?.navigation?.combined}
+          constrainExpandedToViewport={!!configRuntime?.application?.navigation?.combined}
         >
           <NavigationPanel
             configRuntime={configRuntime}
@@ -2465,15 +2478,10 @@ case 'players':
             players={PLAYER_FEATURE_ENABLED ? players : []}
             worldId={currentWorld}
             onRouteFound={handleRouteFound}
+            routeClearVersion={routeClearVersion}
             onClose={() => { setShowNavigation(false); setNavigationInitialEndPoint(null); }}
             initialEndPoint={navigationInitialEndPoint}
-            onPointClick={(coord) => {
-              const map = leafletMapRef.current;
-              const proj = projectionRef.current;
-              if (!map || !proj) return;
-              const latLng = proj.locationToLatLng(coord.x, coord.y || 64, coord.z);
-              map.setView(latLng, 5);
-            }}
+            onPointClick={handleNavigationPoint}
           />
         </DraggablePanel>
         </div>

@@ -5,6 +5,7 @@ import {journeyDefaults,journeyPreferences,solveJourney,type JourneyOptions,type
 import {journeyGraph} from '@/core/navigation/route';
 import {assertNavigationInput,roadTravelProfiles,type NavigationContext} from '@/core/project/navigationRuntime';
 import type {Coordinate} from '@/types';
+import type {RouteHighlightData} from '@/components/Map/RouteHighlightLayer';
 import {loadEffectiveRuleItemsForWorld} from '@/components/Rules/data/effectiveRuleItems';
 import {webMessage} from '../../i18n/web';
 import {listHubReturnPoints} from './teleportHubReturnPoints';
@@ -40,7 +41,7 @@ export function useJourney(context:NavigationContext,world:string){
  useEffect(()=>{update(load());tell('')},[context,key]);
  const set=(fields:Partial<JourneyOptions>)=>{tell('');update(prev=>({...prev,...fields,...(fields.allowTeleport===false?{returnMode:'off' as const}:{}),...(fields.walk==='recorded'?{fly:false,direct:false,flyDirect:false,flyShortcut:false}:{})}))};
  const flag=(k:keyof JourneyOptions,title:string)=><label key={k} className="block"><input type="checkbox" checked={!!options[k]} onChange={e=>set({[k]:e.target.checked})}/> {title}</label>;
- const panel=<details className="my-1 max-h-56 overflow-auto rounded border bg-white p-2 text-xs">
+ const panel=<details className="my-1 min-w-0 rounded border bg-white p-2 text-xs">
   <summary>个人出行条件 · {options.road} · 最多切换 {options.limits.mainChanges.default} 次</summary>
   {context.settings.rail.enabled&&<>{flag('rail','乘坐铁路')}{flag('manual','本次允许手动道岔')}</>}
   {flag('fewTransfers','优先少换乘')}
@@ -73,15 +74,84 @@ export async function calculateJourney(context:NavigationContext,world:string,st
  return solveJourney(graph,options,context.settings.combined??projectDefaults(),context.settings.common,
  {throwIfAborted:()=>abort.throwIfAborted(),yieldTask:()=>new Promise(resolve=>setTimeout(resolve,0))});
 }
-export function highlights(plan:JourneyPlan){
- const parts=plan.legs.filter(l=>l.coords.length>1);
- const path=parts.flatMap(l=>l.coords.map(coord=>({coord})));
- return Object.assign(path,{styledSegments:parts.map(l=>({coords:l.coords,color:l.network==='rail'?'#763dac':l.network==='teleport'?'#2678bf':'#0f907d',dashed:!!l.estimate||l.network==='teleport',weight:4}))});
+// Arrays are the map's single-line legacy format. Keep each leg separate so
+// disjoint legs are never joined by an invented straight line.
+export function highlights(plan: JourneyPlan): RouteHighlightData {
+  return {
+    styledSegments: plan.legs.filter(leg => leg.coords.length > 1).map(leg => ({
+      coords: leg.coords,
+      color: leg.network === 'rail' ? '#763dac' : leg.network === 'teleport' ? '#2678bf' : '#0f907d',
+      dashed: !!leg.estimate || leg.network === 'teleport',
+      weight: 4,
+    })),
+  };
 }
-export function JourneyCards({result,focus,select}:{result:Awaited<ReturnType<typeof calculateJourney>>;focus?:(c:Coordinate)=>void;select:(p:JourneyPlan)=>void}){
- return <section><p role="status">{{truncated:'搜索达到预算，结果可能不完整',ok:'同世界综合方案',restricted:'当前条件下没有可用路线',unreachable:'搜索范围内未找到路线'}[result.status]}</p>
- {result.plans.map((p,i)=><details key={i} open={i===0} className="my-2 rounded border p-3 text-sm"><summary>方案 {i+1} · {Math.ceil(p.time)} 秒 · 切换 {p.changes} · 换乘 {p.transfers} · 断口 {p.breaks} · 特殊操作 {p.legs.filter(x=>x.operation).length}</summary>
- <button type="button" onClick={()=>select(p)}>高亮此路线</button>
- <p>排序代价 {p.cost.toFixed(1)} · 估步 {p.walk.toFixed(1)} · 估飞 {p.flight.toFixed(1)} · 起降 {p.legs.filter(l=>l.flight).length} 对</p>
- {p.legs.map((l,j)=><div key={j}><button type="button" onClick={()=>l.coords[0]&&focus?.(l.coords[0])}>{l.label} {l.direction??''} {Math.ceil(l.distance)} 格 · {l.seconds.toFixed(1)} 秒</button>{l.operation&&<strong>{l.operation}</strong>}</div>)}</details>)}</section>;
+
+const journeyStatus = {
+  truncated: '搜索达到预算，结果可能不完整',
+  ok: '同世界综合方案',
+  restricted: '当前条件下没有可用路线',
+  unreachable: '搜索范围内未找到路线',
+};
+
+export function JourneyCards({result, focus, select, clear}: {
+  result: Awaited<ReturnType<typeof calculateJourney>>;
+  focus?: (point: Coordinate) => void;
+  select: (plan: JourneyPlan) => void;
+  clear?: () => void;
+}) {
+  const [selected, setSelected] = useState<JourneyPlan>();
+  const active = selected && result.plans.includes(selected) ? selected : result.plans[0];
+  return (
+    <section aria-label="综合导航结果" data-journey-plans={result.plans.length || undefined}
+      className="text-sm text-gray-800 [overflow-wrap:anywhere]">
+      <div className="flex items-center justify-between gap-2">
+        <p role="status" className={result.status === 'truncated' ? 'text-amber-800' : 'font-medium'}>
+          {journeyStatus[result.status]}
+        </p>
+        {clear && result.plans.length > 0 && (
+          <button type="button" className="shrink-0 rounded px-2 py-1 text-xs text-blue-700 hover:bg-blue-50" onClick={clear}>
+            {webMessage('web.MapContainer.0bc0a46e702c')}
+          </button>
+        )}
+      </div>
+      {result.plans.map((plan, i) => (
+        <details key={i} open={i === 0}
+          className={`mt-2 rounded-lg border p-2 ${active === plan ? 'border-blue-400 bg-blue-50' : 'border-gray-200'}`}>
+          <summary className="cursor-pointer font-medium">
+            方案 {i + 1} · {Math.ceil(plan.time)} 秒
+            <span className="mt-1 block text-xs font-normal">
+              切换 {plan.changes} · 换乘 {plan.transfers} · 断口 {plan.breaks} · 特殊操作 {plan.legs.filter(leg => leg.operation).length}
+            </span>
+          </summary>
+          <button type="button" aria-pressed={active === plan}
+            className="my-1 rounded border border-blue-600 px-2 py-1 text-xs text-blue-700 aria-pressed:bg-blue-600 aria-pressed:text-white"
+            onClick={() => { setSelected(plan); select(plan); }}>
+            高亮此路线
+          </button>
+          <p className="text-xs text-gray-600">
+            排序代价 {plan.cost.toFixed(1)} · 起降 {plan.legs.filter(leg => leg.flight).length} 对<br />
+            估算步行 {plan.walk.toFixed(1)} 格 · 估算飞行 {plan.flight.toFixed(1)} 格
+          </p>
+          {plan.legs.map((leg, index) => {
+            const label = <>{leg.label}{leg.direction != null && ` · 方向 ${leg.direction}`} · {Math.ceil(leg.distance)} 格 · {leg.seconds.toFixed(1)} 秒</>;
+            return (
+              <div key={index} className="mt-1 border-t border-gray-200 pt-1 text-xs">
+                {focus && leg.coords.length ? (
+                  <button type="button" className="py-1 text-left text-blue-700 hover:underline" onClick={() => focus(leg.coords[0])}>
+                    {label}{leg.network === 'teleport' && ' · 触发点'}
+                  </button>
+                ) : label}
+                {focus && leg.network === 'teleport' && leg.coords.length > 1 && (
+                  <button type="button" className="ml-2 py-1 text-blue-700 hover:underline"
+                    onClick={() => focus(leg.coords[leg.coords.length - 1])}>落点</button>
+                )}
+                {leg.operation && <strong className="block text-amber-800">{leg.operation}</strong>}
+              </div>
+            );
+          })}
+        </details>
+      ))}
+    </section>
+  );
 }

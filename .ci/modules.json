@@ -7442,6 +7442,43 @@
       "timingEvidence": "S13-II Windows isolated archive and contract cases. Re-measure on CI.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "journey-results-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/journey_results_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/journey_results_acceptance.py",
+      "owner": "Web render",
+      "covers": [
+        "src/components/Navigation/NavigationPanel.tsx",
+        "src/components/Navigation/Journey.tsx",
+        "src/components/Map/MapContainer.tsx",
+        "src/components/Map/navigationPadding.ts",
+        "src/components/Map/RouteHighlightLayer.tsx",
+        "src/components/Mobile/MobileBottomSheet.tsx",
+        "scripts/browser/fixtures/journey-results.html",
+        "scripts/browser/fixtures/journey-results.tsx",
+        "Ready and empty results, same endpoint, route selection, segment styles, invalidation and c27 controls"
+      ],
+      "modules": [
+        "render",
+        "data"
+      ],
+      "shard": "browser-render-navigation",
+      "baseline": false,
+      "fixture": "Isolated Chromium target. Migrate the pinned r187 fixture in memory, use local teleport rows and the real navigation panel. No remote requests.",
+      "expectedSeconds": 20,
+      "timeoutSeconds": 120,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs/journey-results.json",
+        "browser verification outputs/journey-*.png"
+      ],
+      "timingEvidence": "N01 on Windows with Chrome 159 and local Vite, fresh CDP targets took 17.382 / 13.098 / 13.178 s. Confirm on CI.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -9171,6 +9208,11 @@
     {
       "path": "scripts/config-tools/test-s13-ii.ts",
       "testId": "test-native-c28",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/journey_results_acceptance.py",
+      "testId": "journey-results-browser",
       "legacyInvocations": 0
     }
   ],
