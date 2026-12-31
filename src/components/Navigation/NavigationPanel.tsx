@@ -251,9 +251,10 @@ interface NavigationPanelProps {
   landmarks: ParsedLandmark[];
   players?: Player[];
   worldId: string;
-  onRouteFound?: (route: RouteHighlightData | Array<{ coord: Coordinate }>) => void;
+  onRouteFound?: (route: RouteHighlightData | Array<{ coord: Coordinate }>, journeyPanel?: HTMLElement | null) => void;
+  routeClearVersion?: number;
   onClose: () => void;
-  onPointClick?: (coord: Coordinate) => void;
+  onPointClick?: (coord: Coordinate, journeyPanel?: HTMLElement | null) => void;
   initialEndPoint?: NavigationInitialPoint | null;
 }
 
@@ -842,6 +843,7 @@ export function NavigationPanel({
   players = [],
   worldId,
   onRouteFound,
+  routeClearVersion,
   onClose,
   onPointClick,
   initialEndPoint,
@@ -1285,8 +1287,36 @@ useEffect(() => {
     setExpandedRailLegs((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
+  // Only an explicit map clear invalidates the selection. An empty result also
+  // clears the overlay, but its explanation needs to stay in the panel.
+  const journeyClearVersion = travelMode === 'journey' ? routeClearVersion : undefined;
+  useEffect(() => {
+    searchAbort.current?.abort();
+    requestGeneration.current++;
+    setPlans(undefined);
+    setResultLegacy(null);
+    setResultRailNew(null);
+    setResultTeleportNew(null);
+    setResultRoad(null);
+    setSearching(false);
+    setSearchProgressOpen(false);
+    setNavigationError('');
+    routeFoundRef.current?.([]);
+    if (!modes.some(item => item.mode === travelMode)) setTravelMode(modes[0]?.mode ?? 'walk');
+    return () => {
+      searchAbort.current?.abort();
+      requestGeneration.current++;
+    };
+  }, [navigationRevision, worldId, poolVersion, travelMode, startPoint, endPoint,
+    useElytra, preferLessTransfer, allowManualTurnouts, roadProfileCode, roadStartLevelPref,
+    roadEndLevelPref, returnToHubEnabled, returnPointId, journey.options, journeyClearVersion]);
+
+  const clearJourney = () => {
+    setPlans(undefined);
+    onRouteFound?.([]);
+  };
+
   // 搜索
-  useEffect(()=>{searchAbort.current?.abort();requestGeneration.current++;setPlans(undefined);setResultLegacy(null);setResultRailNew(null);setResultTeleportNew(null);setResultRoad(null);setSearching(false);setSearchProgressOpen(false);setNavigationError('');routeFoundRef.current?.([]);if(!modes.some(item=>item.mode===travelMode))setTravelMode(modes[0]?.mode??'walk');return()=>{searchAbort.current?.abort();requestGeneration.current++;};},[navigationRevision,worldId,poolVersion,travelMode,startPoint,endPoint,useElytra,preferLessTransfer,allowManualTurnouts,roadProfileCode,roadStartLevelPref,roadEndLevelPref,returnToHubEnabled,returnPointId,journey.options]);
   const handleSearch = async () => {
     if (!startPoint || !endPoint) return;
     searchAbort.current?.abort();const abort=new AbortController();searchAbort.current=abort;
@@ -1295,6 +1325,13 @@ useEffect(() => {
     setNavigationError('');
 
     const isSameLocation = startPoint.coord.x === endPoint.coord.x && startPoint.coord.z === endPoint.coord.z;
+    if (travelMode === 'journey') {
+      clearJourney();
+      if (isSameLocation) {
+        setNavigationError(webMessage('web.NavigationPanel.b432b701178c'));
+        return;
+      }
+    }
     if (isSameLocation) {
       setResultLegacy({
         found: false,
@@ -1321,9 +1358,10 @@ useEffect(() => {
     }, 3000);
 
     try {
-      if(travelMode==='journey'){
-        const result=await calculateJourney(runContext,worldId,startPoint.coord,endPoint.coord,journey.options,abort.signal);
-        if(current()){setPlans(result);onRouteFound?.(result.plans.length?highlights(result.plans[0]):[])}
+      if (travelMode === 'journey') {
+        const result = await calculateJourney(runContext, worldId, startPoint.coord, endPoint.coord, journey.options, abort.signal);
+        if (!current()) return;
+        setPlans(result);
         return;
       }
 // [修改 4] handleSearch() 里 rail_new 分支：整段替换
@@ -1542,8 +1580,19 @@ if (travelMode === 'road') {
   // Render
   // ---------------------------
 
-  const hasResult = !!(resultLegacy || resultRailNew || resultTeleportNew || resultRoad);
+  const hasResult = travelMode === 'journey'
+    ? plans !== undefined
+    : !!(resultLegacy || resultRailNew || resultTeleportNew || resultRoad);
   const resultNotice = navigationError || (travelMode === 'rail_new' ? railSearchError : '');
+  const journeyResults = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (travelMode === 'journey' && (plans || resultNotice)) {
+      journeyResults.current?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      // The bottom sheet grows when results arrive. Fit only after layout.
+      const first = plans?.plans[0];
+      if (first) routeFoundRef.current?.(highlights(first), journeyResults.current);
+    }
+  }, [travelMode, plans, resultNotice]);
 
   return (
     <AppCard className="relative w-full sm:w-72 sm:max-h-[82vh] flex flex-col">
@@ -1602,6 +1651,8 @@ if (travelMode === 'road') {
         ))}
       </div>
 
+      {/* Keep the tabs reachable, even with the full journey options open on short screens. */}
+      <div className={travelMode === 'journey' ? 'min-h-0 sm:overflow-y-auto sm:overscroll-contain' : 'contents'}>
       {/* 输入区域 */}
       <div className="shrink-0 p-3 border-b">
         <div className="flex items-start gap-2 mb-2">
@@ -1832,7 +1883,18 @@ if (travelMode === 'road') {
 
       {/* 结果区域 */}
       {(hasResult || resultNotice) && (
-        <div className="min-h-0 flex-1 p-3 sm:overflow-y-auto">{travelMode==='journey'&&plans&&<JourneyCards result={plans} focus={onPointClick} select={p=>onRouteFound?.(highlights(p))}/>}
+        <div
+          ref={travelMode === 'journey' ? journeyResults : undefined}
+          className={travelMode === 'journey' ? 'p-3' : 'min-h-0 flex-1 p-3 sm:overflow-y-auto'}
+        >
+          {travelMode === 'journey' && plans && (
+            <JourneyCards
+              result={plans}
+              focus={onPointClick && (point => onPointClick(point, journeyResults.current))}
+              select={plan => onRouteFound?.(highlights(plan), journeyResults.current)}
+              clear={clearJourney}
+            />
+          )}
           {resultNotice && (
             <p role="status" className="rounded border border-rose-200 bg-rose-50 p-2 text-xs text-rose-700 [overflow-wrap:anywhere]">
               {resultNotice}
@@ -2251,7 +2313,7 @@ if (travelMode === 'road') {
           )}
 
           {/* 旧模式结果 */}
-          {travelMode !== 'rail_new' && travelMode !== 'teleport_new' && travelMode !== 'road' && resultLegacy && (
+          {travelMode !== 'rail_new' && travelMode !== 'teleport_new' && travelMode !== 'road' && travelMode !== 'journey' && resultLegacy && (
             <>
               {resultLegacy.found ? (
                 <>
@@ -2460,6 +2522,7 @@ if (travelMode === 'road') {
           )}
         </div>
       )}
+      </div>
     </AppCard>
   );
 }
