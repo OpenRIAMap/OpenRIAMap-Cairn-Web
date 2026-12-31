@@ -11,7 +11,16 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // and c26/c27 railway, studio/publication and teleport-ID/STA suites,
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
-  assert.equal(new Set(actual.coverage.filter(x=>x.path.endsWith('.py')&&x.testId!=='journey-results-browser').map(x=>x.path)).size,44);
+  const historical=actual.coverage.filter(x=>x.path.endsWith('.py')&&!['journey-results-browser','browse-mode-browser'].includes(x.testId));
+  assert.equal(new Set(historical.map(x=>x.path)).size,44);
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='browse-mode-browser').map(x=>x.path),
+    ['scripts/config-tools/browser/browse_mode_acceptance.py']);
+  for(const path of ['src/components/Settings/MapMode.tsx','src/store/ruleDataStore.ts',
+    'src/components/Rules/data/browseReader.ts','src/components/Rules/data/worldRuleDatasetLoader.ts',
+    'scripts/browser/fixtures/data-sync-settings.tsx','scripts/browser/fixtures/browse-mode.ts',
+    'scripts/config-tools/browser/browse_mode_acceptance.py']){
+    assert(select(actual,[{status:'M',path}]).tests.includes('browse-mode-browser'),path);
+  }
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='journey-results-browser').map(x=>x.path),
     ['scripts/config-tools/browser/journey_results_acceptance.py']);
   for(const path of ['src/components/Navigation/NavigationPanel.tsx','src/components/Navigation/Journey.tsx',

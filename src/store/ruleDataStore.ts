@@ -1,11 +1,12 @@
 import {recordMetric} from '../feedback/performance';
 
 import {isOfflineMode,assertOnlineOperation} from '../offline/mode';
-import {subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
+import {getFormalConfiguration} from '@/configRuntime/formalConfiguration';
+import {getRuntimeConfiguration,subscribeRuntimeConfiguration,runtimeDatasetView} from '@/configRuntime/runtimeDataView';
 import { getApplicationSettings, subscribeApplication } from '@/core/project/applicationRuntime';
 import { create } from 'zustand';
 import {invalidateBrowse} from '../hosts/ria/browseIndex';
-import {activeEdit,chosenMode,commitMode,eligible,type Mode} from '@/components/Rules/data/browseReader';
+import {activeEdit,chosenMode,commitMode,eligible,preference,type Mode} from '@/components/Rules/data/browseReader';
 import { normalizeRuleSourceWorldId, registerCurrentRuleDataset } from '@/components/Rules/data/ruleDataSources';
 import {
   createDataSourceSelectionFailure,
@@ -13,7 +14,7 @@ import {
   type DataSourceSelectionFailure,
 } from '@/core/dataSourceSelection';
 import { useLoadingStore } from '@/store/loadingStore';
-import { abortActiveRuleDatasetRequests, loadWorldRuleDataset, applicationWorldDataset } from '@/components/Rules/data/worldRuleDatasetLoader';
+import { abortActiveRuleDatasetRequests, loadWorldRuleDataset, applicationWorldDataset, datasetMatchesSource } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { FormalReleaseReaderError } from '@/components/Rules/data/formalReleaseReader';
 import {
   getRuleDataSourceSelectionController,
@@ -317,11 +318,25 @@ export async function switchMapMode(world:string,mode:Mode,temporary=false,valid
  changes.set(world,controller);
  try{
   if(current.pending[world])throw Error('请等待世界加载结束再切换。');
-  const requested=before&&!before.browseInvalid&&!!before.browseRef===(mode==='product')&&before.sourceGeneration===s.generation;
-  const candidate=requested?before:await loadWorldRuleDataset(world,undefined,s,{mode,signal:controller.signal});
+  const formal=getFormalConfiguration(),runtime=getRuntimeConfiguration();
+  const saved=preference(s),selected=chosenMode(s);
+  const stillCurrent=()=>{
+   const state=useRuleDataStore.getState();
+   if(changes.get(world)!==controller||controller.signal.aborted||!valid()||!isCurrentSource(s)
+     ||epoch!==requestEpochs.get(world)||state.datasets[world]!==before)return false;
+   // Temporary native transitions have their own workspace token and never save a preference.
+   if(temporary&&mode==='native')return true;
+   return !state.dataSourceApplying&&state.dataSource===current.dataSource&&state.dataSource.worldId===world
+     &&getFormalConfiguration()===formal&&getRuntimeConfiguration()===runtime&&!isOfflineMode()
+     &&preference(s)===saved&&chosenMode(s)===selected&&(mode!=='product'||!activeEdit(s));
+  };
+  const requested=datasetMatchesSource(before,world,s)&&!before.browseInvalid&&!!before.browseRef===(mode==='product');
+  const candidate=requested?before:await loadWorldRuleDataset(world,undefined,s,mode==='product'
+   ? {mode,signal:controller.signal,productSwitchCurrent:stillCurrent}
+   : {mode,signal:controller.signal});
   controller.signal.throwIfAborted();
-  if(!valid()||!isCurrentSource(s)||epoch!==requestEpochs.get(world)||useRuleDataStore.getState().datasets[world]!==before||
-   (mode==='product'&&activeEdit(s)))throw Error('地图或任务已经改变，未应用旧请求。');
+  // The formal release is read once more after readProduct. Recheck before committing either state.
+  if(!stillCurrent())throw Error('地图或任务已经改变，未应用旧请求。');
   if(mode==='product'&&!candidate.browseRef)throw Error('成品未通过核验，已保留现有画面和偏好。');
   if(mode==='native'&&candidate.browseRef)throw Error('正式原生数据尚未准备好。');
   commitMode(s,mode,temporary);

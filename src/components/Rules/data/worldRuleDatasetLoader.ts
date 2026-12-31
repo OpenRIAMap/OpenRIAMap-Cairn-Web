@@ -1,4 +1,4 @@
-import {readProduct,eligible,type Mode} from './browseReader';
+import {readProduct,productSwitchError,eligible,type Mode} from './browseReader';
 import {worldCacheProof,verifyWorldCacheProof} from './worldCacheIntegrity';
 import {getApplicationSettings} from '@/core/project/applicationRuntime';
 import {unpublishedWorldDataset,verifyUnpublishedWorld} from './unpublishedWorld';
@@ -82,6 +82,7 @@ async function readWorldRuleDataset(
   source: RuleDataSourceSnapshot,
   signal: AbortSignal,
   mode: Mode,
+  productSwitchCurrent?: () => boolean,
 ): Promise<RuleWorldDataset> {
   if(isOfflineMode()){
     while(true){
@@ -119,7 +120,7 @@ async function readWorldRuleDataset(
   let browseNotice:string|undefined;
   if(mode==='product'&&eligible(source)){
     try{
-      const product=await readProduct(source,worldId,release,signal);
+      const product=await readProduct(source,worldId,release,signal,productSwitchCurrent);
       await assertFormalReleaseCurrent({source,release,fetchJson});signal.throwIfAborted();
       const result=applicationWorldDataset({...product,worldId,releaseId:release.releaseId,mergeVersion:release.releaseId,
         formalVersion:release.formalVersion??undefined,...formalReleaseMetadata(release),sourceId:source.sourceId,
@@ -130,6 +131,8 @@ async function readWorldRuleDataset(
     }catch(error){
       signal.throwIfAborted();
       if(error instanceof FormalReleaseReaderError)throw error;
+      // Settings already has a visible dataset. Only passive loads need a native fallback.
+      if(productSwitchCurrent)throw productSwitchError(error,productSwitchCurrent());
       browseNotice='当前版本的成品缺失、已过期或校验失败，已使用同源正式原生数据。';
     }
   }
@@ -173,8 +176,14 @@ export function datasetMatchesSource(dataset: RuleWorldDataset | undefined, worl
   return Boolean(dataset && datasetRailwayModelCompatible(dataset) && dataset.worldId===worldId && dataset.sourceId===source.sourceId && dataset.transportId===source.transportId && dataset.readerSchemaVersion===source.readerSchemaVersion && dataset.sourceGeneration===source.generation && dataset.resourceGroupId===source.resourceGroupId && dataset.remoteWorldId===source.remoteWorldId && (dataset.releaseId||dataset.unpublished));
 }
 const sharedDatasetRead = createSharedReadPool<RuleWorldDataset, LoadingProgress>();
-export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: {signal?: AbortSignal;mode?:Mode} = {}): Promise<RuleWorldDataset> {
-  return sharedDatasetRead(ruleDatasetSourceKey(worldId,source)+'/'+(options.mode??'native'), (signal,emit) => readWorldRuleDataset(worldId,emit,source,signal,options.mode??'native'),options.signal,onProgress);
+type DatasetReadOptions = {signal?: AbortSignal;mode?: Mode;productSwitchCurrent?: never}
+  | {signal: AbortSignal;mode: 'product';productSwitchCurrent: () => boolean};
+export function loadWorldRuleDataset(worldId: string, onProgress?: ProgressCallback, source = getRuleDataSourceSnapshot(worldId), options: DatasetReadOptions = {}): Promise<RuleWorldDataset> {
+  const mode=options.mode??'native';
+  // Keep the same timeout and abort semantics, but a switch belongs to exactly one request.
+  const read=options.productSwitchCurrent ? createSharedReadPool<RuleWorldDataset, LoadingProgress>() : sharedDatasetRead;
+  return read(ruleDatasetSourceKey(worldId,source)+'/'+mode,
+    (signal,emit) => readWorldRuleDataset(worldId,emit,source,signal,mode,options.productSwitchCurrent),options.signal,onProgress);
 }
 
 // Retain canonical (un-normalized) verified bytes only for a targeted save retry.
