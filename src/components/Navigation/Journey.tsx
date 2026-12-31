@@ -103,7 +103,8 @@ export function JourneyCards({result, focus, select, clear}: {
   const [selected, setSelected] = useState<JourneyPlan>();
   const active = selected && result.plans.includes(selected) ? selected : result.plans[0];
   return (
-    <section aria-label="综合导航结果" className="text-sm text-gray-800 [overflow-wrap:anywhere]">
+    <section aria-label="综合导航结果" data-journey-plans={result.plans.length || undefined}
+      className="text-sm text-gray-800 [overflow-wrap:anywhere]">
       <div className="flex items-center justify-between gap-2">
         <p role="status" className={result.status === 'truncated' ? 'text-amber-800' : 'font-medium'}>
           {journeyStatus[result.status]}

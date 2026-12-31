@@ -7476,7 +7476,7 @@
         "browser verification outputs/journey-results.json",
         "browser verification outputs/journey-*.png"
       ],
-      "timingEvidence": "N01 on Windows with Chrome 159 and local Vite, fresh CDP targets took 16.648 / 12.060 / 12.083 s. Confirm on CI.",
+      "timingEvidence": "N01 on Windows with Chrome 159 and local Vite, fresh CDP targets took 17.382 / 13.098 / 13.178 s. Confirm on CI.",
       "workingDirectory": ".",
       "fullRequired": true
     }

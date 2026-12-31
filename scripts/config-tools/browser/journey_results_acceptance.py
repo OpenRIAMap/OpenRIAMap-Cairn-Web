@@ -159,8 +159,19 @@ try:
     b.wait("journeyTest.padding.paddingBottomRight?.[1] > innerHeight - document.querySelector('.cm-mobile-sheet').getBoundingClientRect().top")
     b.wait("document.querySelector('section p[role=status]').getBoundingClientRect().bottom < innerHeight")
     b.screenshot('journey-mobile.png')
+    b.call('Emulation.setDeviceMetricsOverride', {'width': 320, 'height': 568, 'deviceScaleFactor': 1, 'mobile': False})
+    # At minZoom the second Naraku route is 135 px high. Leave room above it
+    # for the search bar and below it for the open sheet.
+    b.wait("document.querySelector('.cm-mobile-sheet').getBoundingClientRect().top >= 230")
+    b.evaluate("document.querySelectorAll('section details')[1].open=true")
+    b.evaluate("document.querySelectorAll('section details')[1].querySelector('[aria-pressed]').click()")
+    b.wait("journeyTest.padding.paddingBottomRight?.[1] <= innerHeight - 230 + 12")
+    b.wait("document.querySelectorAll('section details')[1].querySelector('[aria-pressed]').ariaPressed==='true'")
+    assert b.evaluate('document.documentElement.scrollWidth<=innerWidth')
+    b.screenshot('journey-compact.png')
     b.click('清除路径')
     b.wait(clear)
+    b.wait("document.querySelector('.cm-mobile-sheet').getBoundingClientRect().top < 230")
     checks.append('short viewport results scroll into view; map padding follows the mounted mobile sheet')
     assert not b.errors, b.errors
     (OUT / 'journey-results.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2), 'utf-8')
