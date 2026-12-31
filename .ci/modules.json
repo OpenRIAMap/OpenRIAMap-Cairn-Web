@@ -7479,6 +7479,42 @@
       "timingEvidence": "N01 on Windows with Chrome 159 and local Vite, fresh CDP targets took 17.382 / 13.098 / 13.178 s. Confirm on CI.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "browse-mode-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/browse_mode_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/browse_mode_acceptance.py",
+      "owner": "Web data",
+      "covers": [
+        "src/components/Settings/MapMode.tsx",
+        "src/components/Rules/data/browseReader.ts",
+        "src/components/Rules/data/worldRuleDatasetLoader.ts",
+        "src/store/ruleDataStore.ts",
+        "scripts/browser/fixtures/browse-mode.ts",
+        "scripts/browser/fixtures/data-sync-settings.tsx",
+        "browse-mode-product-return",
+        "browse-mode-stale-and-passive-reads",
+        "browse-mode-temporary-edit-guard",
+        "browse-mode-slow-target-and-fallback"
+      ],
+      "modules": [
+        "data",
+        "review"
+      ],
+      "shard": "browser-review-cache-resources",
+      "baseline": false,
+      "fixture": "Isolated SettingsPanel with native world and six verified browse components, no production reads or writes",
+      "expectedSeconds": 25,
+      "timeoutSeconds": 90,
+      "artifacts": [
+        ".ci-results/browser/"
+      ],
+      "timingEvidence": "2026-12-31 Windows, Node 24 and isolated Chrome 159. Measured 15.33 s for 18 scenarios including two delayed 4.3 s target reads, two page loads, supersession, mode guards and six verified product components.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -9214,6 +9250,10 @@
       "path": "scripts/config-tools/browser/journey_results_acceptance.py",
       "testId": "journey-results-browser",
       "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/browse_mode_acceptance.py",
+      "testId": "browse-mode-browser"
     }
   ],
   "exclusions": {
