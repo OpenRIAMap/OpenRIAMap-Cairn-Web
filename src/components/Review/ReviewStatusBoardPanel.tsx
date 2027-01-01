@@ -864,7 +864,18 @@ export function ReviewStatusBoardPanel({ auth, submissionAdapter, releaseControl
           {recoveryNeedsSave?<p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.cd0e3de7eec9')}</p>:null}
           {dirty ? <p className="text-xs text-amber-700">{webMessage('web.ReviewStatusBoardPanel.83cd465dd8a3')}</p> : null}
           {original?<section data-publication-status={original.state} aria-live="polite" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950 dark:bg-amber-950 dark:text-amber-50">
-            <b>{webMessage('web.publication.'+original.state)}</b>
+            <b>{({
+              report:()=>webMessage('web.publication.recovered'),
+              progress:()=>webMessage('web.publication.accepted'),
+              queueing:()=>webMessage('web.publication.queueing'),
+              checking:()=>webMessage('web.publication.checking'),
+              continue:()=>webMessage('web.publication.continue'),
+              failed:()=>webMessage('web.publication.failed'),
+              stale:()=>webMessage('web.publication.stale'),
+              unknown:()=>webMessage('web.publication.unknown'),
+              conflict:()=>webMessage('web.publication.conflict'),
+              denied:()=>webMessage('web.publication.denied'),
+            })[original.state]()}</b>
             {original.at?<p>{webMessage('web.publication.checked')} {new Date(original.at).toLocaleTimeString()}</p>:null}
             <div className="break-all select-text">{original.details} {original.record.diagnosticId}</div>
             {original.running?<p>{webMessage('web.publication.wait')}</p>:null}

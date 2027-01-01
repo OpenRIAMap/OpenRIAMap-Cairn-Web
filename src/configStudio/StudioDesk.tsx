@@ -1,3 +1,4 @@
+import {HelpControl} from './SettingHelp';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Boxes, Check, ChevronDown, FolderOpen, History, Layers3, Map, Menu, Moon, PanelLeftClose, Redo2, Save, Search, SlidersHorizontal, Sun, Table2, Undo2, Workflow, X } from 'lucide-react';
 import type { CategoryNode, ClassificationPath, ConfigPackageV3 } from './types';
@@ -36,9 +37,9 @@ export function ChooseCategory({ config, current, locked, accept, close, initial
   const input = useRef<HTMLInputElement>(null);
   useEffect(()=>{input.current?.focus()},[]);
   return <ConfigDialog open title="定位分类" onClose={close} className="sd-picker">
-    <label className="sd-find"><Search/><input ref={input} type="search" aria-label="检索分类" data-live-filter="true"
+    <div className="sd-find"><Search/><HelpControl context="StudioDesk" compact><input ref={input} type="search" aria-label="检索分类" data-live-filter="true"
       placeholder="名称、分类路径或标识" value={query} onChange={e=>search(e.target.value)}
-      onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&found.length===1){e.preventDefault();pick(found[0].node.path)}}}/></label>
+      onKeyDown={e=>{if(!e.nativeEvent.isComposing&&e.key==='Enter'&&found.length===1){e.preventDefault();pick(found[0].node.path)}}}/></HelpControl></div>
     <div className="sd-options" aria-label="分类搜索结果">
       {found.map(x=><button type="button" key={x.node.nodeId} aria-pressed={match===x}
         onClick={()=>pick(x.node.path)}><span>{x.title}</span><code>{x.path}</code></button>)}

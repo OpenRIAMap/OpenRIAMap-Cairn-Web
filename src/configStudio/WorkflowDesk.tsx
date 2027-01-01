@@ -1,3 +1,4 @@
+import {HelpControl,HelpLabel} from './SettingHelp';
 import {useEffect, useState} from 'react';
 import type { ConfigPackageV3, MountedFeatureRecord, WorkflowDefinition, WorkflowStep } from './types';
 import { ConfigDialog } from './ConfigDialog';
@@ -22,8 +23,8 @@ export function WorldLinks({config, workflow, value, change, directory}:{
       const list=live[w.id]??[],at=list.indexOf(workflow.id);
       const set=(ids:string[])=>change?.({...live,[w.id]:ids});
       return <div key={w.id} className="wd-row">
-        <label><input type="checkbox" disabled={!change||!allowed||(at<0&&!w.enabled)} checked={at>=0}
-          onChange={e=>set(e.target.checked?[...list,workflow.id]:list.filter(id=>id!==workflow.id))}/> {w.label.zh||w.id} {w.enabled?'':'（停用）'}</label>
+        <HelpLabel context="WorkflowWorldAssignment"><input type="checkbox" disabled={!change||!allowed||(at<0&&!w.enabled)} checked={at>=0}
+          onChange={e=>set(e.target.checked?[...list,workflow.id]:list.filter(id=>id!==workflow.id))}/> {w.label.zh||w.id} {w.enabled?'':'（停用）'}</HelpLabel>
         <small>{at>=0?'第 '+(at+1)+' 项':'未分配'}</small>
         {directory&&<button type="button" onClick={()=>directory(w.id)}>定位入口顺序</button>}
       </div>
@@ -68,9 +69,9 @@ export function Trial({config,workflow,records,onPreviewSlotsChange}:{
   const close=()=>{start(undefined);onPreviewSlotsChange({})};
   return <div className="wd-trial wd-row">
     <button type="button" onClick={()=>start({revision:0})}>从头试填</button>
-    <select aria-label="试填页面" value={selected?.id??''} onChange={e=>pick(e.target.value)}>
+    <HelpControl context="WorkflowDesk" compact><select aria-label="试填页面" value={selected?.id??''} onChange={e=>pick(e.target.value)}>
       {workflow.steps.map(s=><option key={s.id} value={s.id}>{s.label.zh||s.id} · {s.id}</option>)}
-    </select>
+    </select></HelpControl>
     <button type="button" disabled={!selected} onClick={()=>start({page:selected?.id,revision:0})}>检查当前页</button>
     {session&&<ConfigDialog open title={session.page?'检查当前页':'从头试填'} onClose={close} className="wd-trial-dialog">
       <p>本次输入独立保留在弹窗中。关闭后清空，不提交测绘数据。{session.page?'只检查此页，用默认值判断条件。完整流程请从头试填。':''}</p>

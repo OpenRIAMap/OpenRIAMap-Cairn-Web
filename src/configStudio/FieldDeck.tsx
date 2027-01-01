@@ -1,3 +1,4 @@
+import {HelpControl} from './SettingHelp';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronUp, ListFilter, Plus, Search, X } from 'lucide-react';
 import type { FieldDefinition } from './types';
@@ -73,14 +74,14 @@ export function FieldDeck({ fields, local, render, add }: {
         <button key={k} type="button" onClick={() => create(k)}>{groups[k]}</button>)}
     </div>}
     <div className="sd-flex">
-      <label className="sd-find"><Search/>
-        <input data-live-filter="true" value={query} aria-label="筛选当前组字段" onChange={e => search(e.target.value)}
-          placeholder="在当前分组内查找字段名或路径"/>
+      <div className="sd-find"><Search/>
+        <HelpControl context="FieldDeck" compact><input data-live-filter="true" value={query} aria-label="筛选当前组字段" onChange={e => search(e.target.value)}
+          placeholder="查找字段名或路径"/></HelpControl>
         {query && <button type="button" aria-label="清除字段筛选" onClick={() => search('')}><X/></button>}
-      </label>
-      <select aria-label="字段列表行数" value={rows} onChange={e => resize(+e.target.value)}>
+      </div>
+      <HelpControl context="FieldDeck" compact><select aria-label="字段列表行数" value={rows} onChange={e => resize(+e.target.value)}>
         {Array.from(new Set([1,4,8,rows])).sort((a,b) => a-b).map(n => <option key={n} value={n}>{n} 行</option>)}
-      </select>
+      </select></HelpControl>
       <button type="button" title={rows === 1 ? '展开四行' : '收至单行'} aria-label={rows === 1 ? '展开四行' : '收至单行'} onClick={() => resize(rows === 1 ? 4 : 1)}>
         {rows === 1 ? <ListFilter/> : <ChevronUp/>}
       </button>

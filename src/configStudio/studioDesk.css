@@ -221,3 +221,9 @@
   .sd-general>nav small {margin:2px}
   .sd-general>nav button {width:auto}
 }
+.cm-help-inline {display:inline-flex;align-items:center;min-width:0;max-width:100%;vertical-align:middle}
+.cm-help-inline>:is(input,select) {min-width:0;max-width:100%;flex:1 1 auto}
+.cm-help-inline>.cm-help-trigger {margin-left:4px;flex:none}
+.sd-find>.cm-help-inline,.sd-flex>.cm-help-inline:has([data-live-filter]) {flex:1 1 8em;min-width:0}
+.sd-find>.cm-help-inline>input {width:0}
+.sd-flex .cm-help-inline>select {min-width:3.5em}

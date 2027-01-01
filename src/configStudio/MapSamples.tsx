@@ -1,3 +1,4 @@
+import {HelpControl} from './SettingHelp';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {geometryTypeFromFeatureType, readMultipartGeometry} from '#cairn/data';
 import type { ConfigPackageV3, MountedFeatureRecord, CategoryNode } from './types';
@@ -81,9 +82,9 @@ export function MapSamples({records, config, selected, onPick, onClose, locked}:
   return <ConfigDialog open title="从地图选样" onClose={onClose} className="sd-picker">
     {!records.length ? <p>没有已载入的地图要素。从地图打开工作台可选用已载入世界的数据。也可返回后用顶部搜索选择分类。</p> :
     <>
-      <div className="sd-flex"><select aria-label="选样世界" value={world} onChange={e=>{switchWorld(e.target.value);choose(undefined);move({x:400,y:220,k:1})}}>
+      <div className="sd-flex"><HelpControl context="MapSamples" compact><select aria-label="选样世界" value={world} onChange={e=>{switchWorld(e.target.value);choose(undefined);move({x:400,y:220,k:1})}}>
         {worlds.map(w=><option key={w} value={w}>{w||'未指定世界'}</option>)}
-      </select><input data-live-filter="true" aria-label="筛选地图要素" value={search} onChange={e=>filter(e.target.value)} placeholder="名称、编号或分类"/>
+      </select></HelpControl><HelpControl context="MapSamples" compact><input data-live-filter="true" aria-label="筛选地图要素" value={search} onChange={e=>filter(e.target.value)} placeholder="名称、编号或分类"/></HelpControl>
       <button type="button" aria-label="放大选样" onClick={()=>move({...view,k:Math.min(256,view.k*2)})}>＋</button>
       <button type="button" aria-label="缩小选样" onClick={()=>move({...view,k:Math.max(0.5,view.k/2)})}>−</button>
       <button type="button" onClick={()=>move({x:400,y:220,k:1})}>全图</button></div>

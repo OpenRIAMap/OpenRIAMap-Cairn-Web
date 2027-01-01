@@ -4,7 +4,7 @@ import {webMessage} from '../i18n/web';
 import type {ReactNode} from 'react';
 import type {WorkflowStep,WorkflowControl,WorkflowDefinition,WorkflowLayoutItem} from './types';
 import {WorkflowFold} from './WorkflowFold';
-import {HelpLabel} from './SettingHelp';
+import {HelpLabel,HelpControl} from './SettingHelp';
 import {FoldOrderControls,FoldDropArea} from './FoldOrderControls';
 import {layoutContainer,layoutItemId,moveWorkflowLayout,type LayoutMove} from './workflowLayout';
 
@@ -37,7 +37,7 @@ export function WorkflowLayoutEditor({workflow,step,forms,onMove,onChange,render
     window.addEventListener('cairn:workflow-target',go);
     return()=>window.removeEventListener('cairn:workflow-target',go);
   });
-  const relocate=(container:string,id:string,group:boolean,locked=false)=><select
+  const relocate=(container:string,id:string,group:boolean,locked=false)=><HelpControl context="WorkflowLayoutEditor" compact><select
     className="wd-move" aria-label={'移动 '+id} value="" disabled={locked} onChange={e=>{
       const toContainer=e.target.value;
       if(toContainer)move({from:id,to:'',after:true,fromContainer:container,toContainer,into:'end'});
@@ -47,7 +47,7 @@ export function WorkflowLayoutEditor({workflow,step,forms,onMove,onChange,render
       <option value={layoutContainer(page.id)}>页面末尾 · {page.label.zh||page.id}</option>
       {!group&&page.sections?.map(s=><option key={s.id} value={layoutContainer(page.id,s.id)}>分组 · {s.label.zh||s.id}</option>)}
     </optgroup>)}
-  </select>;
+  </select></HelpControl>;
 
   const patch=(next:WorkflowStep)=>onChange(forms.map(page=>page.id===step.id?next:page));
   const render=(items:WorkflowLayoutItem[],sectionId?:string):ReactNode=>{
@@ -71,7 +71,7 @@ export function WorkflowLayoutEditor({workflow,step,forms,onMove,onChange,render
       {render(step.layout??[])}
     </details>
     <details ref={definitions} open data-fold-key={'controls:'+step.id}><summary>控件清单</summary>
-      <input type="search" data-live-filter="true" placeholder="名称、槽位或标识" aria-label="筛选控件定义" value={query} onChange={e=>filter(e.target.value)}/>
+      <HelpControl context="WorkflowLayoutEditor" compact><input type="search" data-live-filter="true" placeholder="名称、槽位或标识" aria-label="筛选控件定义" value={query} onChange={e=>filter(e.target.value)}/></HelpControl>
       {(step.controls??[]).map(control=><div key={control.id} data-layout-id={control.id} data-current={active===control.id}
         hidden={![control.id,control.label.zh,control.label.en,control.slot].join(' ').toLowerCase().includes(query.toLowerCase().trim())}>
           {renderControl(control,<button type="button" className="wd-pointer" onClick={e=>{e.preventDefault();e.stopPropagation();reveal(control.id,'position')}}>定位排布</button>)}

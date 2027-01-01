@@ -1,3 +1,4 @@
+import {HelpControl} from './SettingHelp';
 import {webMessage} from '../i18n/web';
 import type { ApplicationSources, ApplicationWorld } from '../core/project/applicationTypes';
 import { isWorldGroups } from '../core/project/applicationResources';
@@ -35,9 +36,9 @@ export function ApplicationWorldsEditor({worlds,sources,onChange,onSourcesChange
       <strong>{world.label.zh||world.label.en||world.id||'新世界'}</strong>
       {modern&&world.default&&<small>默认世界</small>}
       <GripOrderControls scope="application-worlds" index={index} count={worlds.length} label={webMessage('web.ApplicationWorldsEditor.33650a369521')} onMove={move}/>
-      {modern&&<select aria-label={'移动到位置 '+world.id} value={index} onChange={e=>move(index,+e.target.value)}>
+      {modern&&<HelpControl context="ApplicationWorldsEditor" compact><select aria-label={'移动到位置 '+world.id} value={index} onChange={e=>move(index,+e.target.value)}>
         {worlds.map((w,i)=><option key={i} value={i}>{i+1}　{w.label.zh||w.id}</option>)}
-      </select>}
+      </select></HelpControl>}
       <button type="button" className="ml-auto text-rose-700" onClick={()=>{const next=worlds.filter((_,i)=>i!==index);onChange(next);if(groups&&groups.bindings[world.id]){const bindings={...groups.bindings};delete bindings[world.id];onSourcesChange({...groups,bindings},next);}}}>{webMessage('web.ApplicationWorldsEditor.bec133f35b5d')}</button></header>
     <div className="cm-flex-grid gap-3">
       <SettingField title={webMessage('web.ApplicationWorldsEditor.9dcf8352b24e')} help="应用内唯一的世界身份，用于世界切换、记录分区和分享链接。不要用另一个服务器的同名世界覆盖已有身份；远端路径另由远端世界键指定。"><input className={input} value={world.id} onChange={event=>{const id=event.target.value;update(index,{id});if(groups&&groups.bindings[world.id]){const bindings={...groups.bindings,[id]:groups.bindings[world.id]};delete bindings[world.id];onSourcesChange({...groups,bindings},worlds.map((row,i)=>i===index?{...row,id}:row));}}}/></SettingField>
