@@ -1,17 +1,22 @@
 import json,time
 from pathlib import Path
 from browser_check import Browser,OUT
-b=Browser();checks=[];root=Path(__file__).resolve().parents[3]
+import atexit
+from browser_check import APP_URL, TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
+b=Browser()
+checks=[];root=Path(__file__).resolve().parents[3]
 fixture=json.loads((root/'scripts/config-tools/fixtures/v1-rail-editing-reference.json').read_text(encoding='utf-8'))
 def click(label):
  b.evaluate("(()=>{const e=[...document.querySelectorAll('button,summary')].find(e=>(e.textContent.trim()==="+json.dumps(label)+"||e.getAttribute('aria-label')==="+json.dumps(label)+"||e.title==="+json.dumps(label)+")&&e.getBoundingClientRect().height);if(!e||e.disabled)throw Error('Missing enabled '+"+json.dumps(label)+");e.click();})()");time.sleep(.15)
 def value(selector,data):
  b.evaluate("(()=>{const e=document.querySelector("+json.dumps(selector)+");if(!e)throw Error('Missing input');const p=e.tagName==='SELECT'?HTMLSelectElement.prototype:e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+json.dumps(str(data))+");e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));})()")
-b.call('Page.navigate',{'url':'http://127.0.0.1:5188/scripts/config-tools/workflow-acceptance.html?edit=1&subject=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
+b.call('Page.navigate',{'url':APP_URL+'/scripts/config-tools/workflow-acceptance.html?edit=1&subject=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
 b.evaluate("(()=>{const D=Date;window.Date=class extends D{constructor(...a){super(...(a.length?a:['2026-10-12T00:00:00Z']));}static now(){return D.now();}};window.confirm=()=>true;window.alerts=[];window.alert=m=>window.alerts.push(m);})()")
 parent=next(test['original'] for test in fixture['cases'] if test['classCode']=='STB').copy();parent['ID']='ZSTB_A';parent['Floors']=[]
 b.evaluate('window.workflowAcceptance.setRecords('+json.dumps([parent])+');true')
-click('测绘');click('开始测绘(完整)');click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps([test['original'] for test in fixture['cases']]));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===7')
+click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([test['original'] for test in fixture['cases']]));click('预览文本');b.wait('!!document.querySelector(".cm-import footer .cm-apply:not(:disabled)")');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===7')
 for test in fixture['cases']:
  code=test['classCode'];identifier=test['original']['ID']
  b.evaluate("(()=>{const row=[...document.querySelectorAll('div')].find(e=>e.className.includes('whitespace-nowrap')&&e.textContent.includes("+json.dumps(identifier)+"));if(!row)throw Error('Layer row missing');const toggle=row.querySelector('button[title=\"展开工具栏\"]');if(toggle)toggle.click();})()");time.sleep(.1)

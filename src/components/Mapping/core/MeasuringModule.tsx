@@ -1,3 +1,7 @@
+import {Exchange} from './collaboration/Exchange';
+import {prepared,detached,type Board} from './collaboration/relay';
+import type {Environment} from './collaboration/candidate';
+import {getFormalConfiguration} from '@/configRuntime/formalConfiguration';
 import {webMessage} from '../../../i18n/web';
 import {rawRuntimeDataset} from '@/configRuntime/runtimeDataView';
 import {deleteDraftIdentity,deleteIdentityKey} from './relayDeleteIdentity';
@@ -33,7 +37,7 @@ import { prepareNativeWorkflowCommit } from '@/configStudio/nativeWorkflowCommit
 import { validateConfigPackage,resolveGeometryProfile } from '@/configStudio/runtime';
 import type { ClassificationPath,ConfigPackageV3, WorkflowDefinition } from '@/configStudio/types';
 import type { V3WorkflowRunResult } from '@/configStudio/V3WorkflowRunner';
-import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type ChangeEvent, type RefObject, useCallback } from 'react';
+import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState, type RefObject, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import * as L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -75,7 +79,6 @@ import {
   type RelayPackageDraftStatus,
 } from '@/components/Mapping/core/relayPackageDraft';
 import { buildRelayPackageZip, resolveRelayPackageWorldId } from '@/components/Mapping/core/relayPackageSerializer';
-import { materializeRiaReviewPackageForWorkspace } from '@/components/Mapping/core/relayPackageParser';
 import type { MinimalFeatureEditPackage } from '@/components/Mapping/core/minimalFeatureEditPackage';
 import RelayPackageExportPanel from '@/components/Mapping/panels/RelayPackageExportPanel';
 import DeleteFeatureSelectionPanel, { type DeletePanelItem } from '@/components/Mapping/panels/DeleteFeatureSelectionPanel';
@@ -349,7 +352,7 @@ const [measuringVariant, setMeasuringVariant] = useState<'full'|'workflow'>('ful
 // 工作流选择与运行态（快捷模式使用）
 const [workflowKey, setWorkflowKey] = useState<WorkflowKey>('railway');
 const [workflowRunning, setWorkflowRunning] = useState(false);
-const [nativeWorkflowSnapshot, setNativeWorkflowSnapshot] = useState<{config: ConfigPackageV3; workflow: WorkflowDefinition} | null>(null);
+const [nativeWorkflowSnapshot, setNativeWorkflowSnapshot] = useState<{config: ConfigPackageV3; workflow: WorkflowDefinition;continuation?:import('@/configStudio/V3WorkflowRunner').WorkflowContinuation} | null>(null);
 const [nativeHostElement] = useState(() => document.createElement('div'));
 useEffect(() => { if (configRuntime && !workflowRunning && !availableQuickWorkflows(configRuntime,currentWorldId).some(workflow => workflow.id === workflowKey)) setWorkflowKey((availableQuickWorkflows(configRuntime,currentWorldId)[0]?.id ?? '') as WorkflowKey); }, [configRuntime, workflowRunning, workflowKey, currentWorldId]);
 
@@ -1063,9 +1066,9 @@ const cancelEndMeasuring = () => {
 
 // ---- 导入矢量数据相关状态 ----
 const [importPanelOpen, setImportPanelOpen] = useState(false);
-const [importText, setImportText] = useState('');
-const importFileInputRef = useRef<HTMLInputElement | null>(null);
-const [importFileBusy, setImportFileBusy] = useState(false);
+const returnImportFocus=useRef<HTMLButtonElement|null>(null);
+const importPreviewUrls=useRef<string[]>([]);
+useEffect(()=>()=>{for(const url of importPreviewUrls.current)URL.revokeObjectURL(url)},[]);
 
 // RelayPackage 草稿状态（导入/导出、删除标记、图片绑定均在此维护）
 const [relayPackageExportOpen, setRelayPackageExportOpen] = useState(false);
@@ -1380,6 +1383,8 @@ useEffect(() => {
   updateMeasureDropdownRect();
   focusMeasureDropdown();
 
+  // Opening the editor may register another floating panel in the same render.
+  const focusFrame=window.setTimeout(focusMeasureDropdown,0);
   const handleViewportChange = () => updateMeasureDropdownRect();
   const anchor = launcherAnchorRef?.current;
   const observer = anchor ? new ResizeObserver(handleViewportChange) : null;
@@ -1387,11 +1392,12 @@ useEffect(() => {
   window.addEventListener('resize', handleViewportChange);
   window.addEventListener('scroll', handleViewportChange, true);
   return () => {
+    window.clearTimeout(focusFrame);
     observer?.disconnect();
     window.removeEventListener('resize', handleViewportChange);
     window.removeEventListener('scroll', handleViewportChange, true);
   };
-}, [focusMeasureDropdown, measureDropdownDesktop, measureDropdownOpen, workspaceMapRight]);
+}, [focusMeasureDropdown, measureDropdownDesktop, measureDropdownOpen, workspaceMapRight, measuringActive]);
 
 useEffect(() => {
   const next = openSignal ?? 0;
@@ -3502,118 +3508,6 @@ const handleExportRelayPackage = async (operator: string, note: string,confirmed
   return artifact;
 };
 
-const handleImport = () => {
-  runBatchImportFromText(importText, '文本导入');
-  setImportText('');
-  setImportPanelOpen(false);
-};
-
-const handleUploadFileClick = () => {
-  importFileInputRef.current?.click();
-};
-
-const handleImportFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
-  const file = e.target.files?.[0];
-  e.target.value = ''; // 允许重复选同一文件
-  if (!file) return;
-  setImportFileBusy(true);
-  try {
-    const name = file.name || '文件';
-    const lower = name.toLowerCase();
-    if (lower.endsWith('.json')) {
-      const text = await file.text();
-      runBatchImportFromText(text, `文件导入：${name}`);
-      setImportPanelOpen(false);
-      return;
-    }
-    if (!lower.endsWith('.zip')) {
-      alert(webMessage('web.MeasuringModule.3014717a2de1',{value0:String(name)}));
-      return;
-    }
-
-    // 先尝试按 RelayPackage 解析。
-    // 若 ZIP 已具备 RelayPackage 结构，则不允许回退到旧 ZIP JSON 导入，避免 INDEX/Delete/Picture/Tool_Refresh 被误处理。
-    try {
-      const parsed = await materializeRiaReviewPackageForWorkspace(file);
-      if (parsed.isRelayPackageLike) {
-        if (
-          (Array.isArray(parsed.jsonItems) && parsed.jsonItems.length > 0) ||
-          parsed.parsedPictureCount > 0 ||
-          parsed.parsedDeleteCount > 0
-        ) {
-          applyParsedRelayPackage(parsed);
-          setImportPanelOpen(false);
-          return;
-        }
-
-        alert(
-          webMessage('web.MeasuringModule.3c6e9b1d91cd')
-        );
-        return;
-      }
-    } catch (err: any) {
-      alert(webMessage('web.MeasuringModule.05454f6f1bd7',{value0:String(String(err?.message ?? err))}));
-      return;
-    }
-
-    // 非 RelayPackage ZIP：动态加载 jszip，回退旧 ZIP 批量 JSON 导入。
-    // - 使用 @ts-ignore 避免在未安装依赖时直接 TypeScript 编译报错
-    // - 运行时若缺失，会给出安装提示
-    let JSZip: any = null;
-    try {
-      // @ts-ignore
-      JSZip = (await import('jszip')).default;
-    } catch {
-      alert(webMessage('web.MeasuringModule.82166a82d733'));
-      return;
-    }
-
-    const buf = await file.arrayBuffer();
-    const zip = await JSZip.loadAsync(buf);
-    const errors: string[] = [];
-    const jsonFiles: Array<{ path: string; text: string }> = [];
-
-    const entries = Object.values(zip.files) as any[];
-    for (const f of entries) {
-      if (f.dir) continue;
-      const p = String(f.name || '');
-      if (!p.toLowerCase().endsWith('.json')) {
-        errors.push(`ZIP 包含非 JSON 文件：${p}`);
-        continue;
-      }
-      try {
-        const t = await f.async('string');
-        jsonFiles.push({ path: p, text: t });
-      } catch (err: any) {
-        errors.push(`读取 JSON 失败：${p}（${String(err?.message ?? err)}）`);
-      }
-    }
-
-    if (!jsonFiles.length) {
-      alert(webMessage('web.MeasuringModule.83d114f1ae6b',{value0:String(errors.length ? `\n\n${errors.slice(0, 10).join('\n')}` : '')}));
-      return;
-    }
-
-    for (const jf of jsonFiles) {
-      try {
-        runBatchImportFromText(jf.text, `ZIP 导入：${jf.path}`);
-      } catch (err: any) {
-        errors.push(`导入失败：${jf.path}（${String(err?.message ?? err)}）`);
-      }
-    }
-
-    if (errors.length) {
-      alert(webMessage('web.MeasuringModule.941040208c03',{value0:String(errors.slice(0, 15).join('\n')),value1:String(errors.length > 15 ? `\n...(共 ${errors.length} 条)` : '')}));
-    }
-    setImportPanelOpen(false);
-  } finally {
-    setImportFileBusy(false);
-  }
-};
-
-
-
-
 const currentCreateForm=():CreateForm=>{
  if(nativeEdit&&!nativeEdit.original)return {kind:'native',plan:nativeEdit.plan,draft:nativeEdit.draft};
  if(fullExternalCreate)return {kind:'external',workflow:fullExternalCreate.workflow,view:fullExternalCreate.view,values:fullExternalCreate.values,unparsed:fullExternalCreate.unparsed};
@@ -4168,6 +4062,22 @@ const workflowBridge: WorkflowBridge = {
   exitWorkflowToSelector: () => stopWorkflowToSelector(),
 };
 
+  const importBlock=(!measuringActive||disablePackageUpload||isReviewWorkspace||reviewSession||!configRuntime)
+    ?'当前环境不能导入。'
+    :measuringVariant==='workflow'&&workflowRunning?'请先结束当前工作流，再导入。'
+    :isTempMountReadonly||writeBlocked()?'当前为只读状态。':'';
+  const editingBlock=hasUnsavedWorkForVariantSwitch()||nativeEdit||externalEdit||fullExternalCreate||controlPointSessionBusy||
+    specialDraftMode!=='none'||!!fullCategory.class||manualPointInputOpen||shapeInputOpen||curveInputOpen
+      ?'可先预览。应用前请保存或退出在编操作、绘制及临时草稿。':'';
+  const importButton=(compact:boolean)=>!disablePackageUpload&&!isReviewWorkspace&&!reviewSession&&measuringActive&&(
+    <button type="button" disabled={!!importBlock} data-map-import={compact?'quick':'menu'}
+      className={compact?'inline-flex items-center gap-1 rounded border px-2 py-1 text-xs disabled:opacity-60':
+        'w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-gray-50 text-gray-700 disabled:opacity-60'}
+      title={importBlock||'导入数据'} aria-label={importBlock?'导入数据 · '+importBlock:'导入数据'}
+      onClick={event=>{if(importBlock)return;returnImportFocus.current=event.currentTarget;setImportPanelOpen(true)}}>
+      <Upload className="w-4 h-4"/><span>导入数据</span>
+      {importBlock&&!compact&&<small>{importBlock}</small>}
+    </button>);
   const measureDropdownMenu = (
     <AppCard
       className={`w-44 border border-gray-200 py-1 transition-all duration-150 ${
@@ -4239,18 +4149,7 @@ const workflowBridge: WorkflowBridge = {
         </>
       )}
 
-      {/* 导入数据：仅开始测绘后显示 */}
-      {measuringActive && !disablePackageUpload && (
-        <AppButton
-          onClick={() => {if(!writeBlocked())setImportPanelOpen(true);}}
-          className="w-full px-3 py-2 text-left text-sm flex items-center gap-2 hover:bg-gray-50 transition-colors text-gray-700"
-          type="button"
-        >
-          <Upload className="w-4 h-4" />
-          <span>{webMessage('web.MeasuringModule.955e6f6be0d1')}</span>
-        </AppButton>
-      )}
-
+      {importButton(false)}
       {/* 清空所有图层 */}
       <AppButton
         onClick={clearAllLayers}
@@ -4952,9 +4851,82 @@ useEffect(() => {
   if(wasActive&&!pointSequenceRef.current.active){setMultipartInputError(webMessage('web.MeasuringModule.b0840b1f540f'));setHistoryRevision(value=>value+1);}
 }, [tempPoints]);
 
+const activeFormal=getFormalConfiguration();
+const contextRef=activeFormal?.config===configRuntime?activeFormal?.identity.configSha256??'':'';
+const localWorld=normalizeV3WorldId(currentWorldId,configRuntime);
+function exchangeEnvironment():Environment{
+  if(!configRuntime)throw Error('请先加载原配置。');
+  const dataset=useRuleDataStore.getState().datasets[localWorld];
+  return {config:configRuntime,contextRef,worldId:localWorld,
+    originals:dataset?rawRuntimeDataset(dataset).features:[],records:getEffectiveRecords() as MountedFeatureRecord[]};
+}
+function readImportState(){
+  const env=exchangeEnvironment();
+  const board=detached({meta:relayPackageDraft,layers:layers.map(layer=>{
+    const record=layer.jsonInfo?.featureInfo;
+    if(!record)throw Error('图层含未完成草稿，请先保存或移出。');
+    return {record,original:layer.originalIdentityRecord,localId:layer.id,color:layer.color,visible:layer.visible};
+  })});
+  return {env,board};
+}
+function stageImport(board:Board){
+  if(!fixedRootRef.current||!projectionRef.current)throw Error('当前地图尚未就绪。');
+  const env=exchangeEnvironment();
+  let cursor=nextLayerId.current;
+  const detachedLayers:LayerType[]=board.layers.map(entry=>{
+    const item=prepared(env,entry.record),color=entry.color??randomColor();
+    const geometry=makeLeafletGroupForGeometry(item.geometry,color);
+    return {id:cursor++,mode:item.mode,coords:item.coords,color,visible:entry.visible!==false,leafletGroup:geometry,
+      originalIdentityRecord:entry.original,
+      jsonInfo:{subType:classificationPathKey(recordCategory(item.record)),featureInfo:structuredClone(entry.record)}};
+  });
+  return ()=>{
+    const urls:string[]=[],newDraft=structuredClone(board.meta);
+    try{
+      for(const pictures of Object.values(newDraft.picturesById))for(const item of pictures){
+        if(item.file){item.previewUrl=URL.createObjectURL(item.file);urls.push(item.previewUrl)}
+        else if(item.externalUrl)item.previewUrl=item.externalUrl;
+      }
+      syncFixedRoot(detachedLayers,null);
+    }catch(error){
+      for(const url of urls)URL.revokeObjectURL(url);
+      syncFixedRoot(layers,null);throw error;
+    }
+    nextLayerId.current=cursor;layersRef.current=detachedLayers;setLayers(detachedLayers);
+    setRelayPackageDraft(newDraft);
+    for(const url of importPreviewUrls.current)URL.revokeObjectURL(url);
+    importPreviewUrls.current=urls;
+  };
+}
+const importScope=JSON.stringify([configRuntime?.projectId,localWorld,configRuntime?.revision,configRuntime?.contractRevision,contextRef]);
+const importWindow=measuringActive&&!disablePackageUpload&&!isReviewWorkspace&&!reviewSession&&configRuntime?
+  <Exchange key={importScope} open={importPanelOpen} blocked={importBlock} editing={editingBlock}
+    version={[layers,relayPackageDraft,configRuntime,currentWorldId,measuringVariant,workflowRunning,editingLayerId,drawingEpochRef.current,
+      useRuleDataStore.getState().datasets[localWorld]]}
+    scope={importScope} environment={exchangeEnvironment} read={readImportState} stage={stageImport}
+    dismiss={()=>{
+      setImportPanelOpen(false);
+      const target=returnImportFocus.current;
+      requestAnimationFrame(()=>{if(target?.isConnected&&target.getClientRects().length)target.focus();
+        else launcherAnchorRef?.current?.focus()});
+    }}
+    show={()=>setImportPanelOpen(true)}
+    continuing={()=>!!nativeWorkflowSnapshot?.continuation&&workflowRunning&&!isTempMountReadonly&&!writeBlocked()}
+    launch={(draft,continuation)=>{
+      const workflow=configRuntime.workflows.find(w=>w.id===draft.task.flowRef);
+      if(!contextRef||!workflow||!isQuickMappingWorkflow(workflow)||!availableQuickWorkflows(configRuntime,localWorld).some(w=>w.id===workflow.id))
+        throw Error('原配置或工作流不可用于当前世界。');
+      const report=validateConfigPackage(configRuntime);
+      if(!report.valid||editingBlock||importBlock)throw Error(editingBlock||importBlock||'请先修复配置问题。');
+      setMeasureDropdownOpen(false);setImportPanelOpen(false);
+      setMeasuringVariant('workflow');setWorkflowKey(workflow.id as WorkflowKey);
+      setNativeWorkflowSnapshot({config:structuredClone(configRuntime),workflow:structuredClone(workflow),continuation});
+      setWorkflowRunning(true);
+    }}/>:null;
+
   return (
     <>
-      {nativeWorkflowSnapshot ? createPortal(<NativeWorkflowHost readOnly={completeArray!==null} key={nativeWorkflowSnapshot.workflow.id} config={nativeWorkflowSnapshot.config} workflow={nativeWorkflowSnapshot.workflow} bridge={workflowBridge} getRecords={getEffectiveRecords} registry={specializedWorkflowRegistry} onCommit={commitNativeWorkflow} onExit={stopWorkflowToSelector} />, nativeHostElement) : null}
+      {nativeWorkflowSnapshot ? createPortal(<NativeWorkflowHost continuation={nativeWorkflowSnapshot.continuation} readOnly={completeArray!==null} key={nativeWorkflowSnapshot.workflow.id} config={nativeWorkflowSnapshot.config} workflow={nativeWorkflowSnapshot.workflow} bridge={workflowBridge} getRecords={getEffectiveRecords} registry={specializedWorkflowRegistry} onCommit={commitNativeWorkflow} onExit={stopWorkflowToSelector} />, nativeHostElement) : null}
       {rightDockNode}
 
       {/* =========================
@@ -4986,6 +4958,7 @@ useEffect(() => {
               {/* 内容区 */}
                <div className="cm-workspace-long-content p-3 overflow-y-auto max-h-[calc(70vh-48px)]">
 
+<div className="mb-2">{importButton(true)}{importBlock&&<small className="ml-2">{importBlock}</small>}</div>
 {/* 点/线/面（完整模式） / 工作流选择（快捷模式） */}
 {measuringVariant === 'full' ? null : (
   <div className="flex gap-2 mb-2">
@@ -5272,7 +5245,7 @@ useEffect(() => {
               </AppButton>
             </div>
 
-            <div className="p-3 overflow-y-auto max-h-[calc(70vh-48px)]">
+            <div className="p-3 overflow-y-auto max-h-[calc(70vh-48px)]"><div className="mb-2">{importButton(true)}{importBlock&&<small className="ml-2">{importBlock}</small>}</div>
               {measuringVariant==='full'?renderFullCategoryPicker():null}
 <fieldset disabled={fullFrozenRef.current||completeArray!==null}>
 
@@ -5394,118 +5367,7 @@ useEffect(() => {
       )}
 
       {layerManagerDesktopNode}
-      {/* =========================
-          导入面板：桌面端（可拖拽）
-         ========================= */}
-      {importPanelOpen && (
-        <div className="hidden sm:block">
-          <DraggablePanel id="measuring-import" inWorkspaceSidebar revealInWorkspaceSidebar defaultPosition={{ x: 420, y: 240 }} zIndex={1800}>
-            <AppCard className="w-96 overflow-hidden border">
-              <div className="flex items-center justify-between px-4 py-3 border-b">
-                <h3 className="font-bold text-gray-800">{webMessage('web.MeasuringModule.afa453b37a8e')}</h3>
-                <AppButton
-                  onClick={() => setImportPanelOpen(false)}
-                  className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                  aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
-                  title={webMessage('web.MeasuringModule.3fd47edce45b')}
-                  type="button"
-                >
-                  <X className="w-4 h-4" />
-                </AppButton>
-              </div>
-
-              <div className="cm-workspace-long-content p-4 space-y-3 max-h-[60vh] overflow-y-auto">
-                <div className="text-sm font-bold">{webMessage('web.MeasuringModule.0e8b1c78c5f3')}</div>
-                <div className="text-xs text-gray-600">{webMessage('web.MeasuringModule.59d1db4756b8')}</div>
-
-
-                <label className="block text-sm font-bold mb-1">{webMessage('web.MeasuringModule.56737a981ff6')}</label>
-                <textarea
-                  value={importText}
-                  onChange={(e) => setImportText(e.target.value)}
-                  className="w-full border rounded p-2 text-sm"
-placeholder={webMessage('web.MeasuringModule.abd331a87cae')}
-                  rows={6}
-                />
-
-                <AppButton
-                  className="bg-blue-600 text-white px-3 py-2 rounded-lg w-full disabled:opacity-60"
-                  onClick={handleUploadFileClick}
-                  type="button"
-                  disabled={importFileBusy}
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4" />
-                    <span>{webMessage('web.MeasuringModule.bb5caa9c5976')}</span>
-                  </span>
-                </AppButton>
-                <input
-                  ref={importFileInputRef}
-                  type="file"
-                  accept=".zip,application/zip,.json,application/json"
-                  className="hidden"
-                  onChange={handleImportFileSelected}
-                />
-                <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">{webMessage('web.MeasuringModule.576d81bb0631')}</AppButton>
-              </div>
-            </AppCard>
-          </DraggablePanel>
-        </div>
-      )}
-
-      {/* 导入面板：手机端（固定） */}
-      {importPanelOpen && (
-        <div className="sm:hidden fixed bottom-24 left-2 right-2 z-[1800]">
-          <AppCard className="overflow-hidden border">
-            <div className="flex items-center justify-between px-4 py-3 border-b">
-              <h3 className="font-bold text-gray-800">{webMessage('web.MeasuringModule.afa453b37a8e')}</h3>
-              <AppButton
-                onClick={() => setImportPanelOpen(false)}
-                className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded"
-                aria-label={webMessage('web.MeasuringModule.3fd47edce45b')}
-                title={webMessage('web.MeasuringModule.3fd47edce45b')}
-                type="button"
-              >
-                <X className="w-4 h-4" />
-              </AppButton>
-            </div>
-
-            <div className="p-4 space-y-3">
-              <div className="text-sm font-bold">{webMessage('web.MeasuringModule.0e8b1c78c5f3')}</div>
-                <div className="text-xs text-gray-600">{webMessage('web.MeasuringModule.59d1db4756b8')}</div>
-
-
-              <label className="block text-sm font-bold mb-1">{webMessage('web.MeasuringModule.56737a981ff6')}</label>
-              <textarea
-                value={importText}
-                onChange={(e) => setImportText(e.target.value)}
-                className="w-full border rounded p-2 text-sm"
-                rows={6}
-              />
-
-                <AppButton
-                  className="bg-blue-600 text-white px-3 py-2 rounded-lg w-full disabled:opacity-60"
-                  onClick={handleUploadFileClick}
-                  type="button"
-                  disabled={importFileBusy}
-                >
-                  <span className="flex items-center justify-center gap-2">
-                    <Upload className="w-4 h-4" />
-                    <span>{webMessage('web.MeasuringModule.bb5caa9c5976')}</span>
-                  </span>
-                </AppButton>
-                <input
-                  ref={importFileInputRef}
-                  type="file"
-                  accept=".zip,application/zip,.json,application/json"
-                  className="hidden"
-                  onChange={handleImportFileSelected}
-                />
-              <AppButton className="bg-green-600 text-white px-3 py-2 rounded-lg w-full" onClick={handleImport} type="button">{webMessage('web.MeasuringModule.576d81bb0631')}</AppButton>
-            </div>
-          </AppCard>
-        </div>
-      )}
+      {importWindow}
 
       {/* ======== 图层控制器（手机端） ======== */}
       {measuringActive && (
@@ -5895,7 +5757,7 @@ placeholder={webMessage('web.MeasuringModule.abd331a87cae')}
               const mark=deleteDraftIdentity(item,currentWorldId),dataset=useRuleDataStore.getState().datasets[mark.worldId];
               const matches=dataset?rawRuntimeDataset(dataset).features.filter(row=>row.ID===mark.ID&&row.Class===mark.classCode):[];
               const original=matches.length===1?matches[0]:undefined;
-              return typeof original?.OID==='string'?{...mark,OID:original.OID,originalRecord:structuredClone(original)}:mark;
+              return original?{...mark,...(typeof original.OID==='string'?{OID:original.OID}:{}),originalRecord:structuredClone(original)}:mark;
             }),
             meta: { ...prev.meta, updatedAt: new Date().toISOString() },
           }));

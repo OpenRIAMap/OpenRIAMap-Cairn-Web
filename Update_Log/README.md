@@ -1,5 +1,7 @@
 # 更新记录索引
 
+- [导入协作、分派回填与本机恢复](../docs/configuration-maintenance/local-import.md) · 本地候选
+
 - [三页工作台、选样与试填](../docs/configuration-maintenance/embedded-studio.md) · 本地候选
 
 - [联程约束、换乘排序、备选和个人偏好](../docs/configuration-maintenance/06-cards-search-navigation.md) · 本地候选

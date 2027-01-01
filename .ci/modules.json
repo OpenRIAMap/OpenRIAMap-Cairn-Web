@@ -18,6 +18,18 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/config-tools/browser/workspace_exchange_acceptance[.]py$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-workspace-exchange[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^scripts/config-tools/test-studio-transaction[.]ts$",
       "modules": [
         "*"
@@ -7623,6 +7635,101 @@
       "timingEvidence": "Windows Node 24 real r188 roundtrip, native roles and movement. 8.5s incl startup.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "workspace-exchange",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-workspace-exchange.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-workspace-exchange.ts",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/test-workspace-exchange.ts",
+        "src/components/Mapping/core/collaboration/localSession.ts",
+        "src/components/Mapping/core/collaboration/candidate.ts",
+        "src/components/Mapping/core/collaboration/evidence.ts",
+        "src/components/Mapping/core/collaboration/changes.ts",
+        "src/components/Mapping/core/collaboration/journal.ts",
+        "src/components/Mapping/core/collaboration/read.ts",
+        "src/components/Mapping/core/collaboration/relay.ts",
+        "src/components/Mapping/core/collaboration/Exchange.tsx",
+        "src/components/Mapping/core/MeasuringModule.tsx",
+        "src/configStudio/V3WorkflowRunner.tsx",
+        "src/components/Mapping/Workflow/NativeWorkflowHost.tsx",
+        "src/components/Mapping/core/relayPackageParser.ts",
+        "src/components/Mapping/core/collaboration/derivation.ts",
+        "src/components/Mapping/core/collaboration/recovery.ts",
+        "src/components/Mapping/core/collaboration/DraftControls.tsx",
+        "src/components/Mapping/core/collaboration/exchange.css",
+        "src/components/Mapping/core/collaboration/ReviewChoices.tsx"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "review"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "CairnForm schema v1, local session custody, reversible typed diffs and archive limits",
+      "expectedSeconds": 18,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 Windows 正反样本 1.4 s",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "workspace-exchange-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/workspace_exchange_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+        "src/components/Mapping/core/collaboration/localSession.ts",
+        "src/components/Mapping/core/collaboration/candidate.ts",
+        "src/components/Mapping/core/collaboration/evidence.ts",
+        "src/components/Mapping/core/collaboration/changes.ts",
+        "src/components/Mapping/core/collaboration/journal.ts",
+        "src/components/Mapping/core/collaboration/read.ts",
+        "src/components/Mapping/core/collaboration/relay.ts",
+        "src/components/Mapping/core/collaboration/Exchange.tsx",
+        "src/components/Mapping/core/MeasuringModule.tsx",
+        "src/configStudio/V3WorkflowRunner.tsx",
+        "src/components/Mapping/Workflow/NativeWorkflowHost.tsx",
+        "src/components/Mapping/core/relayPackageParser.ts",
+        "scripts/config-tools/workflow-acceptance.tsx",
+        "src/components/Mapping/core/collaboration/DraftControls.tsx",
+        "src/components/Mapping/core/collaboration/ReviewChoices.tsx",
+        "src/components/Mapping/core/collaboration/exchange.css",
+        "src/components/Mapping/core/collaboration/derivation.ts",
+        "src/components/Mapping/core/collaboration/recovery.ts"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "review"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "Independent map import, local undo, recovery and native continuation",
+      "expectedSeconds": 96,
+      "timeoutSeconds": 300,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "2027-01-01 Windows 隔离 Chrome 12 组合、ZIP、协作、重开和异常恢复 74.5 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Exercises independent windows, modes and storage conflicts in a single private CDP session."
     }
   ],
   "aliases": {
@@ -9371,6 +9478,16 @@
     {
       "path": "scripts/config-tools/test-studio-transaction.ts",
       "testId": "studio-layout-transaction",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-workspace-exchange.ts",
+      "testId": "workspace-exchange",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+      "testId": "workspace-exchange-browser",
       "legacyInvocations": 0
     }
   ],

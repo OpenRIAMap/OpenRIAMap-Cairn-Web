@@ -7,6 +7,10 @@ endpoint='http://127.0.0.1:'+os.environ['CAIRNMAP_CDP_PORT'];opener=urllib.reque
 fresh=json.load(opener.open(urllib.request.Request(endpoint+'/json/new?about:blank',method='PUT')))
 for page in json.load(opener.open(endpoint+'/json')):
  if page['type']=='page' and page['id']!=fresh['id'] and (page['url']=='about:blank' or page['url'].startswith('http://127.0.0.1:')):opener.open(endpoint+'/json/close/'+page['id']).read()
+import atexit
+from browser_check import TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
 b=Browser();checks=[]
 def q(selector):return 'document.querySelector('+json.dumps(selector)+')'
 def click(label):
@@ -25,6 +29,7 @@ def world_draw(points):
 def array(coords):
  click('数组');selector='textarea[placeholder^="请输入严格 JSON 数组"]';b.wait('Boolean(document.querySelector('+json.dumps(selector)+'))');value(selector,json.dumps(coords));click('校验');click('完成');b.wait('!document.querySelector('+json.dumps(selector)+')')
 def navigate():
+
  b.call('Page.navigate',{'url':APP_URL+'/scripts/config-tools/workflow-acceptance.html?classification=1&edit=1'})
  b.wait('Boolean(window.workflowAcceptance?.measurement)',60)
  b.evaluate('window.confirm=()=>true;window.alerts=[];window.alert=message=>window.alerts.push(message)')
@@ -75,14 +80,15 @@ try:
   time.sleep(.1)
  assert files,'actual JSON download missing'
  exported=json.loads(files[0].read_text(encoding='utf-8'));assert next(r for r in exported if r['ID']==pfb['ID'])['CoordG']==pfb['CoordG']
- navigate();click('测绘');click('开始测绘(完整)');click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('导入')
+ navigate();click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('预览文本');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭')
  b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===4')
  assert next(r for r in records() if r['ID']==pfb['ID'])['CoordG']==pfb['CoordG']
  checks.append('actual complete JSON download and normal batch import preserve both PFB parts and all hole rings')
  invalid={**pfb,'ID':'INVALID_MULTI_STB','Class':'RIL','Kind':'STB'}
- click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps([invalid]));click('导入');time.sleep(.2)
+ click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([invalid]));click('预览文本');b.wait('!!document.querySelector(".cm-import [role=alert]")')
  assert all(r['ID']!='INVALID_MULTI_STB' for r in records())
- assert any('多部件' in message or '部件' in message for message in b.evaluate('window.alerts')),b.evaluate('window.alerts')
+ assert '部件' in b.evaluate('document.querySelector(".cm-import [role=alert]").textContent')
+ click('关闭')
  checks.append('actual import rejects illegal multipart STB with a concrete reason and never truncates it to one part')
  begin_station();fill();draw([(700,600),(900,600),(900,750),(700,750)]);click('多部件和内洞设置')
  assert b.evaluate('[...document.querySelectorAll("button")].find(e=>e.title==="添加部件").disabled')
@@ -117,7 +123,7 @@ try:
  click('删除要素')
  candidate='[...document.querySelectorAll("div.flex.items-center.gap-2.rounded.border.bg-white.p-2")].find(e=>e.textContent.includes('+json.dumps(historical['ID'])+'))'
  b.wait('Boolean('+candidate+')');b.evaluate('('+candidate+').querySelector("button").click()');click('确认')
- click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps([replacement]));click('导入')
+ click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([replacement]));click('预览文本');click('合并到 A');click('采用 B');click('核对合并结果');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭')
  b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1');assert records()[0]==replacement
  download_dir=OUT/'downloads'/str(time.time_ns());download_dir.mkdir(parents=True)
  b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(download_dir.resolve())})
@@ -154,7 +160,7 @@ try:
   assert edited.get('CoordP')==original.get('CoordP') and edited.get('CoordL')==original.get('CoordL') and edited.get('CoordG')==original.get('CoordG')
   # Normal JSON import intentionally uses the default legacy executor for new
   # classes; that must not hide the native workflow edit form on either layout.
-  navigate();click('测绘');click('开始测绘(完整)');click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps([original]));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
+  navigate();click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([original]));click('预览文本');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
   b.evaluate('('+row+').querySelector(\'button[title="展开工具栏"]\').click()');time.sleep(.15)
   b.evaluate('[...('+row+').querySelectorAll("button")].find(e=>e.textContent==="编辑"&&!e.disabled).click()');b.wait('Boolean(document.querySelector(\'section[aria-label="V3 工作流式编辑"]\'))')
   assert not b.evaluate('document.body.innerText.includes("临时输出")')

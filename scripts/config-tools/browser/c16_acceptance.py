@@ -8,7 +8,12 @@ opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 fresh=json.load(opener.open(urllib.request.Request(endpoint+'/json/new?about:blank',method='PUT')))
 for page in json.load(opener.open(endpoint+'/json')):
  if page['type']=='page' and page['id']!=fresh['id'] and (page['url']=='about:blank' or page['url'].startswith(APP_URL)):opener.open(endpoint+'/json/close/'+page['id']).read()
-b=Browser();checks=[]
+import atexit
+from browser_check import TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
+b=Browser()
+checks=[]
 def target(selector):return '[...document.querySelectorAll('+json.dumps(selector)+')].find(e=>e.getBoundingClientRect().height&&!e.closest("[inert]"))'
 def click(label):
  expr='[...document.querySelectorAll("button,summary")].find(e=>(e.textContent.trim()==='+json.dumps(label)+'||e.title==='+json.dumps(label)+'||e.getAttribute("aria-label")==='+json.dumps(label)+')&&e.getBoundingClientRect().height&&!e.disabled&&!e.closest("[inert]"))'
@@ -47,7 +52,7 @@ try:
  deadline=time.time()+20
  while not list(directory.glob('*.json')) and time.time()<deadline:time.sleep(.1)
  exported=json.loads(next(directory.glob('*.json')).read_text(encoding='utf-8'));assert len(exported)==3 and exported[0]['Name']=='Actual edited';click('关闭')
- navigate();click('测绘');click('开始测绘(完整)');click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===3');assert records()==exported;checks.append('actual native complete JSON export/import roundtrip uses full paths and preserves all coordinates')
+ navigate();click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('预览文本');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===3');assert records()==exported;checks.append('actual native complete JSON export/import roundtrip uses full paths and preserves all coordinates')
  b.screenshot('c16-roundtrip.png')
  assert not b.errors,b.errors
  (OUT/'c16-browser-result.json').write_text(json.dumps({'checks':checks,'runtimeErrors':b.errors},ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(checks,ensure_ascii=False))

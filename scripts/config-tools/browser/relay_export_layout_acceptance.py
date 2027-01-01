@@ -1,18 +1,14 @@
 """Real relay export/delete controls, with a large local source-data fixture."""
 import json
-import os
+import atexit
 import time
-import urllib.request
 import zipfile
 from browser_check import APP_URL, OUT, Browser
 
 assert APP_URL.startswith('http://127.0.0.1:')
-endpoint = 'http://127.0.0.1:' + os.environ.get('CAIRNMAP_CDP_PORT', '9338')
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-fresh = json.load(opener.open(urllib.request.Request(endpoint + '/json/new?about:blank', method='PUT')))
-for page in json.load(opener.open(endpoint + '/json')):
-    if page['type'] == 'page' and page['id'] != fresh['id'] and (page['url'] == 'about:blank' or page['url'].startswith(APP_URL)):
-        opener.open(endpoint + '/json/close/' + page['id']).read()
+from browser_check import TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
 b = Browser()
 checks = []
 
@@ -44,15 +40,16 @@ try:
     })));window.confirm=()=>true;window.alerts=[];window.alert=x=>window.alerts.push(x);''')
     b.click('测绘')
     b.click('开始测绘(完整)')
-    b.click('点')
     for level, code in zip(['Class', 'Kind', 'SKind', 'SKind2'], ['C16TEST', 'PARENT', 'POINT', 'LEAF']):
         value('select[aria-label="要素分类 ' + level + '"]', code)
+    b.click('确认选择并导入')
+    b.wait("!!document.querySelector('[aria-label=\"新建要素 ID\"]')")
     value('input[aria-label="新建要素 ID"]', 'RELAY_LAYOUT_POINT')
     value('[data-edit-control="name"] input', '可操作的保留图层')
     value('input[aria-label="工作流编辑人"]', 'local-ui-test')
     for event in ['mousePressed', 'mouseReleased']:
         b.call('Input.dispatchMouseEvent', {'type': event, 'button': 'left', 'clickCount': 1, 'x':800, 'y':600})
-    b.click('完成当前图层')
+    b.click('保存图层')
     b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
     b.click('删除要素')
     for i in range(80):
@@ -106,12 +103,24 @@ try:
     b.click('取消')
     b.call('Emulation.setDeviceMetricsOverride', {'width':430,'height':932,'deviceScaleFactor':1,'mobile':False})
     time.sleep(.3)
-    # Existing viewport-switch policy stops drawing; reopen through the normal menu.
+    # Reopen on an empty receiver. The active layout can now keep layers across resize.
+    b.call('Page.navigate', {'url': APP_URL + '/scripts/config-tools/workflow-acceptance.html?c16=1&edit=1&receiver=1'})
+    b.wait('Boolean(window.workflowAcceptance?.measurement)', 60)
+    b.evaluate('''window.workflowAcceptance.setRecords(Array.from({length:80},(_,i)=>({
+      ID:'DELETE_'+String(i).padStart(3,'0'),Name:'待删除测试要素'+i,Class:'BUD',Kind:'NOM',World:'zth'
+    })));window.confirm=()=>true;window.alerts=[];window.alert=x=>window.alerts.push(x);''')
+    b.click('测绘')
     b.click('开始测绘(完整)')
     b.click('导入数据')
+    b.wait("!!document.querySelector('.cm-import input[type=file]')")
     root = b.call('DOM.getDocument')['root']['nodeId']
-    file_input = b.call('DOM.querySelector', {'nodeId':root,'selector':'input[type=file][accept*=".zip"]'})['nodeId']
+    file_input = b.call('DOM.querySelector', {'nodeId':root,'selector':'.cm-import input[type=file][accept*=".zip"]'})['nodeId']
     b.call('DOM.setFileInputFiles', {'nodeId':file_input,'files':[str(archive.resolve())]})
+    b.click('接收预览')
+    b.click('确认应用')
+    b.wait('!!document.querySelector(".cm-import-drop")')
+    click_element('document.querySelector(".cm-import footer button")')
+    b.wait('!document.querySelector(".cm-import")')
     b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
     mobile = b.evaluate('''(() => {const e=%s;e.scrollTop=0;const r=e.getBoundingClientRect();
       return {height:e.clientHeight,content:e.scrollHeight,x:r.x+30,y:r.bottom-24};})()''' % body)

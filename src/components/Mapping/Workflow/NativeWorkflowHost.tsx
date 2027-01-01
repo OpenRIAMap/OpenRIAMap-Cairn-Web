@@ -19,18 +19,18 @@ import {bindExternalCaptureBridge} from './externalCaptureBridge';
 import {assertStructureTargets} from '@/configStudio/structureCommit';
 import {isQuickMappingWorkflow} from '@/configStudio/workflowEditing';
 import { drawingKey, enabledDrawing, type WorkflowDrawingTarget } from '@/configStudio/workflowDrawing';
-import {flattenMultipartCoordinates,firstMultipartCoordinate} from '@/core/geometry/multipartGeometry';
+import {flattenMultipartCoordinates,firstMultipartCoordinate,multipartGeometryFromSinglePath} from '@/core/geometry/multipartGeometry';
 import { migrateWorkflowDrawings } from '@/configStudio/workflowDrawingMigration';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { V3WorkflowRunner, normalizeV3WorldId, type V3WorkflowRunResult } from '@/configStudio/V3WorkflowRunner';
+import { V3WorkflowRunner, normalizeV3WorldId, type V3WorkflowRunResult,type WorkflowContinuation } from '@/configStudio/V3WorkflowRunner';
 import type { ConfigPackageV3, MountedFeatureRecord, WorkflowDefinition, WorkflowStep } from '@/configStudio/types';
 import WorkflowHost, { type WorkflowBridge, type WorkflowKey, type WorkflowRegistry } from './WorkflowHost';
 
-export function NativeWorkflowHost({ config, workflow, bridge, getRecords, registry, onCommit, onExit, readOnly=false }: {
+export function NativeWorkflowHost({ config, continuation, workflow, bridge, getRecords, registry, onCommit, onExit, readOnly=false }: {
   config: ConfigPackageV3; workflow: WorkflowDefinition; bridge: WorkflowBridge; registry: WorkflowRegistry;
   getRecords: () => MountedFeatureRecord[];
   onCommit: (config: ConfigPackageV3, workflow: WorkflowDefinition, outputs: V3WorkflowRunResult) => void;
-  onExit: () => void;readOnly?:boolean;
+  onExit: () => void;readOnly?:boolean;continuation?:WorkflowContinuation;
 }) {
   // A running workflow cannot change underneath an author saving a new package.
   const [snapshot] = useState(() => ({ config: structuredClone(config), workflow: migrateWorkflowDrawings(workflow), world: normalizeV3WorldId(bridge.getCurrentWorldId(), config) }));
@@ -40,7 +40,21 @@ export function NativeWorkflowHost({ config, workflow, bridge, getRecords, regis
   const [roleSelection]=useState<{paths:Map<string,ClassificationPath>;datasets:Map<string,string|undefined>;active?:RailCaptureRole}>(()=>({paths:new Map(),datasets:new Map()}));
   const worldMismatch = normalizeV3WorldId(bridge.getCurrentWorldId(), snapshot.config) !== snapshot.world;
   const bridgeRef = useRef(bridge); bridgeRef.current = bridge;
-  const [session] = useState(()=>new NativeDrawingSession(()=>bridgeRef.current,snapshot.workflow));
+  const [session] = useState(()=>{
+    const instance=new NativeDrawingSession(()=>bridgeRef.current,snapshot.workflow);
+    if(continuation)for(const step of snapshot.workflow.steps){
+      if(step.kind!=='geometry'||!step.geometry?.[0])continue;
+      const key=drawingKey(step),raw=continuation.initial.captures[key];
+      if(!raw)continue;
+      const geometry=raw.geometry??multipartGeometryFromSinglePath(step.geometry[0],raw.coordinates);
+      const coordinates=geometry.type==='Point'?geometry.parts:geometry.type==='LineString'?geometry.parts[0]:geometry.parts[0][0];
+      const multipart=geometry.parts.length>1||geometry.type==='Polygon'&&geometry.parts.some(part=>part.length>1);
+      instance.drafts.set(key,structuredClone({geometry,coordinates,point:raw.point,redo:[],
+        representatives:raw.point?[[0,raw.point]]:[],
+        editor:{multipart,part:0,innerSpace:geometry.type==='Polygon'&&multipart,editingHole:false,hole:0,panelOpen:multipart,showingPartNumbers:false}}));
+    }
+    return instance;
+  });
   const [previews]=useState(()=>new NativeDrawingPreviews(()=>bridgeRef.current));
   const syncPreviews=()=>previews.setContext(session.active,worldMismatch||session.paused,new Set([...session.drafts.keys(),...(session.active?[session.active]:[])]));
   const [drawingRevision,setDrawingRevision]=useState(0);
@@ -67,7 +81,10 @@ export function NativeWorkflowHost({ config, workflow, bridge, getRecords, regis
     return key ? <div>{worldMismatch ? <p role="alert">{coreMessage('core.NativeWorkflowHost.0a7b62bed782')}{snapshot.world}{coreMessage('core.NativeWorkflowHost.1f35e64d0582')}<button type="button" onClick={exit} disabled={readOnly}>{coreMessage('core.NativeWorkflowHost.17c365959570')}</button></p> : null}<fieldset disabled={worldMismatch||readOnly}>{externalComponentRoles(snapshot.config,snapshot.workflow.external?.componentKey??'').filter(role=>role!=='tradePoint').map(role=>{const paths=externalRolePaths(snapshot.config,snapshot.workflow,role);if(paths.length<2)return null;return <label className="mb-2 block text-xs" key={role}>{externalRoleLabel(snapshot.workflow.external?.roleBindings?.find(binding=>binding.role===role),EXTERNAL_ROLES[role].label,snapshot.config.application?.preferences.language)}{coreMessage('core.NativeWorkflowHost.9f80a570c78b')}<select aria-label={externalRoleLabel(snapshot.workflow.external?.roleBindings?.find(binding=>binding.role===role),EXTERNAL_ROLES[role].label,snapshot.config.application?.preferences.language)+'目标分类'} className="mt-1 w-full rounded border px-2 py-1" value={roleSelection.paths.has(role)?JSON.stringify(roleSelection.paths.get(role)):''} onChange={event=>{if(event.target.value)roleSelection.paths.set(role,JSON.parse(event.target.value));else roleSelection.paths.delete(role);captureBridge.setCaptureRole?.(roleSelection.active);setDrawingRevision(value=>value+1);}}><option value="">{coreMessage('core.NativeWorkflowHost.9d0aaadb7ae5')}</option>{workflowCategoryOptions(snapshot.config,paths).map(option=><option key={option.key} value={JSON.stringify(option.path)}>{option.label}</option>)}</select></label>;})}{snapshot.config.contractRevision>=21?externalComponentRoles(snapshot.config,snapshot.workflow.external?.componentKey??'').filter(role=>role!=='tradePoint').map(role=>{const paths=externalRolePaths(snapshot.config,snapshot.workflow,role),path=roleSelection.paths.get(role)??(paths.length===1?paths[0]:undefined);return <label key={'dataset-'+role} className="mb-2 block text-xs">{externalRoleLabel(snapshot.workflow.external?.roleBindings?.find(binding=>binding.role===role),EXTERNAL_ROLES[role].label,snapshot.config.application?.preferences.language)}{coreMessage('core.NativeWorkflowHost.88977c61a9fb')}<DatasetInput config={snapshot.config} world={snapshot.world} path={path} value={roleSelection.datasets.get(role)} onChange={value=>{roleSelection.datasets.set(role,value);setDrawingRevision(n=>n+1);}}/></label>;}):null}<WorkflowHost workflowKey={key} bridge={captureBridge} registry={registry} onExit={exit} /></fieldset></div> : <p role="alert">{coreMessage('core.NativeWorkflowHost.9c9bc273da93')}</p>;
   }
   if(railwayModel(snapshot.config)&&snapshot.workflow.outputs.length===1&&matchesClassificationRange(snapshot.config.application!.preferences.railwayRoles!.selectors.turnouts??[],snapshot.workflow.outputs[0].classification??snapshot.workflow.outputs[0].classificationGroup?.selectors[0]?.path??{class:''}))return <fieldset disabled={worldMismatch||readOnly}><TurnoutCaptureHost config={snapshot.config} workflow={snapshot.workflow} bridge={bridge} records={records} onSubmit={outputs=>onCommit(snapshot.config,snapshot.workflow,outputs)} onExit={exit}/></fieldset>;
-  return <div>{worldMismatch ? <p role="alert" className="mb-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm">{coreMessage('core.NativeWorkflowHost.689959f8f7a0')}{snapshot.world}{coreMessage('core.NativeWorkflowHost.26870f5ca489')}</p> : null}<button type="button" className="mb-2 rounded border px-2 py-1 text-xs" onClick={exit} disabled={readOnly}>{coreMessage('core.NativeWorkflowHost.17c365959570')}</button><fieldset disabled={worldMismatch||readOnly}><V3WorkflowRunner config={snapshot.config} workflow={snapshot.workflow} records={records} worldId={snapshot.world} initialActor={initialActor} activeDrawingKey={session.active} drawingRevision={drawingRevision} drawingPaused={session.paused}
+  return <div>{worldMismatch ? <p role="alert" className="mb-2 rounded border border-amber-300 bg-amber-50 p-2 text-sm">{coreMessage('core.NativeWorkflowHost.689959f8f7a0')}{snapshot.world}{coreMessage('core.NativeWorkflowHost.26870f5ca489')}</p> : null}<button type="button" className="mb-2 rounded border px-2 py-1 text-xs" onClick={exit} disabled={readOnly}>{coreMessage('core.NativeWorkflowHost.17c365959570')}</button><fieldset disabled={worldMismatch||readOnly}><V3WorkflowRunner continuation={continuation&&{...continuation,checkpoint:async input=>{
+      if(readOnly||worldMismatch||bridgeRef.current.prepareDrawingTransition?.()===false)throw Error('请完成当前操作再保存。');
+      await continuation.checkpoint(input);exit();
+    }}} config={snapshot.config} workflow={snapshot.workflow} records={records} worldId={snapshot.world} initialActor={initialActor} activeDrawingKey={session.active} drawingRevision={drawingRevision} drawingPaused={session.paused}
     onInvalidateGeometry={id=>previews.clear(id)}
     onPreviewGeometry={(id,geometry)=>{syncPreviews();previews.update(id,geometry);}}
     onStepChange={switchStep} onPreviewSlotsChange={previewSlots}
@@ -81,11 +98,14 @@ export function NativeWorkflowHost({ config, workflow, bridge, getRecords, regis
       const point=draft.point??firstMultipartCoordinate(draft.geometry)??undefined;
       return {geometry:draft.geometry,coordinates:flattenMultipartCoordinates(draft.geometry),point};
     }}
-    onSubmit={outputs => {
+    onSubmit={async (outputs,input) => {
       if(normalizeV3WorldId(bridgeRef.current.getCurrentWorldId(), snapshot.config)!==snapshot.world)throw Error(coreMessage('core.NativeWorkflowHost.807d9f301386'));
       if(bridgeRef.current.prepareDrawingTransition?.()===false)throw Error(coreMessage('core.NativeWorkflowHost.ef2830c47878'));
       assertStructureTargets(snapshot.config,outputs.map(output=>output.record),getRecords());
-      if(readOnly)throw Error(coreMessage('core.NativeWorkflowHost.37bb28a32924'));onCommit(snapshot.config,snapshot.workflow,outputs);exit();
+      if(readOnly)throw Error(coreMessage('core.NativeWorkflowHost.37bb28a32924'));
+      if(continuation&&input)await continuation.finish(input);
+      else onCommit(snapshot.config,snapshot.workflow,outputs);
+      exit();
     }}
   /></fieldset></div>;
 }

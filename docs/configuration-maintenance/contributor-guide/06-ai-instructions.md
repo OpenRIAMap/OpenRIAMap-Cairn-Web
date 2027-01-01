@@ -1,5 +1,7 @@
 # 转交个人 AI 的预先提示词
 
+[协作文件与失效处理](../local-import.md) · 只接收当前配置允许的任务、分项或普通数据。原件、照片、字段取舍和撤销点保存在本机，换环境前另存。
+
 [返回手册](README.md)。将下面“共同指令＋对应专项指令＋任务输入”一起发给 AI，并同时提供当前原生配置／分类文件、必要工作流、代表样例和本手册可访问地址。仅发一个 README 链接但不给来源配置，AI 无法可靠制作目标版本文件。
 
 手册在线入口：[Web 仓库中的当前版本](https://github.com/OpenRIAMap/OpenRIAMap-Cairn-Web/blob/main/docs/configuration-maintenance/contributor-guide/README.md)。未合并候选应提供对应 PR／分支或本地阅读副本，不能让 AI 把尚不存在于 main 的文件当已部署。
