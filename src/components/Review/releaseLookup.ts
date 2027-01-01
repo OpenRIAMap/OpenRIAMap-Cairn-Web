@@ -48,7 +48,24 @@ export function sanitizePublication(record:OriginalPublication,principal:string,
 }
 export function loadPublication(principal:string):OriginalPublication|undefined{
   if(principal==='anonymous')return;
-  try {return sanitizePublication(JSON.parse(sessionStorage.getItem(sessionKey(principal))??'null'),principal);}
+  try {
+    const current=sessionStorage.getItem(sessionKey(principal));
+    if(current!==null)return sanitizePublication(JSON.parse(current),principal);
+    // Previous clients saved only a precheck. Never turn a stored action
+    // into a write. Preserve the exact old scope, including any missing
+    // revision information, so it cannot grant current publishing rights.
+    const key='cairnmap-review-precheck:'+principal;
+    const legacy=JSON.parse(sessionStorage.getItem(key)??'null');
+    if(!legacy?.key||!legacy.request||legacy.request.operation&&legacy.request.operation!=='publish-precheck')return;
+    const record=sanitizePublication({scope:legacy.key,started:legacy.savedAt,
+      command:{...legacy.request,operation:'publish-precheck'}},principal);
+    if(!record)return;
+    try {
+      sessionStorage.setItem(sessionKey(principal),JSON.stringify(record));
+      sessionStorage.removeItem(key);
+    } catch {/* The original may be read in this panel even when storage is full. */}
+    return record;
+  }
   catch {return;}
 }
 export function savePublication(record:OriginalPublication) {
@@ -60,8 +77,12 @@ export function savePublication(record:OriginalPublication) {
 export function forgetPublication(record:OriginalPublication) {
   const principal=record.command.request.actor.principalId;
   try {
-    if(loadPublication(principal)?.command.request.requestId===record.command.request.requestId)
-      sessionStorage.removeItem(sessionKey(principal));
+    const id=record.command.request.requestId;
+    const current=JSON.parse(sessionStorage.getItem(sessionKey(principal))??'null');
+    if(current?.command?.request?.requestId===id)sessionStorage.removeItem(sessionKey(principal));
+    const previous='cairnmap-review-precheck:'+principal;
+    const legacy=JSON.parse(sessionStorage.getItem(previous)??'null');
+    if(legacy?.request?.request?.requestId===id)sessionStorage.removeItem(previous);
   } catch {/* Storage is optional. */}
 }
 export function pendingPublication(record:OriginalPublication,error:unknown) {

@@ -9,6 +9,13 @@ b.call('Page.bringToFront')
 b.call('Emulation.setFocusEmulationEnabled',{'enabled':True})
 checks=[]
 
+def once(row):
+    assert row['unique']==1 and len(row['calls'])==1,row
+    assert len(row['reads'])>=2 and len({c['requestId'] for c in row['reads']})==1,row
+    submitted=row['calls'][0]
+    assert len(submitted['ids'])==18
+    assert all(c['ids']==submitted['ids'] and c['id']==submitted['id'] for c in row['reads']),row
+
 def click_selector(selector):
     q='document.querySelector('+json.dumps(selector)+')'
     b.wait('Boolean('+q+')')
@@ -36,7 +43,7 @@ try:
     b.wait("document.body.innerText.includes('LOCAL_799')",30)
     assert b.evaluate(publish+'.disabled')
     calls=json.loads(b.evaluate("document.querySelector('#fixture-calls').textContent"))
-    assert calls['unique']==1 and len(calls['calls'])==3,calls
+    once(calls)
     assert all(len(call['ids'])==18 for call in calls['calls']),calls
     checks.append('checkbox change preserves original polling, immutable request and 800-item report')
     b.click('全选可发布包')
@@ -89,14 +96,13 @@ try:
     b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=retry'})
     b.wait('!!document.querySelector("[data-review-package]")')
     b.click('全选可发布包');b.click('发布前检查')
-    b.wait('document.body.innerText.includes("fixture-network-interrupted")')
-    b.click('发布前检查')
+    b.wait('!!document.querySelector("[data-publication-status]")')
     b.wait('document.body.innerText.includes("LOCAL_799")',30)
     retried=json.loads(b.evaluate("document.querySelector('#fixture-calls').textContent"))
-    assert retried['unique']==1 and len(retried['calls'])==3,retried
-    checks.append('retry after network interruption uses original idempotency identity')
+    once(retried)
+    checks.append('network interruption reads original command without resubmitting')
 
-    for resume_mode in ('resume','legacy-resume'):
+    for resume_mode in ('resume','before-upgrade','legacy-resume'):
         b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario='+resume_mode})
         b.wait('!!document.querySelector("[data-review-package]")')
         b.click('全选可发布包');b.click('发布前检查')
@@ -105,15 +111,29 @@ try:
         b.wait('!document.querySelector("[data-panel-id=review-status-board]")')
         b.click('重开面板')
         b.wait('!!document.querySelector("[data-review-package]")')
-        b.click('全选可发布包');b.click('发布前检查')
+        b.click('全选可发布包')
         b.wait('document.body.innerText.includes("LOCAL_799")',30)
         resumed=json.loads(b.evaluate("document.querySelector('#fixture-calls').textContent"))
-        assert resumed['unique']==1 and len(resumed['calls'])==3,resumed
-        checks.append('closing and reopening resumes the same task with no duplicate identity ('+resume_mode+')')
+        once(resumed)
+        # Pre-canonical scopes have no checked revision vector.
+        assert b.evaluate(publish+'.disabled')==(resume_mode=='legacy-resume'),resumed
+        assert not b.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('cairnmap-review-'))")
+        checks.append('closing and reopening reads the original task without a second submission ('+resume_mode+')')
 
+    b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html?scenario=denied'})
+    b.wait('!!document.querySelector("[data-review-package]")')
+    b.click('全选可发布包');b.click('发布前检查')
+    b.wait('!!document.querySelector("[data-publication-status=denied]")')
+    assert b.evaluate(publish+'.disabled') and not b.evaluate('document.body.innerText.includes("LOCAL_799")')
+    assert not b.evaluate("Object.keys(sessionStorage).some(k=>k.startsWith('cairnmap-review-original:'))")
+    checks.append('denied original result clears its session and never grants publish permission')
 
+    b.call('Page.navigate',{'url':APP_URL+'/scripts/browser/fixtures/review-ui-controls.html'})
+    b.wait('!!document.querySelector("[data-review-package]")')
+    b.click('全选可发布包')
     b.click('发布前检查')
     b.wait('document.body.innerText.includes("发布前检查报告")')
+    b.wait("JSON.parse(document.querySelector('#fixture-calls').textContent).reads.length===1")
     before_identity=json.loads(b.evaluate("document.querySelector('#fixture-calls').textContent"))
     b.click('切换测试身份')
     b.wait('!document.querySelector("[data-review-precheck-scope]")')

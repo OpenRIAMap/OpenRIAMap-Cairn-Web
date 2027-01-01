@@ -61,7 +61,21 @@ import type {ReviewReleaseControlPort} from '../../src/components/Review/contrac
     request,precheckProtocol:'pending-v2',selectedSubmissionIds:['item'],expectedBoardVersion:7}};
   const storage=new Map<string,string>();
   Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{
-    setItem:(k:string,v:string)=>storage.set(k,v),getItem:(k:string)=>storage.get(k),removeItem:(k:string)=>storage.delete(k)}});
+    setItem:(k:string,v:string)=>storage.set(k,v),getItem:(k:string)=>storage.get(k)??null,removeItem:(k:string)=>storage.delete(k)}});
+  const previous='cairnmap-review-precheck:me';
+  const legacy={key:'item:revision:7',savedAt:attempt.started,request:{...attempt.command,extra:'secret'}};
+  for(const invalid of [{...legacy,savedAt:0},{...legacy,request:{...legacy.request,operation:'publish-confirm'}},
+    {...legacy,request:{...legacy.request,request:{...request,actor:{...actor,principalId:'other'}}}}]){
+    storage.set(previous,JSON.stringify(invalid));
+    assert.equal(loadPublication('me'),undefined);
+  }
+  storage.set(previous,JSON.stringify(legacy));
+  assert.equal(loadPublication('other'),undefined);
+  const old=loadPublication('me')!;
+  assert.equal(old.scope,legacy.key);assert(!storage.has(previous));
+  assert.equal(old.command.request.requestId,request.requestId);
+  assert(!JSON.stringify([...storage]).includes('"extra"'));
+  forgetPublication(old);assert.equal(storage.size,0);
   savePublication({...attempt,command:{...attempt.command,request:{...request,secret:'forbidden'} as typeof request}});
   assert(!JSON.stringify([...storage]).includes('forbidden'));
   assert.equal(loadPublication('other'),undefined);assert.equal(loadPublication('me')?.scope,'board-7');

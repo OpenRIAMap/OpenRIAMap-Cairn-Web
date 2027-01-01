@@ -43,6 +43,50 @@ def fill(selector,value):
     b.evaluate("(()=>{const e="+selector+";if(!e)throw Error('Input missing');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+json.dumps(str(value))+");e.dispatchEvent(new Event('input',{bubbles:true}));})()")
 def upload(path):
     root=b.call('DOM.getDocument')['root']['nodeId'];node=b.call('DOM.querySelector',{'nodeId':root,'selector':'main header input[type=file]'})['nodeId'];b.call('DOM.setFileInputFiles',{'nodeId':node,'files':[str(path.resolve())]})
+def upload_local_archive(config):
+    import hashlib,zipfile
+    b.wait("document.body.innerText.includes('带有编辑引用的工作稿需要完整 ZIP')",20)
+    assert state()['config']['application']['preferences']['search']['homepageLimit']!=0
+    assert not b.evaluate("Boolean(document.querySelector('[aria-label=\"整包草稿操作\"]'))")
+    root=Path(__file__).resolve().parents[3]/'public/configuration'
+    digest=json.loads((root/'current.json').read_text(encoding='utf-8'))['configSha256']
+    with zipfile.ZipFile(root/'releases'/digest/'package.zip') as original:
+        files={name:original.read(name) for name in original.namelist() if not name.endswith('/')}
+    assert hashlib.sha256(files['config.json']).hexdigest()==digest
+    body=json.loads(files['config.json'])
+    assert 'studioAuthoring' in body and 'studio.json' in files
+    body['application']['preferences']['search']['homepageLimit']=0
+    assert all(body.get(k)==v for k,v in config.items() if k!='studioWorking')
+    def encode(value):
+        return json.dumps(value,ensure_ascii=False,separators=(',',':')).encode('utf-8')
+    files['config.json']=encode(body)
+    sidecar=json.loads(files['studio.json'])
+    sidecar['bodySha256']=hashlib.sha256(files['config.json']).hexdigest()
+    files['studio.json']=encode(sidecar)
+    manifest=json.loads(files['manifest.json'])
+    for record in manifest['files']:
+        data=files[record['path']]
+        record.update(byteLength=len(data),sha256=hashlib.sha256(data).hexdigest())
+    files['manifest.json']=encode(manifest)
+    draft=OUT/'invalid-editable-config.zip'
+    with zipfile.ZipFile(draft,'w',zipfile.ZIP_DEFLATED) as z:
+        for name,data in files.items():
+            z.writestr(name,data)
+    # The accepted release's optional audit must never authenticate a
+    # locally modified draft. Prove rejection, then build a fresh fixture.
+    if 'reports/edit-audit.json' in files:
+        upload(draft)
+        b.wait("document.body.innerText.includes('编辑审计与导入配置摘要不一致')",20)
+        assert state()['config']['application']['preferences']['search']['homepageLimit']!=0
+        del files['reports/edit-audit.json']
+        manifest['files']=[record for record in manifest['files'] if record['path']!='reports/edit-audit.json']
+        files['manifest.json']=encode(manifest)
+        draft=OUT/'repair-local-draft.zip'
+        with zipfile.ZipFile(draft,'w',zipfile.ZIP_DEFLATED) as z:
+            for name,data in files.items():
+                z.writestr(name,data)
+    upload(draft)
+    checks.append('B1 naked JSON denied without mutation, complete archive with invalid preference admitted for editing')
 def click_inside(selector,text):
     b.evaluate("Array.from(document.querySelector("+json.dumps(selector)+").querySelectorAll('button')).find(x=>x.textContent.trim()==="+json.dumps(text)+").click()")
 def open_common_engine():
@@ -91,6 +135,10 @@ try:
 
     config=state()['config'];config['application']['preferences']['search']['homepageLimit']=0
     invalid=OUT/'invalid-editable-config.json';invalid.write_text(json.dumps(config,ensure_ascii=False),encoding='utf-8');upload(invalid)
+    # A B1 workspace is a two-file edit. The reader must reject a bare body,
+    # then accept a full local envelope even when a user preference needs repair.
+    if config.get('studioAuthoring') or 'studioWorking' in config:
+        upload_local_archive(config)
     b.wait("Boolean(document.querySelector('[aria-label=\"整包草稿操作\"]'))")
     assert disabled('临时保存和下载')
     b.click('全局核验');b.wait("Array.from(document.querySelectorAll('main header button')).find(x=>x.textContent==='临时保存和下载').disabled===false",30)

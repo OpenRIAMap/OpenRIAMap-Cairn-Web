@@ -65,7 +65,9 @@ test('real registry has complete immutable baseline coverage and distinct canoni
     ['scripts/ci/candidate/sync.test.mjs']);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='ria-fixed-trial').map(x=>x.path),
     ['scripts/ria/trial/trial.test.mjs']);
-  for(const path of ['scripts/ria/trial/adapter.mjs','scripts/ria/trial/release.lock.json','scripts/ci/candidate/sync.mjs','scripts/ci/candidate/verify.mjs','packages/core/display/index.ts','packages/studio-core/index.ts','.cairn/core-inputs.json',
+  assert.deepEqual(actual.tests.find(t=>t.id==='ria-fixed-trial').command,
+    ['node','scripts/ci/replay-ria.mjs','scripts/ria/trial/trial.test.mjs']);
+  for(const path of ['scripts/ci/replay-ria.mjs','scripts/ria/trial/adapter.mjs','scripts/ria/trial/release.lock.json','scripts/ci/candidate/sync.mjs','scripts/ci/candidate/verify.mjs','packages/core/display/index.ts','packages/studio-core/index.ts','.cairn/core-inputs.json',
     '.cairn/core-ownership.json','scripts/ci/core-consumer.test.mjs','scripts/ci/core-host.cjs','scripts/ria/validation.lock.json','scripts/ria/assemble-validation.mjs','src/hosts/ria/validation.ts','scripts/config-tools/test-ria-validation.ts','src/core/audit/contributionContract.mjs','src/studioCore/model.ts','src/hosts/ria/studioFiles.ts','scripts/config-tools/test-studio-core.ts','src/core/navigation/index.ts','src/hosts/ria/navigation.ts','scripts/config-tools/test-core-navigation.ts','src/core/display/solver.ts','src/hosts/ria/display.ts','scripts/config-tools/test-core-display.ts','src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
     const plan=select(actual,[{status:'M',path}]);
     assert.equal(plan.tests.length,actual.tests.length);

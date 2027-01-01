@@ -4618,7 +4618,8 @@
       "covers": [
         "scripts/review/test-review-control-binding.ts",
         "src/components/Review/releaseLookup.ts",
-        "M02 session scope, ordered reads and restoration"
+        "M02 session scope, ordered reads and restoration",
+        "src/components/Review/useReleaseLookup.ts"
       ],
       "modules": [
         "review"
@@ -5062,7 +5063,9 @@
       "sourcePath": "scripts/config-tools/browser/studio_workspace_acceptance.py",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/browser/studio_workspace_acceptance.py"
+        "scripts/config-tools/browser/studio_workspace_acceptance.py",
+        "src/configStudio/nativeArchive.ts",
+        "src/configStudio/editorNativeArchive.ts"
       ],
       "modules": [
         "studio",
@@ -5070,7 +5073,7 @@
       ],
       "shard": "browser-studio-state",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "fixture": "Loopback IndexedDB in a disposable profile. The B1 workspace rejects bare JSON, then imports an intact local ZIP with one invalid preference before the original repair and download assertions.",
       "expectedSeconds": 180,
       "timeoutSeconds": 900,
       "artifacts": [
@@ -5569,14 +5572,15 @@
       "sourcePath": "scripts/config-tools/browser/c23_followup_acceptance.py",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/browser/c23_followup_acceptance.py"
+        "scripts/config-tools/browser/c23_followup_acceptance.py",
+        "src/configStudio/nativeArchive.ts"
       ],
       "modules": [
         "render"
       ],
       "shard": "browser-render-navigation",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "fixture": "Local lab race with the current formal package, including declared B1 editing references.",
       "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
@@ -5874,7 +5878,9 @@
       "sourcePath": "scripts/config-tools/browser/review_ui_controls_acceptance.py",
       "owner": "Web review",
       "covers": [
-        "scripts/config-tools/browser/review_ui_controls_acceptance.py"
+        "scripts/config-tools/browser/review_ui_controls_acceptance.py",
+        "src/components/Review/releaseLookup.ts",
+        "src/components/Review/useReleaseLookup.ts"
       ],
       "modules": [
         "review",
@@ -5883,14 +5889,14 @@
       ],
       "shard": "browser-review-cache-resources",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "fixture": "Local delayed review ports. One initial write, read-only queries, restored scopes, session expiry, aborts and immutable 800-row report.",
+      "expectedSeconds": 35,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "timingEvidence": "Original 10s plus 25s for two-step reads, delayed delivery, resume and identity change scenarios.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -6775,7 +6781,8 @@
       "owner": "Web railway workflow",
       "covers": [
         "F01 actual FieldCard schema/inheritance editor",
-        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output",
+        "scripts/config-tools/browser/studio-field-followup-harness.html"
       ],
       "modules": [
         "capture",
@@ -6784,7 +6791,7 @@
       ],
       "shard": "browser-capture-edit",
       "baseline": false,
-      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "fixture": "Retained classic ConfigStudio field accordion and actual capture controls, using the local formal configuration. Modern desk controls have their own browser coverage.",
       "expectedSeconds": 45,
       "timeoutSeconds": 240,
       "artifacts": [
@@ -6807,7 +6814,8 @@
       "owner": "Web railway workflow",
       "covers": [
         "F01 actual FieldCard schema/inheritance editor",
-        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output",
+        "scripts/config-tools/browser/studio-field-followup-harness.html"
       ],
       "modules": [
         "capture",
@@ -6816,7 +6824,7 @@
       ],
       "shard": "firefox",
       "baseline": false,
-      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "fixture": "Retained classic ConfigStudio field accordion and actual capture controls, using the local formal configuration. Modern desk controls have their own browser coverage.",
       "expectedSeconds": 45,
       "timeoutSeconds": 240,
       "artifacts": [
@@ -7429,8 +7437,7 @@
       "id": "ria-fixed-trial",
       "command": [
         "node",
-        "--test",
-        "--test-isolation=none",
+        "scripts/ci/replay-ria.mjs",
         "scripts/ria/trial/trial.test.mjs"
       ],
       "sourcePath": "scripts/ria/trial/trial.test.mjs",
@@ -7440,7 +7447,8 @@
         "src/hosts/ria/",
         "vendor/",
         "packages/",
-        ".cairn/"
+        ".cairn/",
+        "scripts/ci/replay-ria.mjs"
       ],
       "modules": [
         "contract-release",
@@ -7454,13 +7462,13 @@
       ],
       "shard": "code-contract-release",
       "baseline": false,
-      "fixture": "Private rc.2 fixture, paired c27/c28 graphs, wrong-version refusals and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
+      "fixture": "Original Web 8317fc74 in a detached checkout with a cache-only install, unchanged rc.2 trial and locks. The current package is separately exercised by core-local-rehearsal and core-assembly.",
       "expectedSeconds": 105,
       "timeoutSeconds": 540,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "First local offline installation plus six sequential host probes took 50s. Allow 20s for report comparison and 35s for reproducible build and drift checks.",
+      "timingEvidence": "Windows Node 24 original checkout and offline npm ci 15s, rc.2 identity, host, comparison and drift cases 79s, cleanup within the original 105s estimate.",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "One offline npm installation must drive a common RIA kernel and real host execution. Keep memory-heavy checks serial."
