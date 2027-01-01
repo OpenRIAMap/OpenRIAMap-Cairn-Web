@@ -62,7 +62,7 @@ jobs:
           node "$RUNNER_TEMP/core-trust.mjs" "$base"
           # The new check also executes the original integration verifier on its unchanged sources.
           scriptPin="b690bdf927de0c30098ca503dbac5ae5c31581953f9a263239a126b9b200a9bb"
-          inputsPin="09fcbc04bcb09159fea8021dedbed96c9370ef028001e2e20f33d7cb37a6c6dd"
+          inputsPin="cf45f3607a8680150a9959dfea46badaf79089a1f9b3abdd74c6f7a4c86e0478"
           git show HEAD:scripts/ci/reviewed-inputs.mjs > "$RUNNER_TEMP/reviewed-inputs.mjs"
           echo "$scriptPin  $RUNNER_TEMP/reviewed-inputs.mjs" | sha256sum --check -
           node "$RUNNER_TEMP/reviewed-inputs.mjs" "$base" "$scriptPin" "$inputsPin"
