@@ -87,9 +87,9 @@ try:
     value('input', 'local-ui-test')
     b.click('生成标准包')
     b.wait('document.body.innerText.includes("标准包已生成：")', 30)
-    directory = OUT / 'relay-download'
+    directory = OUT / 'relay-download' / str(time.time_ns())
     directory.mkdir(parents=True, exist_ok=True)
-    b.call('Browser.setDownloadBehavior', {'behavior':'allow','downloadPath':str(directory.resolve())})
+    b.call('Browser.setDownloadBehavior', {'behavior':'allow','browserContextId':tab.context,'downloadPath':str(directory.resolve())})
     b.click('点击下载标准包')
     deadline=time.time()+20
     while not list(directory.glob('*.zip')) and time.time()<deadline:

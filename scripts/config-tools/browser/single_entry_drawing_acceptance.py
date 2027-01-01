@@ -194,7 +194,7 @@ try:
  val('input[aria-label="工作流编辑人"]','SINGLEENTRYEDIT');click('保存编辑图层');b.wait('!document.querySelector(\'section[aria-label="V3 工作流式编辑"]\')')
  assert records()[0]['CoordG']==saved['CoordG'] and records()[0]['ID']==saved['ID']
  downloads=OUT/'single-entry-downloads'/str(time.time_ns());downloads.mkdir(parents=True)
- b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(downloads.resolve())})
+ b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(downloads.resolve())})
  click('导出标准包');b.wait('[...document.querySelectorAll("h3")].some(e=>e.textContent==="导出标准包")')
  val_expr('[...document.querySelectorAll("h3")].find(e=>e.textContent==="导出标准包").parentElement.parentElement.querySelector("input")','SINGLEENTRYQA')
  click('生成标准包');click('点击下载标准包');archive=download('.zip')

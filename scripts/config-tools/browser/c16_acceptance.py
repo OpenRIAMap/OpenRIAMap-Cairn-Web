@@ -48,7 +48,7 @@ try:
  # Exercise the ordinary complete JSON download and batch-import controls.
  directory=OUT/'c16-download';directory.mkdir(parents=True,exist_ok=True)
  for old in directory.glob('*.json'):old.unlink()
- b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(directory.resolve())});click('整体JSON');click('下载(完整)')
+ b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(directory.resolve())});click('整体JSON');click('下载(完整)')
  deadline=time.time()+20
  while not list(directory.glob('*.json')) and time.time()<deadline:time.sleep(.1)
  exported=json.loads(next(directory.glob('*.json')).read_text(encoding='utf-8'));assert len(exported)==3 and exported[0]['Name']=='Actual edited';click('关闭')

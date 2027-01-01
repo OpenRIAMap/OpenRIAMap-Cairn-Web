@@ -72,7 +72,7 @@ try:
  checks.append('actual native edit reloads all PFB rings and saves without changing historical ID or any part/hole')
  (OUT/'classification-captured-records.json').write_text(json.dumps(records(),ensure_ascii=False,indent=2),encoding='utf-8')
  downloads=OUT/'downloads'/str(time.time_ns());downloads.mkdir(parents=True)
- b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(downloads.resolve())})
+ b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(downloads.resolve())})
  click('整体JSON');click('下载(完整)')
  for _ in range(60):
   files=list(downloads.glob('*.json'))
@@ -126,7 +126,7 @@ try:
  click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([replacement]));click('预览文本');click('合并到 A');click('采用 B');click('核对合并结果');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭')
  b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1');assert records()[0]==replacement
  download_dir=OUT/'downloads'/str(time.time_ns());download_dir.mkdir(parents=True)
- b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(download_dir.resolve())})
+ b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(download_dir.resolve())})
  click('导出标准包')
  value('input.w-full.border.rounded.px-3.py-2.text-sm','capture-migration-test');click('生成标准包');click('点击下载标准包')
  for _ in range(100):
@@ -169,7 +169,7 @@ try:
   assert edited.get('CoordP')==original.get('CoordP') and edited.get('CoordL')==original.get('CoordL') and edited.get('CoordG')==original.get('CoordG')
   assert original['ID'] in b.evaluate('('+row+').innerText') and original['Name'] in b.evaluate('('+row+').innerText')
   assert b.evaluate('[...document.querySelectorAll("button")].some(e=>e.textContent==="临时挂载"&&!e.disabled)')
-  csv_dir=OUT/'downloads'/str(time.time_ns());csv_dir.mkdir(parents=True);b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(csv_dir.resolve())});click('简略CSV文件')
+  csv_dir=OUT/'downloads'/str(time.time_ns());csv_dir.mkdir(parents=True);b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(csv_dir.resolve())});click('简略CSV文件')
   for _ in range(80):
    csvs=list(csv_dir.glob('*.csv'))
    if csvs:break
