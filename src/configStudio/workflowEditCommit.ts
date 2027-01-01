@@ -8,10 +8,8 @@ import {compileWorkflowEditPlan,hydrateWorkflowEdit,buildWorkflowEditRecord,work
 import {evaluateV3WorkflowOutputs,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';
 import {coerceWorkflowValues} from './workflowValues';
 import {omitOptionalFieldValues} from './optionalFieldValues';
-import {
-  featureTypeFromGeometryType, validateMultipartGeometry, withCanonicalMultipartGeometry,
-  type MultipartGeometry,
-} from '#cairn/foundation';
+import {featureTypeFromGeometryType, validateMultipartGeometry, withCanonicalMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {classificationPathKey} from './runtime';
 import {captureDrawingSnapshot,drawingKey} from './workflowDrawing';
 export function prepareNativeWorkflowEdit(config:ConfigPackageV3,workflow:WorkflowDefinition,original:Record<string,unknown>,draft:WorkflowEditDraft,geometry:MultipartGeometry,world:string,editor:string,others:Record<string,unknown>[],now=new Date()):Record<string,unknown> {

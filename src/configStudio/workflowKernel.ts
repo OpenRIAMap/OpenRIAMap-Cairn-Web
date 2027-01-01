@@ -19,7 +19,8 @@ import { normalizeSearchProfile, pathMatchesScope, readRecordPath, hasCategoryNo
 import { type WorkflowDrawingCapture } from './workflowDrawing';
 import { resolveWorkflowFields } from './fieldReuse';
 import { finalizeV3WorkflowRecord } from './workflowRecord';
-import {readMultipartGeometry, type MultipartCoord, type MultipartGeometry} from '#cairn/foundation';
+import {readMultipartGeometry} from '#cairn/data';
+import type {MultipartCoord, MultipartGeometry} from '#cairn/foundation';
 import {evaluateWorkflowExpression} from './workflowExpression';
 import {createAssembler, normalizeV3WorkflowSlots} from '#cairn/workflow';
 export {normalizeV3WorkflowSlots};

@@ -7,7 +7,7 @@ import {recordClassificationEligible} from './workflowClassificationGroup';
 import {
   geometryTypeFromFeatureType, readMultipartGeometry, validateMultipartGeometry,
   withCanonicalMultipartGeometry,
-} from '#cairn/foundation';
+} from '#cairn/data';
 /** Native record input does not pass through a legacy form serializer. */
 export function prepareNativeFeatureImport(config:ConfigPackageV3,item:Record<string,unknown>,world:string) {
  const type=geometryTypeFromFeatureType(item.Type),classification=recordClassification(item);

@@ -10,9 +10,8 @@ import { applicationWorldCodeMap, applicationWorldPrefixMap, subscribeApplicatio
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { WorkflowComponentProps, WorldPoint } from './WorkflowHost';
 import AppButton from '@/components/ui/AppButton';
-import {
-  multipartGeometryFromSinglePath, validateMultipartGeometry, type MultipartGeometry,
-} from '#cairn/foundation';
+import {multipartGeometryFromSinglePath, validateMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 /**
  * StationWorkflow（工作流：车站和站台）

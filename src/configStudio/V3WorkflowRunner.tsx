@@ -30,10 +30,8 @@ import { enabledDrawing, drawingKey, captureDrawingSnapshot, serializeDrawingCap
 import {migrateWorkflowDrawings} from './workflowDrawingMigration';
 import { resolveWorkflowFields } from './fieldReuse';
 
-import {
-  flattenMultipartCoordinates, multipartGeometryFromSinglePath, type MultipartCoord,
-  type MultipartGeometry,
-} from '#cairn/foundation';
+import {flattenMultipartCoordinates, type MultipartCoord, type MultipartGeometry} from '#cairn/foundation';
+import {multipartGeometryFromSinglePath} from '#cairn/data';
 import { workflowConditionMatches } from './workflowExpression';
 
 export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3WorkflowSlots,workflowOutputSystem,evaluateV3WorkflowOutputs,findV3SearchCandidates,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';

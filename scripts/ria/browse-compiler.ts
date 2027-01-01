@@ -1,7 +1,7 @@
 // Internal RIA build entry. Only the host's verified configuration and public
 // formal records are accepted, never an editor, a review package or a local overlay.
 import {compileConfigRuntime,resolveGeometryProfile,resolveZoomRule} from '../../src/configStudio/runtime';
-import {geometryTypeFromFeatureType} from '#cairn/foundation';
+import {geometryTypeFromFeatureType} from '#cairn/data';
 import {symbolField} from '../../src/components/Rules/configRuntime/symbolAssetSources';
 import {buildRecordsFromJson} from '../../src/components/Rules/data/buildRecordsFromJson';
 import {FeatureStore} from '../../src/components/Rules/data/featureStore';

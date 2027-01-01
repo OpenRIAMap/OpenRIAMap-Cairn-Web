@@ -1,19 +1,19 @@
 import {diagnostic,type Result} from '../../../src/core/foundation/diagnostics';
 import {canUse,immutable,type Binding} from '../data/contract';
 import {compile,records,reject,Rejection,type Built} from './build';
-import type {Capabilities,Itinerary,Mode,Network,NetworkRoles,Parameters,Query,Reasons,View} from './contract';
+import type {Capabilities,Itinerary,Mode,Network,NetworkRoles,Parameters as NetworkParameters,Query,Reasons,View} from './contract';
 import {route} from './route';
 export * from './contract';
 export type {Coordinate} from '../../../src/core/navigation/parameters';
 export type {Binding};
 
 const suffix={rail:'Rail',road:'Road',teleport:'Teleport'} as const;
-type Entry={view:View;params:Parameters;records:Record<string,unknown>[];graph:Built;handle:Network};
+type Entry={view:View;params:NetworkParameters;records:Record<string,unknown>[];graph:Built;handle:Network};
 const clone=<T>(v:T):T=>JSON.parse(JSON.stringify(v));
 let generation=0;
 
 /** Views are already effective records. No reader, browser singleton or shared route registry. */
-export function createNavigation(binding:Binding,defaults:Parameters){
+export function createNavigation(binding:Binding,defaults:NetworkParameters){
   const root=binding.context.instanceId+'/navigation/'+ ++generation+'/';
   let serial=0,closed=false;
   const settings=immutable(clone(defaults));
@@ -45,7 +45,7 @@ export function createNavigation(binding:Binding,defaults:Parameters){
     if(!canUse(binding,worldId,action))reject('NETWORK_DISABLED');
     if(view.coverage!=='complete')reject('COVERAGE_INCOMPLETE');
   }
-  function make<M extends Mode>(mode:M,view:View,roles?:NetworkRoles<M>,options?:Parameters):Result<Network<M>>{
+  function make<M extends Mode>(mode:M,view:View,roles?:NetworkRoles<M>,options?:NetworkParameters):Result<Network<M>>{
     const module='navigation.'+mode,op='build'+suffix[mode];
     const r=result(module,op,view);
     try{
@@ -117,15 +117,15 @@ export function createNavigation(binding:Binding,defaults:Parameters){
   }
   return {
     rail:{
-      buildRail:(v:View,roles?:NetworkRoles<'rail'>,p?:Parameters)=>make('rail',v,roles,p),
+      buildRail:(v:View,roles?:NetworkRoles<'rail'>,p?:NetworkParameters)=>make('rail',v,roles,p),
       routeRail:(n:Network<'rail'>,q:Query,caps:Capabilities={})=>solve('rail',n,q,caps)
     },
     road:{
-      buildRoad:(v:View,roles?:NetworkRoles<'road'>,p?:Parameters)=>make('road',v,roles,p),
+      buildRoad:(v:View,roles?:NetworkRoles<'road'>,p?:NetworkParameters)=>make('road',v,roles,p),
       routeRoad:(n:Network<'road'>,travelMode:string,q:Query,caps:Capabilities={})=>solve('road',n,{...q,travelMode},caps)
     },
     teleport:{
-      buildTeleport:(v:View,roles?:NetworkRoles<'teleport'>,p?:Parameters)=>make('teleport',v,roles,p),
+      buildTeleport:(v:View,roles?:NetworkRoles<'teleport'>,p?:NetworkParameters)=>make('teleport',v,roles,p),
       routeTeleport:(n:Network<'teleport'>,q:Query,caps:Capabilities={})=>solve('teleport',n,q,caps)
     },
     async plan(query:Query,view:View,capabilities:Capabilities={}):Promise<Result<Itinerary>>{
@@ -164,7 +164,7 @@ import type {Message, Coordinate, Signal} from '../../../src/core/navigation/par
 type JourneyScope = {projectId:string; worldId:string; snapshotRef:string; worldVersion:number};
 export type JourneyInput = {
   binding:Binding;
-  parameters:Parameters;
+  parameters:NetworkParameters;
   view:ViewIdentity;
   records:Record<string,unknown>[];
   message:Message;
@@ -213,7 +213,7 @@ export async function planJourney(input:JourneyInput,request:JourneyRequest,sign
     ...leg,coords:leg.coords.map(({x,y,z})=>({x,y,z})),
   }))})),complete:result.status!=='truncated'};
 }
-type ParametersOfGraph = globalThis.Parameters<typeof journeyGraph>[5];
+type ParametersOfGraph = Parameters<typeof journeyGraph>[5];
 
 // Portable operations and host-facing types used by the existing specialist views.
 export {

@@ -1,7 +1,8 @@
 import type {ConfigPackageV3,MountedFeatureRecord} from './types';
 import {railwayModel} from '../core/project/railwayModel';
 import {parseTurnout,defaultTurnoutLine} from '../core/project/railTurnouts';
-import {withCanonicalMultipartGeometry, type MultipartGeometry} from '#cairn/foundation';
+import {withCanonicalMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 /** Shared by creation and editing. Default is chosen only by the unique
  * directed-ID intersection, never by distance, ordering or the first result. */
 export function confirmTurnoutLocation(config:ConfigPackageV3,raw:MountedFeatureRecord,geometry:MultipartGeometry,records:MountedFeatureRecord[]){

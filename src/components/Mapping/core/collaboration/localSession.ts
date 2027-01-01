@@ -3,7 +3,7 @@ import {
   type SessionPort, type Input, type Stored, type Task, type Session, type Fields, type Part,
   type Attachment,
 } from '#cairn/workflow';
-import {multipartGeometryFromSinglePath} from '#cairn/foundation';
+import {multipartGeometryFromSinglePath} from '#cairn/data';
 import {record, equal, keys, digest} from '#cairn/configuration';
 import type {Receipt} from '@/hosts/ria/unfinished';
 import {ensure,sha256,json,newId,verifySource,attachmentKey,type Evidence} from './evidence';

@@ -22,8 +22,3 @@ export {
 } from '../../../src/core/foundation/buttonVisualCatalog';
 export {createProjectLifetime} from '../../../src/core/foundation/context';
 export type {ContextBinding as ConfigurationContextBinding} from '../../../src/core/foundation/types';
-export {
-  readMultipartGeometry, serializeMultipartGeometry, withCanonicalMultipartGeometry,
-  multipartGeometryFromSinglePath, validateMultipartHoleDraft, canonicalGeometryField,
-  validateMultipartGeometry, geometryTypeFromFeatureType, featureTypeFromGeometryType,
-} from '../../../src/core/geometry/multipartGeometry';

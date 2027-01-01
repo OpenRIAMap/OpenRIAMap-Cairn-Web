@@ -12,10 +12,11 @@ import type { CairnMapClassConfig, CairnMapClassFieldConfig, CairnMapClassGroupC
 import { getFormatExecutorByClassCode, getFormatExecutorKeyByClassCode } from '@/core/project/formatExecutorRegistry';
 import { stringifyFeatureJsonArray } from '@/components/Common/featureJsonSerializer';
 import { buildWorldCodeMapFromConfig } from '@/components/Common/buildDataToolSchema';
+import {flattenMultipartCoordinates} from '#cairn/foundation';
 import {
-  flattenMultipartCoordinates, multipartGeometryFromSinglePath, readMultipartGeometry,
-  validateMultipartGeometry, withCanonicalMultipartGeometry,
-} from '#cairn/foundation';
+  multipartGeometryFromSinglePath, readMultipartGeometry, validateMultipartGeometry,
+  withCanonicalMultipartGeometry,
+} from '#cairn/data';
 
 export type WorkflowCatalogGeom = '点' | '线' | '面';
 

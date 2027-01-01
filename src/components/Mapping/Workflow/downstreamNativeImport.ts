@@ -10,7 +10,7 @@ import {isExactClassificationMigrationAlias} from '@/configRuntime/classificatio
 import {
   geometryTypeFromFeatureType, readMultipartGeometry, validateMultipartGeometry,
   withCanonicalMultipartGeometry,
-} from '#cairn/foundation';
+} from '#cairn/data';
 
 /** Preserve V1 map-to-layer import of an unchanged published record.
  * Historical records can carry obsolete subtype codes or omit a now-required

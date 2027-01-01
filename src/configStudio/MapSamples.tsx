@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {geometryTypeFromFeatureType, readMultipartGeometry} from '#cairn/foundation';
+import {geometryTypeFromFeatureType, readMultipartGeometry} from '#cairn/data';
 import type { ConfigPackageV3, MountedFeatureRecord, CategoryNode } from './types';
 import { classificationPathKey } from './runtime';
 import { ConfigDialog } from './ConfigDialog';

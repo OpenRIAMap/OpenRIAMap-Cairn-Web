@@ -1,8 +1,8 @@
 import {
   canonicalGeometryField, readMultipartGeometry, serializeMultipartGeometry,
-  validateMultipartGeometry, validateMultipartHoleDraft, type MultipartCoord,
-  type MultipartGeometry,
-} from '#cairn/foundation';
+  validateMultipartGeometry, validateMultipartHoleDraft,
+} from '#cairn/data';
+import type {MultipartCoord, MultipartGeometry} from '#cairn/foundation';
 import type {WorkflowDrawingDraft} from '../Workflow/WorkflowHost';
 
 const emptyPoint=():MultipartCoord=>({x:NaN,y:NaN,z:NaN});

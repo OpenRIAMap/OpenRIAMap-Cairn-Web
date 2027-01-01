@@ -86,9 +86,12 @@ import DeleteFeaturePickPanel from '@/components/Mapping/panels/DeleteFeaturePic
 import FeaturePictureBindingPanel from '@/components/Mapping/panels/FeaturePictureBindingPanel';
 import { pickIdFieldValue, type FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 import {
-  geometryTypeFromFeatureType, multipartGeometryFromSinglePath, firstMultipartCoordinate,
-  flattenMultipartCoordinates, readMultipartGeometry, validateMultipartHoleDraft,
-  validateMultipartGeometry, type MultipartGeometry, type MultipartGeometryKind,
+  geometryTypeFromFeatureType, multipartGeometryFromSinglePath, readMultipartGeometry,
+  validateMultipartHoleDraft, validateMultipartGeometry,
+} from '#cairn/data';
+import {
+  firstMultipartCoordinate, flattenMultipartCoordinates, type MultipartGeometry,
+  type MultipartGeometryKind,
 } from '#cairn/foundation';
 import { removeMultipartInnerSpaceAt, removeMultipartPartAt } from '@/core/geometry/multipartEditorState';
 import { makeLabelDivIcon } from '@/components/Rules/rendering/labelStyles';

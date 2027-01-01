@@ -1,7 +1,7 @@
 import type {FieldDefinition} from './types';
 import {tableValueErrors} from './ordinaryTable';
 import {validateStructuredValue} from './valueSchema';
-import {readMultipartGeometry, validateMultipartGeometry} from '#cairn/foundation';
+import {readMultipartGeometry, validateMultipartGeometry} from '#cairn/data';
 
 export const emptyFieldValue=(value:unknown)=>value==null||typeof value==='string'&&!value.trim()||Array.isArray(value)&&!value.length;
 export function fieldFormatErrors(field:FieldDefinition,value:unknown):string[]{

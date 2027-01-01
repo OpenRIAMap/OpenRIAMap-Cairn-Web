@@ -12,7 +12,8 @@ import {recordFieldRequired} from '@/configStudio/optionalFieldValues';
 import {ControlInput} from '@/configStudio/V3WorkflowRunner';
 import {WorkflowFormLayout} from '@/configStudio/WorkflowFormLayout';
 import {WorkflowAnnotationsInput} from '@/configStudio/WorkflowAnnotationsInput';
-import {validateMultipartGeometry, type MultipartGeometry} from '#cairn/foundation';
+import {validateMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 import type {WorkflowBridge,WorkflowDrawingDraft} from './WorkflowHost';
 
 export type PrivateRailPageDraft={section?:string;path?:ClassificationPath;draft?:WorkflowEditDraft;geometry?:MultipartGeometry;drawing?:WorkflowDrawingDraft};
