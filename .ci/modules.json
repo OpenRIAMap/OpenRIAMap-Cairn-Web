@@ -18,6 +18,18 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/config-tools/test-studio-transaction[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/browser/studio_desk_acceptance[.]py$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^(?:scripts/ci/reviewed-inputs[.]mjs|scripts/ria/frozen/|scripts/ria/.*candidate|[.]cairn/)",
       "modules": [
         "*"
@@ -2777,7 +2789,8 @@
       "owner": "Web studio",
       "covers": [
         "scripts/config-tools/test-studio-formal-default.ts",
-        "COS and static Web gallery integrity, source paths and legacy gallery cache"
+        "COS and static Web gallery integrity, source paths and legacy gallery cache",
+        "explicit empty native package response"
       ],
       "modules": [
         "studio",
@@ -7545,6 +7558,71 @@
       "timingEvidence": "2026-12-31 Windows, Node 24 and isolated Chrome 159. Measured 15.33 s for 18 scenarios including two delayed 4.3 s target reads, two page loads, supersession, mode guards and six verified product components.",
       "workingDirectory": ".",
       "fullRequired": true
+    },
+    {
+      "id": "studio-desk-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/studio_desk_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/studio_desk_acceptance.py",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/browser/studio_desk_acceptance.py",
+        "src/configStudio/",
+        "src/styles/",
+        "scripts/browser/fixtures/",
+        "configurator, four field rows, trial and desktop/mobile actions"
+      ],
+      "modules": [
+        "studio",
+        "render",
+        "capture"
+      ],
+      "shard": "browser-studio-authoring",
+      "baseline": false,
+      "fixture": "Dedicated offline Chrome target with a working copy of r188 c28 and mapped records. Never touch a live authoring session.",
+      "expectedSeconds": 69,
+      "timeoutSeconds": 235,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Windows Chrome isolated CDP with pinned r188 package and 6 desktop and mobile frames. 65.7s including cold dev server launch.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "One working draft must cover history, page changes, preview, local shelf and restore."
+    },
+    {
+      "id": "studio-layout-transaction",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-studio-transaction.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-studio-transaction.ts",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/test-studio-transaction.ts",
+        "src/configStudio/",
+        "src/core/workflow/"
+      ],
+      "modules": [
+        "capture",
+        "studio"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "Offline c28 configuration with independent pages, dependent conditions, pinned controls and availability",
+      "expectedSeconds": 11,
+      "timeoutSeconds": 90,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Windows Node 24 real r188 roundtrip, native roles and movement. 8.5s incl startup.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -9284,6 +9362,16 @@
     {
       "path": "scripts/config-tools/browser/browse_mode_acceptance.py",
       "testId": "browse-mode-browser"
+    },
+    {
+      "path": "scripts/config-tools/browser/studio_desk_acceptance.py",
+      "testId": "studio-desk-browser",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-studio-transaction.ts",
+      "testId": "studio-layout-transaction",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {

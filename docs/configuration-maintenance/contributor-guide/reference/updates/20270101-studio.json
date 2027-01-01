@@ -1,0 +1,94 @@
+{
+  "schema": "documentation-control-update.v1",
+  "date": "2027-01-01",
+  "baseline": "8317fc743420ab99755c66f4231f231f77bdbd6f",
+  "status": "local candidate",
+  "legacyInventory": "../control-coverage.json",
+  "reference": "../../embedded-studio.md",
+  "sourceFiles": [
+    {
+      "path": "src/configStudio/StudioDesk.tsx",
+      "sha256": "d0f4558b4ce0057ed28534b112bec176b41324ef3af83b6d13e5ca0409ec8d22"
+    },
+    {
+      "path": "src/configStudio/studioDesk.css",
+      "sha256": "5a3c512d431ad8832693a8c41ffea638ae3e318c6178f7b5e32eed37abaed6b4"
+    },
+    {
+      "path": "src/configStudio/FieldDeck.tsx",
+      "sha256": "564dfb1474c416d0868fac4ac8c11446730dd1a8aca427c381768ce8b7918d1b"
+    },
+    {
+      "path": "src/configStudio/MapSamples.tsx",
+      "sha256": "994b2683cd86fc6aca0d05f7ca285d031fe91e44f6a803831bfe4d76096c09a8"
+    },
+    {
+      "path": "src/configStudio/ConfigRuntimePreview.tsx",
+      "sha256": "e5898494cc5467208cee59751144a2b7221b5ac0a5eeaf134913c5ab256295c6"
+    },
+    {
+      "path": "src/configStudio/usePreviewRuntime.ts",
+      "sha256": "f03d0f1e5912b8dec86a8152c8aab62b271427a582d94c5ee3ee255dd87e25d7"
+    },
+    {
+      "path": "src/configStudio/ConfigStudio.tsx",
+      "sha256": "3327f91d24cb1cda8a4062835e40e2014ac71d5cbea7aeaaced3eb2d91bdd7db"
+    },
+    {
+      "path": "src/configStudio/GeneralRulesEditor.tsx",
+      "sha256": "8b68c832062435b8840236765dbf1059448d088adf8554e5ecf6b4a1c022499a"
+    },
+    {
+      "path": "src/configStudio/ApplicationWorldsEditor.tsx",
+      "sha256": "cd08cb20a87799839d3872402baa4590f55427d36bb54dfae93da21cf628f270"
+    },
+    {
+      "path": "src/configStudio/WorkflowWorkbench.tsx",
+      "sha256": "3cb243dd3afbeb63a4bab8bf51c4365711695f81f746571981e0a57edf95ead9"
+    },
+    {
+      "path": "src/configStudio/V3WorkflowEditor.tsx",
+      "sha256": "39f2e01add7c3b5f640e4891ebc259c5c1dff2ec73c64fa1ff4699205aa7e32d"
+    },
+    {
+      "path": "src/configStudio/V3WorkflowRunner.tsx",
+      "sha256": "9d100f767187523a7a62d90fc41f348ba85bd341459f0816283514a3caa24917"
+    },
+    {
+      "path": "src/configStudio/WorkflowLayoutEditor.tsx",
+      "sha256": "d0ede4fc1dd76dd4d7c258bf2efd24ce620743f8396311a044c94d43cdcf154c"
+    },
+    {
+      "path": "src/configStudio/studioTransaction.ts",
+      "sha256": "070acd82dc1bacde61c8e6c4d7741e034cf3932d392be572e82fdf5b2d291ab3"
+    },
+    {
+      "path": "src/configStudio/WorkflowDesk.tsx",
+      "sha256": "cc0a97410445c9ef091e19b63afbd503b0927a4cf64a2608a13dada261fca3ef"
+    },
+    {
+      "path": "src/configStudio/workflowDesk.css",
+      "sha256": "841a37dce0f3c66071c5f81315337bda80d9040d175263356c388296a9d6502d"
+    },
+    {
+      "path": "src/configStudio/runtime.ts",
+      "sha256": "8738a888e63719b263b8eb42b8d5845b26ec4b3f2344e4fe50d3d61f6906a728"
+    },
+    {
+      "path": "src/configStudio/formalDefault.ts",
+      "sha256": "c75fcc3271cc98799362f71b9ef3f55c8432c15e8e2f5ed593d537652c582846"
+    }
+  ],
+  "coverage": [
+    "内嵌版先在顶栏暂存，跨页可用侧栏恢复。存在冲突时下载对照，不覆盖原工作稿。单区撤销历史只在会话内使用。",
+    "总体规则的目录可收起，每次只编辑一节。世界改变顺序后核默认项、焦点、局部放弃与本节保存。",
+    "要素设计顶部搜索回填四级分类，在合法上级或完整路径确认一次。字段默认四行，筛选仅作用于当前分组。选中后只保留这一份详情。地图实样与模拟样例分开。",
+    "组装式编辑五个区域，外部式只显示标识、角色与引用、可用世界。布局和控件定义可双向定位。单页试填用默认值，完整试填另开。世界列表、快捷入口和页面顺序分别保存。"
+  ],
+  "automation": "scripts/config-tools/browser/studio_desk_acceptance.py",
+  "manualPending": [
+    "visual approval",
+    "physical touch screen and IME",
+    "online production"
+  ]
+}

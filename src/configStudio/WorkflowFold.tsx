@@ -11,6 +11,7 @@ const identities=new WeakMap<object,string>();let sequence=0;
 export function workflowItemKey(value:object):string{let id=identities.get(value);if(!id){id='row-'+(++sequence);identities.set(value,id);}return id;}
 export function keepWorkflowItemKey<T extends object>(before:object,after:T):T{identities.set(after,workflowItemKey(before));return after;}
 export function locateWorkflowSetting(path:string):void{
+ window.dispatchEvent(new CustomEvent('cairn:workflow-target',{detail:path}));
  const reveal=(remaining:number)=>{
   const nodes=Array.from(document.querySelectorAll<HTMLElement>('[data-workflow-path]')).filter(node=>path===node.dataset.workflowPath||path.startsWith(node.dataset.workflowPath+'/'));
   const target=nodes.sort((a,b)=>(b.dataset.workflowPath?.length??0)-(a.dataset.workflowPath?.length??0))[0];if(!target)return;

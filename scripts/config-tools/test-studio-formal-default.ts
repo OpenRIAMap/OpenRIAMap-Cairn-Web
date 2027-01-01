@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
-import { fetchFormalDefaultConfig } from '../../src/configStudio/formalDefault';
+import { fetchFormalDefaultConfig, readAuthoringMaterial } from '../../src/configStudio/formalDefault';
 import { loadDefaultConfig } from '../../src/configStudio/defaultConfigProvider';
 import { migrateConfigToR12 } from '../../src/configStudio/r12Migration';
 import {migratePackageToC14} from '../../src/configStudio/contractMigration';
@@ -90,4 +90,6 @@ try {
     assert.equal(hasStudioDraft({ ...session, [field]: field === 'generalDrafts' ? { preferences: {} } : field==='workflowSession'?{draft:{},tables:[],selectedId:''}:true } as StudioEditingSession), true, field);
   }
   console.log(`Studio formal defaults: contracts c11/c12/c13/c14, hashes, identity, controlled URLs, publication race, retry and all draft scopes passed (${requests.length} static requests; zero SCF calls).`);
+  globalThis.fetch = async () => new Response(null, {status:204});
+  await assert.rejects(() => readAuthoringMaterial({identity:{configSha256:'f'.repeat(64)},source:'web'} as Parameters<typeof readAuthoringMaterial>[0]), /完整包为空.*保留原工作区/);
 } finally { globalThis.fetch = originalFetch; }

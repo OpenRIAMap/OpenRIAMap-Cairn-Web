@@ -138,3 +138,38 @@ def studio_acceptance():
     print(json.dumps(result, ensure_ascii=False))
 
 if __name__ == '__main__': studio_acceptance()
+
+
+class TemporaryTarget:
+    """Isolate storage even when the browser job reuses the same local process."""
+    def __init__(self):
+        port = os.environ.get('CAIRNMAP_CDP_PORT', '9238')
+        host = 'http://127.0.0.1:' + port
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        ws = json.load(opener.open(host + '/json/version'))['webSocketDebuggerUrl']
+        assert ws.startswith('ws://127.0.0.1:' + port + '/devtools/browser/')
+        self.root = websocket.create_connection(ws, origin=host, timeout=30)
+        self.seq = 0
+        self.context = self.request('Target.createBrowserContext', disposeOnDetach=True)['browserContextId']
+        self.target = self.request('Target.createTarget', url='about:blank', browserContextId=self.context)['targetId']
+        self.previous = os.environ.get('CAIRNMAP_CDP_TARGET')
+        os.environ['CAIRNMAP_CDP_TARGET'] = self.target
+
+    def request(self, method, **args):
+        self.seq += 1
+        self.root.send(json.dumps(dict(id=self.seq, method=method, params=args)))
+        while True:
+            response = json.loads(self.root.recv())
+            if response.get('id') == self.seq:
+                assert 'error' not in response, response
+                return response['result']
+
+    def close(self):
+        if self.previous is None:
+            os.environ.pop('CAIRNMAP_CDP_TARGET', None)
+        else:
+            os.environ['CAIRNMAP_CDP_TARGET'] = self.previous
+        try:
+            self.request('Target.disposeBrowserContext', browserContextId=self.context)
+        finally:
+            self.root.close()

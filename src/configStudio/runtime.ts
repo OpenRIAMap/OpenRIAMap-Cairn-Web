@@ -1179,7 +1179,11 @@ export function validateWorkflowDefinition(workflow: WorkflowDefinition, config:
   workflowValidationRuns++;
   const issues: ConfigValidationIssue[] = [];
   const designNotes:ConfigDesignNote[]=[];
-  const structure = validateNativeStructure({...config,workflows:[workflow]});
+  // Include only the actual capture definitions used by the draft. The existing
+  // workflow with the same id must never mask a broken replacement or self-link.
+  const captures = new Set(workflow.external?.roleBindings?.map(role=>role.captureWorkflowId).filter(Boolean));
+  const dependencies = captures.size ? config.workflows.filter(w=>w.id!==workflow.id && captures.has(w.id)) : [];
+  const structure = validateNativeStructure({...config,workflows:[workflow,...dependencies]});
   if (structure.length) return {schemaVersion:'cairnmap.config-validation-report.v3',valid:false,createdAt:new Date().toISOString(),issues:structure.map(item=>({severity:'error',code:'native-contract-structure-invalid',...item}))};
   validateWorkflow(workflow, config, issues,designNotes);
   const scoped={...config,nodes:[],workflows:[workflow]};

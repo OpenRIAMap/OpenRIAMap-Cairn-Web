@@ -1,4 +1,3 @@
-
 import {readLatestVerifiedFormalConfiguration,type FormalConfiguration} from '../configRuntime/formalConfiguration';
 import {projectAssetsReadRoot} from '../configRuntime/projectGallery';
 import {attachStudio} from './visualLibrary';
@@ -44,6 +43,7 @@ export async function readAuthoringMaterial(value:FormalConfiguration, signal?:A
  if(!response.ok)throw Error('同源完整包未就绪，保留原工作区');
  if(Number(response.headers.get('content-length'))>67108864)throw Error('正式包过大');
  const archive=new File([await response.blob()],'package.zip');
+ if(!archive.size)throw Error('同源完整包为空，请检查下载并保留原工作区');
  if(archive.size>67108864)throw Error('正式包过大');
  const {readConfigPackage}=await import('./package');
  await readConfigPackage(archive);

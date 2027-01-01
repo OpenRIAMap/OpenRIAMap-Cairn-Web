@@ -1,5 +1,7 @@
 # 核验与测试：能解析、能显示、能操作分别证明
 
+在模拟场景和选中要素副本上分别核对。试填后返回，核对现有测绘草稿未改变。 详见[内嵌工作台](../embedded-studio.md)。
+
 [返回手册](README.md) · [验证器参数](reference/controls/08-validation-and-lab.md)
 
 ## 1. 保存与静态核验

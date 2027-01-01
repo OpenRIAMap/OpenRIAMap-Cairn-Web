@@ -1,5 +1,7 @@
 # 分类、字段与数据结构
 
+要素设计顶部搜索回填四级分类，在合法上级或完整路径确认一次。字段默认四行，筛选仅作用于当前分组。选中后只保留这一份详情。地图实样与模拟样例分开。 [内嵌工作台操作与恢复](embedded-studio.md)。
+
 [返回总目录](README.md)
 
 分类使用 Class／Kind／SKind／SKind2 的真实保存值，工作台可显示友好名称。字段类型与 cardinality 分开：一个嵌套体字段保存单一 object 或 array 容器，容器的数组项结构由 valueSchema.items 定义；不要把 array 容器又标为 multiple 从而得到双重数组。

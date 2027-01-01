@@ -149,8 +149,9 @@ function TileLayer({ tiles, offset, onError }: { tiles: ResolvedApplicationWorld
 
 // The map, layer, resize observer and pending frame all have one lifetime.
 // A replacement must never recover a removed Leaflet map by matching its settings.
-function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
+function LockedViewport({zoom,focus,onReady,onZoom,onRuntimeError,children}: {
   zoom:number;
+  focus:[number,number];
   onReady?:(map:L.Map)=>void;
   onZoom:(zoom:number)=>void;
   onRuntimeError?:(error:Error)=>void;
@@ -160,12 +161,12 @@ function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
   useEffect(() => { onReady?.(map); }, [map, onReady]);
   useLayoutEffect(() => {
     try {
-      map.setView([0, 0], zoom, {animate:false});
+      map.setView(focus, zoom, {animate:false});
       map.invalidateSize({pan:false, debounceMoveend:true});
     } catch (error) {
       onRuntimeError?.(error instanceof Error ? error : new Error(webMessage('web.ConfigRuntimePreview.1084f2db8440')));
     }
-  }, [map, zoom, onRuntimeError]);
+  }, [map, zoom, onRuntimeError, focus]);
   useLayoutEffect(() => {
     let frame = 0;
     let live = true;
@@ -175,7 +176,7 @@ function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
       frame = requestAnimationFrame(() => {
         if (!live) return;
         map.invalidateSize({pan:false, debounceMoveend:true});
-        map.setView([0, 0], map.getZoom(), {animate:false});
+        map.setView(focus, map.getZoom(), {animate:false});
       });
     }
     const observer = new ResizeObserver(invalidate);
@@ -186,7 +187,7 @@ function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [map]);
+  }, [map, focus]);
   useEffect(() => {
     // Leaflet's native wheel zoom anchors at the cursor, which is exactly the
     // behaviour a fixed-centre rule preview must not inherit.  Own the wheel
@@ -197,11 +198,11 @@ function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
       event.stopPropagation();
       const delta = event.deltaY < 0 ? 1 : -1;
       const next = Math.max(map.getMinZoom(), Math.min(map.getMaxZoom(), map.getZoom() + delta));
-      if (next !== map.getZoom()) map.setView([0, 0], next, { animate: false });
+      if (next !== map.getZoom()) map.setView(focus, next, { animate: false });
     };
     const normalizeCenter = () => {
       const center = map.getCenter();
-      if (Math.abs(center.lat) > 0.000001 || Math.abs(center.lng) > 0.000001) map.setView([0, 0], map.getZoom(), { animate: false });
+      if (Math.abs(center.lat-focus[0]) > 0.000001 || Math.abs(center.lng-focus[1]) > 0.000001) map.setView(focus, map.getZoom(), { animate: false });
       onZoom(map.getZoom());
     };
     container.addEventListener('wheel', onWheel, { passive: false });
@@ -210,7 +211,7 @@ function LockedViewport({zoom,onReady,onZoom,onRuntimeError,children}: {
       container.removeEventListener('wheel', onWheel);
       map.off('zoomend', normalizeCenter);
     };
-  }, [map, onZoom]);
+  }, [map, onZoom, focus]);
   return <>{children(map)}</>;
 }
 
@@ -255,8 +256,8 @@ function PointNeighborDiagnostics({scope,children}:{scope:string;children:ReactN
   </div></NeighborReceiver.Provider>;
 }
 
-export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
-  const preview=usePreviewRuntime(config,node.nodeId+':'+scenario),activeConfig=preview.runtime;
+export function ConfigRuntimePreview({ config, node, scenario, position, grid=false, onRuntimeError, onMapReady, fixture, zoomRequest, onZoomChange }: { config: ConfigPackageV3; node: CategoryNode; scenario: PreviewScenario; position?:{world:string;x:number;y:number;z:number}; grid?:boolean; onRuntimeError?: (error: Error) => void; onMapReady?: (map: L.Map) => void; fixture?:{features:unknown[]}; zoomRequest?: {value:number;token:number}; onZoomChange?:(zoom:number)=>void }) {
+  const preview=usePreviewRuntime(config,node.nodeId+':'+scenario+':'+(position?.world??''),position?.world),activeConfig=preview.runtime;
   const world = preview.viewport?.world;
   const offset = preview.viewport?.offset ?? 0;
   const mapKey = JSON.stringify([world?.id, world?.projection, offset]);
@@ -276,21 +277,26 @@ export function ConfigRuntimePreview({ config, node, scenario, onRuntimeError, o
   const renderedDataset=preview.validatedConfig===config?dataset:activeConfig&&previousFrame.current?.runtime===activeConfig?previousFrame.current.dataset:{features:[]};
   useLayoutEffect(()=>{if(activeConfig&&preview.validatedConfig===config)previousFrame.current={runtime:activeConfig,dataset};},[activeConfig,preview.validatedConfig,config,dataset]);
   const projection = useMemo(() => world && new DynmapProjection(world.projection), [mapKey]);
+  const focus=useMemo<[number,number]>(()=>{
+    if(!position||!projection)return [0,0];
+    const point=projection.locationToLatLng(position.x,position.y,position.z);
+    return [point.lat,point.lng];
+  },[position,projection]);
   const [zoom, setZoom] = useState(scenarioDefinition.zoom);
   useEffect(() => setZoom(scenarioDefinition.zoom), [scenarioDefinition.zoom]);
   useEffect(() => { if (zoomRequest) setZoom(zoomRequest.value); }, [zoomRequest?.token]);
   useEffect(() => { onZoomChange?.(zoom); }, [zoom, onZoomChange]);
   const leafletZoom = toLeafletZoom(zoom, offset);
   return <PointNeighborDiagnostics scope={node.nodeId+':'+scenario}><div className="relative h-full min-h-[300px] w-full min-w-0 overflow-hidden rounded-xl border border-slate-300 bg-slate-950">
-    {world && projection && tiles ? <MapContainer key={mapKey} center={[0, 0]} zoom={leafletZoom} minZoom={offset} maxZoom={offset + 8} zoomControl={false} attributionControl crs={createDynmapCRS(world.projection)} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
-      <TileLayer tiles={tiles} offset={offset} onError={setTileError} />
+    {world && projection && tiles ? <MapContainer key={mapKey} center={focus} zoom={leafletZoom} minZoom={offset} maxZoom={offset + 8} zoomControl={false} attributionControl crs={createDynmapCRS(world.projection)} className="absolute inset-0 h-full min-h-[300px] w-full" dragging={false} touchZoom={false} doubleClickZoom={false} boxZoom={false} keyboard={false} scrollWheelZoom={false} zoomSnap={1} zoomDelta={1}>
+      {!grid&&<TileLayer tiles={tiles} offset={offset} onError={setTileError} />}
       <PointNeighborStatusListener />
-      <LockedViewport zoom={leafletZoom} onReady={onMapReady} onRuntimeError={onRuntimeError} onZoom={(value) => setZoom(toZoomLevel(value, offset))}>
+      <LockedViewport focus={focus} zoom={leafletZoom} onReady={onMapReady} onRuntimeError={onRuntimeError} onZoom={(value) => setZoom(toZoomLevel(value, offset))}>
         {map => activeConfig ? <RuleDrivenLayer mapReady map={map} projection={projection} worldId={world.id} visible activeButtonIds={[]} bypassButtonFilter runtimeDataset={renderedDataset} disableTransientSources manageWorldLoading={false} configRuntime={activeConfig} floorPanelMode={selectedBinding||renderConfig.contractRevision>=10&&resolveNodeFieldSettings(renderConfig,renderNode.path).value.structure?.role==='member'?'embedded':'hidden'} /> : null}
       </LockedViewport>
     </MapContainer> : null}
     {preview.pending&&activeConfig?<p role="status" className="absolute bottom-3 left-3 z-[1100] rounded bg-white/95 p-2 text-xs">{webMessage('web.ConfigRuntimePreview.1fd0e6fe2431')}</p>:null}
-    {tileError ? <p role="alert" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-rose-50/95 p-2 text-xs text-rose-800">{tileError}</p> : null}
+    {tileError&&!grid ? <p role="alert" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-rose-50/95 p-2 text-xs text-rose-800">{tileError}</p> : null}
     {!activeConfig ? <p role="status" className="absolute bottom-3 left-3 right-3 z-[1100] rounded bg-amber-50 p-2 text-xs text-amber-900">{preview.pending?webMessage('web.ConfigRuntimePreview.f89fa4e38dd0'):preview.error??'当前草稿尚未通过核验，完善条件或引用后恢复原生预览。'}</p> : null}
     <div className="absolute left-3 top-3 z-[1100] flex overflow-hidden rounded border border-slate-300 bg-white/95 shadow">
       <button type="button" className="px-3 py-1 text-lg hover:bg-slate-100" aria-label={webMessage('web.ConfigRuntimePreview.f041227eda87')} onClick={() => setZoom((value) => Math.max(0, value - 1))}>−</button>

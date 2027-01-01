@@ -1,5 +1,7 @@
 # 隔离教学示例
 
+[三页工作台与单条引用练习](10-embedded-studio.md) · 本地候选
+
 - [练习 09：正文编辑与显式符号避让](09-rich-text-and-explicit-symbol.md)（联合候选；不发布试验正文）
 
 [返回手册](../README.md) · [真实验证范围](verification/README.md)

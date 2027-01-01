@@ -11,7 +11,11 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // and c26/c27 railway, studio/publication and teleport-ID/STA suites,
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
-  const historical=actual.coverage.filter(x=>x.path.endsWith('.py')&&!['journey-results-browser','browse-mode-browser'].includes(x.testId));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='studio-desk-browser').map(x=>x.path),['scripts/config-tools/browser/studio_desk_acceptance.py']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/browser/studio_desk_acceptance.py'}]).tests.includes('studio-desk-browser'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='studio-layout-transaction').map(x=>x.path),['scripts/config-tools/test-studio-transaction.ts']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/test-studio-transaction.ts'}]).tests.includes('studio-layout-transaction'));
+  const historical=actual.coverage.filter(x=>x.path.endsWith('.py')&&!['journey-results-browser','studio-desk-browser','browse-mode-browser'].includes(x.testId));
   assert.equal(new Set(historical.map(x=>x.path)).size,44);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='browse-mode-browser').map(x=>x.path),
     ['scripts/config-tools/browser/browse_mode_acceptance.py']);
@@ -31,7 +35,7 @@ test('real registry has complete immutable baseline coverage and distinct canoni
     assert(select(actual,[{status:'M',path}]).tests.includes('journey-results-browser'),path);
   }
   assert.equal(actual.coverage.filter(x=>x.testId==='test-native-c28').length,1);
-  const original=actual.coverage.filter(x=>!['test-native-c28','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
+  const original=actual.coverage.filter(x=>!['test-native-c28','studio-layout-transaction','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
   assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
     ['scripts/config-tools/test-core-configuration.ts']);
