@@ -18,6 +18,12 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/ci/candidate/local-rehearsal[.]mjs$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^scripts/config-tools/test-core-assembly[.]ts$",
       "modules": [
         "*"
@@ -7827,6 +7833,43 @@
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "Pair 36 real calls with literal missing-dependency selections"
+    },
+    {
+      "id": "core-local-rehearsal",
+      "command": [
+        "node",
+        "scripts/ci/candidate/local-rehearsal.mjs"
+      ],
+      "sourcePath": "scripts/ci/candidate/local-rehearsal.mjs",
+      "owner": "Web contract-release",
+      "covers": [
+        "scripts/ci/candidate/local-rehearsal.mjs",
+        ".cairn/local-review.json",
+        "scripts/ci/candidate/imports.mjs",
+        "scripts/ci/candidate/host-smoke.mjs",
+        "scripts/samples/moon/",
+        "src/core/",
+        "packages/core/",
+        "packages/studio-core/",
+        "src/hosts/",
+        "package.json",
+        "scripts/ci/reviewed-pins.json"
+      ],
+      "modules": [
+        "contract-release",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Local Web-only nine-entry package, two isolated Node module systems and a second host",
+      "expectedSeconds": 48,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Web 250 v1.1 isolated offline budget, pending measurement before handoff.",
+      "workingDirectory": ".",
+      "fullRequired": true
     }
   ],
   "aliases": {
@@ -9595,6 +9638,11 @@
     {
       "path": "scripts/config-tools/test-core-assembly.ts",
       "testId": "core-assembly",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/candidate/local-rehearsal.mjs",
+      "testId": "core-local-rehearsal",
       "legacyInvocations": 0
     }
   ],
