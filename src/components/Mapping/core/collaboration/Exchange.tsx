@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {ArrowLeft,FileInput,GripVertical,RotateCcw,X} from 'lucide-react';
 import {DraggablePanel} from '@/components/DraggablePanel/DraggablePanel';
 import AppCard from '@/components/ui/AppCard';
@@ -60,8 +60,9 @@ export function Exchange(props:Props){
   const latest=useRef(props);latest.current=props;
   const input=useRef<HTMLInputElement>(null),heading=useRef<HTMLHeadingElement>(null);
   const [hostId]=useState(newId);
-  const reset=()=>{setPending(undefined);setStep(undefined);select({});write('')};
-  const initialize=async()=>{
+  const reset=useCallback(()=>{setPending(undefined);setStep(undefined);select({});write('')},[]);
+  const invalidateWindow=useCallback(()=>{++epoch.current},[]);
+  const initialize=useCallback(async()=>{
     const rev=++epoch.current;
     setReady(false);report('');reset();
     try{
@@ -69,20 +70,20 @@ export function Exchange(props:Props){
       if(!mounted.current||epoch.current!==rev)return;
       update(saved);reopen(!!saved);setDraft(undefined);
       loaded.current=true;setReady(true);
-    }catch(e){if(mounted.current)report('本机副本不可用 · '+errorText(e))}
-  };
+    }catch(e){if(mounted.current&&epoch.current===rev)report('本机副本不可用 · '+errorText(e))}
+  },[props.scope,reset]);
   useEffect(()=>{
     mounted.current=true;
     const adapt=()=>resize(innerWidth<640);
     window.addEventListener('resize',adapt);
-    return ()=>{mounted.current=false;++epoch.current;window.removeEventListener('resize',adapt)};
-  },[]);
+    return ()=>{mounted.current=false;invalidateWindow();window.removeEventListener('resize',adapt)};
+  },[invalidateWindow]);
   useEffect(()=>{
     if(props.open){
       if(!loaded.current)void initialize();
       requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
-    }else ++epoch.current;
-  },[props.open]);
+    }else invalidateWindow();
+  },[props.open,initialize,invalidateWindow]);
   async function work(job:()=>Promise<void>){
     if(active.current)return;
     active.current=true;wait(true);report('');tell('');

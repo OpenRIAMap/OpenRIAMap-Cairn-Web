@@ -301,7 +301,8 @@ console.log('I05 host-scoped missing materials and exact byte recovery');
 // RIA rail orders have one independent assignment per direction and no generic capture key.
 const task={...sheet.task,flowRef:'external-railway-integrated'};
 const extOrder=(role:string)=>{
-  const {key:_,...body}=sheet.order;
+  const body={...sheet.order};
+  Reflect.deleteProperty(body,'key');
   const order={...body,fields:[],role,minPoints:2,maxPoints:10000};
   const session={...sheet.session,...task,sessionId:task.taskId,
     parts:[{partId:order.partId,state:'open',role}],pending:[order.partId]};
