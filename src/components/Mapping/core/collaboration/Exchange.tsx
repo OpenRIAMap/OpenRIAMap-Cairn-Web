@@ -3,7 +3,7 @@ import {ArrowLeft,FileInput,GripVertical,RotateCcw,X} from 'lucide-react';
 import {DraggablePanel} from '@/components/DraggablePanel/DraggablePanel';
 import AppCard from '@/components/ui/AppCard';
 import type {WorkflowContinuation} from '@/configStudio/V3WorkflowRunner';
-import type {Input} from '@/core/workflow/index';
+import type {Input} from '#cairn/workflow';
 import {missingMaterials,repair} from './recovery';
 import {ensure,errorText,newId,verifySource,identify} from './evidence';
 import {openFile,type Opened} from './read';

@@ -1,7 +1,7 @@
 import type { CardItem, ConfigPackageV3, ConfigValidationIssue, FieldDefinition, FieldDefinitionRef, LookupTable, OptionTable, SelectOption } from './types';
 import { resolveEffectiveFields } from './runtime';
 
-import {effectiveOptionTable as lookup, type OptionsOwner} from '../core/foundation/lookup';
+import {effectiveOptionTable as lookup, type OptionsOwner} from '#cairn/foundation';
 export type {OptionsOwner};
 export function referencedField(config:ConfigPackageV3,ref:FieldDefinitionRef):FieldDefinition|undefined {
   const node=config.nodes.find(node=>node.nodeId===ref.nodeId);

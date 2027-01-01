@@ -7,7 +7,10 @@ import {annotationEqual,assembleAnnotations} from '@/configStudio/workflowAnnota
 import {resolveGeometryProfile} from '@/configStudio/runtime';
 import {readableClassification} from '@/configRuntime/classificationCompatibility';
 import {isExactClassificationMigrationAlias} from '@/configRuntime/classificationReadScopes';
-import {geometryTypeFromFeatureType,readMultipartGeometry,validateMultipartGeometry,withCanonicalMultipartGeometry} from '@/core/geometry/multipartGeometry';
+import {
+  geometryTypeFromFeatureType, readMultipartGeometry, validateMultipartGeometry,
+  withCanonicalMultipartGeometry,
+} from '#cairn/foundation';
 
 /** Preserve V1 map-to-layer import of an unchanged published record.
  * Historical records can carry obsolete subtype codes or omit a now-required

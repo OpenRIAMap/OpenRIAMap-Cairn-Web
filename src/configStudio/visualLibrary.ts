@@ -1,7 +1,12 @@
 import type {ConfigPackageV3} from './types';
 import {stableConfigText} from '../configRuntime/configurationFingerprint';
-import {inspectVisualLibrary,visualOwner,expandAppearance,type VisualLibrary,type VisualBinding,type VisualPreset} from '../../packages/studio-core/portable';
-export {currentAppearance,portableVisuals,visualOwner,expandAppearance,inspectVisualLibrary} from '../../packages/studio-core/portable';
+import {
+  inspectVisualLibrary, visualOwner, expandAppearance, type VisualLibrary, type VisualBinding,
+  type VisualPreset,
+} from '#cairn/studio-core';
+export {
+  currentAppearance, portableVisuals, visualOwner, expandAppearance, inspectVisualLibrary,
+} from '#cairn/studio-core';
 export type {VisualPreset,VisualLibrary,VisualBinding};
 export function libraryOf(c:ConfigPackageV3):VisualLibrary{
  if(c.contractRevision!==28)throw Error('请先升级工作稿到 c28');

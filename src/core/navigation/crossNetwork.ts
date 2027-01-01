@@ -231,7 +231,8 @@ export type JourneyGraph={edges:Map<string,JourneyLeg[]>;ports:JourneyPort[];ret
 export const journeyTotal=(walk:number,flight:number,w:number,f:number)=>
  (walk===0?0:w>0?walk/w:Infinity)+(flight===0?0:f>0?flight/f:Infinity);
 export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,policy:CombinedSettings,
- speed:{walkSpeed:number;elytraSpeed:number},signal?:import('./parameters').Signal){
+ speed:{walkSpeed:number;elytraSpeed:number},signal?:import('./parameters').Signal,
+ searchBudget?:{scanned?:number;expanded?:number}){
  signal?.throwIfAborted();
  const o=options,l=o.limits,walkSpeed=speed.walkSpeed,flySpeed=speed.elytraSpeed;
  const within=(v:number,max:number)=>{if(!Number.isSafeInteger(v)||v<0||v>max)throw Error('联程选择超出项目范围');return v};
@@ -389,7 +390,7 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
  let scanned=0,expanded=0;
  search:while(heap.length){
   if(best.length===cards&&rank(heap[0],best[cards-1])>0)break;
-  if(scanned>=60000){partial=true;break}
+  if(scanned>=Math.min(60000,searchBudget?.scanned??60000)){partial=true;break}
   if(++scanned%128===0){signal?.throwIfAborted();await signal?.yieldTask?.();signal?.throwIfAborted()}
   const s=pop();
   if(!labels.get(labelKey(s))?.includes(s))continue;
@@ -407,7 +408,7 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
   const next=graph.edges.get(s.at)??[];
   const links=port&&!s.pending?connections(port):[];
   for(const list of [next,links])for(const edge of list){
-   if(expanded>=750000){partial=true;break search}
+   if(expanded>=Math.min(750000,searchBudget?.expanded??750000)){partial=true;break search}
    if(++expanded%4096===0){signal?.throwIfAborted();await signal?.yieldTask?.();signal?.throwIfAborted()}
    if(!allowed('step',edge))continue;
    if(edge.seconds<0||!Number.isFinite(edge.seconds)||edge.distance<0||!Number.isFinite(edge.distance)||

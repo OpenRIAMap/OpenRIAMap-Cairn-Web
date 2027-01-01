@@ -6,8 +6,10 @@ import { AlertCircle, X } from 'lucide-react';
 import BlockingFullscreenModal from '@/components/Common/BlockingFullscreenModal';
 import AppButton from '@/components/ui/AppButton';
 import AppCard from '@/components/ui/AppCard';
-import type { DataSourceDefinition, DataSourceSelectionFailure, DataSourceSelectionPolicy } from '@/core/dataSourceSelection';
-import { isDataSourceSelectionAllowed } from '@/core/dataSourceSelection';
+import type {
+  DataSourceDefinition, DataSourceSelectionFailure, DataSourceSelectionPolicy,
+} from '#cairn/dataSourceSelection';
+import {isDataSourceSelectionAllowed} from '#cairn/dataSourceSelection';
 
 export type DataSourceRecoveryDialogProps = {
   open: boolean;

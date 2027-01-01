@@ -6,7 +6,7 @@ import {buildRailFollowupConfiguration} from '../../src/configStudio/railFollowu
 import {validateConfigPackage} from '../../src/configStudio/runtime';
 import {captureId,captureInitialSlots,capturePreview,railCaptureDefinition} from '../../src/configStudio/railCaptureDefinition';
 import {railLineEndpointSlots,stationDisplayLineParameters,prefillStationParameters} from '../../src/configStudio/railCaptureFollowup';
-import {railwayNextOTEnabled} from '../../src/core/project/railwayModel';
+import {railwayNextOTEnabled} from '../../src/core/navigation/railwayModel';
 import {resolveSourceClassification,sourceClassificationClasses} from '../../src/configStudio/sourceClassification';
 import {deleteDraftIdentity,deletePanelIdentity,resolveRelayDeleteIdentities} from '../../src/components/Mapping/core/relayDeleteIdentity';
 import {createRiaReviewPackageProfile} from '../../src/components/Mapping/core/openriamapRiaReviewPackageProfile';

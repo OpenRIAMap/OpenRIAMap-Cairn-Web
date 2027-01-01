@@ -1,4 +1,4 @@
-import type { MultipartGeometry } from './multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 export type MultipartPartRemoval = {
   nextPartIndex: number;

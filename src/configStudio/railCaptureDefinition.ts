@@ -7,7 +7,7 @@ import {coerceWorkflowValues} from './workflowValues';
 import {evaluateV3WorkflowOutputs,validateV3WorkflowInputs,validateV3WorkflowRecords,normalizeV3WorldId} from './workflowKernel';
 import {prepareNativeRecordCreate,nativeSelfOutput} from './nativeRecordSubmission';
 import {resolveWorkflowFields} from './fieldReuse';
-import {validateMultipartGeometry,type MultipartGeometry} from '../core/geometry/multipartGeometry';
+import {validateMultipartGeometry, type MultipartGeometry} from '#cairn/foundation';
 import {recordCategory} from './multipartPolicy';
 import {classificationPathKey} from './runtime';
 import {c26RelationIssues} from './c26Validation';

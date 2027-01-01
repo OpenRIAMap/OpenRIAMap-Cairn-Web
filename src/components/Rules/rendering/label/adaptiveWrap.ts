@@ -1,1 +1,1 @@
-export * from '../../../../core/display/adaptiveWrap';
+export {};

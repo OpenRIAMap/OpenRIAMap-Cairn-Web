@@ -4,7 +4,7 @@
 import { getFormatDef, TAG_KEY_OTHER, TAG_REGISTRY, type FeatureKey } from '@/legacy/formats/featureFormats';
 import { projectRegistryScene, setByPath, type WorkflowEditorSchema } from '@/legacy/editorSchemas/index';
 import type { ClassificationPath } from '../../src/configStudio/types';
-import type { MultipartCoord } from '../../src/core/geometry/multipartGeometry';
+import type {MultipartCoord} from '#cairn/foundation';
 
 export function assembleV1SchemaRecord(schema: WorkflowEditorSchema, inputs: Record<string, unknown>, options: { classification: ClassificationPath; world: string; worldPrefix: string; actor: string; coords: MultipartCoord[]; now: Date }): Record<string, unknown> {
   const projected = projectRegistryScene(schema, 'workflow');

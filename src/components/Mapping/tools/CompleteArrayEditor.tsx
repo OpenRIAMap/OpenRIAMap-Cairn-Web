@@ -4,7 +4,7 @@ import {X,Undo2,Redo2} from 'lucide-react';
 import {DraggablePanel} from '@/components/DraggablePanel/DraggablePanel';
 import AppCard from '@/components/ui/AppCard';
 import AppButton from '@/components/ui/AppButton';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {completeArrayText,parseCompleteArray} from '../core/editingGeometry';
 
 /** Separate text transaction, intentionally independent of the focus-array editor.

@@ -13,3 +13,17 @@ export type * from './application';
 
 export * from '../../../src/core/foundation/contract';
 export type * from './buttons';
+
+// Portable operations and host-facing types used by the existing specialist views.
+export type {RichTextRun, RichTextDocument, Announcement} from './richText';
+export {enabled as workflowEnabled} from './workflowAvailability';
+export {
+  type ButtonTone, isButtonIcon, isButtonTone, BUTTON_ICONS, BUTTON_TONES,
+} from '../../../src/core/foundation/buttonVisualCatalog';
+export {createProjectLifetime} from '../../../src/core/foundation/context';
+export type {ContextBinding as ConfigurationContextBinding} from '../../../src/core/foundation/types';
+export {
+  readMultipartGeometry, serializeMultipartGeometry, withCanonicalMultipartGeometry,
+  multipartGeometryFromSinglePath, validateMultipartHoleDraft, canonicalGeometryField,
+  validateMultipartGeometry, geometryTypeFromFeatureType, featureTypeFromGeometryType,
+} from '../../../src/core/geometry/multipartGeometry';

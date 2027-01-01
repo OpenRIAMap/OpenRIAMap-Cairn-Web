@@ -10,3 +10,9 @@ export type {Signals,Preferences,Settings} from './settings';
 
 // Public primitives used by the companion editor.
 export {equal,record,owns,freeze,identifier,digest,keys} from './material';
+
+// Portable operations and host-facing types used by the existing specialist views.
+export {copy as copyPortableValue} from './material';
+export {
+  type ClassificationGroupRow, type ClassificationGroupResult, same as sameClassificationPath,
+} from '../../../src/core/configuration/groups';

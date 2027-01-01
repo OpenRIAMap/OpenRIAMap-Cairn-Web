@@ -7487,7 +7487,11 @@
         "scripts/config-tools/production-entry.ts",
         "src/components/Review/BrowseProgress.tsx",
         "N1–N4 original 22 journey probes, 31 roads, budgets, stable alternatives, preference migration",
-        "scripts/config-tools/fixtures/b250-road-journeys.json"
+        "scripts/config-tools/fixtures/b250-road-journeys.json",
+        "packages/core/navigation/index.ts",
+        "packages/core/navigation/route.ts",
+        "src/core/navigation/crossNetwork.ts",
+        "src/components/Navigation/Journey.tsx"
       ],
       "modules": [
         "studio",

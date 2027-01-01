@@ -7,7 +7,7 @@ import {resolveLabelAnchorForFeature} from '../../../src/components/Rules/render
 import {layoutLabelsOnMap,setLabelLayoutParams,getLabelLayoutParams,type LabelRequest} from '../../../src/components/Rules/rendering/labelLayout';
 import {clearDefaultLabelPlacementCache} from '../../../src/components/Rules/rendering/label/labelPlacementCache';
 import {makeLabelDivIcon,measureRenderedLabel,renderedLabelMeasurementStats,type LabelStyleKeyInput} from '../../../src/components/Rules/rendering/labelStyles';
-import {pointNeighborCandidates,placeLabel,rectEdgeDistance} from '../../../src/components/Rules/rendering/labelPlacement';
+import {pointNeighborCandidates, placeLabel, rectEdgeDistance} from '../../../src/core/display/labelPlacement';
 import type {ConfigPackageV3} from '../../../src/configStudio/types';
 
 const identity=await fetch('/configuration/current.json').then(r=>r.json());

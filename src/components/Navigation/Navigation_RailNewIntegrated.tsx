@@ -6,10 +6,16 @@ import { loadEffectiveRuleItemsForWorld } from '@/components/Rules/data/effectiv
 
 import {roadNetworkFromRecords} from '../../core/project/roadNetwork';
 import {navigationSignal} from '../../hosts/ria/navigation';
-import {readRail,railGraph,buildStationBuildingIndex,solveRail,solveBuildings,
- type RuleParsedBundle,type RailOptions,type RailQuery,type RailNewStaBuildingSearchItem,
- type NavRailPlan,type NavRailNewIntegratedPlan} from '../../core/navigation/rail';
-export * from '../../core/navigation/rail';
+import {
+  readRail, railGraph, buildStationBuildingIndex, solveRail, solveBuildings,
+  type RuleParsedBundle, type RailOptions, type RailQuery, type RailNewStaBuildingSearchItem,
+  type NavRailPlan, type NavRailNewIntegratedPlan,
+} from '#cairn/navigation';
+export {
+  buildStationBuildingIndex, readRail, railGraph, solveBuildings, solveRail, type TransferType,
+  type RailNewStaBuildingSearchItem, type RailRideEndpoint, type NavRailPlan, type RailOptions,
+  type RuleParsedBundle, type RailQuery, type NavRailNewIntegratedPlan,
+} from '#cairn/navigation';
 type RawItem=Record<string,unknown>;
 type Sources={
   navigationContext?:NavigationContext;

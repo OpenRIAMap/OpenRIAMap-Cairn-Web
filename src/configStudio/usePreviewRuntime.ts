@@ -1,4 +1,4 @@
-import {previewFrames} from '../studioCore/editing';
+import {previewFrames} from '#cairn/studio-core';
 import {useEffect, useRef, useState} from 'react';
 import {createApplicationRuntime} from '../core/project/applicationInstance';
 import type {ResolvedApplicationWorld} from '../core/project/applicationTypes';

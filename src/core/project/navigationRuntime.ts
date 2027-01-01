@@ -11,10 +11,10 @@ import { validateNavigationRecords } from '../../configStudio/navigationValidati
 import { readNavigationGeometry } from './navigationGeometry';
 import {teleportNodeAvailable} from './teleportAvailability';
 
-import {sharedRailMatches as shared,roadTravelProfiles as profiles} from '../navigation/parameters';
-import {navigationTable, navigationRailMatches, isRailStationPoint} from '../navigation/parameters';
+import {sharedRailMatches as shared, roadTravelProfiles as profiles} from '#cairn/navigation';
+import {navigationTable, navigationRailMatches, isRailStationPoint} from '#cairn/navigation';
 export {navigationTable,navigationRailMatches,isRailStationPoint};
-export type NavigationContext = import('../navigation/parameters').NavigationContext & {
+export type NavigationContext = import('#cairn/navigation').NavigationParameters & {
   sharedSignature: string;
   /** Algorithm dependencies only: editing display names must not rebuild graphs. */
   graphSignature: string;

@@ -1,4 +1,4 @@
-import { createProjectLifetime, CONTEXT_API_VERSION, type ContextHandle } from '../foundation/context';
+import {createProjectLifetime, CONTEXT_API_VERSION, type ContextHandle} from '#cairn/foundation';
 import {validateApplication} from './applicationValidation';
 import {resolveApplicationSettings} from './applicationResources';
 import type {ApplicationSettings, ResolvedApplicationWorld} from './applicationTypes';

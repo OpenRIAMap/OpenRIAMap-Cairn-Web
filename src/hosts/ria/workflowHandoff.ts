@@ -1,10 +1,10 @@
-import {enabled} from '../../core/foundation/workflowAvailability';
-import {isPart,type Session} from '../../core/workflow/exchange';
-import type {createSessions} from '../../core/workflow/session';
-import {copy,equal,record,readJson} from '../../core/configuration/material';
-import type {ConfigPackageV3} from '../../core/foundation/types';
-import {createExternal,type Implementation,type Request,type Support} from '../../core/workflow/external';
-import type {Binding,RecordData,Task} from '../../core/workflow/operation';
+import {workflowEnabled as enabled} from '#cairn/foundation';
+import {isPart, type Session} from '#cairn/workflow';
+import type {createSessions} from '#cairn/workflow';
+import {copyPortableValue as copy, equal, record, readJson} from '#cairn/configuration';
+import type {ConfigPackageV3} from '#cairn/foundation';
+import {createExternal, type Implementation, type Request, type Support} from '#cairn/workflow';
+import type {Binding, RecordData, Task} from '#cairn/workflow';
 import {confirmedTrades} from './workflowParts';
 import {createTrpExternalEditSession,prepareTrpExternalEdit} from '../../configStudio/trpExternalEditing';
 import {riaWorkflowRules} from './workflow';

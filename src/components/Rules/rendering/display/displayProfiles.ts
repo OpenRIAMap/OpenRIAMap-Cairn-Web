@@ -1,1 +1,1 @@
-export * from '../../../../core/display/displayProfiles';
+export {DISPLAY_PROFILES} from '#cairn/display';

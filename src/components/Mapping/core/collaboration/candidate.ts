@@ -1,8 +1,8 @@
-import {record,keys,digest,equal} from '@/core/configuration/material';
+import {record, keys, digest, equal} from '#cairn/configuration';
 import {
-  createWorkflow,createContext,drawingKey,text,instant,
-  type Input,type Binding,type Task,type Provider,type Evaluation,type Form,
-} from '@/core/workflow/index';
+  createWorkflow, createContext, drawingKey, text, instant, type Input, type Binding,
+  type Task, type Provider, type Evaluation, type Form,
+} from '#cairn/workflow';
 import type {ConfigPackageV3,MountedFeatureRecord,WorkflowStep} from '@/configStudio/types';
 import {outputAcceptsClassification} from '@/configStudio/workflowClassificationGroup';
 import {revisionCapabilities} from '@/hosts/ria/revisionCapabilities';

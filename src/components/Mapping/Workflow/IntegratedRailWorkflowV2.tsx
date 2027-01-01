@@ -8,7 +8,7 @@ import type {WorkflowBridge,WorkflowBatchArgs} from './WorkflowHost';
 import {railwayModel} from '@/core/project/railwayModel';
 import {rawFieldValue} from '@/configStudio/featureRelations';
 import {FeatureSearchInput} from '@/configStudio/FeatureSearchInput';
-import {readMultipartGeometry} from '@/core/geometry/multipartGeometry';
+import {readMultipartGeometry} from '#cairn/foundation';
 
 type RailwayTask='separate'|'unified'|'running'|'display';
 const taskLabels:Record<RailwayTask,string>={get separate(){return coreMessage('core.IntegratedRailWorkflowV2.3badcaef3337');},get unified(){return coreMessage('core.IntegratedRailWorkflowV2.7974bf7e8d06');},get running(){return coreMessage('core.IntegratedRailWorkflowV2.54e5bed7d177');},get display(){return coreMessage('core.IntegratedRailWorkflowV2.6b6a46fc1a84');}};

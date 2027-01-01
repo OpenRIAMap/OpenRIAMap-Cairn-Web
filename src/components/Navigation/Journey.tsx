@@ -1,8 +1,9 @@
 import {preparedRows} from '../../hosts/ria/browseIndex';
 import {useState,useEffect,useSyncExternalStore} from 'react';
-import {journeyDefaults as projectDefaults} from '@/core/foundation/navigationTypes';
-import {journeyDefaults,journeyPreferences,solveJourney,type JourneyOptions,type JourneyPlan,type RoadChoices} from '@/core/project/crossNetwork';
-import {journeyGraph} from '@/core/navigation/route';
+import {journeyPolicyDefaults as projectDefaults} from '#cairn/navigation';
+import {journeyDefaults,journeyPreferences,type JourneyOptions,type JourneyPlan,type RoadChoices} from '@/core/project/crossNetwork';
+import {planJourney} from '#cairn/navigation';
+import {getApplicationContext} from '@/core/project/applicationRuntime';
 import {assertNavigationInput,roadTravelProfiles,type NavigationContext} from '@/core/project/navigationRuntime';
 import type {Coordinate} from '@/types';
 import type {RouteHighlightData} from '@/components/Map/RouteHighlightLayer';
@@ -90,13 +91,22 @@ export function useJourney(context:NavigationContext,world:string){
 export async function calculateJourney(context:NavigationContext,world:string,start:Coordinate,end:Coordinate,options:JourneyOptions,abort:AbortSignal){
  if(context.settings.road.enabled&&!roadTravelProfiles(context).some(p=>p.code===options.road))throw Error('已存道路方式不可用，请重新选择');
  if(options.returnId&&!listHubReturnPoints(world,context).some(p=>p.id===options.returnId))throw Error('返回点不可用，请重新选择');
+ const application=getApplicationContext();
  const effective=await loadEffectiveRuleItemsForWorld(world,{});
  abort.throwIfAborted();
  const items=effective.items as Record<string,unknown>[];
  for(const mode of ['rail','road','teleport'] as const)if(context.settings[mode].enabled&&
  (mode==='road'||(mode==='rail'?options.rail:options.publicTeleport&&options.allowTeleport)))assertNavigationInput(context,items,mode);
- const graph=journeyGraph(items,context,webMessage,options,{start,end,startLevel:options.startLevel,endLevel:options.endLevel,returns:listHubReturnPoints(world,context).map(p=>({...p,point:p.coord}))},preparedRows(items)?.network);
- return solveJourney(graph,options,context.settings.combined??projectDefaults(),context.settings.common,
+ const {view}=effective;
+ const scope={projectId:application.projectId,worldId:world,snapshotRef:view.snapshotRef,worldVersion:view.worldVersion};
+ const product=view.overlayRevision===0?preparedRows(items):undefined;
+ return planJourney({binding:{context:application,contextRef:view.contextRef},parameters:context,
+   view,records:items,message:webMessage,
+   prepared:product?{projectId:product.target.project,worldId:product.target.world,
+     snapshotRef:view.snapshotRef,worldVersion:product.target.version,topology:product.network}:undefined},
+   {...scope,start,end,options,returns:listHubReturnPoints(world,context).map(p=>({
+     id:p.id,name:p.name,point:p.coord,worldId:world,
+   }))},
  {throwIfAborted:()=>abort.throwIfAborted(),yieldTask:()=>new Promise(resolve=>setTimeout(resolve,0))});
 }
 // Arrays are the map's single-line legacy format. Keep each leg separate so

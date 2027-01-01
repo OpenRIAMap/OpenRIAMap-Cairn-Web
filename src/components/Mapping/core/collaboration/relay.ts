@@ -1,5 +1,5 @@
 import {featureIdentityText,parseFeatureOid} from '@/core/project/featureIdentity';
-import {equal,record,owns} from '@/core/configuration/material';
+import {equal, record, owns} from '#cairn/configuration';
 import {prepareDownstreamNativeImport} from '../../Workflow/downstreamNativeImport';
 import {assertExportStructureTargets,effectiveMappingRecords,mappingRecordWorld} from '../../Workflow/effectiveMappingRecords';
 import {railModelRecordIssues} from '@/configStudio/railModelValidation';

@@ -1,6 +1,6 @@
 // RIA-specific public transport. Only data crosses this boundary. Preserve shared
 // edge references (segIndex -> edge), Set membership and Map key types.
-import {buildTeleportHubIndex} from '../../core/navigation/teleportHubIndex';
+import {buildTeleportHubIndex} from '#cairn/navigation';
 export const generator='ria-browse/1.1';
 export const shaPattern=/^[0-9a-f]{64}$/;
 export const components=['map','search','rail','road','teleport','links'] as const;

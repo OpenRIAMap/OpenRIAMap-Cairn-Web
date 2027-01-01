@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { LabelDensityLimiter, resolveLabelDensityConfig } from '../../src/components/Rules/rendering/label/labelDensity';
-import { LabelPlacementCache, resolveLabelPlacementCacheConfig } from '../../src/components/Rules/rendering/label/labelPlacementCache';
+import {LabelDensityLimiter, resolveLabelDensityConfig} from '../../src/core/display/labelDensity';
+import {LabelPlacementCache} from '../../src/components/Rules/rendering/label/labelPlacementCache';
+import {resolveLabelPlacementCacheConfig} from '../../src/core/display/labelPlacementCache';
 const rect = { x: 10, y: 10, w: 20, h: 10 };
 const limiter = new LabelDensityLimiter();
 const ordinary = resolveLabelDensityConfig({ densityEnabled: true, densityMaxLabelsPerGrid: 1 })!;

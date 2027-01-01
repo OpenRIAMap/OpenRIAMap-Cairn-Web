@@ -1,4 +1,4 @@
-import {evaluateBatch} from '../core/workflow/runtime';
+import {evaluateBatch} from '#cairn/workflow';
 import {riaWorkflowRules} from '../hosts/ria/workflow';
 import {webMessage} from '../i18n/web';
 import {WorkflowToggleInput as ToggleInput} from './WorkflowToggleInput';
@@ -30,7 +30,10 @@ import { enabledDrawing, drawingKey, captureDrawingSnapshot, serializeDrawingCap
 import {migrateWorkflowDrawings} from './workflowDrawingMigration';
 import { resolveWorkflowFields } from './fieldReuse';
 
-import { flattenMultipartCoordinates, multipartGeometryFromSinglePath, type MultipartCoord, type MultipartGeometry } from '../core/geometry/multipartGeometry';
+import {
+  flattenMultipartCoordinates, multipartGeometryFromSinglePath, type MultipartCoord,
+  type MultipartGeometry,
+} from '#cairn/foundation';
 import { workflowConditionMatches } from './workflowExpression';
 
 export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3WorkflowSlots,workflowOutputSystem,evaluateV3WorkflowOutputs,findV3SearchCandidates,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';
@@ -86,7 +89,7 @@ export function ControlInput({ control, value, onChange, config, records, world,
 
 /** Usable generic runner. It runs V3-composed flows and performs the same
  * target-scoped search used by saved workflows; external units remain intact. */
-import type {Input as HostInput} from '@/core/workflow/index';
+import type {Input as HostInput} from '#cairn/workflow';
 
 export interface WorkflowContinuation {
   initial:HostInput;

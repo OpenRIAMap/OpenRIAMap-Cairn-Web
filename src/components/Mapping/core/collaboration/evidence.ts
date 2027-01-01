@@ -1,5 +1,5 @@
-import {readJson} from '@/core/workflow/index';
-import {record,keys} from '@/core/configuration/material';
+import {readJson} from '#cairn/workflow';
+import {record, keys} from '#cairn/configuration';
 
 export interface Evidence {
   name:string;

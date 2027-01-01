@@ -1,5 +1,7 @@
-import {checked,exportWorkspace,importWorkspace,copy,type Fingerprint,type Workspace} from '../../studioCore';
-import {readJson,record} from '../../core/configuration/material';
+import {
+  checked, exportWorkspace, importWorkspace, copy, type Fingerprint, type Workspace,
+} from '#cairn/studio-core';
+import {readJson, record} from '#cairn/configuration';
 import type {WorkspaceCheckpoint} from '../../configStudio/workspaceTypes';
 import {verifyCachedProjectGallery} from '../../configRuntime/projectGallery';
 import {sha256Bytes} from '../../configRuntime/configurationVerification';

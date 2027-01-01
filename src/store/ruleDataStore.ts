@@ -9,10 +9,9 @@ import {invalidateBrowse} from '../hosts/ria/browseIndex';
 import {activeEdit,chosenMode,commitMode,eligible,preference,type Mode} from '@/components/Rules/data/browseReader';
 import { normalizeRuleSourceWorldId, registerCurrentRuleDataset } from '@/components/Rules/data/ruleDataSources';
 import {
-  createDataSourceSelectionFailure,
-  type DataSourceSelectionContext,
+  createDataSourceSelectionFailure, type DataSourceSelectionContext,
   type DataSourceSelectionFailure,
-} from '@/core/dataSourceSelection';
+} from '#cairn/dataSourceSelection';
 import { useLoadingStore } from '@/store/loadingStore';
 import { abortActiveRuleDatasetRequests, loadWorldRuleDataset, applicationWorldDataset, datasetMatchesSource } from '@/components/Rules/data/worldRuleDatasetLoader';
 import { FormalReleaseReaderError } from '@/components/Rules/data/formalReleaseReader';

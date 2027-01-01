@@ -1,5 +1,5 @@
 import type { FeatureRecord } from './renderPrimitives';
-import { flattenMultipartCoordinates, type MultipartGeometry } from '@/core/geometry/multipartGeometry';
+import {flattenMultipartCoordinates, type MultipartGeometry} from '#cairn/foundation';
 
 /** Keep source identity/card data, but give anchor/layout one component geometry. */
 export function featureLabelParts(record: FeatureRecord, mode: 'featureBbox' | 'perPart'): Array<{ partIndex?: number; record: FeatureRecord }> {

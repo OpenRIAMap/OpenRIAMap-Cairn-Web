@@ -1,6 +1,6 @@
-import type {Attachment} from '@/core/workflow/index';
-import {isPart} from '@/core/workflow/index';
-import {equal,owns} from '@/core/configuration/material';
+import type {Attachment} from '#cairn/workflow';
+import {isPart} from '#cairn/workflow';
+import {equal, owns} from '#cairn/configuration';
 import {asText,attachmentKey,ensure,json,verifySource,type Evidence} from './evidence';
 import {supply,type Hosting,type Working} from './localSession';
 

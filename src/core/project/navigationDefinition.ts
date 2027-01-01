@@ -1,6 +1,6 @@
 import type { ClassificationPath } from '../../configStudio/types';
 import type { NavigationSettings, RailwaySelectors, RailParameters, SharedRailwayRoles } from './navigationTypes';
-export {pathsMatch,rawClassification,matchesRaw} from '../navigation/selection';
+export {pathsMatch, rawClassification, matchesRaw} from '#cairn/navigation';
 
 export const RAILWAY_ROLES = ['lines', 'platforms', 'stationAreas', 'stations'] as const;
 export function defaultRailwaySelectors(): RailwaySelectors {

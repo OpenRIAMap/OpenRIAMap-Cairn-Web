@@ -1,6 +1,6 @@
 import type {JSZipObject,JSZipStreamHelper} from 'jszip';
-import {record,digest} from '@/core/configuration/material';
-import {isPart,isSession,type Part,type Session} from '@/core/workflow/index';
+import {record, digest} from '#cairn/configuration';
+import {isPart, isSession, type Part, type Session} from '#cairn/workflow';
 import {inspectConfigZip} from '@/configStudio/archivePolicy';
 import {REVIEW_PACKAGE_CONTRACT_VERSION} from '@/components/Review/package/contracts';
 import {materializeRiaReviewPackageForWorkspace} from '../relayPackageParser';

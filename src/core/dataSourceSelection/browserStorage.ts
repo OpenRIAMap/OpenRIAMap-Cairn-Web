@@ -1,4 +1,4 @@
-import type { DataSourceSelectionStorage } from './contracts';
+import type {DataSourceSelectionStorage} from '#cairn/dataSourceSelection';
 
 export function createBrowserDataSourceSelectionStorage(): DataSourceSelectionStorage {
   // A lab frame may explore sources without changing the main page's selection.

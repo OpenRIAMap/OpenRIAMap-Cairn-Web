@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowLeft,Check} from 'lucide-react';
 import AppButton from '../../ui/AppButton';
 import type {ClassificationPath,GeometryKind} from '@/configStudio/types';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import type {WorkflowBridge,WorkflowDrawingDraft} from './WorkflowHost';
 
 export type RailPrivateDrawing={geometry?:MultipartGeometry;drawing?:WorkflowDrawingDraft};

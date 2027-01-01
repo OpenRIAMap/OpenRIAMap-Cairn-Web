@@ -4,8 +4,14 @@ import {resolveEffectiveFields} from './runtime';
 import {matchesClassificationRange, scopeRows, type ClassificationRange} from './classificationScope';
 import {rawClassification} from '../core/project/navigationDefinition';
 
-import {wildcardPath, formatDataPath, normalizedRecordWorld, parseFieldPath, rawFieldValue, type DataPath} from '../core/foundation/relations';
-export * from '../core/foundation/relations';
+import {
+  wildcardPath, formatDataPath, normalizedRecordWorld, parseFieldPath, rawFieldValue,
+  type DataPath,
+} from '#cairn/foundation';
+export {
+  parseFieldPath, rawFieldValue, setRawFieldValue, normalizedRecordWorld, type DataPath,
+  formatDataPath, wildcardPath,
+} from '#cairn/foundation';
 export type RelationDiagnostic = {code: 'missing'|'ambiguous'|'cycle'|'invalid'|'budget'; sourceId: string; path: string; targetId?: string; message: string};
 export type ReferenceSlot = {source: MountedFeatureRecord; path: DataPath; declaration: InheritanceTarget; value: string};
 type Declaration = {path: string; target: InheritanceTarget};

@@ -1,4 +1,4 @@
-import {decodeConfiguration} from '../core/configuration/material';
+import {decodeConfiguration} from '#cairn/configuration';
 import { validateConfigPackage } from '../configStudio/runtime';
 import type { ConfigPackageV3 } from '../configStudio/types';
 import kernel from '../../vendor/configuration-r11/manifest.json';

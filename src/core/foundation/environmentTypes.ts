@@ -71,8 +71,11 @@ export type CairnMapFormalDataSourceRuntimeConfig = CairnMapProjectTaggedConfig 
   githubRawTransport?: CairnMapFormalGithubRawTransport;
 };
 
-import type {CairnMapRuleButtonItem} from '../../../packages/core/foundation/buttons';
-export type * from '../../../packages/core/foundation/buttons';
+import type {CairnMapRuleButtonItem} from '#cairn/foundation';
+export type {
+  CairnMapRuleButtonTone, CairnMapRuleButtonCriteria, CairnMapRuleButtonLinkedButton,
+  CairnMapRuleButtonBehavior, CairnMapRuleButtonItem,
+} from '#cairn/foundation';
 
 export type CairnMapRuleButtonsConfig = CairnMapProjectTaggedConfig & {
   storageKey?: string;

@@ -1,12 +1,9 @@
 import type { CairnMapClassFieldConfig, CairnMapClassGroupConfig } from './classTypes';
 import type { CairnMapResolvedClassSchema } from './schemaTypes';
 import {
-  flattenMultipartCoordinates,
-  multipartGeometryFromSinglePath,
-  readMultipartGeometry,
-  validateMultipartGeometry,
-  withCanonicalMultipartGeometry,
-} from '../geometry/multipartGeometry';
+  flattenMultipartCoordinates, multipartGeometryFromSinglePath, readMultipartGeometry,
+  validateMultipartGeometry, withCanonicalMultipartGeometry,
+} from '#cairn/foundation';
 
 export type CairnMapCoord2D = { x: number; z: number; y?: number };
 

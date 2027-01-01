@@ -1,5 +1,5 @@
 import {preparedHint} from '../../../hosts/ria/browseIndex';
-import {floorVisible,applyOverrides} from '../../../core/display/eligibility';
+import {floorVisible, applyOverrides} from '#cairn/display';
 import {webMessage} from '../../../i18n/web';
 import {matchesClassificationRange} from '@/configStudio/classificationScope';
 import {resolveNodeFieldSettings} from '@/configStudio/nodeFieldSettings';

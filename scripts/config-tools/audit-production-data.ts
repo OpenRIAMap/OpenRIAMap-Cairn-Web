@@ -4,7 +4,7 @@ import path from 'node:path';
 import { resolveFormalWorldRelease, loadFormalWorldFeatures } from '../../src/components/Rules/data/formalReleaseReader';
 import { validateConfigPackage, hasCategoryNode, hasDescendants, resolveGeometryProfile } from '../../src/configStudio/runtime';
 import { recordCategory } from '../../src/configStudio/multipartPolicy';
-import { readMultipartGeometry } from '../../src/core/geometry/multipartGeometry';
+import {readMultipartGeometry} from '#cairn/foundation';
 import {filterLegacyDataset,legacyDataDiagnostics} from '../../legacy-v1/filter-runtime-5b3e9c2.mjs';
 import {validateIncomingRecord} from '../../vendor/configuration-r11/r11-validation.mjs';
 

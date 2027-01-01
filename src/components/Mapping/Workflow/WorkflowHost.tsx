@@ -1,4 +1,4 @@
-import {registeredComponent} from '../../../core/workflow/external';
+import {registeredComponent} from '#cairn/workflow';
 import {coreMessage} from '../../../i18n/web';
 // File: src/components/Mapping/Workflow/WorkflowHost.tsx
 import { useEffect, useMemo, useRef, type ComponentType } from 'react';
@@ -7,7 +7,7 @@ import * as L from 'leaflet';
 import type { FeatureKey, DrawMode } from '@/components/Common/featurePrimitives';
 import AppButton from '@/components/ui/AppButton';
 import type {ClassificationPath,ConfigPackageV3,ExternalRole,WorkflowDefinition} from '@/configStudio/types';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import type {RailCaptureRole} from '@/configStudio/externalCapturePaths';
 
 /** 与 MeasuringModule 内部一致的世界坐标点 */
@@ -137,7 +137,7 @@ export type WorkflowBridge = {
     kind: WorkflowPreviewKind,
     points: WorldPoint[],
     style?: WorkflowPreviewStyle,
-    geometry?: import('@/core/geometry/multipartGeometry').MultipartGeometry
+    geometry?: import('#cairn/foundation').MultipartGeometry
   ) => void;
   clearWorkflowPreview: (key?: string) => void;
 

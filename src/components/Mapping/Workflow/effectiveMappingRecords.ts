@@ -1,4 +1,4 @@
-import {recordIdentity, groupRecords, selectEdits} from '@/core/data/selection';
+import {recordIdentity, groupRecords, selectEdits} from '#cairn/data';
 import type {ConfigPackageV3} from '@/configStudio/types';
 import {recordCategory} from '@/configStudio/multipartPolicy';
 import {resolveNodeFieldSettings} from '@/configStudio/nodeFieldSettings';

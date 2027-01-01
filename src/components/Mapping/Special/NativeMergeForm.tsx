@@ -5,7 +5,7 @@ import {initializeFullEditor,fullEditorWorkflow,prepareFullEditorCreate} from '@
 import {externalRolePaths} from '@/configStudio/externalBindings';
 import {EXTERNAL_ROLES} from '@/configStudio/externalCapabilities';
 import type {ConfigPackageV3,ExternalRole} from '@/configStudio/types';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 export type DraftBundle={config:ConfigPackageV3;plan:WorkflowEditPlan;draft:WorkflowEditDraft;role:ExternalRole};
 export function createMergeDraft(config:ConfigPackageV3,role:ExternalRole):DraftBundle{
  const candidates=config.workflows.filter(workflow=>workflow.mode==='external'&&workflow.external?.purpose!=='edit').flatMap(workflow=>{try{return externalRolePaths(config,workflow,role).map(path=>({workflow,path}));}catch{return [];}});

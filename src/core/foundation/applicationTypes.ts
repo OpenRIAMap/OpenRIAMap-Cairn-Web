@@ -1,6 +1,13 @@
 // RIA retains its exact reader, review protocol and required authentication bindings.
-import type {ApplicationLabel} from '../../../packages/core/foundation/application';
-export type * from '../../../packages/core/foundation/application';
+import type {ApplicationLabel} from '#cairn/foundation';
+export type {
+  ApplicationLabel, ApplicationProjection, ApplicationTiles, ApplicationWorld,
+  ResolvedApplicationWorld, ApplicationButton, ApplicationButtons, ApplicationHost,
+  ApplicationSourceSettings, ApplicationReview, ApplicationAttribution, ApplicationTileProfile,
+  ApplicationResourceGroup, ApplicationWorldGroups, ApplicationSources, ApplicationModuleId,
+  ApplicationModules, ApplicationPreferences, ApplicationSettings, ResolvedApplicationSettings,
+  ApplicationSection,
+} from '#cairn/foundation';
 
 type RiaSources={
   storageKey:string;defaultSourceId:string;selectionMode:'fixed'|'user-select'|'user-select-on-failure';retryOnFailure:boolean;

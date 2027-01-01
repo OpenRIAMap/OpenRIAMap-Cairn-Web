@@ -1,4 +1,4 @@
-import {equal,owns} from '@/core/configuration/material';
+import {equal, owns} from '#cairn/configuration';
 import {ensure,json} from './evidence';
 
 export type Side='A'|'B';

@@ -1,9 +1,10 @@
 import {
-  createSessions,isSession,isPart,partDrawing,text,attachment,
-  type Dispatch,type SessionPort,type Input,type Stored,type Task,type Session,type Fields,type Part,type Attachment,
-} from '@/core/workflow/index';
-import {multipartGeometryFromSinglePath} from '@/core/geometry/multipartGeometry';
-import {record,equal,keys,digest} from '@/core/configuration/material';
+  createSessions, isSession, isPart, partDrawing, text, attachment, type Dispatch,
+  type SessionPort, type Input, type Stored, type Task, type Session, type Fields, type Part,
+  type Attachment,
+} from '#cairn/workflow';
+import {multipartGeometryFromSinglePath} from '#cairn/foundation';
+import {record, equal, keys, digest} from '#cairn/configuration';
 import type {Receipt} from '@/hosts/ria/unfinished';
 import {ensure,sha256,json,newId,verifySource,attachmentKey,type Evidence} from './evidence';
 import {withContext,isTask,isInput,evaluate,sameTask,type Environment,type LocalDraft,type Target} from './candidate';

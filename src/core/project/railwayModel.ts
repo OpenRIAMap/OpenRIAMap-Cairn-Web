@@ -1,1 +1,1 @@
-export * from '../navigation/railwayModel';
+export {railwayModel, defaultRailwayModelV2} from '#cairn/navigation';

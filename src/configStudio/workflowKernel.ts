@@ -1,4 +1,4 @@
-import {empty,validateFields} from '../core/workflow/fields';
+import {empty, validateFields} from '#cairn/workflow';
 import {snapshotForRecords,type FeatureRelationSnapshot} from './featureRelations';
 import {matchesClassificationRange} from './classificationScope';
 import {datasetOptions} from './c21Workflow';
@@ -7,7 +7,7 @@ import {matchesSearchQuery} from './searchMatch';
 import {workflowClassificationGroup,outputAcceptsClassification,recordClassificationEligible} from './workflowClassificationGroup';
 import { tagRecordErrors } from './standardTagFields';
 import { validateStructuredValue } from './valueSchema';
-import type { ContextHandle } from '../core/foundation/context';
+import type {ContextHandle} from '#cairn/foundation';
 import { applicationWorld } from '../core/project/applicationRuntime';
 import {recordFieldRequired} from './optionalFieldValues';
 import {fieldValueErrors} from './fieldValueValidation';
@@ -19,9 +19,9 @@ import { normalizeSearchProfile, pathMatchesScope, readRecordPath, hasCategoryNo
 import { type WorkflowDrawingCapture } from './workflowDrawing';
 import { resolveWorkflowFields } from './fieldReuse';
 import { finalizeV3WorkflowRecord } from './workflowRecord';
-import { readMultipartGeometry, type MultipartCoord, type MultipartGeometry } from '../core/geometry/multipartGeometry';
+import {readMultipartGeometry, type MultipartCoord, type MultipartGeometry} from '#cairn/foundation';
 import {evaluateWorkflowExpression} from './workflowExpression';
-import {createAssembler,normalizeV3WorkflowSlots} from '../core/workflow/assembly';
+import {createAssembler, normalizeV3WorkflowSlots} from '#cairn/workflow';
 export {normalizeV3WorkflowSlots};
 
 export type V3WorkflowValueMap = Record<string, unknown>;
@@ -167,4 +167,3 @@ export function validateV3WorkflowRecords(config: ConfigPackageV3, workflow: Wor
 }
 
 export function decodePath(value: string): ClassificationPath | undefined { try { const parsed = JSON.parse(value); return parsed?.class ? parsed as ClassificationPath : undefined; } catch { return undefined; } }
-

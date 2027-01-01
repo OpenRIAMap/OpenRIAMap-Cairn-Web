@@ -147,6 +147,30 @@ options.walk='recorded';
 const journey=journeyGraph(rows,ctx,k=>k,options,{start:point(0),end:point(2000),returns:[]});
 const plan=(opt=options)=>solveJourney(journey,opt,policy,ctx.settings.common);
 const journeyResult=(await plan()).plans[0];
+import {planJourney} from '#cairn/navigation';
+import {createContext,CONTEXT_API_VERSION} from '#cairn/foundation';
+const life=createContext({projectId:c.projectId,environmentId:'offline',locale:'zh',hostApiVersion:CONTEXT_API_VERSION,
+ selection:['context.resolveWorld']},{clock:{now:()=>1},worlds:c.application!.worlds,supportedOperations:['context.resolveWorld']});
+assert.equal(life.status,'ok');
+const scope={projectId:c.projectId,worldId:'zth',snapshotRef:'current',worldVersion:1};
+const binding={context:life.value,contextRef:life.value.instanceId};
+const view={format:'data.view/1',contextRef:binding.contextRef,snapshotRef:scope.snapshotRef,worldId:'zth',
+  worldVersion:1,purpose:'formal',coverageRef:'full',overlayRevision:0} as const;
+const input={binding,parameters:ctx,view,records:rows,message:(k:string)=>k};
+const request={...scope,start:point(0),end:point(2000),options};
+const high=await planJourney(input,request);
+assert.deepEqual(high.plans[0],journeyResult);
+assert(high.complete);
+assert(!JSON.stringify(high).includes('edgesFrom'));
+for(const patch of [{worldId:'eden'},{worldVersion:2},{projectId:'other'},{snapshotRef:'other'}])
+ await assert.rejects(planJourney(input,{...request,...patch}),/MISMATCH/);
+await assert.rejects(planJourney({...input,records:[{World:'eden'}]},request),/WORLD_MISMATCH/);
+await assert.rejects(planJourney(input,{...request,returns:[{worldId:'eden',point:point(0),name:'other',id:'P'}]}),/WORLD_MISMATCH/);
+await assert.rejects(planJourney({...input,prepared:{...scope,snapshotRef:'wrong',topology:{}}},request),/SNAPSHOT_MISMATCH/);
+await assert.rejects(planJourney(input,request,{throwIfAborted(){throw Error('cancelled')}}),/cancelled/);
+await assert.rejects(planJourney(input,{...request,budget:{expanded:-1}}),/INVALID_BUDGET/);
+const small=await planJourney(input,{...request,budget:{scanned:1}});
+assert.deepEqual([small.complete,small.status,small.scanned],[false,'truncated',1]);
 assert.deepEqual(journeyResult.legs.flatMap(l=>l.network?[l.network]:[]),['rail','teleport','road']);
 assert.equal(journeyResult.changes,2);
 assert.equal((await plan({...options,allowTeleport:false})).plans.length,0);
@@ -260,6 +284,10 @@ import {parseRoadFromRaw,buildRoadGraph,DEFAULT_EPS,solveRoad} from '../../src/c
    };
    const parts=Object.fromEntries(Object.entries(built).map(([k,values])=>[k,(values as unknown[]).map(x=>ref(encodePart(x)))]));
    const product=await consume(target,ref({format:'browse/1',target,parts}),async x=>content.get(x.sha256));
+   for(const prepared of [undefined,{...scope,topology:product.network}]){
+     const receipt=await planJourney({...input,records:raw,prepared},{...scope,options:choice,start:query.start,end:query.end});
+     assert.deepEqual(receipt,{...native,complete:native.status!=='truncated'},name+' public journey');
+   }
    assert.deepEqual(await solveJourney(journeyGraph([],ctx,k=>k,choice,query,product.network),choice,policy,ctx.settings.common),native,name+' restored');
    await assert.rejects(consume({...target,revision:999},ref({format:'browse/1',target,parts}),async x=>content.get(x.sha256)),undefined,name+' stale');
  }

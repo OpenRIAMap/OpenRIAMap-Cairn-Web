@@ -86,16 +86,10 @@ import DeleteFeaturePickPanel from '@/components/Mapping/panels/DeleteFeaturePic
 import FeaturePictureBindingPanel from '@/components/Mapping/panels/FeaturePictureBindingPanel';
 import { pickIdFieldValue, type FeatureRecord } from '@/components/Rules/rendering/renderPrimitives';
 import {
-  geometryTypeFromFeatureType,
-  multipartGeometryFromSinglePath,
-  firstMultipartCoordinate,
-  flattenMultipartCoordinates,
-  readMultipartGeometry,
-  validateMultipartHoleDraft,
-  validateMultipartGeometry,
-  type MultipartGeometry,
-  type MultipartGeometryKind,
-} from '@/core/geometry/multipartGeometry';
+  geometryTypeFromFeatureType, multipartGeometryFromSinglePath, firstMultipartCoordinate,
+  flattenMultipartCoordinates, readMultipartGeometry, validateMultipartHoleDraft,
+  validateMultipartGeometry, type MultipartGeometry, type MultipartGeometryKind,
+} from '#cairn/foundation';
 import { removeMultipartInnerSpaceAt, removeMultipartPartAt } from '@/core/geometry/multipartEditorState';
 import { makeLabelDivIcon } from '@/components/Rules/rendering/labelStyles';
 import { rebuildRoadGraphCacheForWorld } from '@/components/Navigation/Navigation_Road';
@@ -3712,7 +3706,7 @@ const upsertWorkflowPreview = (
   kind: WorkflowPreviewKind,
   points: WorldPoint[],
   style?: WorkflowPreviewStyle,
-  geometry?: import('@/core/geometry/multipartGeometry').MultipartGeometry
+  geometry?: import('#cairn/foundation').MultipartGeometry
 ) => {
   const proj = projectionRef.current;
   const root = workflowRootRef.current;

@@ -19,7 +19,9 @@ import {bindExternalCaptureBridge} from './externalCaptureBridge';
 import {assertStructureTargets} from '@/configStudio/structureCommit';
 import {isQuickMappingWorkflow} from '@/configStudio/workflowEditing';
 import { drawingKey, enabledDrawing, type WorkflowDrawingTarget } from '@/configStudio/workflowDrawing';
-import {flattenMultipartCoordinates,firstMultipartCoordinate,multipartGeometryFromSinglePath} from '@/core/geometry/multipartGeometry';
+import {
+  flattenMultipartCoordinates, firstMultipartCoordinate, multipartGeometryFromSinglePath,
+} from '#cairn/foundation';
 import { migrateWorkflowDrawings } from '@/configStudio/workflowDrawingMigration';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { V3WorkflowRunner, normalizeV3WorldId, type V3WorkflowRunResult,type WorkflowContinuation } from '@/configStudio/V3WorkflowRunner';

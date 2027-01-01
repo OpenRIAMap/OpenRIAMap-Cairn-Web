@@ -1,7 +1,7 @@
 import {getApplicationContext} from '@/core/project/applicationRuntime';
 import {getRuntimeConfiguration} from '@/configRuntime/runtimeDataView';
-import {selectRecords, type ViewSource} from '@/core/data/selection';
-import type {Purpose, Row} from '@/core/data/contract';
+import {selectRecords, type ViewSource} from '#cairn/data';
+import type {Purpose, Row} from '#cairn/data';
 import type {RuleWorldDataset} from './sourceTypes';
 import {readTemporaryRuleDeleteIdsForWorld, readTemporaryRuleOverrideIdsForWorld,
   readTemporaryRuleSourcesForWorld, temporaryRuleRevisions, temporaryViewRevision} from './temporaryRuleSession';

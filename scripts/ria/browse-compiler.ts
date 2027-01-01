@@ -1,15 +1,15 @@
 // Internal RIA build entry. Only the host's verified configuration and public
 // formal records are accepted, never an editor, a review package or a local overlay.
 import {compileConfigRuntime,resolveGeometryProfile,resolveZoomRule} from '../../src/configStudio/runtime';
-import {geometryTypeFromFeatureType} from '../../src/core/geometry/multipartGeometry';
+import {geometryTypeFromFeatureType} from '#cairn/foundation';
 import {symbolField} from '../../src/components/Rules/configRuntime/symbolAssetSources';
 import {buildRecordsFromJson} from '../../src/components/Rules/data/buildRecordsFromJson';
 import {FeatureStore} from '../../src/components/Rules/data/featureStore';
 import {buildStructureIndex,recordPath,structureSelector} from '../../src/configStudio/structureRoleIndex';
 import {categorySearchIndex} from '../../src/components/Search/configSearch';
-import {readRail,railGraph} from '../../src/core/navigation/rail';
-import {parseRoadFromRaw,buildRoadGraph,DEFAULT_EPS} from '../../src/core/navigation/road';
-import {readTeleportPoints,buildTeleportInternalGraph} from '../../src/core/navigation/teleport';
+import {readRail, railGraph} from '#cairn/navigation';
+import {parseRoadFromRaw, buildRoadGraph, roadTolerance as DEFAULT_EPS} from '#cairn/navigation';
+import {readTeleportPoints, buildTeleportInternalGraph} from '#cairn/navigation';
 import {createNavigationContext,assertNavigationInput} from '../../src/core/project/navigationRuntime';
 import {gzipSync} from 'node:zlib';
 import {generator,check,identity,packGraph,restoreWorld,consume,maxPartBytes} from '../../src/hosts/ria/browseWire';

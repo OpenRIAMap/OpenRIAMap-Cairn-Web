@@ -1,6 +1,8 @@
 import type {WorkflowStep,WorkflowLayoutItem,WorkflowDefinition} from './types';
-import {legacyWorkflowLayout} from '../core/workflow/workflowLayout';
-export * from '../core/workflow/workflowLayout';
+import {legacyWorkflowLayout} from '#cairn/workflow';
+export {
+  legacyWorkflowLayout, orderedWorkflowControls, workflowLayout, workflowControlsInOrder,
+} from '#cairn/workflow';
 export function migrateWorkflowLayout(workflow:WorkflowDefinition):WorkflowDefinition{
   const next=structuredClone(workflow);
   for(const step of next.steps)if(step.kind==='form'){

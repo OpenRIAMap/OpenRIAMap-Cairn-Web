@@ -9,7 +9,7 @@ import {rawFieldValue} from '@/configStudio/featureRelations';
 import {resolveEffectiveFields} from '@/configStudio/runtime';
 import {recordFieldRequired} from '@/configStudio/optionalFieldValues';
 import {fieldValueErrors,emptyFieldValue} from '@/configStudio/fieldValueValidation';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {workflowConditionMatches} from '@/configStudio/workflowExpression';
 import {workflowConditionContext} from '@/configStudio/c21Workflow';
 import {RequiredFieldsHint} from '@/configStudio/RequiredFieldsHint';

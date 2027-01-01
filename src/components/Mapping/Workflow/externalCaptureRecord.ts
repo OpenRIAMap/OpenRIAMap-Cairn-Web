@@ -1,7 +1,9 @@
 import {categoryAllowsParts,recordCategory} from '@/configStudio/multipartPolicy';
 import {resolveGeometryProfile} from '@/configStudio/runtime';
 import {omitOptionalFieldValues} from '@/configStudio/optionalFieldValues';
-import {validateMultipartGeometry,withCanonicalMultipartGeometry,type MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import {
+  validateMultipartGeometry, withCanonicalMultipartGeometry, type MultipartGeometry,
+} from '#cairn/foundation';
 import type {ClassificationPath,ConfigPackageV3} from '@/configStudio/types';
 export function prepareExternalCaptureRecord(raw:Record<string,unknown>,geometry:MultipartGeometry,config?:ConfigPackageV3,path?:ClassificationPath):Record<string,unknown>{
  const error=validateMultipartGeometry(geometry);if(error)throw Error(error);

@@ -1,7 +1,7 @@
 import {validateConfigPackage} from '../../src/configStudio/runtime';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { fullLabelWrapCandidates } from '../../src/components/Rules/rendering/label/adaptiveWrap';
+import {fullLabelWrapCandidates} from '../../src/core/display/adaptiveWrap';
 import { displayCharacters } from '../../src/components/Rules/rendering/label/labelTextFormat';
 import { migratePackageToContract } from '../../src/configStudio/contractMigration';
 import { validateNativeStructure } from '../../src/configStudio/nativeContractValidation';

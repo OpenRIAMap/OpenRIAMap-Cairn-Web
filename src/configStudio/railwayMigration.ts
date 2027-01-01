@@ -6,7 +6,7 @@ import {rawFieldValue,normalizedRecordWorld,parseFieldPath} from './featureRelat
 import {RAIL_RETIRED_PATHS,c26RelationIssues} from './c26Validation';
 import {railModelRecordIssues} from './railModelValidation';
 import {confirmTurnoutLocation} from './turnoutDraft';
-import {readMultipartGeometry} from '../core/geometry/multipartGeometry';
+import {readMultipartGeometry} from '#cairn/foundation';
 
 export type RailwayMigrationMappings={
   platformStationAreas?:Record<string,string>;

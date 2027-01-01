@@ -3,7 +3,7 @@ import {Check,ChevronLeft,ChevronRight,Filter} from 'lucide-react';
 import {choice,display,picked,type Selection,type Change,type Selections,type Cell} from './changes';
 import type {Comparison} from './relay';
 import type {RelayPictureBindingItem} from '../relayPackageDraft';
-import {record} from '@/core/configuration/material';
+import {record} from '#cairn/configuration';
 import {errorText} from './evidence';
 
 function Shape({row}:{row:Change}){

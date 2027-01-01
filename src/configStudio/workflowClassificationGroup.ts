@@ -1,5 +1,5 @@
-import {resolveGroup,same} from '../core/configuration/groups';
-export type {ClassificationGroupRow,ClassificationGroupResult} from '../core/configuration/groups';
+import {resolveGroup, sameClassificationPath as same} from '#cairn/configuration';
+export type {ClassificationGroupRow, ClassificationGroupResult} from '#cairn/configuration';
 import type {ClassificationPath,ConfigPackageV3,FieldDefinition,GeometryKind,WorkflowOutput} from './types';
 import {hasCategoryNode,hasDescendants,resolveEffectiveFields,resolveGeometryProfile} from './runtime';
 

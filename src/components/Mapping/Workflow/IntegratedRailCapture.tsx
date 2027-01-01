@@ -12,7 +12,7 @@ import type {ClassificationPath,ConfigPackageV3,ExternalRole,MountedFeatureRecor
 import {buildRailCapture,captureFieldSlot as field,captureId,captureInitialSlots,captureInputIssues,railCaptureDefinition,railCapturePath,railCapturePaths,railParameterSlots,precheckRailCaptureBatch,projectRailCaptureSlots,capturePreview} from '@/configStudio/railCaptureDefinition';
 import {resolveExternalReference} from '@/configStudio/externalBindings';
 import {FeatureSearchInput} from '@/configStudio/FeatureSearchInput';
-import {readMultipartGeometry,validateMultipartGeometry,type MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import {readMultipartGeometry, validateMultipartGeometry, type MultipartGeometry} from '#cairn/foundation';
 import {categoryAllowsParts} from '@/configStudio/multipartPolicy';
 import {rawFieldValue} from '@/configStudio/featureRelations';
 import {railwayModel} from '@/core/project/railwayModel';

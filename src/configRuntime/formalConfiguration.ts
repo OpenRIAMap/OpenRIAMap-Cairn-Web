@@ -6,7 +6,7 @@ import {supportsContract} from '../configStudio/contract';
 import {setRuntimeConfiguration} from './runtimeDataView';
 import type { ConfigPackageV3 } from '../configStudio/types';
 import { compileConfigRuntime } from '../configStudio/runtime';
-import {createConfigurationRuntime} from '../core/configuration/runtime';
+import {createConfigurationRuntime} from '#cairn/configuration';
 import {EXTERNAL_COMPONENT_ROLES} from '../configStudio/externalCapabilities';
 import {getApplicationGeneration, stageApplicationSettings, checkApplicationTransition} from '../core/project/applicationRuntime';
 import seed from '../configStudio/defaults/manifest.json';

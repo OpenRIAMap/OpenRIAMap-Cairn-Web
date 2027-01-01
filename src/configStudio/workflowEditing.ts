@@ -11,7 +11,7 @@ import {parseWorkflowExpression,workflowExpressionTokens,evaluateWorkflowExpress
 import {pathMatchesScope,classificationPathKey,readRecordPath,hasCategoryNode,resolveEffectiveFields,workflowSearchFields} from './runtime';
 import {coerceWorkflowValues} from './workflowValues';
 import {normalizeRuleSourceWorldId} from '../core/project/worldIdentity';
-import {readMultipartGeometry,type MultipartGeometry} from '../core/geometry/multipartGeometry';
+import {readMultipartGeometry, type MultipartGeometry} from '#cairn/foundation';
 import {captureDrawingSnapshot,drawingKey} from './workflowDrawing';
 import {validateWorkflowWrites} from './workflowPreflight';
 export type WorkflowEditPlan={workflow:WorkflowDefinition;scope:ClassificationPath;classifications:ClassificationPath[];controls:WorkflowControl[];removed:WorkflowControl[];bindings:Array<{slot:string;target:string}>};

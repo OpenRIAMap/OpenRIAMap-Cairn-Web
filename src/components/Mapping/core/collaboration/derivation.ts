@@ -1,5 +1,5 @@
-import {equal} from '@/core/configuration/material';
-import type {Input} from '@/core/workflow/index';
+import {equal} from '#cairn/configuration';
+import type {Input} from '#cairn/workflow';
 import {change,cell,picked,scalar,setCell,type Change,type Selections} from './changes';
 import {evaluate,isCandidate,sameTask,type Candidate,type Environment} from './candidate';
 import {asText,ensure,identify,json,newId,verifySource,type Evidence} from './evidence';

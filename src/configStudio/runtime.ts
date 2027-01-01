@@ -1,4 +1,8 @@
-import {inheritedValue, inheritFields, classificationPathKey, fieldScope, fieldPath, fieldShortKey, readRecordPath, pathDepth, isContinuousPath, nodeMatchesPath, pathMatchesScope, parentClassificationPath, inheritanceControls} from '../core/configuration/classification';
+import {
+  inheritedValue, inheritFields, classificationPathKey, fieldScope, fieldPath, fieldShortKey,
+  readRecordPath, pathDepth, isContinuousPath, nodeMatchesPath, pathMatchesScope,
+  parentClassificationPath, inheritanceControls,
+} from '#cairn/configuration';
 export {classificationPathKey, fieldScope, fieldPath, fieldShortKey, readRecordPath, pathDepth, isContinuousPath, nodeMatchesPath, pathMatchesScope, parentClassificationPath, inheritanceControls};
 import {workflowControlsInOrder,workflowLayoutProblems} from './workflowLayout';
 import {inheritedFieldDefinitions} from './featureRelations';

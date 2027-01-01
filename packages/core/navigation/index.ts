@@ -151,3 +151,103 @@ export function createNavigation(binding:Binding,defaults:Parameters){
     dispose(){release();detach();}
   };
 }
+
+// A single, in-process journey over one effective view. Host labels, records,
+// cancellation and optional material already validated by the host stay local.
+import {isViewIdentity, type ViewIdentity} from '../data/contract';
+import {point} from './build';
+import {journeyGraph} from './route';
+import {solveJourney, type JourneyOptions} from '../../../src/core/navigation/crossNetwork';
+import {journeyDefaults as journeyPolicy} from '../../../src/core/foundation/navigationTypes';
+import type {Message, Coordinate, Signal} from '../../../src/core/navigation/parameters';
+
+type JourneyScope = {projectId:string; worldId:string; snapshotRef:string; worldVersion:number};
+export type JourneyInput = {
+  binding:Binding;
+  parameters:Parameters;
+  view:ViewIdentity;
+  records:Record<string,unknown>[];
+  message:Message;
+  prepared?:JourneyScope & {topology:unknown};
+};
+export type JourneyRequest = JourneyScope & {
+  start:Coordinate;
+  end:Coordinate;
+  options:JourneyOptions;
+  returns?:readonly {id:string;name:string;point:Coordinate;worldId:string}[];
+  budget?:{scanned?:number;expanded?:number};
+};
+
+export async function planJourney(input:JourneyInput,request:JourneyRequest,signal?:Signal){
+  const {binding,view,parameters,records,prepared}=input;
+  const {context}=binding;
+  const {projectId,worldId,snapshotRef,worldVersion,options,start,end,budget}=request;
+  const current=()=>{
+    signal?.throwIfAborted();
+    if(context.disposed) throw Error('VIEW_STALE');
+    if(context.projectId!==projectId||binding.contextRef!==view.contextRef||
+        (parameters.configuration && parameters.configuration.projectId!==projectId)) throw Error('CONTEXT_MISMATCH');
+    if(!isViewIdentity(view)||snapshotRef!==view.snapshotRef||worldVersion!==view.worldVersion) throw Error('SNAPSHOT_MISMATCH');
+    if(view.worldId!==worldId||context.resolveWorld({by:'id',value:worldId},'read').status!=='ok') throw Error('WORLD_MISMATCH');
+  };
+  current();
+  if(!point(start)||!point(end))throw Error('INVALID_ENDPOINT');
+  if(budget&&[budget.scanned,budget.expanded].some(n=>n!==undefined&&(!Number.isSafeInteger(n)||n<=0)))throw Error('INVALID_BUDGET');
+  const returns=(request.returns??[]).map(({id,name,point:pos,worldId:idWorld})=>{
+    if(idWorld!==worldId) throw Error('WORLD_MISMATCH');
+    if(!point(pos))throw Error('INVALID_ENDPOINT');
+    return {id,name,point:pos};
+  });
+  if(records.some(row=>row.World!=null&&row.World!==worldId))throw Error('WORLD_MISMATCH');
+  if(prepared&&(prepared.projectId!==projectId||prepared.worldId!==worldId||
+      prepared.snapshotRef!==snapshotRef||prepared.worldVersion!==worldVersion||view.overlayRevision!==0))
+    throw Error('SNAPSHOT_MISMATCH');
+  const graph=journeyGraph(records,parameters,input.message,options,
+    {start,end,startLevel:options.startLevel,endLevel:options.endLevel,returns},
+    prepared?.topology as ParametersOfGraph);
+  const result=await solveJourney(graph,options,parameters.settings.combined??journeyPolicy(),
+    parameters.settings.common,signal,budget);
+  current();
+  // No references into the cached product or the mutable input coordinates.
+  return {...result,plans:result.plans.map(plan=>({...plan, legs:plan.legs.map(leg=>({
+    ...leg,coords:leg.coords.map(({x,y,z})=>({x,y,z})),
+  }))})),complete:result.status!=='truncated'};
+}
+type ParametersOfGraph = globalThis.Parameters<typeof journeyGraph>[5];
+
+// Portable operations and host-facing types used by the existing specialist views.
+export {
+  type SharedRailwayRoles, type RailParameters, journeyDefaults as journeyPolicyDefaults,
+  type NavigationSettings, type RailwaySelectors, type RailwayRole,
+} from '../../../src/core/foundation/navigationTypes';
+export {
+  type JourneyOptions, journeyDefaults, type RoadChoices, journeyPreferences, type JourneyPlan,
+  crossNetworkLabel,
+} from '../../../src/core/navigation/crossNetwork';
+export {readNavigationGeometry} from '../../../src/core/navigation/navigationGeometry';
+export {
+  sharedRailMatches, navigationRailMatches, navigationTable, roadTravelProfiles,
+  isRailStationPoint, type Signal as NavigationSignal,
+  type NavigationContext as NavigationParameters,
+} from '../../../src/core/navigation/parameters';
+export {
+  buildStationBuildingIndex, type RailOptions, type RuleParsedBundle, readRail, railGraph,
+  solveBuildings, type RailQuery, type NavRailNewIntegratedPlan, solveRail, type TransferType,
+  type RailNewStaBuildingSearchItem, type RailRideEndpoint, type NavRailPlan,
+} from '../../../src/core/navigation/rail';
+export {type TurnoutOperation, parseTurnout, defaultTurnoutLine} from '../../../src/core/navigation/railTurnouts';
+export {railwayModel, defaultRailwayModelV2} from '../../../src/core/navigation/railwayModel';
+export {
+  normCoord as normalizeRoadCoordinate, dist2D, solveRoad, type RoadFeature, parseRoadFromRaw,
+  type RoadGraphCache, buildRoadGraph, type RoadResult, DEFAULT_EPS as roadTolerance,
+} from '../../../src/core/navigation/road';
+export {pathsMatch, rawClassification, matchesRaw} from '../../../src/core/navigation/selection';
+export {
+  normCoord as normalizeTeleportCoordinate, type TeleportInternalGraphCache,
+  readTeleportPoints, type TeleportNewSegment, buildTeleportInternalGraph, solveTeleport,
+  type TeleportResult, type TeleportPoint,
+} from '../../../src/core/navigation/teleport';
+export {
+  teleportNodeAvailable, teleportAvailabilitySignature,
+} from '../../../src/core/navigation/teleportAvailability';
+export {buildTeleportHubIndex} from '../../../src/core/navigation/teleportHubIndex';

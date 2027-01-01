@@ -21,7 +21,7 @@ import {WorkflowAnnotationsInput} from '@/configStudio/WorkflowAnnotationsInput'
 import {captureButton} from './RailCaptureDrawing';
 import type {WorkflowBridge,WorkflowDrawingDraft} from './WorkflowHost';
 import type {V3WorkflowRunResult} from '@/configStudio/workflowKernel';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 type PrivatePoint={geometry:MultipartGeometry;drawing?:WorkflowDrawingDraft};
 function TurnoutDrawing({bridge,path,initial,onBack,onConfirm}:{bridge:WorkflowBridge;path:ClassificationPath;initial?:PrivatePoint;onBack:()=>void;onConfirm:(point:PrivatePoint)=>void}){

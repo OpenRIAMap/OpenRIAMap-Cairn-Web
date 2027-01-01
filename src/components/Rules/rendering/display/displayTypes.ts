@@ -1,1 +1,17 @@
-export * from '../../../../core/display/displayTypes';
+export type {
+  DisplayTier, DisplayMode, DisplayGeoType, FeatureDisplayMatch, DisplayVisibilityConfig,
+  DisplayGeometryRenderMode, DisplayGeometryConfig, DisplaySymbolType, DisplaySymbolConfig,
+  DisplayLabelSourceField, DisplayLabelConfig, DisplayAnchorStrategy, DisplayLineLabelMode,
+  DisplayLineTextMode, DisplayTextPathFallback, DisplayLineTextOrientationPolicy,
+  CandidateWeightMode, LineCandidateOrdering, LineCjkVerticalRenderMode,
+  DisplayAdvancedLineTextBudgetGroup, CjkGlyphRotationPolicy, CjkGlyphPathMode,
+  CjkGlyphCompactMode, CjkGlyphFallbackMode, LineTextCollisionRectMode, LineTextRepositionMode,
+  LineTextRepositionStepMode, LineTextRepositionFailure, LineTextRepositionCollisionTarget,
+  LineTextViewportRectMode, LineTextViewportCandidateMode, TextPathStatus,
+  DisplayGeoCandidateMode, DisplayAnchorCandidate, DisplayAnchorConfig, DisplayCollisionRole,
+  DisplayCollisionGroup, DisplayCollisionTarget, DisplayCollisionBlockTarget,
+  DisplayHidePolicy, DisplayCollisionConfig, DisplayStabilityCacheKey,
+  DisplayStabilityInvalidation, DisplayStabilityConfig, DisplayDensityReduceStep,
+  DisplayDensityConfig, DisplayInteractionConfig, DisplayFallbackConfig,
+  FeatureDisplayRuleDraft, FeatureDisplayPlan,
+} from '#cairn/display';

@@ -1,5 +1,5 @@
-import type {ConfigPackageV3} from '../../core/foundation/types';
-import type {Rules} from '../../core/workflow/runtime';
+import type {ConfigPackageV3} from '#cairn/foundation';
+import type {Rules} from '#cairn/workflow';
 import {assembleWorkflow,validateV3WorkflowInputs,validateV3WorkflowRecords,normalizeV3WorldId} from '../../configStudio/workflowKernel';
 import {drawingAllowsParts} from '../../configStudio/multipartPolicy';
 import {resolveWorkflowFields} from '../../configStudio/fieldReuse';

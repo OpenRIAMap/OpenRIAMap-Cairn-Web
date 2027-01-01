@@ -1,1 +1,1 @@
-export * from '../../../core/display/pointSymbolMetrics';
+export {pointSymbolMetrics, type ShapeMetricsPlan} from '#cairn/display';

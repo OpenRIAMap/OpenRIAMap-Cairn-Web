@@ -13,12 +13,9 @@ import { getFormatExecutorByClassCode, getFormatExecutorKeyByClassCode } from '@
 import { stringifyFeatureJsonArray } from '@/components/Common/featureJsonSerializer';
 import { buildWorldCodeMapFromConfig } from '@/components/Common/buildDataToolSchema';
 import {
-  flattenMultipartCoordinates,
-  multipartGeometryFromSinglePath,
-  readMultipartGeometry,
-  validateMultipartGeometry,
-  withCanonicalMultipartGeometry,
-} from '@/core/geometry/multipartGeometry';
+  flattenMultipartCoordinates, multipartGeometryFromSinglePath, readMultipartGeometry,
+  validateMultipartGeometry, withCanonicalMultipartGeometry,
+} from '#cairn/foundation';
 
 export type WorkflowCatalogGeom = '点' | '线' | '面';
 
