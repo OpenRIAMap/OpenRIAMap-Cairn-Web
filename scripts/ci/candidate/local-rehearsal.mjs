@@ -102,11 +102,17 @@ const run=()=>{
   const entries=Object.entries(list.entries);
   const exports=Object.fromEntries(entries.map(([key,f])=>{
     const stem='./lib/'+f.slice(0,-3);
-    return ['./'+key,{types:stem+'.d.ts',import:'./esm/'+key+'.mjs',require:stem+'.js',default:stem+'.js'}];
+    return ['./'+key,{types:stem+'.d.ts',module:'./modules/'+f.slice(0,-3)+'.js',import:'./esm/'+key+'.mjs',require:stem+'.js',default:stem+'.js'}];
   }));
-  put(producer,'package.json',{name,version,private:true,type:'commonjs',exports,files:['lib','esm']});
+  put(producer,'package.json',{name,version,private:true,type:'commonjs',exports,files:['lib','esm','modules']});
   put(producer,'tsconfig.json',{compilerOptions:{...options,rootDir:'.',outDir:'lib',declaration:true},files:list.inputs});
   tsc(producer);
+  // Separate statically linked output for bundlers. No host aliases or sources.
+  // Node's ESM loader and require still share the same module instances.
+  put(producer,'modules/package.json',{type:'module'});
+  put(producer,'tsconfig.bundle.json',{compilerOptions:{...options,module:'ESNext',moduleResolution:'Bundler',
+    rootDir:'.',outDir:'modules',declaration:false},files:list.inputs});
+  node(producer,join(tool,'tsc.js'),'-p','tsconfig.bundle.json');
   // Both module systems refer to one set of instances, including weak identity bindings.
   for(const [key] of entries){
     const file=exports['./'+key].require;
@@ -115,9 +121,9 @@ const run=()=>{
     write(producer,'esm/'+key+'.mjs',"import api from '."+file+"';\n"+
       keys.map(k=>'export const '+k+'=api.'+k+';\n').join(''));
   }
-  const expected={...Object.fromEntries(['lib','esm'].flatMap(d=>Object.entries(scan(join(producer,d))).map(([k,v])=>[d+'/'+k,v]))),
+  const expected={...Object.fromEntries(['lib','esm','modules'].flatMap(d=>Object.entries(scan(join(producer,d))).map(([k,v])=>[d+'/'+k,v]))),
     'package.json':hash(readFileSync(join(producer,'package.json')))};
-  assert.equal(Object.keys(expected).length,list.inputs.length*2+entries.length+1);
+  assert.equal(Object.keys(expected).length,list.inputs.length*3+entries.length+2);
   const [pack]=JSON.parse(node(producer,npm,'pack','--offline','--ignore-scripts','--json'));
   assert.deepEqual(pack.files.map(f=>f.path).sort(),Object.keys(expected).sort());
   const tgz=readFileSync(join(producer,pack.filename));
@@ -130,6 +136,11 @@ const run=()=>{
   assert.equal(lock.packages['node_modules/'+name].integrity,pack.integrity);
   assert.deepEqual(Object.keys(lock.packages).sort(),['','node_modules/'+name]);
   assert.deepEqual(scan(join(host,'node_modules',name)),expected);
+  for(const [key,f] of entries){
+    const item=get(join(host,'node_modules',name,'package.json')).exports['./'+key];
+    assert.equal(item.module,'./modules/'+f.slice(0,-3)+'.js');
+    assert.ok(expected[item.module.slice(2)]&&expected[item.types.slice(2)]);
+  }
   const probe=entries.map(([k],i)=>"import * as api"+i+" from '"+name+"/"+k+"'; void api"+i+";").join('\n')+
     "\n// @ts-expect-error private implementation\nimport type {JourneyGraph} from '@cairn-local/core/lib/src/core/navigation/crossNetwork';\n";
   for(const f of ['probe.mts','probe.cts'])write(host,f,probe);
