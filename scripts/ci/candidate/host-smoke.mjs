@@ -10,6 +10,8 @@ const base=realpathSync(resolve('node_modules/@cairn-local/core'))+sep;
 const pkg=JSON.parse(readFileSync(base+'package.json'));
 assert.equal(pkg.name,'@cairn-local/core');
 assert.equal(pkg.private,true);
+assert.equal(pkg.sideEffects,false);
+assert.equal(JSON.parse(readFileSync(base+'modules/package.json')).sideEffects,false);
 assert.deepEqual(Object.keys(pkg.exports).sort(),entries.map(k=>'./'+k).sort());
 assert(!pkg.dependencies && !pkg.scripts && !pkg.devDependencies);
 const esm={},cjs={},counts={};

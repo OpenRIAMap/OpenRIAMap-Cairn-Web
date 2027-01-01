@@ -104,12 +104,13 @@ const run=()=>{
     const stem='./lib/'+f.slice(0,-3);
     return ['./'+key,{types:stem+'.d.ts',module:'./modules/'+f.slice(0,-3)+'.js',import:'./esm/'+key+'.mjs',require:stem+'.js',default:stem+'.js'}];
   }));
-  put(producer,'package.json',{name,version,private:true,type:'commonjs',exports,files:['lib','esm','modules']});
+  put(producer,'package.json',{name,version,private:true,type:'commonjs',sideEffects:false,exports,files:['lib','esm','modules']});
   put(producer,'tsconfig.json',{compilerOptions:{...options,rootDir:'.',outDir:'lib',declaration:true},files:list.inputs});
   tsc(producer);
   // Separate statically linked output for bundlers. No host aliases or sources.
   // Node's ESM loader and require still share the same module instances.
-  put(producer,'modules/package.json',{type:'module'});
+  // The reviewed 102 modules are importable independently. No module registers a host.
+  put(producer,'modules/package.json',{type:'module',sideEffects:false});
   put(producer,'tsconfig.bundle.json',{compilerOptions:{...options,module:'ESNext',moduleResolution:'Bundler',
     rootDir:'.',outDir:'modules',declaration:false},files:list.inputs});
   node(producer,join(tool,'tsc.js'),'-p','tsconfig.bundle.json');
