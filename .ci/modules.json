@@ -7293,7 +7293,8 @@
         "scripts/ria/history.mjs",
         "scripts/ria/frozen/assembly.json.gz",
         "scripts/ria/candidate-browse.json",
-        "scripts/ria/build-browse.mjs"
+        "scripts/ria/build-browse.mjs",
+        "scripts/ria/offline-assembly.mjs"
       ],
       "modules": [
         "contract-release",
@@ -7853,7 +7854,8 @@
         "packages/studio-core/",
         "src/hosts/",
         "package.json",
-        "scripts/ci/reviewed-pins.json"
+        "scripts/ci/reviewed-pins.json",
+        "src/core/foundation/applicationTypes.ts"
       ],
       "modules": [
         "contract-release",

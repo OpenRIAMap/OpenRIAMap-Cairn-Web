@@ -79,6 +79,10 @@ const {join}=await import('node:path');
 const {tmpdir}=await import('node:os');
 const dir=mkdtempSync(join(tmpdir(),'ria-compiler-'));
 try {
+ const {spawnSync}=await import('node:child_process');
+ const refused=spawnSync(process.execPath,['scripts/ria/offline-assembly.mjs',join(dir,'forbidden')],{encoding:'utf8'});
+ assert.notEqual(refused.status,0);
+ assert.match(refused.stderr,/requires an isolated package-only host/);
  const out=join(dir,'producer');
  const pin=read('scripts/ria/browse.lock.json');
  const textHash=(p:string)=>createHash('sha256').update(readFileSync(p,'utf8').replaceAll('\r\n','\n')).digest('hex');

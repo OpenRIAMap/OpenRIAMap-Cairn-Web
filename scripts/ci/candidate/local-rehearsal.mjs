@@ -130,7 +130,9 @@ const run=()=>{
   removeGenerated(producer);
   const host=make('consumer');
   write(host,pack.filename,tgz);
-  put(host,'package.json',{name:'offline-rehearsal',version:'0.0.0',private:true,dependencies:{[name]:'file:./'+pack.filename}});
+  put(host,'package.json',{name:'offline-rehearsal',version:'0.0.0',private:true,
+    imports:Object.fromEntries(entries.map(([key])=>['#cairn/'+key,name+'/'+key])),
+    dependencies:{[name]:'file:./'+pack.filename}});
   node(host,npm,'install','--offline','--ignore-scripts','--no-audit','--no-fund');
   const lock=get(join(host,'package-lock.json'));
   assert.equal(lock.packages['node_modules/'+name].integrity,pack.integrity);
@@ -144,7 +146,13 @@ const run=()=>{
   const probe=entries.map(([k],i)=>"import * as api"+i+" from '"+name+"/"+k+"'; void api"+i+";").join('\n')+
     "\n// @ts-expect-error private implementation\nimport type {JourneyGraph} from '@cairn-local/core/lib/src/core/navigation/crossNetwork';\n";
   for(const f of ['probe.mts','probe.cts'])write(host,f,probe);
-  put(host,'tsconfig.json',{compilerOptions:{...options,noEmit:true},files:['probe.mts','probe.cts']});
+  // The RIA adapter must narrow the public host contract without resolving package internals.
+  write(host,'host.cts',`import type {ApplicationSourceSettings} from '#cairn/foundation';
+declare module '#cairn/foundation' { interface ApplicationHost { sourceSettings: { hostReader: 'sample' } } }
+declare const sources:ApplicationSourceSettings;
+const reader:'sample'=sources.hostReader;
+`);
+  put(host,'tsconfig.json',{compilerOptions:{...options,noEmit:true},files:['probe.mts','probe.cts','host.cts']});
   tsc(host);
   write(host,'previous.cjs',read('scripts/ci/core-host.cjs').replaceAll('@cairn-local/isolated/','@cairn-local/core/'));
   const previous=node(host,'previous.cjs');

@@ -33,7 +33,10 @@ export function checkImports(list){
     function inspect(n){
       const call=ts.isCallExpression(n)&&(n.expression.kind===ts.SyntaxKind.ImportKeyword||n.expression.text==='require');
       const spec=(ts.isImportDeclaration(n)||ts.isExportDeclaration(n))?n.moduleSpecifier:
-        ts.isImportTypeNode(n)?n.argument.literal:call?n.arguments[0]:undefined;
+        ts.isImportTypeNode(n)?n.argument.literal:
+        ts.isModuleDeclaration(n)&&ts.isStringLiteral(n.name)?n.name:
+        ts.isImportEqualsDeclaration(n)&&ts.isExternalModuleReference(n.moduleReference)?n.moduleReference.expression:
+        call?n.arguments[0]:undefined;
       if(spec){
         assert(ts.isStringLiteralLike(spec),'non-static module path in '+file);
         const key=spec.text;
