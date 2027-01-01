@@ -77,7 +77,9 @@ function failedPayload(payload, diagnostic, configuration) {
   }:{};
   const code=configuration?'formal-configuration-unavailable':stage==='http'&&typeof payload?.error==='string'&&
     /^(?:role|review|relay|invalid|maintenance|data|dispatcher|world|project|configuration|contribution|archive|submit|authentication|release|audit|gallery|github|authorization|storage|cos|team|package|unsupported|workflow)-[a-z0-9_-]{1,120}$/.test(payload.error)?payload.error:'review-control-'+category;
-  return {...(stage==='http'&&!configuration?details:{}),error:code,diagnosticId,network:diagnostic};
+  const ref=code==='dispatcher-command-pending' && typeof payload?.deliveryId==='string' &&
+    /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(payload.deliveryId) ? {deliveryId:payload.deliveryId} : {};
+  return {...(stage==='http'&&!configuration?details:{}),...ref,error:code,diagnosticId,network:diagnostic};
 }
 
 // A single deadline and at most two attempts, each signed anew. Never log the

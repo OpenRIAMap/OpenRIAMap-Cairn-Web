@@ -1,5 +1,5 @@
 import {buildFeatureMeta,type FeatureRecord} from '../rendering/renderPrimitives';
-import {detectGeoType,normalizeGeometry} from '@/core/data/geometry';
+import {detectGeoType, normalizeGeometry} from '#cairn/data';
 
 export function buildRecordsFromJson(
   items: any[],

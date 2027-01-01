@@ -1,4 +1,4 @@
-import {tradeRows,type TradeItem} from '../../../core/display/trade';
+import {tradeRows, type TradeItem} from '#cairn/display';
 import {webMessage} from '../../../i18n/web';
 import {RemoteCardImage} from '@/components/Common/RemoteCardImage';
 import React from 'react';

@@ -1,5 +1,5 @@
-import {rawFieldValue} from '../../core/foundation/relations';
-import {record} from '../../core/configuration/material';
+import {rawFieldValue} from '#cairn/foundation';
+import {record} from '#cairn/configuration';
 
 export function requiredRailParts(station:boolean,group:boolean|undefined,platformKeys:string[],task?:string){
   if(station)return [...(group?['sta','pfb']:[]),...platformKeys];

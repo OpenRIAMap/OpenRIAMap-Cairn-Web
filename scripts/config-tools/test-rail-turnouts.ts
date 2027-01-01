@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import {locateTurnoutPort,parseTurnout,turnoutTransitions,defaultTurnoutLine,turnoutMetrics,type ParsedTurnout,type TurnoutPort} from '../../src/core/project/railTurnouts';
+import {
+  locateTurnoutPort, turnoutTransitions, turnoutMetrics, type ParsedTurnout, type TurnoutPort,
+} from '../../src/core/navigation/railTurnouts';
+import {parseTurnout, defaultTurnoutLine} from '../../src/core/project/railTurnouts';
 import {defaultRailwayModelV2} from '../../src/core/project/railwayModel';
 import type {ConfigPackageV3,MountedFeatureRecord} from '../../src/configStudio/types';
 const point=(x:number,z=0)=>({x,y:-64,z});

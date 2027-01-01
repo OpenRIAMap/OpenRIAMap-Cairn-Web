@@ -1,12 +1,18 @@
 import json,time
 from pathlib import Path
 from browser_check import Browser,OUT
-b=Browser();checks=[];root=Path(__file__).resolve().parents[3]
+import atexit
+from browser_check import APP_URL, TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
+b=Browser()
+checks=[];root=Path(__file__).resolve().parents[3]
 def click(label):
  b.evaluate("(()=>{const e=[...document.querySelectorAll('button,summary')].find(e=>(e.textContent.trim()==="+json.dumps(label)+"||e.getAttribute('aria-label')==="+json.dumps(label)+"||e.title==="+json.dumps(label)+")&&e.getBoundingClientRect().height);if(!e||e.disabled)throw Error('Missing enabled '+"+json.dumps(label)+");e.click();})()");time.sleep(.2)
 
 def value(selector,data):
  b.evaluate("(()=>{const e=document.querySelector("+json.dumps(selector)+");if(!e)throw Error('Missing input');const p=e.tagName==='SELECT'?HTMLSelectElement.prototype:e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+json.dumps(str(data))+");e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));})()")
+b.use_classic_studio_fixture()
 b.navigate('?workspace=config-studio');
 if b.evaluate("[...document.querySelectorAll('button')].some(e=>e.textContent==='放弃草稿'&&!e.disabled)"):click('放弃草稿')
 b.evaluate("(async()=>{const p=await import('/src/configStudio/defaultConfigProvider.ts'),m=await import('/src/configStudio/r9Migration.ts');const c=m.migrateConfigToR9(await p.loadDefaultConfig());c.workflows.find(w=>w.id==='v3-wrp_warp').editor.enabled=false;await p.persistActiveConfig(c,true)})()")
@@ -22,12 +28,12 @@ b.wait("document.querySelector('[role=dialog][aria-label=\"编辑工作流资格
 assert not b.evaluate("document.querySelector('input[aria-label=\"编辑用标准工作流\"]').checked")
 assert b.evaluate("document.querySelector('[role=dialog]').textContent.includes('不能包含额外绘制')")
 click('关闭报告');click('放弃草稿');checks.append('real success/failure conversion modal isolates background; WRP enables and saves; TPP reports page/auxiliary failure and remains disabled')
-b.call('Page.navigate',{'url':'http://127.0.0.1:5188/scripts/config-tools/workflow-acceptance.html?edit=1&final=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
+b.call('Page.navigate',{'url':APP_URL+'/scripts/config-tools/workflow-acceptance.html?edit=1&final=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
 b.evaluate('window.confirm=()=>true;window.alerts=[];window.alert=m=>window.alerts.push(m)')
 click('测绘');click('开始测绘(完整)')
 if not b.evaluate("[...document.querySelectorAll('button')].some(e=>e.textContent.trim()==='导入数据'&&e.getBoundingClientRect().height)"):click('测绘')
-click('导入数据');fixture=json.loads((root/'scripts/config-tools/fixtures/v1-workflow-output-parity.json').read_text(encoding='utf-8'))['cases'][-1]['expectedRecord']
-value('textarea[placeholder^="批量 JSON"]',json.dumps([fixture]));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
+click('导入数据');click('粘贴 JSON 或多条要素');fixture=json.loads((root/'scripts/config-tools/fixtures/v1-workflow-output-parity.json').read_text(encoding='utf-8'))['cases'][-1]['expectedRecord']
+value('textarea[placeholder^="批量 JSON"]',json.dumps([fixture]));click('预览文本');b.wait('!!document.querySelector(".cm-import footer .cm-apply:not(:disabled)")');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
 baseline=b.evaluate('window.workflowAcceptance.measurement.getCommittedFeatures()[0]');click('展开工具栏');click('编辑');b.wait("!!document.querySelector('section[aria-label=\"V3 工作流式编辑\"]')")
 assert b.evaluate("document.querySelector('section[aria-label=\"V3 工作流式编辑\"] input').getAttribute('aria-label')")=='编辑要素 ID'
 assert b.evaluate("document.querySelector('input[aria-label=\"编辑要素 ID\"]').value")==baseline['ID']

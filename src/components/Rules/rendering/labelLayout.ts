@@ -13,8 +13,20 @@ import { buildCjkGlyphPathApproxMetricsResult } from "./label/labelGlyphPath";
 import { buildLineTextRepositionCandidates } from "./label/labelLineChainageReposition";
 import { resolveLineTextViewportRect } from "./label/labelLineViewportGate";
 import {getDefaultLabelPlacementCache} from './label/labelPlacementCache';
-import {createSolver,getFontSizePx,DEFAULT_LABEL_LAYOUT_PARAMS,type LabelLayoutParams,type SolverRequest,type SolverLabel,type Measured} from '../../../core/display/solver';
-export * from '../../../core/display/solver';
+import {
+  createSolver, getFontSizePx, DEFAULT_LABEL_LAYOUT_PARAMS, type LabelLayoutParams,
+  type SolverRequest, type SolverLabel, type Measured,
+} from '#cairn/display';
+export {
+  getFontSizePx, createSolver, type LineLabelViewportFailureSubtype,
+  type LineLabelViewportAttemptAudit, type PolygonLayoutCandidateAudit, type LabelLayoutParams,
+  DEFAULT_LABEL_LAYOUT_PARAMS, type LabelCandidateName, type LabelCandidate,
+  type LabelDeclutterStrategy, type LineLabelMode, type LineTextMode,
+  type TextPathFallbackMode, type LabelDeclutterConfig, type SolverRequest,
+  type LabelHiddenReason, type PointNeighborPlacement, type SolverLabel, type AvoidRectPx,
+  type Rect, type Measured, type LineTextViewportRectSource, type LineTextViewportRectAudit,
+  type XY, type Projection, type LayoutPorts,
+} from '#cairn/display';
 export type LabelRequest = SolverRequest<L.LatLng,L.Point,LabelMeasurementStyle>;
 export type PlacedLabel = SolverLabel<L.LatLng>;
 

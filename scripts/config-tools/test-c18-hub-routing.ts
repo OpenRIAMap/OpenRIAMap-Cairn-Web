@@ -12,7 +12,7 @@ import { relatedLineTokens } from '../../src/components/Search/relatedLineTokens
 import { computeRailPlanFromCoords } from '../../src/components/Navigation/Navigation_RailNewIntegrated';
 import { computeTeleportNewPlanFromCoords } from '../../src/components/Navigation/Navigation_TeleportNewIntegrated';
 import { computeRoadPlanFromCoords } from '../../src/components/Navigation/Navigation_Road';
-import { navigationPoint, navigationLine, navigationPolygon } from '../../src/core/project/navigationGeometry';
+import {navigationPoint, navigationLine, navigationPolygon} from '../../src/core/navigation/navigationGeometry';
 import { migrateConfigToR12 } from '../../src/configStudio/r12Migration';
 import { listRailNewStaBuildingsForSearch } from '../../src/components/Navigation/Navigation_RailNewIntegrated';
 import { listHubReturnPoints } from '../../src/components/Navigation/teleportHubReturnPoints';

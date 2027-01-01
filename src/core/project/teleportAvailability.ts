@@ -1,1 +1,1 @@
-export * from '../navigation/teleportAvailability';
+export {teleportAvailabilitySignature, teleportNodeAvailable} from '#cairn/navigation';

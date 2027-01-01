@@ -1,5 +1,7 @@
 # 共同边界、基线和操作模式
 
+总体规则的目录可收起，每次只编辑一节。世界改变顺序后核默认项、焦点、局部放弃与本节保存。 详见[内嵌工作台](../embedded-studio.md)。
+
 [返回手册](README.md) · [完整工作区参考](reference/controls/01-workspace-and-files.md)
 
 ## 先确定你在改什么

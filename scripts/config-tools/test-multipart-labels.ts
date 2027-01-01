@@ -4,7 +4,7 @@ import type { LabelRequest } from '../../src/components/Rules/rendering/labelLay
 import type { FeatureDisplayPlan } from '../../src/components/Rules/rendering/display/displayTypes';
 import type { FeatureRecord } from '../../src/components/Rules/rendering/renderRules';
 import type { MultipartGeometry } from '../../src/core/geometry/multipartGeometry';
-import { resolveLabelPlacementCacheConfig } from '../../src/components/Rules/rendering/label/labelPlacementCache';
+import {resolveLabelPlacementCacheConfig} from '../../src/core/display/labelPlacementCache';
 import { mergeDisplayCollisionIntoLabelRequest } from '../../src/components/Rules/rendering/label/labelCollision';
 
 const point = (x: number) => ({ x, y: -64, z: 0 });

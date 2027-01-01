@@ -4,7 +4,7 @@ import {resolveEffectiveFields,resolveGeometryProfile} from './runtime';
 import {evaluateV3WorkflowOutputs,validateV3WorkflowInputs} from './workflowKernel';
 import {coerceWorkflowValues} from './workflowValues';
 import {prepareNativeRecordCreate} from './nativeRecordSubmission';
-import type {MultipartGeometry} from '../core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 export function fullEditorWorkflow(config:ConfigPackageV3,path:ClassificationPath,geometry:GeometryKind):WorkflowDefinition{
  if(!resolveGeometryProfile(config,path,geometry)?.enabled)throw Error('此分类未启用当前绘制类型。');

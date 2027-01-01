@@ -79,14 +79,26 @@ const {join}=await import('node:path');
 const {tmpdir}=await import('node:os');
 const dir=mkdtempSync(join(tmpdir(),'ria-compiler-'));
 try {
+ const {spawnSync}=await import('node:child_process');
+ const refused=spawnSync(process.execPath,['scripts/ria/offline-assembly.mjs',join(dir,'forbidden')],{encoding:'utf8'});
+ assert.notEqual(refused.status,0);
+ assert.match(refused.stderr,/requires an isolated package-only host/);
  const out=join(dir,'producer');
  const pin=read('scripts/ria/browse.lock.json');
  const textHash=(p:string)=>createHash('sha256').update(readFileSync(p,'utf8').replaceAll('\r\n','\n')).digest('hex');
  assert.equal(pin.build,textHash('scripts/ria/build-browse.mjs'));
  assert.equal(pin.lock,textHash('package-lock.json'));
  assert.equal(pin.release,relay.validationRelease);
- execFileSync(process.execPath,['scripts/ria/build-browse.mjs',out]);
+ const {historicalBrowse}=await import('../ria/history.mjs');
+ await historicalBrowse(out);
  assert.equal(hash(join(out,'browse.cjs')),pin.compiler);
  assert.equal(hash(join(out,'manifest.json')),pin.manifest);
  assert.equal(Object.keys(read(join(out,'manifest.json')).sources).length,pin.inputs);
+ // The historical result does not stand in for a live candidate.
+ const candidate=read('scripts/ria/candidate-browse.json');
+ const live=join(dir,'candidate');
+ execFileSync(process.execPath,['scripts/ria/build-browse.mjs',live]);
+ assert.equal(hash(join(live,'browse.cjs')),candidate.compiler);
+ assert.equal(hash(join(live,'manifest.json')),candidate.manifest);
+ assert.equal(Object.keys(read(join(live,'manifest.json')).sources).length,candidate.inputs);
 } finally {rmSync(dir,{recursive:true,force:true})}

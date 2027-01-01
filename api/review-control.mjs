@@ -8,7 +8,7 @@ const operations = new Set([
   'world-version', 'failed-recovery-precheck', 'failed-recovery-confirm',
   'detail', 'list', 'revision-upload-request', 'revision-upload-complete', 'revision-upload-progress', 'save',
   'precheck', 'approve', 'reject', 'request-changes', 'reopen', 'save-and-approve',
-  'publish', 'publish-precheck', 'publish-confirm', 'status', 'report', 'release-feed', 'release-gate', 'archive',
+  'publish', 'publish-precheck', 'publish-confirm', 'status', 'report', 'release-feed', 'release-gate', 'release-lookup', 'archive',
   'release-progress', 'release-detail', 'release-download-request', 'release-archive-reconcile',
   'archive-reconciliation-precheck', 'archive-reconciliation-confirm', 'archive-reconciliation-progress',
   'status-board', 'status-save',
@@ -155,6 +155,20 @@ export function normalizeReviewControlRequest(input, actor) {
       revisionId: requireString(input.revisionId, 'invalid-public-review-revision-id'),
       actor,
     };
+  }
+  if (operation==='release-lookup') {
+    const {original,deliveryId}=input;
+    if (!['publish-precheck','publish-confirm'].includes(original?.operation) ||
+        Object.keys(input).some(key=>!['operation','deliveryId','original'].includes(key)) ||
+        (deliveryId!==undefined && (typeof deliveryId!=='string' || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(deliveryId))) ||
+        !original.request || Object.keys(original.request).some(key=>!['requestId','correlationId','idempotencyKey',
+          'submissionId','targetRevisionId','expectedStateVersion','action','occurredAt','actor'].includes(key)) ||
+        original.request.actor?.principalId!==actor.principalId)
+      throw Error('invalid-release-lookup');
+    const command=normalizeReviewControlRequest(original,actor);
+    if (Object.keys(original).some(key=>key==='actor'||!Object.hasOwn(command,key)))
+      throw Error('invalid-release-lookup');
+    return {operation,actor,original:command,...(deliveryId===undefined?{}:{deliveryId})};
   }
   if (operation === 'release-gate') return { operation, actor };
   if (['release-progress', 'release-detail', 'release-download-request', 'release-archive-reconcile'].includes(operation)) {

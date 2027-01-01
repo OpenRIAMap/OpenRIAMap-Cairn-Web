@@ -1,11 +1,11 @@
 /** Offline file entry. Read JSON on stdin and emit a single JSON result. No upload or host writes. */
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {readJson} from '../../src/core/configuration/material';
-import {createContext} from '../../src/core/foundation/context';
-import {createWorkflow,type Input,type Task} from '../../src/core/workflow';
+import {readJson} from '#cairn/configuration';
+import {createContext} from '#cairn/foundation';
+import {createWorkflow, type Input, type Task} from '#cairn/workflow';
 import {riaWorkflowRules} from '../../src/hosts/ria/workflow';
-import type {ConfigPackageV3} from '../../src/core/foundation/types';
+import type {ConfigPackageV3} from '#cairn/foundation';
 
 const requestBody=readJson(readFileSync(0,'utf8'));
 const local=process.argv[2]==='--local'?requestBody as {configText:string;requests:unknown}:undefined;

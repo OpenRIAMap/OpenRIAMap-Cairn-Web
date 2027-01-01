@@ -1,4 +1,4 @@
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import type {WorkflowBridge} from './WorkflowHost';
 
 /** Validated reference images only. The measuring editor owns active geometry. */

@@ -101,3 +101,39 @@ for(const state of ['completed','completed-no-change','failed']){
  assert.equal(admissionState({...acceptedRow,sequence:42},{...status,recent}),'queued');
 }
 console.log('X03 admission status, ambiguous replies and task identity PASS');
+
+import {SyncObservation} from '../../src/components/Settings/syncObservation';
+import type {DataSyncStatus as MirrorView} from '../../src/components/Settings/dataSnapshotSync';
+{
+  const observed=new SyncObservation();
+  const queue=(id:number,revision:number)=>({schemaVersion:'openriamap.data-snapshot-sync-status.v1',
+    scope:{projectId:'test',owner:'local',repository:'data',branch:'main',authorityGroupId:'group'},
+    stateVersion:revision,current:{jobId:'job-'+id},waiting:[],recent:[]}) as unknown as MirrorView;
+  for(const id of [34,35]){
+    const number=observed.begin();
+    const old=queue(id,id);
+    observed.success(number,old,11);
+    const problem=Object.assign(new Error('UND_ERR_CONNECT_TIMEOUT'),{
+      diagnostic:{id:'fixture-'+id,providerStage:id===35?'github-team':undefined},status:id===34?502:500});
+    const view=observed.failure(observed.begin(),problem,12)!;
+    assert.equal(view.snapshot,old);assert.equal(view.received,11);assert.equal(view.issue?.diagnosticId,'fixture-'+id);
+    const later=observed.begin();
+    assert.equal(observed.failure(number,problem),undefined);
+    assert.equal(observed.success(number,old),undefined);
+    assert.equal(observed.success(later,queue(id,id-1)),undefined);
+    assert.throws(()=>observed.success(later,{...old,scope:{...old.scope,branch:'other'}}),/scope-changed/);
+    assert.equal(observed.success(observed.begin(),queue(id+1,id))?.issue?.task,'job-'+id);
+    const success=observed.success(observed.begin(),queue(id,id+1),13)!;
+    assert(!success.issue);assert.equal(success.received,13);
+    assert.equal(success.history[0].at,12);assert.equal(success.history[0].diagnosticId,'fixture-'+id);
+    observed.failure(observed.begin(),problem);
+    assert.equal(observed.success(later,old),undefined);
+  }
+  assert.equal(observed.failure(observed.begin(),{status:429})?.issue?.transient,false);
+  assert(!observed.reopen().issue);
+  for(const status of [401,403]){
+    observed.success(observed.begin(),queue(35,40));
+    const view=observed.failure(observed.begin(),{status});
+    assert.deepEqual(view,{history:[]});
+  }
+}

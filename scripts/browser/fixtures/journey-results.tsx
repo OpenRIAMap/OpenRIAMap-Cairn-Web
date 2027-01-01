@@ -1,3 +1,4 @@
+import {updateParticipant} from '@/components/Navigation/participant';
 import {createRoot} from 'react-dom/client';
 import {NavigationPanel} from '@/components/Navigation/NavigationPanel';
 import {highlights, JourneyCards} from '@/components/Navigation/Journey';
@@ -34,6 +35,14 @@ const state = {
   focus: null as Coordinate | null,
   padding: navigationPadding(document.documentElement),
   mobile: false,
+  changeIdentity: updateParticipant,
+  world: 'zth',
+  changeWorld(world: string) { state.world = world; render(); },
+  extraRoad() {
+    const table=candidate.lookupTables.find(x=>x.id==='road-travel-modes')!;
+    table.rows.push({...table.rows[1],value:'LOCAL',label:{zh:'本机',en:'Local'}});
+    state.activate(28);
+  },
   activate(version:27|28) {
     config = version === 27 ? original : candidate;
     setRuntimeConfiguration(config);
@@ -65,7 +74,7 @@ const state = {
   },
 };
 function render() {
-  const panel = <NavigationPanel configRuntime={config} stations={[]} lines={[]} landmarks={[]} worldId="zth"
+  const panel = <NavigationPanel configRuntime={config} stations={[]} lines={[]} landmarks={[]} worldId={state.world}
     routeClearVersion={clearVersion}
     onRouteFound={(route, results) => {
       state.route = route;

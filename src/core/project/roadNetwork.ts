@@ -29,9 +29,15 @@ export const ROAD_TRAVEL_PROFILES: RoadTravelProfile[] = [
 
 import {crossNetworkLabel} from './crossNetwork';
 import {navigationSignal} from '../../hosts/ria/navigation';
-import {buildRoadGraph,solveRoad,parseRoadFromRaw,DEFAULT_EPS,normCoord,dist2D,
-  type RoadResult,type RoadGraphCache,type RoadFeature} from '../navigation/road';
-export * from '../navigation/road';
+import {
+  buildRoadGraph, solveRoad, parseRoadFromRaw, roadTolerance as DEFAULT_EPS,
+  normalizeRoadCoordinate as normCoord, dist2D, type RoadResult, type RoadGraphCache,
+  type RoadFeature,
+} from '#cairn/navigation';
+export {
+  normalizeRoadCoordinate as normCoord, dist2D, parseRoadFromRaw, buildRoadGraph, solveRoad,
+  type RoadResult, roadTolerance as DEFAULT_EPS, type RoadFeature, type RoadGraphCache,
+} from '#cairn/navigation';
 export type NavRoadPlan=RoadResult & {routeHighlight:RouteHighlightData};
 export type NavigationRoadComputeOptions = {
   navigationContext?: NavigationContext;

@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {readFile, writeFile, mkdir, mkdtemp, realpath, rm} from 'node:fs/promises';
 import {resolve, dirname, join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {assemble as buildCurrent} from './c28-validation.mjs';
+import {historicInputs,historicalValidation} from './history.mjs';
 
 const root = resolve(import.meta.dirname,'../..');
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -30,6 +30,7 @@ const match = (bytes,pin,name) => {
 async function rebuildOriginal() {
   const old = JSON.parse(match(await read('scripts/ria/frozen/'+releaseKey),productionPin,releaseKey));
   const manifest = JSON.parse(match(await read('scripts/ria/frozen/manifest.json'),old.validator.manifestSha256,manifestKey));
+  const {inputs}=await historicInputs();
   const snapshot = JSON.parse(await lf('scripts/ria/frozen/c27-inputs.json'));
   const assembler = match(await lf('scripts/ria/frozen/c27-assembler.mjs.txt'),
     old.build.assemblerSha256,'c27 assembler');
@@ -48,7 +49,7 @@ async function rebuildOriginal() {
   try {
     const packages = new Set();
     for (const [key,pin] of Object.entries(manifest.sources)) {
-      const bytes = Object.hasOwn(snapshot,key) ? snapshot[key] : await lf(key);
+      const bytes = Object.hasOwn(snapshot,key) ? snapshot[key] : key.startsWith('node_modules/') ? await lf(key) : inputs[key];
       match(bytes,pin,key);
       await write(key,bytes);
       if (key.startsWith('node_modules/')) packages.add(key.split('/')[1]);
@@ -98,15 +99,14 @@ export function verifyPair(production,current) {
 
 export async function paired() {
   const production = await rebuildOriginal();
-  const current = await buildCurrent();
+  const current = await historicalValidation(false);
   verifyPair(production,current);
   return {production,current};
 }
 
 export async function assemble() {
   const {production,current} = await paired();
-  const {assemble:buildIntegrated} = await import('./production.mjs');
-  const files = await buildIntegrated();
+  const files = await historicalValidation(true);
   const value = JSON.parse(match(files.get(releaseKey),'01ee0e338665c0fdc99a4749c5bd04aa8c7a0081d5b6138009c2f250f7ae4838','integrated RIA'));
   assert.equal(value.scope,'ria-integrated');
   assert.equal(value.previousRelease,productionPin);

@@ -1,1 +1,1 @@
-export * from '../../../../core/display/labelCollision';
+export {mergeDisplayCollisionIntoDeclutter, mergeDisplayCollisionIntoLabelRequest} from '#cairn/display';

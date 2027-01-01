@@ -1,9 +1,12 @@
-import {createSessions,isSession,isPart,readJson,partDrawing,type Input,type Task,type Session,type Stored,
- type Binding,type SessionPort,type Provider,createWorkflow,type Attachment} from '../../core/workflow/index';
+import {
+  createSessions, isSession, isPart, readJson, partDrawing, type Input, type Task,
+  type Session, type Stored, type Binding, type SessionPort, type Provider, createWorkflow,
+  type Attachment,
+} from '#cairn/workflow';
 import {riaWorkflowRules} from './workflow';
 import {revisionCapabilities} from './revisionCapabilities';
 import type {ConfigPackageV3} from '../../configStudio/types';
-import {equal,copy} from '../../core/configuration/material';
+import {equal, copyPortableValue as copy} from '#cairn/configuration';
 
 export interface Receipt {
  sourceHost:string;targetHost:string;priorRevision:number;sessionId:string;digest:string;released:boolean;

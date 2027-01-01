@@ -31,6 +31,11 @@ try:
  b.wait('document.querySelector("input[type=file]")!==null',45)
  pointer=json.loads((Path.cwd()/'public/configuration/current.json').read_text(encoding='utf-8'))
  package=Path.cwd()/'public'/pointer['configUrl'].lstrip('/')
+ # A B1 lab specimen is the complete archive. Importing only its runtime
+ # config would omit required editing references and must still be denied.
+ if json.loads(package.read_text(encoding='utf-8')).get('studioAuthoring'):
+  package=package.with_name('package.zip')
+  assert package.is_file()
  b.call('DOM.enable');doc=b.call('DOM.getDocument')['root']['nodeId'];node=b.call('DOM.querySelector',{'nodeId':doc,'selector':'input[type=file]'})['nodeId']
  b.call('DOM.setFileInputFiles',{'nodeId':node,'files':[str(package.resolve())]})
  b.wait('document.body.innerText.includes("已添加实验室版本")',60)

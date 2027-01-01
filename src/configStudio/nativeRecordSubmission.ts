@@ -5,7 +5,8 @@ import {classificationPathKey,resolveEffectiveFields,resolveGeometryProfile} fro
 import {finalizeV3WorkflowRecord} from './workflowRecord';
 import {validateV3WorkflowRecords,normalizeV3WorldId} from './workflowKernel';
 import {categoryAllowsParts} from './multipartPolicy';
-import {validateMultipartGeometry,type MultipartGeometry} from '../core/geometry/multipartGeometry';
+import {validateMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {EXTERNAL_ROLES} from './externalCapabilities';
 import {externalRolePaths} from './externalBindings';
 import type {ExternalRole} from './types';

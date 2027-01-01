@@ -1,4 +1,4 @@
-import type {Signal} from '../../core/navigation/parameters';
+import type {NavigationSignal as Signal} from '#cairn/navigation';
 /** Cooperative scheduling belongs to the host, including the browser task queue. */
 export function navigationSignal(signal?:AbortSignal):Signal {
   return {

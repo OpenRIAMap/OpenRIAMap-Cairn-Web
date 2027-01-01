@@ -115,7 +115,7 @@ export function journeyGraph(items:Record<string,unknown>[],context:NavigationCo
     label:e.lineName??({switch:'站内换乘',walk:'站内步行',ride:'乘车',board:'登车',alight:'下车'}[e.kind]),
     line:e.lineId,direction:e.direction,operation:e.turnoutOperation?e.turnoutOperation.name+' · '+e.turnoutOperation.control:undefined,
     distance:e.physicalDistance??e.distance,seconds:e.physicalTimeSeconds,cost:e.timeSeconds,
-    transfers:e.transferInc,coords:e.overlayCoords??[],auxiliary:e.kind==='walk'});
+    transfers:e.transferInc,coords:e.overlayCoords??[],auxiliary:e.kind==='walk',alight:e.kind==='alight'});
   }
   for(const [building,platforms] of g.buildingPlatforms){
    const b=g.buildings.get(building);if(!b)continue;

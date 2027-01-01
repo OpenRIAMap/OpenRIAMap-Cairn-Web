@@ -1,4 +1,4 @@
-import {pathHitStyle} from '../../../core/display/hit';
+import {pathHitStyle} from '#cairn/display';
 import L from 'leaflet';
 import type {FeatureRecord} from './renderPrimitives';
 export function createNativePathHitProxy(

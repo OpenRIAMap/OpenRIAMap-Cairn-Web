@@ -147,6 +147,30 @@ options.walk='recorded';
 const journey=journeyGraph(rows,ctx,k=>k,options,{start:point(0),end:point(2000),returns:[]});
 const plan=(opt=options)=>solveJourney(journey,opt,policy,ctx.settings.common);
 const journeyResult=(await plan()).plans[0];
+import {planJourney} from '#cairn/navigation';
+import {createContext,CONTEXT_API_VERSION} from '#cairn/foundation';
+const life=createContext({projectId:c.projectId,environmentId:'offline',locale:'zh',hostApiVersion:CONTEXT_API_VERSION,
+ selection:['context.resolveWorld']},{clock:{now:()=>1},worlds:c.application!.worlds,supportedOperations:['context.resolveWorld']});
+assert.equal(life.status,'ok');
+const scope={projectId:c.projectId,worldId:'zth',snapshotRef:'current',worldVersion:1};
+const binding={context:life.value,contextRef:life.value.instanceId};
+const view={format:'data.view/1',contextRef:binding.contextRef,snapshotRef:scope.snapshotRef,worldId:'zth',
+  worldVersion:1,purpose:'formal',coverageRef:'full',overlayRevision:0} as const;
+const input={binding,parameters:ctx,view,records:rows,message:(k:string)=>k};
+const request={...scope,start:point(0),end:point(2000),options};
+const high=await planJourney(input,request);
+assert.deepEqual(high.plans[0],journeyResult);
+assert(high.complete);
+assert(!JSON.stringify(high).includes('edgesFrom'));
+for(const patch of [{worldId:'eden'},{worldVersion:2},{projectId:'other'},{snapshotRef:'other'}])
+ await assert.rejects(planJourney(input,{...request,...patch}),/MISMATCH/);
+await assert.rejects(planJourney({...input,records:[{World:'eden'}]},request),/WORLD_MISMATCH/);
+await assert.rejects(planJourney(input,{...request,returns:[{worldId:'eden',point:point(0),name:'other',id:'P'}]}),/WORLD_MISMATCH/);
+await assert.rejects(planJourney({...input,prepared:{...scope,snapshotRef:'wrong',topology:{}}},request),/SNAPSHOT_MISMATCH/);
+await assert.rejects(planJourney(input,request,{throwIfAborted(){throw Error('cancelled')}}),/cancelled/);
+await assert.rejects(planJourney(input,{...request,budget:{expanded:-1}}),/INVALID_BUDGET/);
+const small=await planJourney(input,{...request,budget:{scanned:1}});
+assert.deepEqual([small.complete,small.status,small.scanned],[false,'truncated',1]);
 assert.deepEqual(journeyResult.legs.flatMap(l=>l.network?[l.network]:[]),['rail','teleport','road']);
 assert.equal(journeyResult.changes,2);
 assert.equal((await plan({...options,allowTeleport:false})).plans.length,0);
@@ -226,4 +250,153 @@ import {indexBrowse,preparedRows,preparedSearch,preparedHint} from '../../src/ho
  assert.ok(table.list.has(table.edge)&&table.same.get('edge')===table.edge);
  assert.throws(()=>compileWorld(c,t,worldRows.map((r:any)=>({...r,token:'forbidden'}))));
  console.log('S13-III verified immutable components, input scope, fail closed and restored journey parity');
+}
+
+// E09. Reproduce the specialist and the combined route independently. Rebuild
+// and read the actual Browse wire data so a native fallback cannot mask a mismatch.
+import {parseRoadFromRaw,buildRoadGraph,DEFAULT_EPS,solveRoad} from '../../src/core/navigation/road';
+{
+ const cases=JSON.parse(fs.readFileSync('scripts/config-tools/fixtures/b250-road-journeys.json','utf8'));
+ assert.equal(cases.length,31);
+ const road=rows.find((x:any)=>x.Class==='ROD');
+ for(const [name,roads,x0,x1,opts,pass,expected,combined,status] of cases){
+   const raw=roads.map(([ID,points,Enter,Exit,Level,Oneway,modes]:any[])=>({...road,ID,Name:ID,Type:'Polyline',
+    Enter,Exit,Level,Oneway,Mode:modes.map((code:string)=>({code})),CoordL:[points.map(([x,z]:number[])=>[x,64,z])]}));
+   const graph=buildRoadGraph(raw.map((r:any)=>parseRoadFromRaw(r,ctx)!),DEFAULT_EPS);
+   const q={worldId:'zth',startCoord:point(x0),endCoord:point(x1),defaultSpeed:4.3,travelModeCode:'WALK',useElytra:false,elytraThreshold:50,...opts};
+   const specialist=await solveRoad(graph,ctx,q);
+   assert.equal(specialist.ok,pass,name+' specialist');
+   if(specialist.ok)assert(Math.abs(specialist.totalTimeSeconds-expected)<.002,name+' specialist time');
+   const choice={...journeyDefaults(policy),fly:q.useElytra,road:q.travelModeCode,walk:q.allowEstimates===false||q.connect===false?'recorded' as const:'connect' as const};
+   const query={start:q.startCoord,end:q.endCoord,returns:[]};
+   const native=await solveJourney(journeyGraph(raw,ctx,k=>k,choice,query),choice,policy,ctx.settings.common);
+   const plan=native.plans[0];
+   assert.equal(native.status,status,name);
+   assert.equal(!!plan,!!combined,name);
+   if(plan)assert.deepEqual([plan.time,plan.breaks,plan.changes,plan.walk,plan.flight],combined,name);
+   const target={project:c.projectId,world:'zth',group:'test',release:'local-journey',generator,version:1,binding:1,content:configSha256,
+    config:configSha256,gallery:configSha256,contract:28,revision:c.revision,count:raw.length};
+   const built=compileWorld(c,target,raw),content=new Map<string,unknown>();
+   const ref=(body:unknown)=>{
+    const data=Buffer.from(JSON.stringify(body)),sha256=hash(data);
+    content.set(sha256,body);
+    return {sha256,bytes:data.length};
+   };
+   const parts=Object.fromEntries(Object.entries(built).map(([k,values])=>[k,(values as unknown[]).map(x=>ref(encodePart(x)))]));
+   const product=await consume(target,ref({format:'browse/1',target,parts}),async x=>content.get(x.sha256));
+   for(const prepared of [undefined,{...scope,topology:product.network}]){
+     const receipt=await planJourney({...input,records:raw,prepared},{...scope,options:choice,start:query.start,end:query.end});
+     assert.deepEqual(receipt,{...native,complete:native.status!=='truncated'},name+' public journey');
+   }
+   assert.deepEqual(await solveJourney(journeyGraph([],ctx,k=>k,choice,query,product.network),choice,policy,ctx.settings.common),native,name+' restored');
+   await assert.rejects(consume({...target,revision:999},ref({format:'browse/1',target,parts}),async x=>content.get(x.sha256)),undefined,name+' stale');
+ }
+ console.log('E09 passed 31 specialist, native, restored and wrong-version cases');
+}
+
+// E10 independent acceptance vectors. Expectations assert the approved rules,
+// including the three formerly observed failures, rather than old snapshots.
+import type {JourneyGraph,JourneyLeg,JourneyPort,JourneyNetwork,JourneyOptions} from '../../src/core/navigation/crossNetwork';
+{
+ const port=(id:string,x:number,network:JourneyNetwork,enter:boolean,exit:boolean):JourneyPort=>({id,point:point(x),network,enter,exit,level:0,air:true});
+ const leg=(from:string,to:string,network:JourneyNetwork|undefined,code:string|null,distance:number,seconds:number,extra:Partial<JourneyLeg>={}):JourneyLeg=>
+  ({from,to,network,code:code??undefined,label:code||network||'transfer',line:code||network,distance,seconds,coords:[],...extra});
+ function graph(ports:JourneyPort[],legs:JourneyLeg[],start:number,end:number,returns:JourneyGraph['returns']=[]):JourneyGraph{
+  const edges=new Map<string,JourneyLeg[]>();
+  for(const e of legs){if(!edges.has(e.from))edges.set(e.from,[]);edges.get(e.from)!.push(e)}
+  return {ports,edges,start:point(start),end:point(end),returns};
+ }
+ const solve=(g:JourneyGraph,patch:Partial<JourneyOptions>={})=>
+  solveJourney(g,{...journeyDefaults(policy),...patch},policy,{walkSpeed:4.3,elytraSpeed:30});
+ const out=new Map<string,Awaited<ReturnType<typeof solve>>>();
+ const run=async(name:string,g:JourneyGraph,patch:Partial<JourneyOptions>)=>out.set(name,await solve(g,patch));
+ const plans=(name:string)=>out.get(name)!.plans;
+ const horse=graph([port('a',1000,'road',true,false),port('b',11000,'road',false,true)],[leg('a','b','road','HORSE',10000,1000)],0,11000,[{id:'r',name:'home',point:point(1000)}]);
+ let conflicts=0;
+ for(const mixed of [false,true])for(const continuous of [false,true]){
+  const o={road:'HORSE',mixed,continuous};
+  await run('foot-'+mixed+'-'+continuous,horse,o);
+  assert.equal(plans('foot-'+mixed+'-'+continuous).length,0);
+  await run('air-'+mixed+'-'+continuous,horse,{...o,fly:true});
+  assert.equal(plans('air-'+mixed+'-'+continuous).length,Number(continuous&&mixed));
+  const forced={...o,returnMode:'first' as const,returnId:'r'};
+  if(!mixed){await assert.rejects(solve(horse,forced),/混用冲突/);conflicts++}
+  else {
+   const id='forced-'+mixed+'-'+continuous;
+   await run(id,horse,forced);assert.equal(plans(id).length,Number(continuous));
+  }
+ }
+ const rel=graph([port('i',0,'rail',true,false),port('z',10000,'rail',false,true),port('b',10000,'road',false,true)],[
+leg('i','change','rail',null,3000,90,{line:'R1'}),leg('change','platform',undefined,null,0,20,{transfers:1}),leg('platform','z','rail',null,7000,220,{line:'R2'}),
+leg('i','walk','rail',null,6000,200,{line:'R3'}),leg('walk','b','road','WALK',4000,1000,{line:'LINK'})],0,10000)
+await run('rank-time',rel,{walk:'recorded'})
+await run('rank-fewer',rel,{walk:'recorded',fewTransfers:true})
+const two=graph([port('s',0,'road',true,false),port('r',2000,'road',true,false),port('x',12000,'road',false,true)],
+[leg('s','r','road','WALK',2000,500,{line:'R'}),leg('r','x','road','WALK',10000,2500,{line:'R'})],-10000,12000,[{id:'west',name:'west',point:point(0)},{id:'east',name:'east',point:point(2000)}])
+for(let id of ['west','east',''])await run('returns-'+id,two,{walk:'recorded',returnMode:'first',returnId:id})
+const four=graph([port('i',0,'rail',true,false),...Array.from({length:4},(_,i)=>port('e'+i,10000,'rail',false,true))],Array.from({length:4},(_,i)=>leg('i','e'+i,'rail',null,10000,500+i*10,{line:'R'+i,label:'R'+i})),0,10000)
+await run('four',four,{walk:'recorded'})
+const both=graph([port('i',0,'road',true,false),port('x',10000,'road',false,true)],[leg('i','x','road','WALK',10000,2500)],0,11000)
+await run('all-short',both,{fly:true})
+const limit=graph([port('i',512,'road',true,false),port('x',10000,'road',false,true)],[leg('i','x','road','WALK',9488,2372)],0,10000)
+await run('end-512',limit,{})
+limit.start=point(-1);await run('end-513',limit,{})
+await run('end-513-air',limit,{fly:true})
+
+ assert.equal(out.size+conflicts,22);
+ assert.deepEqual(plans('rank-time').map(p=>[p.time,p.transfers]),[[330,1],[1200,0]]);
+ assert.deepEqual(plans('rank-fewer').map(p=>[p.time,p.transfers]),[[1200,0],[330,1]]);
+ assert.deepEqual(plans('returns-').map(p=>p.legs[0].label),['east','west']);
+ assert.equal(plans('returns-west')[0].time,3000);assert.equal(plans('returns-east')[0].time,2500);
+ assert.deepEqual(plans('four').map(p=>p.time),[500,510,520]);
+ assert.equal(plans('all-short')[0].flight,1000);
+ assert.equal(plans('end-512')[0].walk,512);
+ assert.equal(plans('end-513').length,0);
+ assert.equal(plans('end-513-air')[0].flight,513);
+ const fixed={road:'HORSE',mixed:false,continuous:true,fly:true,returnMode:'compare' as const};
+ for(const d of [512,513]){
+  const answer=await solve({...horse,start:point(1000-d)},fixed);
+  assert.equal(answer.plans.length,Number(d===512));
+  if(d===512)assert.deepEqual(answer.plans.map(p=>[p.flight,p.walk,p.returned]),[[0,512,false]]);
+ }
+ const tails=[port('a',0,'rail',true,false),port('x',10000,'rail',false,true)];
+ const ride=(from:string,to:string,seconds:number,line:string,extra:Partial<JourneyLeg>={})=>leg(from,to,'rail',null,5000,seconds,{line,...extra});
+ const simple={walk:'recorded' as const};
+ const legs=[
+  ride('a','x',50,'Y'),ride('a','split',25,'Y'),ride('split','x',25,'Y'),ride('a','x',50,'Y'),
+  ride('a','x',60,'Y',{direction:1}),ride('a','x',60,'Y',{direction:2}),
+  ride('a','x',70,'Y',{operation:'turn'}),ride('a','x',40,'Z')];
+ const ranked=await solve(graph(tails,legs,0,10000),simple);
+ assert.deepEqual(ranked.plans.map(p=>p.time),[40,50,60]);
+ assert.equal(ranked.plans[2].legs[1].direction,1);
+ assert.deepEqual((await solve(graph(tails,legs.slice(4,7),0,10000),simple)).plans.map(p=>p.legs[1].operation??p.legs[1].direction),[1,2,'turn']);
+ const fourFast=graph(tails,[0,1,2,3].map(i=>ride('a','x',i===3?2000:100+i,'R'+i,{transfers:i===3?0:1})),0,10000);
+ assert.equal((await solve(fourFast,{...simple,fewTransfers:true})).plans[0].time,2000);
+ const estimates=graph(tails,[ride('a','b',20,'R'),...[100,106,800].map(x=>leg('b','c',undefined,null,50,10,
+  {estimate:'gap',coords:[point(x),point(x+50)]})),ride('c','x',20,'R')],0,10000);
+ assert.equal((await solve(estimates,simple)).plans.length,2);
+ const approaches=graph([port('w',256,'rail',true,false),port('e',511,'rail',true,false),tails[1]],
+  [ride('w','x',20,'Y'),ride('e','x',20,'Y')],0,10000);
+ assert.deepEqual((await solve(approaches)).plans.map(r=>r.walk),[256,511]);
+ for(const [transfer,expected] of [[{transfers:0},0],[{transfers:1,auxiliary:true},1],[{alight:true},1]] as const){
+  const r=await solve(graph(tails,[ride('a','i',2,'A'),leg('i','o',undefined,null,10,2,transfer),ride('o','x',2,'B')],0,10000),simple);
+  assert.equal(r.plans[0].transfers,expected);
+ }
+ const helper=await solve(graph(tails,[ride('a','i',2,'A'),leg('i','o','road','WALK',512,2),ride('o','x',2,'B')],0,10000),simple);
+ assert.deepEqual([helper.plans[0].changes,helper.plans[0].transfers],[0,1]);
+ const scarce=await solve({...four,partial:true},simple);
+ assert.equal(scarce.status,'truncated');assert.equal(scarce.plans.length,3);
+ // Dense repeated parallel edges stress both the yield and the hard edge budget
+ // without allocating a different object for each duplicate.
+ const invalid=ride('a','x',-1,'invalid');
+ const dense=graph(tails,[],0,10000);
+ dense.edges.set('a',Array<JourneyLeg>(750002).fill(invalid));
+ let cancelled=false;
+ await assert.rejects(solveJourney(dense,journeyDefaults(policy),policy,ctx.settings.common,
+  {throwIfAborted:()=>{if(cancelled)throw Error('cancelled')},yieldTask:async()=>{cancelled=true}}),/cancelled/);
+ const bounded=await solve(dense,simple);assert.equal(bounded.status,'truncated');assert.equal(bounded.expanded,750000);
+ const prefs=journeyPreferences({...options,...fixed,flyShortcut:true,flyDirect:true,manual:true,startLevel:2},{SECOND:{continuous:false,mixed:true}});
+ assert.equal(prefs.profiles.HORSE.mixed,false);assert(prefs.profiles.SECOND.mixed&&prefs.flyShortcut);
+ for(const k of ['fly','flyDirect','manual','returnMode','startLevel','endLevel','direct','mainChanges'])assert(!(k in prefs));
+ console.log('E10 passed 22 independent cases plus 512/513, transfer, reset, direction, operation, pruning, budget, yield and preference regressions');
 }

@@ -1,5 +1,5 @@
-import {createEditingClock,editRegions} from '../studioCore/editing';
-import {receiptCurrent} from '../studioCore/delivery';
+import {createEditingClock, editRegions} from '#cairn/studio-core';
+import {receiptCurrent} from '#cairn/studio-core';
 import {detachedWorkspace} from './workspaceStorage';
 import {readInputBuffers,restoreInputBuffers,subscribeInputBuffers} from './inputBufferStore';
 import {appendEditCheckpoint,type EditAudit,readEditAudit} from './editAudit';

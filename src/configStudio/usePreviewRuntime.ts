@@ -1,4 +1,4 @@
-import {previewFrames} from '../studioCore/editing';
+import {previewFrames} from '#cairn/studio-core';
 import {useEffect, useRef, useState} from 'react';
 import {createApplicationRuntime} from '../core/project/applicationInstance';
 import type {ResolvedApplicationWorld} from '../core/project/applicationTypes';
@@ -16,7 +16,7 @@ type Frame = {
 };
 
 /** The last good frame may remain visible during validation. It never activates the page. */
-export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
+export function usePreviewRuntime(config: ConfigPackageV3, target: string, worldId='') {
   const worker = useRef<Worker>();
   const base = useRef<ConfigPackageV3>();
   const busy = useRef(false);
@@ -53,7 +53,8 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
             // React may still render the previous frame after its project has closed.
             // Store only the snapshot needed by Leaflet, never a live handle in state.
             try {
-              const world = isolated.applicationWorld('');
+              const world = isolated.applicationWorld(worldId);
+              if (worldId && world.id!==worldId) throw new Error('选样世界不在当前配置中。');
               const offset = isolated.getApplicationSettings().preferences.map.leafletOffset;
               publish({target, config, runtime, viewport:{world,offset}}, isolated);
             } catch (error) {
@@ -69,7 +70,7 @@ export function usePreviewRuntime(config: ConfigPackageV3, target: string) {
       } catch (error) { failed(String(error)); }
     }, 80);
     return () => { clearTimeout(timer); frames.cancel(); };
-  }, [config, target, frames]);
+  }, [config, target, frames, worldId]);
   useEffect(() => () => {
     worker.current?.terminate();
     worker.current = undefined;

@@ -20759,6 +20759,102 @@
     "web.GitHubDataSyncSettings.ccf9206892f8": {
       "zh": "待核实",
       "en": ""
+    },
+    "web.publication.unknown": {
+      "zh": "原操作结果未确认，请核对原请求，勿重复提交。",
+      "en": "Outcome unknown. Check the original request before submitting again."
+    },
+    "web.publication.checking": {
+      "zh": "正在复核，保留原选项。",
+      "en": "Review in progress. Keep your selection."
+    },
+    "web.publication.continue": {
+      "zh": "后台已受理。等待复核完成后，点击「继续预检」重新计算报告。",
+      "en": "Accepted. After validation, choose Continue check to recompute the report."
+    },
+    "web.publication.queueing": {
+      "zh": "已受理，等待发布编号。",
+      "en": "Accepted. Waiting for the release number."
+    },
+    "web.publication.failed": {
+      "zh": "原操作失败。处理原因后可重新检查。",
+      "en": "The original operation failed. Fix the cause before checking again."
+    },
+    "web.publication.stale": {
+      "zh": "报告已过期或来源发生变化，请重新检查。",
+      "en": "The report expired or its inputs changed. Run a new check."
+    },
+    "web.publication.denied": {
+      "zh": "当前账号没有权限查看原结果，请核对登录和权限。",
+      "en": "Check your session and permissions before viewing this result."
+    },
+    "web.publication.conflict": {
+      "zh": "原请求和当前记录不一致，请核对发布占用与诊断编号。",
+      "en": "The records disagree. Verify release ownership and the diagnostic ID."
+    },
+    "web.publication.restart": {
+      "zh": "重新检查",
+      "en": "New check"
+    },
+    "web.publication.resume": {
+      "zh": "继续预检",
+      "en": "Continue check"
+    },
+    "web.publication.wait": {
+      "zh": "正在只读核对，最多约三分半。",
+      "en": "Checking read-only for up to three and a half minutes."
+    },
+    "web.publication.history": {
+      "zh": "本次核对记录与诊断编号",
+      "en": "Recent checks and diagnostic IDs"
+    },
+    "web.publication.expiry": {
+      "zh": "本次检查有效至",
+      "en": "Precheck valid until"
+    },
+    "web.audit.restricted": {
+      "zh": "读取结束，估算受限。仅供核对，不能用于结算。",
+      "en": "Read finished with a limited estimate. Do not use for settlement."
+    },
+    "web.audit.incomplete": {
+      "zh": "读取未完整。已显示部分金额，不能用于结算。",
+      "en": "Incomplete read. Amounts are partial and cannot be used for settlement."
+    },
+    "web.publication.checked": {
+      "zh": "最近核对",
+      "en": "Last checked"
+    },
+    "web.publication.queryCheck": {
+      "zh": "查询原检查",
+      "en": "Find original check"
+    },
+    "web.publication.queryPublish": {
+      "zh": "查询原发布",
+      "en": "Find original publication"
+    },
+    "web.publication.accepted": {
+      "zh": "已找到原发布，进度以发布详情为准。",
+      "en": "Original publication located. See its progress below."
+    },
+    "web.publication.recovered": {
+      "zh": "已找回原检查报告，请核对选项、差异和有效期。",
+      "en": "Report restored. Check the selection, changes and expiry."
+    },
+    "web.sync.notRefreshed": {
+      "zh": "本次未能刷新。已显示的任务仍以最近一次成功读取为准。",
+      "en": "Refresh unavailable. Existing jobs show their last known states."
+    },
+    "web.sync.rateLimit": {
+      "zh": "读取受限，已暂停轮询。请稍后重新打开此面板。",
+      "en": "Read limit reached. Polling paused. Reopen this panel later."
+    },
+    "web.sync.lastSeen": {
+      "zh": "最近成功读取",
+      "en": "Last successful read"
+    },
+    "web.sync.readHistory": {
+      "zh": "最近的读取诊断",
+      "en": "Recent refresh diagnostics"
     }
   },
   "feedback": {

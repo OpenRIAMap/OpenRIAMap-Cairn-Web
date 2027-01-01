@@ -33,9 +33,10 @@ let boardVersion=7;
 const board=()=>({schemaVersion:'cairn.review-status-board.v1',boardVersion,updatedAt:time,entries:submissions.map(s=>({submissionId:s.submissionId,state:'approved',decisionRevisionId:s.currentRevisionId,decisionAction:'approve',updatedAt:time,updatedBy:actor()}))});
 let gate:ReviewReleaseGateSnapshot={state:'idle',gateVersion:1,attemptId:null};
 const calls:ReviewReleaseControlRequest[]=[];
+const reads:{id:string;requestId:string;ids:string[]}[]=[];
 const countByRequest=new Map<string,number>();
 let notifyUpload:()=>void=()=>{};
-const diagnostics=()=>{document.querySelector('#fixture-calls')!.textContent=JSON.stringify({calls:calls.map(c=>({id:c.request.idempotencyKey,ids:c.selectedSubmissionIds,actor:c.request.actor.principalId})),unique:countByRequest.size});};
+const diagnostics=()=>{document.querySelector('#fixture-calls')!.textContent=JSON.stringify({calls:calls.map(c=>({id:c.request.idempotencyKey,ids:c.selectedSubmissionIds,actor:c.request.actor.principalId})),unique:countByRequest.size,reads});};
 const props={
   auth:{getSession:async()=>({status:'authenticated',...actor()})},
   submissionAdapter:{listSubmissions:async()=>submissions,getStatusBoard:async()=>board()},
@@ -64,16 +65,37 @@ const props={
       const n=(countByRequest.get(request.request.idempotencyKey)??0)+1;
       countByRequest.set(request.request.idempotencyKey,n);diagnostics();
       await new Promise(resolve=>setTimeout(resolve,350));
-      gate={attemptId:request.request.idempotencyKey,gateVersion:2,state:n<3?'prechecking':'awaiting-confirmation',owner:request.request.actor,leaseExpiresAt:new Date(Date.now()+120000).toISOString()};
-      if(scenario==='legacy-resume'&&n===1){
-        const storageKey='cairnmap-review-precheck:'+request.request.actor.principalId;
-        const saved=JSON.parse(sessionStorage.getItem(storageKey)??'null');
-        saved.key=board().entries.filter(entry=>request.selectedSubmissionIds.includes(entry.submissionId)).map(entry=>entry.submissionId+':'+entry.decisionRevisionId).join('|')+':'+boardVersion;
-        sessionStorage.setItem(storageKey,JSON.stringify(saved));
+      gate={attemptId:request.request.idempotencyKey,gateVersion:2,state:'prechecking',owner:request.request.actor,leaseExpiresAt:new Date(Date.now()+120000).toISOString()};
+      if(['legacy-resume','before-upgrade'].includes(scenario??'')&&n===1){
+        // Simulate a browser upgrade between first submission and reopening.
+        const who=request.request.actor.principalId;
+        const key='cairnmap-review-original:staging:v1:'+who;
+        const saved=JSON.parse(sessionStorage.getItem(key)!);
+        const former=board().entries.filter(entry=>request.selectedSubmissionIds.includes(entry.submissionId))
+          .map(entry=>entry.submissionId+':'+entry.decisionRevisionId).join('|')+':'+boardVersion;
+        sessionStorage.setItem('cairnmap-review-precheck:'+who,JSON.stringify({
+          savedAt:saved.started,request,key:scenario==='legacy-resume'?former:saved.scope,
+        }));
+        sessionStorage.removeItem(key);
       }
       if(scenario==='retry'&&n===1)throw Error('fixture-network-interrupted');
-      if(n<3)return {decision:'pending',gate,report:{findings:[{code:'BATCH_CONFIGURATION_PENDING',severity:'info',message:`检查阶段 ${n}`}]}};
-      return {decision:'warning-confirmation-required',gate,report:{reportSha256:'a'.repeat(64),findings:Array.from({length:800},(_,i)=>({code:'UPSERT_OVERWRITES_CURRENT',severity:'warning',message:`报告条目 ${i}：此项将覆盖同世界、同分类、同 ID 的要素。`,target:{worldId:'zth',classCode:'BUD',featureId:`LOCAL_${i}`}}))}};
+      return {decision:'pending',gate,report:{findings:[{code:'BATCH_CONFIGURATION_PENDING',severity:'info',message:'检查阶段 1'}]}};
+    },
+    lookupPublication:async(cmd:ReviewReleaseControlRequest,deliveryId:unknown,signal:AbortSignal)=>{
+      const {request,selectedSubmissionIds}=cmd;
+      const original=calls.find(c=>c.request.requestId===request.requestId);
+      if(!original||deliveryId!==undefined||original.request.idempotencyKey!==request.idempotencyKey||
+        JSON.stringify(original.selectedSubmissionIds)!==JSON.stringify(selectedSubmissionIds))throw Error('fixture-request-drift');
+      const row={id:request.idempotencyKey,requestId:request.requestId,ids:selectedSubmissionIds.slice()};
+      reads.push(row);diagnostics();
+      await new Promise(resolve=>setTimeout(resolve,350));
+      signal.throwIfAborted();
+      const proof={operation:'publish-precheck',requestId:request.requestId};
+      if(scenario==='denied')throw Object.assign(Error('role-not-authorized'),{status:403});
+      if(reads.filter(r=>r.requestId===request.requestId).length<2)return {...proof,state:'checking',gate};
+      gate={...gate,state:'awaiting-confirmation',gateVersion:3,precheckReportSha256:'a'.repeat(64)};
+      const result={decision:'warning-confirmation-required',gate,report:{reportSha256:'a'.repeat(64),findings:Array.from({length:800},(_,i)=>({code:'UPSERT_OVERWRITES_CURRENT',severity:'warning',message:`报告条目 ${i}：此项将覆盖同世界、同分类、同 ID 的要素。`,target:{worldId:'zth',classCode:'BUD',featureId:`LOCAL_${i}`}}))}};
+      return {...proof,state:'report',result:{...result,requestId:request.requestId,correlationId:request.correlationId}};
     },
     confirmRelease:async()=>{throw Error('This fixture must never publish');},
   },

@@ -221,5 +221,16 @@
     "typescript-eslint": "^8.18.2",
     "vite": "^6.0.5",
     "tsx": "^4.20.3"
+  },
+  "imports": {
+    "#cairn/configuration": "./packages/core/configuration/index.ts",
+    "#cairn/data": "./packages/core/data/index.ts",
+    "#cairn/dataSourceSelection": "./packages/core/dataSourceSelection/index.ts",
+    "#cairn/display": "./packages/core/display/index.ts",
+    "#cairn/foundation": "./packages/core/foundation/index.ts",
+    "#cairn/navigation": "./packages/core/navigation/index.ts",
+    "#cairn/workflow": "./packages/core/workflow/index.ts",
+    "#cairn/studio-core": "./packages/studio-core/index.ts",
+    "#cairn/format": "./packages/core/format.ts"
   }
 }

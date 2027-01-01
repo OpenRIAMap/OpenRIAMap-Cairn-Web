@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
-import { placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol, labelPlacementTransform, iconBoundsAtAnchor, mergeLabelSymbolBounds, unionScreenRects, symbolLayoutBounds, pointNeighborCandidates, pointNeighborOrder, rectEdgeDistance, type LabelPlacement } from '../../src/components/Rules/rendering/labelPlacement';
-import { resolveLabelPlacementCacheConfig } from '../../src/components/Rules/rendering/label/labelPlacementCache';
+import {
+  placeLabel, labelCandidateShift, aroundAnchorShift, labelOverlapsOwnSymbol,
+  mergeLabelSymbolBounds, pointNeighborCandidates, rectEdgeDistance,
+} from '../../src/core/display/labelPlacement';
+import {
+  labelPlacementTransform, iconBoundsAtAnchor, unionScreenRects, symbolLayoutBounds,
+  pointNeighborOrder, type LabelPlacement,
+} from '../../src/components/Rules/rendering/labelPlacement';
+import {resolveLabelPlacementCacheConfig} from '../../src/core/display/labelPlacementCache';
 import { shouldReuseNativePlacement } from '../../src/components/Rules/rendering/label/labelRuntimeStability';
 
 const origins: Array<[LabelPlacement, number, number, string]> = [

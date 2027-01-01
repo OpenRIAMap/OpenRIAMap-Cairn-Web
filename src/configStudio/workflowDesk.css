@@ -1,0 +1,43 @@
+.wd-workbench :is(.wd-row,.wd-parameters,.wd-note,.wd-warn),.wd-row {
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+  font-size:13px;min-width:0;padding:8px 0;overflow-wrap:anywhere
+}
+.wd-row>:first-child {margin-right:auto;min-width:0}
+.wd-row button,.wd-pointer,.wd-warn,.wd-restart,.wd-layout>details>summary,.wd-workbench .wd-parameters {
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer;border-radius:8px;
+  font-size:13px;padding:7px 10px;line-height:1.4;
+  border:1px solid var(--cm-panel-line,#cad8dc);
+  background:var(--cm-panel-bg,#fff);color:var(--cm-panel-ink,#21323d);
+}
+.wd-row :is(select,input[type=search]) {min-width:0;max-width:100%;padding:6px;border-radius:8px}
+.wd-row code,.wd-note,.wd-worlds p,.wd-layout p {font-size:12px;color:var(--sd-dim);overflow-wrap:anywhere}
+.wd-row button:enabled:hover,.wd-layout [data-current=true] {background:var(--sd-tint);color:var(--sd-teal)}
+.wd-row :disabled {opacity:.5}
+.wd-workbench .wd-trial {justify-content:flex-end}
+.wd-workbench .wd-trial>button:first-child {margin:0 auto 0 0}
+.wd-workbench .wd-warn {border-left:3px solid #dc9730;padding:9px 12px;cursor:auto}
+.wd-layout {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr));gap:12px;margin:12px 0;align-items:start}
+.wd-layout>details {min-width:0;padding:8px;border:1px solid var(--sd-line);border-radius:10px;overflow:auto;max-height:64vh}
+.wd-layout>details>summary {display:list-item;border:none;font-weight:600;position:sticky;top:-8px;z-index:1}
+.wd-layout input[type=search] {min-width:0;width:100%;margin:8px 0;padding:6px}
+.wd-layout .wd-move {padding:3px;max-width:110px}
+.wd-layout .wd-position {gap:5px;border-bottom:1px solid var(--sd-line)}
+.wd-layout .wd-position>button:first-child {text-align:left;min-width:88px;flex:1;overflow-wrap:anywhere}
+.wd-layout .wd-position [data-order-controls] button {min-width:24px;padding:4px}
+.wd-layout .wd-position>span {flex:none}
+.wd-layout summary .wd-pointer {margin-left:auto;padding:4px;font-size:12px;flex:none}
+.config-editor[data-ui=modern] :is(.wd-definition,.wd-layout,.wd-workbench) [hidden] {display:none!important}
+.config-editor[data-ui=modern] .wd-definition>.cm-steps {gap:5px;position:sticky;top:-16px;z-index:4}
+.config-editor[data-ui=modern] .wd-definition>.cm-steps button {font-size:13px}
+.config-editor[data-ui=modern] .wd-workbench [data-world-directory] {padding:9px}
+.config-editor[data-ui=modern] .wd-workbench .cm-workflow-toolbar {min-width:0;font-size:13px}
+.config-editor[data-ui=modern] .wd-workbench .cm-workflow-toolbar h2 {font-size:14px}
+@container authoring (max-width:640px) {
+  .config-editor[data-ui=modern] .wd-definition>.cm-steps {
+    flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding:6px 0;
+  }
+  .config-editor[data-ui=modern] .wd-definition>.cm-steps button {font-size:12px;padding:6px}
+  .wd-layout>details {max-height:none}
+  .wd-layout {grid-template-columns:minmax(0,1fr)}
+  .wd-position {flex-wrap:wrap}
+}

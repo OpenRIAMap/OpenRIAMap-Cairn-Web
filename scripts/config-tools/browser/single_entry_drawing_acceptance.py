@@ -10,7 +10,12 @@ from browser_check import Browser,APP_URL,OUT
 assert APP_URL.startswith('http://127.0.0.1:')
 opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 BASE=json.load(opener.open(APP_URL+'/configuration/releases/e8f258de720cbcc49938b6edac21e5b6178990cf499fc3c782b495d4cf877036/config.json'))
-b=Browser();checks=[]
+import atexit
+from browser_check import TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
+b=Browser()
+checks=[]
 b.call('Page.addScriptToEvaluateOnNewDocument',{'source':r"""
 window.singleEntryRequests=[];window.singleEntryAlerts=[];window.confirm=()=>true;window.alert=m=>window.singleEntryAlerts.push(String(m));
 const native=window.fetch.bind(window);window.fetch=(input,init)=>{const url=new URL(typeof input==='string'?input:input.url,location.href);const method=(init?.method??input?.method??'GET').toUpperCase();if(url.origin!==location.origin||!['GET','HEAD'].includes(method)){window.singleEntryRequests.push(method+' '+url.href);return Promise.reject(Error('Isolated drawing acceptance blocks remote or write requests.'));}return native(input,init);};
@@ -189,7 +194,7 @@ try:
  val('input[aria-label="工作流编辑人"]','SINGLEENTRYEDIT');click('保存编辑图层');b.wait('!document.querySelector(\'section[aria-label="V3 工作流式编辑"]\')')
  assert records()[0]['CoordG']==saved['CoordG'] and records()[0]['ID']==saved['ID']
  downloads=OUT/'single-entry-downloads'/str(time.time_ns());downloads.mkdir(parents=True)
- b.call('Browser.setDownloadBehavior',{'behavior':'allow','downloadPath':str(downloads.resolve())})
+ b.call('Browser.setDownloadBehavior',{'behavior':'allow','browserContextId':tab.context,'downloadPath':str(downloads.resolve())})
  click('导出标准包');b.wait('[...document.querySelectorAll("h3")].some(e=>e.textContent==="导出标准包")')
  val_expr('[...document.querySelectorAll("h3")].find(e=>e.textContent==="导出标准包").parentElement.parentElement.querySelector("input")','SINGLEENTRYQA')
  click('生成标准包');click('点击下载标准包');archive=download('.zip')
@@ -200,11 +205,11 @@ try:
  assert b.evaluate('[...document.querySelectorAll("h3")].some(e=>e.textContent==="导出标准包")')
  click('取消')
  click('整体JSON');click('下载(完整)');exported=json.loads(download('.json').read_text(encoding='utf-8-sig'));assert exported[0]['CoordG']==saved['CoordG']
- fresh(BASE);click('测绘');click('开始测绘(完整)');minimize_layers();click('导入数据');val('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
+ fresh(BASE);click('测绘');click('开始测绘(完整)');minimize_layers();click('导入数据');click('粘贴 JSON 或多条要素');val('textarea[placeholder^="批量 JSON"]',json.dumps(exported));click('预览文本');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');press('document.querySelector(".cm-import footer button")');b.wait('!document.querySelector(".cm-import")');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
  assert records()[0]['CoordG']==saved['CoordG']
  fresh(BASE);click('测绘');click('开始测绘(完整)');minimize_layers();click('导入数据')
  b.wait('!!document.querySelector(\'[data-panel-id="measuring-import"] input[type=file]\')')
- root=b.call('DOM.getDocument')['root']['nodeId'];node=b.call('DOM.querySelector',{'nodeId':root,'selector':'[data-panel-id="measuring-import"] input[type=file]'})['nodeId'];b.call('DOM.setFileInputFiles',{'nodeId':node,'files':[str(archive.resolve())]});b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
+ root=b.call('DOM.getDocument')['root']['nodeId'];node=b.call('DOM.querySelector',{'nodeId':root,'selector':'[data-panel-id="measuring-import"] input[type=file]'})['nodeId'];b.call('DOM.setFileInputFiles',{'nodeId':node,'files':[str(archive.resolve())]});click('接收预览');click('确认应用');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
  assert records()[0]['CoordG']==saved['CoordG'] and records()[0]['ID']==saved['ID']
  checks.append('A12/A13: actual layer edit/readback, standard ZIP and complete JSON download, JSON import and ZIP file import preserve every part/hole and ID')
  # Policy fixture changes only existing allowMultipleParts properties.

@@ -1,4 +1,4 @@
-import {nextToken} from '../studioCore/model';
+import {nextToken} from '#cairn/studio-core';
 import type { WorkspaceCheckpoint } from './workspaceTypes';
 import type { ConfigPackageV3 } from './types';
 import type { StudioEditingSession } from './studioSession';

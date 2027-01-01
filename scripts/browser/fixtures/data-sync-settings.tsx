@@ -14,7 +14,7 @@ if(scenario==='unbound'){
 }
 const {useRuleDataStore}=await import('../../../src/store/ruleDataStore');
 useRuleDataStore.setState({dataSource:{...useRuleDataStore.getState().dataSource,worldId:'zth'}});
-let login=scenario==='anonymous'?null:scenario==='takeover'?'fixture-maintainer':'fixture-reviewer',role=['recovery','maintainer','takeover','config-lost','lost','disabled','unbound','lock','lock-later','lock-timeout','pending','other-device','bad-reply','reject','retry-reject','lock-ordered'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
+let login=scenario==='anonymous'?null:scenario==='takeover'?'fixture-maintainer':'fixture-reviewer',role=['refresh','recovery','maintainer','takeover','config-lost','lost','disabled','unbound','lock','lock-later','lock-timeout','pending','other-device','bad-reply','reject','retry-reject','lock-ordered'].includes(scenario)?'maintainer':scenario==='contributor'?'contributor':scenario==='admin'?'admin':'reviewer';
 const calls:Array<Record<string,any>>=[];let requests=0,lost=false;
 const job=(sequence:number)=>({jobId:'data-sync-'+String(sequence).padStart(32,'a'),sequence,trigger:sequence===1?'daily':'manual',actor:{principalId:'fixture-reviewer',role:'reviewer'},state:'queued',requestedAt:'2026-12-08T21:00:00Z',scheduledFor:null,executionStartedAt:null,snapshotCapturedAt:null,target:null,attempts:0,nextAttemptAt:null,errorCategory:null,error:null,progress:null,completedAt:null,mirrorConfirmedAt:null,githubCommit:null});
 const received=new Map<string,ReturnType<typeof job>>();
@@ -56,6 +56,14 @@ window.fetch=async(input,init)=>{
     return response(lock);
   }
   if(body.operation!=='data-snapshot-sync')throw Error('Unexpected operation');calls.push(body);requests++;
+  if(scenario==='refresh' && body.request.action==='inspect' && requests===2){
+    const team=scenarioState==='35';
+    const code=team?500:Number(scenarioState)||502;
+    return Response.json({error:'dispatcher-failed',diagnosticId:team?
+      'b649815b-0a97-4c53-ae6d-7910a57265af':'c73c44c5-c300-4733-a0d0-c67c3d5cc968',
+      network:{providerStage:team?'github-team':undefined,providerCategory:'timeout',providerCode:'UND_ERR_CONNECT_TIMEOUT'}},
+      {status:code});
+  }
   if(body.request.action==='inspect'&&unanswered&&body.request.requestId!==unanswered)throw Error('wrong polling identity');
   if(body.request.action==='enqueue'&&['pending','bad-reply'].includes(scenario)){
     unanswered=body.request.requestId;

@@ -1,5 +1,17 @@
 # 更新记录索引
 
+- [九个子入口、协作导入与本地消费验证](20270101-local-consumers.md) · 本地候选
+
+- [操作回执兼容说明与非 RIA 宿主样例](../docs/configuration-maintenance/operation-results.md) · 本地候选
+
+- [导入协作、改类整项选择、身份待核与本机恢复](../docs/configuration-maintenance/local-import.md) · 本地候选
+
+- [三页工作台、选样与试填](../docs/configuration-maintenance/embedded-studio.md) · 本地候选
+
+- [联程约束、换乘排序、备选和个人偏好](../docs/configuration-maintenance/06-cards-search-navigation.md) · 本地候选
+
+- [审核回查、镜像读取和审计完整度](20270101-review-observation.md) · 本地候选
+
 - [S6.4 Web 从正式原生数据切回浏览成品](20261231-browse-mode.md) · 修复候选，待上线验收
 
 - [N01 综合导航结果展示与地图联动](20261231-journey-results.md) · 本地候选，未部署

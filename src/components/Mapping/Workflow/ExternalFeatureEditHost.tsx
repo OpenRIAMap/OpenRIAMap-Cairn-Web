@@ -3,7 +3,7 @@ import {FeatureEditActions} from '../Editor/FeatureEditActions';
 import {specializedFormView} from './specialized/registration';
 import type {ConfigPackageV3,WorkflowDefinition} from '@/configStudio/types';
 import {trpExternalEditPaths,type TrpExternalEditSession} from '@/configStudio/trpExternalEditing';
-import type {MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {validateExternalEditBinding} from '@/configStudio/externalEditRegistry';
 import {WorkflowAnnotationsInput} from '@/configStudio/WorkflowAnnotationsInput';
 import {workflowCategoryOptions} from '@/configStudio/workflowCategoryOptions';

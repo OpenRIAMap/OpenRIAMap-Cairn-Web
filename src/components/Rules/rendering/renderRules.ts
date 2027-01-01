@@ -7,7 +7,7 @@ import type { LabelPlacement, LabelStyleKey } from '@/components/Rules/rendering
 import type { LabelClickPlan } from '@/components/Rules/rendering/labelClickInteraction';
 import type { FeatureDisplayRuleDraft } from '@/components/Rules/rendering/display/displayTypes';
 import { FEATURE_RENDER_RULES } from '@/components/Rules/rendering/featureRenderRules';
-import type { MultipartGeometry } from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 // Re-export shared helpers for backward compatibility.
 export {

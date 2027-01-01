@@ -11,7 +11,8 @@ import type {ConfigPackageV3,WorkflowDefinition} from './types';
 import {classificationPathKey,hasCategoryNode,pathMatchesScope} from './runtime';
 import {validateV3WorkflowRecords} from './workflowKernel';
 import {isBlankFieldValue,omitOptionalFieldValues} from './optionalFieldValues';
-import {readMultipartGeometry,validateMultipartGeometry,withCanonicalMultipartGeometry,type MultipartGeometry} from '../core/geometry/multipartGeometry';
+import {readMultipartGeometry, validateMultipartGeometry, withCanonicalMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 export type TrpExternalEditSession={original:Record<string,unknown>;view:ProjectedRegistryScene;values:WorkflowEditorDraftValues;initialValues:WorkflowEditorDraftValues;unparsed:WorkflowEditorUnparsedEntry[];initialUnparsed:WorkflowEditorUnparsedEntry[];annotations:WorkflowAnnotations;initialAnnotations:WorkflowAnnotations;annotationPlan:WorkflowEditPlan;originalGeometry:MultipartGeometry};
 export function trpExternalEditPaths(config:ConfigPackageV3,workflow:WorkflowDefinition) {
  const range=workflow.editor?.range,scope=workflow.editor?.scope??workflow.target;

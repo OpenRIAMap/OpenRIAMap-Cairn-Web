@@ -1,5 +1,5 @@
 import type {ConfigPackageV3, MountedFeatureRecord} from './types';
-import type {MultipartGeometry} from '../core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {captureFieldSlot, captureId} from './railCaptureDefinition';
 
 /** The preview and saved running line use the same endpoint decision. */

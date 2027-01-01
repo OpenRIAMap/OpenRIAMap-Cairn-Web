@@ -1,4 +1,4 @@
-import {evaluateBatch} from '../core/workflow/runtime';
+import {evaluateBatch} from '#cairn/workflow';
 import {riaWorkflowRules} from '../hosts/ria/workflow';
 import {webMessage} from '../i18n/web';
 import {WorkflowToggleInput as ToggleInput} from './WorkflowToggleInput';
@@ -30,7 +30,8 @@ import { enabledDrawing, drawingKey, captureDrawingSnapshot, serializeDrawingCap
 import {migrateWorkflowDrawings} from './workflowDrawingMigration';
 import { resolveWorkflowFields } from './fieldReuse';
 
-import { flattenMultipartCoordinates, multipartGeometryFromSinglePath, type MultipartCoord, type MultipartGeometry } from '../core/geometry/multipartGeometry';
+import {flattenMultipartCoordinates, type MultipartCoord, type MultipartGeometry} from '#cairn/foundation';
+import {multipartGeometryFromSinglePath} from '#cairn/data';
 import { workflowConditionMatches } from './workflowExpression';
 
 export {resolveV3WorldPrefix,normalizeV3WorldId,evaluateV3Expression,normalizeV3WorkflowSlots,workflowOutputSystem,evaluateV3WorkflowOutputs,findV3SearchCandidates,validateV3WorkflowInputs,validateV3WorkflowRecords} from './workflowKernel';
@@ -86,9 +87,22 @@ export function ControlInput({ control, value, onChange, config, records, world,
 
 /** Usable generic runner. It runs V3-composed flows and performs the same
  * target-scoped search used by saved workflows; external units remain intact. */
-export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = [], worldId, initialActor = '', onSubmit, onRequestExternal, onRequestGeometry, onCaptureGeometry, onPreviewGeometry, onStepChange, onPreviewSlotsChange, activeDrawingKey, drawingRevision=0, drawingPaused=false, onInvalidateGeometry }: {
+import type {Input as HostInput} from '#cairn/workflow';
+
+export interface WorkflowContinuation {
+  initial:HostInput;
+  evaluationTime:string;
+  pending:number;
+  checkpoint:(input:HostInput)=>Promise<void>;
+  finish:(input:HostInput)=>Promise<void>;
+}
+
+export function V3WorkflowRunner({ config, continuation, workflow:sourceWorkflow, studioPage, records = [], worldId, initialActor = '', onSubmit, onRequestExternal, onRequestGeometry, onCaptureGeometry, onPreviewGeometry, onStepChange, onPreviewSlotsChange, activeDrawingKey, drawingRevision=0, drawingPaused=false, onInvalidateGeometry }: {
   config: ConfigPackageV3; workflow: WorkflowDefinition; records?: MountedFeatureRecord[]; worldId?: string; initialActor?: string;
-  onSubmit?: (result: V3WorkflowRunResult) => void | Promise<void>;
+  /** Isolated editor check. May only restrict a runner that has no host submission callback. */
+  studioPage?:string;
+  continuation?:WorkflowContinuation;
+  onSubmit?: (result: V3WorkflowRunResult, input?: HostInput) => void | Promise<void>;
   onRequestExternal?: (workflow: WorkflowDefinition) => void;
   onRequestGeometry?: (outputId: string, geometry: string) => void | MultipartCoord[] | Promise<void | MultipartCoord[]>;
   activeDrawingKey?:string;
@@ -101,18 +115,18 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   onPreviewSlotsChange?: (slots: V3WorkflowValueMap) => void;
 }) {
   const [coordinates, setCoordinates] = useState<Record<string, MultipartCoord[] | MultipartGeometry>>({});
-  const captures=useRef<Record<string,WorkflowDrawingCapture>>({});
+  const captures=useRef<Record<string,WorkflowDrawingCapture>>(structuredClone(continuation?.initial.captures??{}));
   const liveCapture=useRef<(()=>void)|undefined>();
   const [liveCounts,setLiveCounts]=useState<Record<string,{coordinates:number;parts:number}>>({});
-  const [createdAt] = useState(() => new Date());
+  const [createdAt] = useState(() => continuation?riaWorkflowRules(config).date(continuation.evaluationTime):new Date());
   const [geometryErrors, setGeometryErrors] = useState<Record<string, string>>({});
   const [geometryInputs, setGeometryInputs] = useState<Record<string, string>>({});
   const activeWorld = normalizeV3WorldId(worldId ?? records.find(record => String(record.World ?? '').trim())?.World ?? 'zth');
   const defaults = () => Object.fromEntries(workflow.steps.flatMap(item => item.controls ?? []).flatMap(control => control.defaultValue === undefined ? [] : [[control.slot ?? control.id, structuredClone(control.defaultValue)]]));
   const [page, setPage] = useState(0);
   const workflow=useMemo(()=>resolveWorkflowFields(config,migrateWorkflowDrawings(sourceWorkflow)),[config,sourceWorkflow]);
-  const [slots, setSlots] = useState<V3WorkflowValueMap>(() => ({ ...defaults(), actor: prefillUser('',initialActor), World: activeWorld }));
-  const [classifications, setClassifications] = useState<Record<string, ClassificationPath | undefined>>({});
+  const [slots, setSlots] = useState<V3WorkflowValueMap>(() => ({ ...defaults(), actor: prefillUser('',initialActor), ...structuredClone(continuation?.initial.inputs??{}), World: activeWorld }));
+  const [classifications, setClassifications] = useState<Record<string, ClassificationPath | undefined>>(()=>structuredClone(continuation?.initial.classifications??{}));
   const [submitted, setSubmitted] = useState<V3WorkflowRunResult | null>(null);
   const [errorRevision,setErrorRevision]=useState(0);
   const [inputIssues, setInputIssues] = useState<V3WorkflowInputIssue[]>([]);
@@ -123,7 +137,10 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   const typedSlots=useMemo(()=>workflowConditionContext(workflow,normalizeV3WorkflowSlots(workflow,slots),classifications),[workflow,slots,classifications]);
   const datasetContext=useRef<string>('');
   useEffect(()=>{const key=JSON.stringify([activeWorld,classifications,config.lookupTables?.find(t=>t.functionKind==='dataset')]);if(datasetContext.current&&datasetContext.current!==key)setSlots(current=>{const next={...current};for(const c of workflow.steps.flatMap(s=>s.controls??[]).filter(c=>c.kind==='dataset')){const slot=c.slot??c.id;if(next[slot]&&!datasetOptions(config,activeWorld,classifications[c.outputId??'']).some(o=>o.value===next[slot]))delete next[slot];}return next;});datasetContext.current=key;},[workflow,activeWorld,classifications,config]);
-  const steps = workflow.mode === 'composed' ? workflow.steps.filter(step=>step.kind!=='geometry'||enabledDrawing(step,workflow,typedSlots)) : [];
+  const single=studioPage&&!onSubmit&&!onRequestExternal&&!onRequestGeometry&&!onCaptureGeometry ? studioPage:undefined;
+  const [pageOkay,confirmPage]=useState<V3WorkflowValueMap>();
+  const availableSteps = workflow.mode === 'composed' ? workflow.steps.filter(step=>step.kind!=='geometry'||enabledDrawing(step,workflow,typedSlots)) : [];
+  const steps=single?availableSteps.filter(s=>s.id===single):availableSteps;
   const step = steps[Math.min(page,steps.length-1)];
   useEffect(()=>{const issue=inputIssues.find(i=>i.stepId),index=steps.findIndex(s=>s.id===issue?.stepId);if(index>=0&&index!==page)setPage(index);},[inputIssues]);
   const activeTask=workflow.steps.find(task=>task.kind==='geometry'&&drawingKey(task)===activeDrawingKey);
@@ -148,6 +165,7 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   }, [workflow, slots, classifications, activeWorld, config, coordinates, createdAt]);
   useEffect(()=>{if(!errorRevision)return;const frame=requestAnimationFrame(()=>{const root=titleRef.current?.closest('[data-workflow-step]');const invalid=root?.querySelector<HTMLElement>('[data-input-invalid="true"]');if(invalid?.getBoundingClientRect().height){invalid.scrollIntoView({block:'nearest'});invalid.querySelector<HTMLElement>('input:not(:disabled),select:not(:disabled),textarea:not(:disabled),button:not(:disabled)')?.focus();}});return()=>cancelAnimationFrame(frame);},[errorRevision]);
   if (workflow.mode === 'external') return <section className="rounded border bg-violet-50 p-3"><strong>{webMessage('web.V3WorkflowRunner.00c3c3b94abe')}{workflow.label.zh}</strong><button type="button" disabled={!onRequestExternal} className="ml-2 rounded border px-2 py-1" onClick={() => onRequestExternal?.(workflow)}>{webMessage('web.V3WorkflowRunner.1018447f85ec')}</button></section>;
+  if(single&&!step)return <p role="status">当前条件未启用此页，请从头试填以补齐上游输入。</p>;
   if (!step) return <p>{webMessage('web.V3WorkflowRunner.5df3e56054e9')}</p>;
   const currentIssues = inputIssues.filter(issue => !issue.stepId || issue.stepId === step.id);
   const collect=(capture:MultipartCoord[]|V3GeometryCapture):WorkflowDrawingCapture=>Array.isArray(capture)?{coordinates:capture}:capture;
@@ -201,8 +219,27 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
   };
   const next=()=>{try{
     const final=step.kind==='geometry'?snapshot([step]):{slots};
-    const issues=validateV3WorkflowInputs(workflow,final.slots,[step],config);setInputIssues(issues);setErrorRevision(n=>n+1);if(!issues.length)setPage(value=>Math.min(steps.length-1,value+1));
+    const issues=validateV3WorkflowInputs(workflow,final.slots,[step],config);setInputIssues(issues);setErrorRevision(n=>n+1);if(single)confirmPage(issues.length?undefined:final.slots);else if(!issues.length)setPage(value=>Math.min(steps.length-1,value+1));
   }catch(error){setInputIssues([{stepId:step.id,message:error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.a9b455354a55')}]);}};
+  const resumeInput=():HostInput=>{
+    const keep=new Set(['actor','World',...workflow.steps.flatMap(item=>(item.controls??[]).map(c=>c.slot??c.id))]);
+    const inputs=Object.fromEntries(Object.entries(slots).filter(([k,v])=>keep.has(k)&&v!==undefined));
+    const references=Object.fromEntries(workflow.steps.flatMap(item=>(item.controls??[]).flatMap(c=>{
+      const k=c.slot??c.id,value=inputs[k];
+      return (c.kind==='featureSearch'||c.kind==='coarseSearch')&&typeof value==='string'&&value?[[k,value]]:[];
+    })));
+    // Strip UI-only undefineds before saving an exchange value. Never rewrite received bytes.
+    return JSON.parse(JSON.stringify({inputs,captures:captures.current,classifications,references})) as HostInput;
+  };
+  const checkpoint=async()=>{
+    if(!continuation||savingRef.current||submitted)return;
+    try{
+      savingRef.current=true;setSaving(true);
+      if(step.kind==='geometry'&&activeDrawingKey&&geometryErrors[activeDrawingKey])throw Error('请先完成当前轮廓或返回上一步，不会保存损坏的采集。');
+      await continuation.checkpoint(resumeInput());
+    }catch(error){setInputIssues([{message:error instanceof Error?error.message:String(error)}]);}
+    finally{savingRef.current=false;setSaving(false);}
+  };
   const submit=async()=>{
     if(savingRef.current||submitted)return;
     try{
@@ -213,15 +250,20 @@ export function V3WorkflowRunner({ config, workflow:sourceWorkflow, records = []
       Object.defineProperty(output,'executionSlots',{value:batch.slots,enumerable:false});
       if(!output.length)issues.push({message:webMessage('web.V3WorkflowRunner.45c920d523df')});
       setInputIssues(issues);setErrorRevision(n=>n+1);if(issues.length)return;
-      savingRef.current=true;setSaving(true);try{await onSubmit?.(output);setSubmitted(output);}finally{savingRef.current=false;setSaving(false);}
+      savingRef.current=true;setSaving(true);try{if(continuation)await onSubmit?.(output,resumeInput());else await onSubmit?.(output);setSubmitted(output);}finally{savingRef.current=false;setSaving(false);}
     }catch(error){setInputIssues([{message:error instanceof Error?error.message:webMessage('web.V3WorkflowRunner.3461df8deb4d')}]);savingRef.current=false;setSaving(false);}
   };
   const geometryBlocked=step.kind==='geometry'&&Boolean(onCaptureGeometry)&&(drawingPaused||activeDrawingKey!==drawingKey(step)||!captures.current[drawingKey(step)]?.geometry||Boolean(geometryErrors[drawingKey(step)]));
   const navigation=<div className="mt-3 flex justify-between"><button type="button" disabled={page === 0 || saving || step.kind === 'geometry' && step.drawing?.allowBack === false} className="rounded border px-3 py-1 disabled:opacity-40" onClick={() => {setInputIssues([]);if(step.kind==='geometry'&&step.drawing?.keepDrawingWhenBack===false){const key=drawingKey(step);delete captures.current[key];setCoordinates(current=>({...current,[key]:[]}));setGeometryInputs(current=>({...current,[key]:'[]'}));setGeometryErrors(current=>({...current,[key]:''}));setSlots(current=>{const next={...current};for(const slot of [step.drawing?.captureSlot,step.drawing?.pointSlot])if(slot)for(const token of [slot,`${slot}_RAW_POINT`,`${slot}_X`,`${slot}_Y`,`${slot}_Z`,`${slot}_HEIGHT`])delete next[token];return next;});}setPage(value=>Math.max(0,value-1));} }>{webMessage('web.V3WorkflowRunner.c9b9ae7a6144')}</button>
-      {page === steps.length - 1 ? <button type="button" disabled={saving || Boolean(submitted) || geometryBlocked} className="rounded bg-emerald-600 px-3 py-1 text-white disabled:opacity-40" onClick={() => void submit()}>{saving ? webMessage('web.V3WorkflowRunner.ff509c9ba052') : onSubmit ? webMessage('web.V3WorkflowRunner.c5a93db119a6') : webMessage('web.V3WorkflowRunner.e7d070cb0ddd')}</button> : <button type="button" disabled={saving||geometryBlocked} className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-40" onClick={next}>{webMessage('web.V3WorkflowRunner.8a8542f69648')}</button>}
+      {single ? <button type="button" disabled={geometryBlocked} className="rounded border px-3 py-1" onClick={next}>核对本页输入</button> : page === steps.length - 1 ? <button type="button" disabled={saving || Boolean(submitted) || geometryBlocked || !!continuation?.pending} className="rounded bg-emerald-600 px-3 py-1 text-white disabled:opacity-40" onClick={() => void submit()}>{saving ? webMessage('web.V3WorkflowRunner.ff509c9ba052') : onSubmit ? webMessage('web.V3WorkflowRunner.c5a93db119a6') : webMessage('web.V3WorkflowRunner.e7d070cb0ddd')}</button> : <button type="button" disabled={saving||geometryBlocked} className="rounded bg-blue-600 px-3 py-1 text-white disabled:opacity-40" onClick={next}>{webMessage('web.V3WorkflowRunner.8a8542f69648')}</button>}
     </div>;
   return <section data-workflow-step={step.id} className="cm-workflow-page rounded-lg border bg-white p-3">
+    {continuation&&<div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded border p-2 text-xs" data-resumed-workflow>
+      <span>{continuation.pending?'待回填 '+continuation.pending+' 项，请先保存并返回分派。':'本机续填 · 重新核对步骤'}</span>
+      <button type="button" className="rounded border px-2 py-1" disabled={saving} onClick={()=>void checkpoint()}>保存进度并返回导入</button>
+    </div>}
     {config.contractRevision>=15?Object.entries(classifications).filter(([id,path])=>path&&!workflow.outputs.some(output=>output.id===id&&outputAcceptsClassification(config,output,path))).map(([id])=><p role="alert" className="mb-2 text-sm text-rose-700" key={id}>{webMessage('web.V3WorkflowRunner.1650bbabf579')}<button type="button" className="ml-2 rounded border px-2 py-1" onClick={()=>{setClassifications(current=>({...current,[id]:undefined}));setSlots(current=>{const next={...current};for(const control of workflow.steps.flatMap(step=>step.controls??[]).filter(control=>['classificationPicker','tagsExtensions'].includes(control.kind)&&control.outputId===id))delete next[control.slot??control.id];return next;});}}>{webMessage('web.V3WorkflowRunner.5993bf56ae76')}</button></p>):null}
+    {single&&pageOkay===slots&&<p role="status">本页输入通过，整份工作流尚未核验。</p>}
     <div ref={titleRef} className="mb-3 flex flex-wrap justify-between gap-2"><strong>{step.label.zh}</strong><span className="text-xs">{webMessage('web.V3WorkflowRunner.329c6907bd8d')}{activeWorld}{webMessage('web.V3WorkflowRunner.567404228fdc')}{page + 1} / {steps.length}{webMessage('web.V3WorkflowRunner.85ca81cf6abd')}</span></div>
     {step.kind==='form'||step.kind==='actor'?<RequiredFieldsHint/>:null}{step.kind!=="actor"&&step.kind!=="geometry"?navigation:null}
     {step.kind === 'actor' ? <label data-input-invalid={inputIssues.some(issue=>issue.stepId===step.id)||undefined} className="block text-sm"><span>{webMessage('web.V3WorkflowRunner.e372d165aa7b')}{workflow.actor?.required!==false?' *':''}</span><input aria-label={webMessage('web.V3WorkflowRunner.e372d165aa7b')} className="mt-1 w-full rounded border px-2 py-1" value={String(slots.actor ?? '')} onChange={event => {rememberSessionUser(event.target.value);setSlots(current => ({ ...current, actor: event.target.value }));}} /></label> : null}

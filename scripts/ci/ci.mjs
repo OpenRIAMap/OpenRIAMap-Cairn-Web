@@ -93,8 +93,9 @@ export async function main(args=process.argv.slice(2)){
     if((event.pull_request||event.inputs?.pr_number)&&!base)throw Error('missing Core PR base');
     const trustedBase=base||git('rev-parse','origin/main');
     preflight(trustedBase);
-    const integrated=await import('./integrated-trust.mjs');
-    integrated.verify(trustedBase,'5e7a126211d1d32b6021f493b8f8d1b35007ece7');
+    const pins=read('scripts/ci/reviewed-pins.json');
+    const reviewed=await import('./reviewed-inputs.mjs');
+    await reviewed.verify(trustedBase,pins.tool,pins.inputs);
     const selected=select(m,changes,{mode,uncertain});
     const plan={...selected,repository:process.env.GITHUB_REPOSITORY??m.repository,run:process.env.GITHUB_RUN_ID??'local',attempt:process.env.GITHUB_RUN_ATTEMPT??'1',checkout,base:base??null,head:head??checkout,registryDigest:digest(m),changes,testShards:Object.fromEntries(m.tests.map(t=>[t.id,t.shard]))};
     write('.ci-results/plan.json',plan);output('checkout',checkout);output('code',JSON.stringify(plan.shards.filter(s=>s.startsWith('code-'))));output('browser',JSON.stringify(plan.shards.filter(s=>s.startsWith('browser-'))));for(const s of ['baseline','build','firefox','pipeline'])output(s,String(plan.shards.includes(s)));output('docs',String(!plan.tests.length));

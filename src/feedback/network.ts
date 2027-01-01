@@ -12,7 +12,7 @@ const domainMessages=new Map([
   ['data-sync-retry-unavailable','sync.noRetry'],['review-upload-verification-failed','upload.failed'],
   ['review-upload-reconciliation-pending','upload.pending']
 ]);
-const readOnly=new Set(['list','detail','status','status-board','report','identity','release-feed','release-gate','release-progress',
+const readOnly=new Set(['list','detail','status','status-board','report','identity','release-feed','release-gate','release-lookup','release-progress',
   'release-detail','revision-upload-progress','public-release-feed','public-release-detail']);
 export const isReviewWrite=(operation:unknown)=>!readOnly.has(String(operation));
 const id=()=>globalThis.crypto?.randomUUID?.()??Date.now().toString(36);

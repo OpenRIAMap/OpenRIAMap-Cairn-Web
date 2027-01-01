@@ -1,5 +1,5 @@
 import type {ClassificationPath,ConfigPackageV3,DatasetEntry,WorkflowDefinition} from './types';
-export * from '../core/workflow/conditions';
+export {workflowConditionContext, workflowControlActive, activeWorkflowSlots} from '#cairn/workflow';
 import {matchesClassificationRange} from './classificationScope';
 import {normalizeRuleSourceWorldId} from '../core/project/worldIdentity';
 export const DATASET_TABLE_ID='dataset-directory';

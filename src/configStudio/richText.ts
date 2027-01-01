@@ -1,5 +1,5 @@
-import type {RichTextDocument} from '../core/foundation/richText';
-export type * from '../core/foundation/richText';
+import type {RichTextDocument} from '#cairn/foundation';
+export type {RichTextRun, RichTextDocument, Announcement} from '#cairn/foundation';
 export const emptyRichText=():RichTextDocument=>({paragraphs:[{runs:[{text:''}]}]});
 export function safeRichTextLink(value:string):boolean {try{const url=new URL(value);return ['https:','http:','mailto:'].includes(url.protocol)&&!url.username&&!url.password;}catch{return false;}}
 export function richTextProblems(value:RichTextDocument):string[]{

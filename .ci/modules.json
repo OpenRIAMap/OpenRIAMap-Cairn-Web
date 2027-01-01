@@ -18,6 +18,54 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/ci/candidate/local-rehearsal[.]mjs$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-core-assembly[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-core-operation-results[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/browser/workspace_exchange_acceptance[.]py$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-workspace-exchange[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-studio-transaction[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/browser/studio_desk_acceptance[.]py$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^(?:scripts/ci/reviewed-inputs[.]mjs|scripts/ria/frozen/|scripts/ria/.*candidate|[.]cairn/)",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^scripts/config-tools/production-entry[.]ts$",
       "modules": [
         "*"
@@ -153,7 +201,8 @@
         "api/configuration.mjs",
         "api/review-control.mjs",
         "bounded-read-retry-no-write-replay",
-        "sync-original-id-inspect-and-retry"
+        "sync-original-id-inspect-and-retry",
+        "M02 read-only release lookup signature, request scope and delivery reference"
       ],
       "modules": [
         "review"
@@ -2431,7 +2480,9 @@
         "scripts/config-tools/build-server-validation.mjs",
         "scripts/ria/",
         "vendor/ria-validation.json",
-        "src/core/audit/"
+        "src/core/audit/",
+        "scripts/ria/history.mjs",
+        "scripts/ria/frozen/assembly.json.gz"
       ],
       "modules": [
         "studio"
@@ -2768,7 +2819,8 @@
       "owner": "Web studio",
       "covers": [
         "scripts/config-tools/test-studio-formal-default.ts",
-        "COS and static Web gallery integrity, source paths and legacy gallery cache"
+        "COS and static Web gallery integrity, source paths and legacy gallery cache",
+        "explicit empty native package response"
       ],
       "modules": [
         "studio",
@@ -4442,7 +4494,9 @@
       "sourcePath": "scripts/review/test-contribution-audit.ts",
       "owner": "Web review",
       "covers": [
-        "scripts/review/test-contribution-audit.ts"
+        "scripts/review/test-contribution-audit.ts",
+        "src/components/Review/auditCompleteness.ts",
+        "src/components/Review/ContributionAuditPanel.tsx"
       ],
       "modules": [
         "capture",
@@ -4562,7 +4616,10 @@
       "sourcePath": "scripts/review/test-review-control-binding.ts",
       "owner": "Web review",
       "covers": [
-        "scripts/review/test-review-control-binding.ts"
+        "scripts/review/test-review-control-binding.ts",
+        "src/components/Review/releaseLookup.ts",
+        "M02 session scope, ordered reads and restoration",
+        "src/components/Review/useReleaseLookup.ts"
       ],
       "modules": [
         "review"
@@ -5006,7 +5063,9 @@
       "sourcePath": "scripts/config-tools/browser/studio_workspace_acceptance.py",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/browser/studio_workspace_acceptance.py"
+        "scripts/config-tools/browser/studio_workspace_acceptance.py",
+        "src/configStudio/nativeArchive.ts",
+        "src/configStudio/editorNativeArchive.ts"
       ],
       "modules": [
         "studio",
@@ -5014,7 +5073,7 @@
       ],
       "shard": "browser-studio-state",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "fixture": "Loopback IndexedDB in a disposable profile. The B1 workspace rejects bare JSON, then imports an intact local ZIP with one invalid preference before the original repair and download assertions.",
       "expectedSeconds": 180,
       "timeoutSeconds": 900,
       "artifacts": [
@@ -5513,14 +5572,15 @@
       "sourcePath": "scripts/config-tools/browser/c23_followup_acceptance.py",
       "owner": "Web studio",
       "covers": [
-        "scripts/config-tools/browser/c23_followup_acceptance.py"
+        "scripts/config-tools/browser/c23_followup_acceptance.py",
+        "src/configStudio/nativeArchive.ts"
       ],
       "modules": [
         "render"
       ],
       "shard": "browser-render-navigation",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
+      "fixture": "Local lab race with the current formal package, including declared B1 editing references.",
       "expectedSeconds": 7,
       "timeoutSeconds": 900,
       "artifacts": [
@@ -5788,7 +5848,8 @@
       "owner": "Web contract-release",
       "covers": [
         "scripts/config-tools/browser/review_release_batch_acceptance.py",
-        "rebase progress reason and unknown-code fallback; legacy recheck and normal running display retained"
+        "rebase progress reason and unknown-code fallback; legacy recheck and normal running display retained",
+        "M02 slow precheck, read-only recovery, explicit continuation, no duplicate publication"
       ],
       "modules": [
         "review",
@@ -5817,7 +5878,9 @@
       "sourcePath": "scripts/config-tools/browser/review_ui_controls_acceptance.py",
       "owner": "Web review",
       "covers": [
-        "scripts/config-tools/browser/review_ui_controls_acceptance.py"
+        "scripts/config-tools/browser/review_ui_controls_acceptance.py",
+        "src/components/Review/releaseLookup.ts",
+        "src/components/Review/useReleaseLookup.ts"
       ],
       "modules": [
         "review",
@@ -5826,14 +5889,14 @@
       ],
       "shard": "browser-review-cache-resources",
       "baseline": false,
-      "fixture": "existing isolated fixtures; historical immutable packages retained",
-      "expectedSeconds": 10,
+      "fixture": "Local delayed review ports. One initial write, read-only queries, restored scopes, session expiry, aborts and immutable 800-row report.",
+      "expectedSeconds": 35,
       "timeoutSeconds": 900,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "Initial estimated budget; see per-test receipts for measured timing. Legacy assertions and stress sizes retained.",
+      "timingEvidence": "Original 10s plus 25s for two-step reads, delayed delivery, resume and identity change scenarios.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -6108,7 +6171,10 @@
       "sourcePath": "scripts/ci/ci.test.mjs",
       "owner": "Web studio",
       "covers": [
-        "scripts/ci/ci.test.mjs"
+        "scripts/ci/ci.test.mjs",
+        "scripts/ci/reviewed-inputs.mjs",
+        "scripts/ci/reviewed-pins.json",
+        ".cairn/local-review.json"
       ],
       "modules": [
         "ci"
@@ -6170,7 +6236,9 @@
         "sync-recovery-states",
         "src/components/Settings/dataSnapshotSync.ts",
         "sync-admission-valid-sequence",
-        "browse-six-groups-complete-readback"
+        "browse-six-groups-complete-readback",
+        "src/components/Settings/syncObservation.ts",
+        "M03 task-specific read errors and out-of-order observations"
       ],
       "modules": [
         "review",
@@ -6213,7 +6281,8 @@
         "sync-reject-empty-accepted-reply",
         "sync-definitive-rejection-unblocks-actions",
         "lock-pending-do-not-repeat",
-        "lock-ordered-receipts-protected"
+        "lock-ordered-receipts-protected",
+        "M03 #34 #35 timeouts preserve snapshot, authentication, permissions and rate limits"
       ],
       "modules": [
         "review",
@@ -6712,7 +6781,8 @@
       "owner": "Web railway workflow",
       "covers": [
         "F01 actual FieldCard schema/inheritance editor",
-        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output",
+        "scripts/config-tools/browser/studio-field-followup-harness.html"
       ],
       "modules": [
         "capture",
@@ -6721,7 +6791,7 @@
       ],
       "shard": "browser-capture-edit",
       "baseline": false,
-      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "fixture": "Retained classic ConfigStudio field accordion and actual capture controls, using the local formal configuration. Modern desk controls have their own browser coverage.",
       "expectedSeconds": 45,
       "timeoutSeconds": 240,
       "artifacts": [
@@ -6744,7 +6814,8 @@
       "owner": "Web railway workflow",
       "covers": [
         "F01 actual FieldCard schema/inheritance editor",
-        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output"
+        "F05/F07/F09-F15 actual special capture labels, direction, prefill, retired fields and final output",
+        "scripts/config-tools/browser/studio-field-followup-harness.html"
       ],
       "modules": [
         "capture",
@@ -6753,7 +6824,7 @@
       ],
       "shard": "firefox",
       "baseline": false,
-      "fixture": "isolated actual ConfigStudio and capture components; local formal configuration; no production writes",
+      "fixture": "Retained classic ConfigStudio field accordion and actual capture controls, using the local formal configuration. Modern desk controls have their own browser coverage.",
       "expectedSeconds": 45,
       "timeoutSeconds": 240,
       "artifacts": [
@@ -7226,7 +7297,12 @@
         "src/core/audit/",
         ".cairn/ria-integrated.json",
         "scripts/ria/production.mjs",
-        "scripts/ria/production.lock.json"
+        "scripts/ria/production.lock.json",
+        "scripts/ria/history.mjs",
+        "scripts/ria/frozen/assembly.json.gz",
+        "scripts/ria/candidate-browse.json",
+        "scripts/ria/build-browse.mjs",
+        "scripts/ria/offline-assembly.mjs"
       ],
       "modules": [
         "contract-release",
@@ -7323,9 +7399,8 @@
       "id": "core-fixed-candidate",
       "command": [
         "node",
-        "--test",
-        "--test-isolation=none",
-        "scripts/ci/candidate/sync.test.mjs"
+        "scripts/ci/reviewed-inputs.mjs",
+        "legacy"
       ],
       "sourcePath": "scripts/ci/candidate/sync.test.mjs",
       "owner": "Web core",
@@ -7336,7 +7411,10 @@
         "scripts/ci/core-boundary.mjs",
         ".cairn/",
         "packages/",
-        "src/core/"
+        "src/core/",
+        "scripts/ci/reviewed-inputs.mjs",
+        "scripts/ci/reviewed-pins.json",
+        ".cairn/local-review.json"
       ],
       "modules": [
         "contract-release",
@@ -7344,13 +7422,13 @@
       ],
       "shard": "code-contract-release",
       "baseline": false,
-      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install.",
+      "fixture": "Unique local Git receiver without remotes. Verify scope, drift, conditional update, recovery, actual pack, two isolated compiles and offline install. Replay the unchanged rc.2 test at the immutable Web baseline in a temporary detached checkout. Check current authority and input pins independently.",
       "expectedSeconds": 80,
       "timeoutSeconds": 420,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches.",
+      "timingEvidence": "First local trial 45.8s before adding independent target and interrupted receipt rechecks. Serial isolated filesystem and fresh npm caches. Baseline replay 52.5 s on local Node 24. Retain checkout and verification headroom.",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "The same approved source, actual archive, Git target and recovered receipt must survive a complete serial transaction. No shared fixture between jobs."
@@ -7359,8 +7437,7 @@
       "id": "ria-fixed-trial",
       "command": [
         "node",
-        "--test",
-        "--test-isolation=none",
+        "scripts/ci/replay-ria.mjs",
         "scripts/ria/trial/trial.test.mjs"
       ],
       "sourcePath": "scripts/ria/trial/trial.test.mjs",
@@ -7370,7 +7447,8 @@
         "src/hosts/ria/",
         "vendor/",
         "packages/",
-        ".cairn/"
+        ".cairn/",
+        "scripts/ci/replay-ria.mjs"
       ],
       "modules": [
         "contract-release",
@@ -7384,13 +7462,13 @@
       ],
       "shard": "code-contract-release",
       "baseline": false,
-      "fixture": "Private rc.2 fixture, paired c27/c28 graphs, wrong-version refusals and five authenticated RIA outputs in a unique cache folder. No deployment or external receiver.",
+      "fixture": "Original Web 8317fc74 in a detached checkout with a cache-only install, unchanged rc.2 trial and locks. The current package is separately exercised by core-local-rehearsal and core-assembly.",
       "expectedSeconds": 105,
       "timeoutSeconds": 540,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "First local offline installation plus six sequential host probes took 50s. Allow 20s for report comparison and 35s for reproducible build and drift checks.",
+      "timingEvidence": "Windows Node 24 original checkout and offline npm ci 15s, rc.2 identity, host, comparison and drift cases 79s, cleanup within the original 105s estimate.",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "One offline npm installation must drive a common RIA kernel and real host execution. Keep memory-heavy checks serial."
@@ -7422,7 +7500,13 @@
         "scripts/ria/c28.lock.json",
         "vendor/configuration-r11/",
         "scripts/config-tools/production-entry.ts",
-        "src/components/Review/BrowseProgress.tsx"
+        "src/components/Review/BrowseProgress.tsx",
+        "N1–N4 original 22 journey probes, 31 roads, budgets, stable alternatives, preference migration",
+        "scripts/config-tools/fixtures/b250-road-journeys.json",
+        "packages/core/navigation/index.ts",
+        "packages/core/navigation/route.ts",
+        "src/core/navigation/crossNetwork.ts",
+        "src/components/Navigation/Journey.tsx"
       ],
       "modules": [
         "studio",
@@ -7433,13 +7517,13 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials. Execute the integrated validator and verify rule identity on intact and broken packages.",
-      "expectedSeconds": 36,
+      "expectedSeconds": 40,
       "timeoutSeconds": 240,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "S13-II Windows isolated archive and contract cases. Re-measure on CI.",
+      "timingEvidence": "Web 250 v1.1 offline Node 24.22.2 on Windows, 37.7 s including 31 specialist and prepared journeys and 22 independent vectors. Re-measure on CI.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -7460,7 +7544,9 @@
         "src/components/Mobile/MobileBottomSheet.tsx",
         "scripts/browser/fixtures/journey-results.html",
         "scripts/browser/fixtures/journey-results.tsx",
-        "Ready and empty results, same endpoint, route selection, segment styles, invalidation and c27 controls"
+        "Ready and empty results, same endpoint, route selection, segment styles, invalidation and c27 controls",
+        "src/core/navigation/crossNetwork.ts",
+        "per-road saved choices, stale identities, return points and stale results"
       ],
       "modules": [
         "render",
@@ -7513,6 +7599,285 @@
         ".ci-results/browser/"
       ],
       "timingEvidence": "2026-12-31 Windows, Node 24 and isolated Chrome 159. Measured 15.33 s for 18 scenarios including two delayed 4.3 s target reads, two page loads, supersession, mode guards and six verified product components.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "studio-desk-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/studio_desk_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/studio_desk_acceptance.py",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/browser/studio_desk_acceptance.py",
+        "src/configStudio/",
+        "src/styles/",
+        "scripts/browser/fixtures/",
+        "configurator, four field rows, trial and desktop/mobile actions"
+      ],
+      "modules": [
+        "studio",
+        "render",
+        "capture"
+      ],
+      "shard": "browser-studio-authoring",
+      "baseline": false,
+      "fixture": "Dedicated offline Chrome target with a working copy of r188 c28 and mapped records. Never touch a live authoring session.",
+      "expectedSeconds": 69,
+      "timeoutSeconds": 235,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "Windows Chrome isolated CDP with pinned r188 package and 6 desktop and mobile frames. 65.7s including cold dev server launch.",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "One working draft must cover history, page changes, preview, local shelf and restore."
+    },
+    {
+      "id": "studio-layout-transaction",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-studio-transaction.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-studio-transaction.ts",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/test-studio-transaction.ts",
+        "src/configStudio/",
+        "src/core/workflow/"
+      ],
+      "modules": [
+        "capture",
+        "studio"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "Offline c28 configuration with independent pages, dependent conditions, pinned controls and availability",
+      "expectedSeconds": 11,
+      "timeoutSeconds": 90,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Windows Node 24 real r188 roundtrip, native roles and movement. 8.5s incl startup.",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "workspace-exchange",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-workspace-exchange.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-workspace-exchange.ts",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/test-workspace-exchange.ts",
+        "src/components/Mapping/core/collaboration/localSession.ts",
+        "src/components/Mapping/core/collaboration/candidate.ts",
+        "src/components/Mapping/core/collaboration/evidence.ts",
+        "src/components/Mapping/core/collaboration/changes.ts",
+        "src/components/Mapping/core/collaboration/journal.ts",
+        "src/components/Mapping/core/collaboration/read.ts",
+        "src/components/Mapping/core/collaboration/relay.ts",
+        "src/components/Mapping/core/collaboration/Exchange.tsx",
+        "src/components/Mapping/core/MeasuringModule.tsx",
+        "src/configStudio/V3WorkflowRunner.tsx",
+        "src/components/Mapping/Workflow/NativeWorkflowHost.tsx",
+        "src/components/Mapping/core/relayPackageParser.ts",
+        "src/components/Mapping/core/collaboration/derivation.ts",
+        "src/components/Mapping/core/collaboration/recovery.ts",
+        "src/components/Mapping/core/collaboration/DraftControls.tsx",
+        "src/components/Mapping/core/collaboration/exchange.css",
+        "src/components/Mapping/core/collaboration/ReviewChoices.tsx"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "review"
+      ],
+      "shard": "code-workflow-capture",
+      "baseline": false,
+      "fixture": "CairnForm v1, local custody, typed diffs, whole-object decisions, identity exclusions, ZIP round trips and archive limits",
+      "expectedSeconds": 18,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 Windows 正反样本含改类与身份待核 2.29 s",
+      "workingDirectory": ".",
+      "fullRequired": true
+    },
+    {
+      "id": "workspace-exchange-browser",
+      "command": [
+        "python",
+        "scripts/config-tools/browser/workspace_exchange_acceptance.py"
+      ],
+      "sourcePath": "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+      "owner": "Web capture",
+      "covers": [
+        "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+        "src/components/Mapping/core/collaboration/localSession.ts",
+        "src/components/Mapping/core/collaboration/candidate.ts",
+        "src/components/Mapping/core/collaboration/evidence.ts",
+        "src/components/Mapping/core/collaboration/changes.ts",
+        "src/components/Mapping/core/collaboration/journal.ts",
+        "src/components/Mapping/core/collaboration/read.ts",
+        "src/components/Mapping/core/collaboration/relay.ts",
+        "src/components/Mapping/core/collaboration/Exchange.tsx",
+        "src/components/Mapping/core/MeasuringModule.tsx",
+        "src/configStudio/V3WorkflowRunner.tsx",
+        "src/components/Mapping/Workflow/NativeWorkflowHost.tsx",
+        "src/components/Mapping/core/relayPackageParser.ts",
+        "scripts/config-tools/workflow-acceptance.tsx",
+        "src/components/Mapping/core/collaboration/DraftControls.tsx",
+        "src/components/Mapping/core/collaboration/ReviewChoices.tsx",
+        "src/components/Mapping/core/collaboration/exchange.css",
+        "src/components/Mapping/core/collaboration/derivation.ts",
+        "src/components/Mapping/core/collaboration/recovery.ts"
+      ],
+      "modules": [
+        "capture",
+        "studio",
+        "review"
+      ],
+      "shard": "browser-capture-edit",
+      "baseline": false,
+      "fixture": "Independent map import, explicit identity and classification decisions, withdrawal, undo, recovery and native continuation",
+      "expectedSeconds": 96,
+      "timeoutSeconds": 300,
+      "artifacts": [
+        ".ci-results/",
+        "browser verification outputs"
+      ],
+      "timingEvidence": "2027-01-01 Windows 隔离 Chrome 12 组合、ZIP、协作、改类与身份未决、重开和恢复 79.61 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Exercises independent windows, modes and storage conflicts in a single private CDP session."
+    },
+    {
+      "id": "core-operation-results",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-core-operation-results.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-core-operation-results.ts",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/test-core-operation-results.ts",
+        "packages/core/configuration/runtime.ts",
+        "packages/core/configuration/modules.ts",
+        "packages/core/configuration/index.ts",
+        "src/core/foundation/diagnostics.ts",
+        "src/core/foundation/context.ts"
+      ],
+      "modules": [
+        "studio",
+        "data",
+        "contract-release",
+        "capture",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "extension transport, async cancellation and local binding lifecycle",
+      "expectedSeconds": 22,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 / Windows 原配置、取消、异步与释放 5.9 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Local settings, cancellation, stale completions and exchange validation"
+    },
+    {
+      "id": "core-assembly",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-core-assembly.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-core-assembly.ts",
+      "owner": "Web contract-release",
+      "covers": [
+        "scripts/config-tools/test-core-assembly.ts",
+        "scripts/samples/moon/assemble.mjs",
+        "scripts/samples/moon/record-set.json",
+        "packages/core/configuration/runtime.ts",
+        "packages/core/configuration/modules.ts",
+        "packages/core/configuration/index.ts",
+        "packages/core/data/index.ts",
+        "packages/core/navigation/index.ts",
+        "packages/core/foundation/index.ts",
+        "packages/core/display/index.ts",
+        "packages/core/workflow/index.ts"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "data",
+        "capture",
+        "render"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Small offline host, real calls, authorization and resource releases",
+      "expectedSeconds": 12,
+      "timeoutSeconds": 160,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 / Windows 非 RIA 独立装配和 36 项正反对照 0.6 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Pair 36 real calls with literal missing-dependency selections"
+    },
+    {
+      "id": "core-local-rehearsal",
+      "command": [
+        "node",
+        "scripts/ci/candidate/local-rehearsal.mjs"
+      ],
+      "sourcePath": "scripts/ci/candidate/local-rehearsal.mjs",
+      "owner": "Web contract-release",
+      "covers": [
+        "scripts/ci/candidate/local-rehearsal.mjs",
+        ".cairn/local-review.json",
+        "scripts/ci/candidate/imports.mjs",
+        "scripts/ci/candidate/host-smoke.mjs",
+        "scripts/samples/moon/",
+        "src/core/",
+        "packages/core/",
+        "packages/studio-core/",
+        "src/hosts/",
+        "package.json",
+        "scripts/ci/reviewed-pins.json",
+        "src/core/foundation/applicationTypes.ts"
+      ],
+      "modules": [
+        "contract-release",
+        "ci"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Local Web-only nine-entry package, two isolated Node module systems and a second host",
+      "expectedSeconds": 48,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "Web 250 v1.1 isolated offline budget, pending measurement before handoff.",
       "workingDirectory": ".",
       "fullRequired": true
     }
@@ -9254,6 +9619,41 @@
     {
       "path": "scripts/config-tools/browser/browse_mode_acceptance.py",
       "testId": "browse-mode-browser"
+    },
+    {
+      "path": "scripts/config-tools/browser/studio_desk_acceptance.py",
+      "testId": "studio-desk-browser",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-studio-transaction.ts",
+      "testId": "studio-layout-transaction",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-workspace-exchange.ts",
+      "testId": "workspace-exchange",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/browser/workspace_exchange_acceptance.py",
+      "testId": "workspace-exchange-browser",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-core-operation-results.ts",
+      "testId": "core-operation-results",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-core-assembly.ts",
+      "testId": "core-assembly",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/ci/candidate/local-rehearsal.mjs",
+      "testId": "core-local-rehearsal",
+      "legacyInvocations": 0
     }
   ],
   "exclusions": {

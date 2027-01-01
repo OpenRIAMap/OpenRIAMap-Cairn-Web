@@ -1,4 +1,7 @@
-import { featureTypeFromGeometryType, multipartGeometryFromSinglePath, withCanonicalMultipartGeometry, type MultipartCoord, type MultipartGeometry } from '../core/geometry/multipartGeometry';
+import {
+  featureTypeFromGeometryType, multipartGeometryFromSinglePath, withCanonicalMultipartGeometry,
+} from '#cairn/data';
+import type {MultipartCoord, MultipartGeometry} from '#cairn/foundation';
 import { resolveEffectiveFields } from './runtime';
 import type { ConfigPackageV3, WorkflowOutput } from './types';
 import { isSafeWorkflowTarget } from './workflowExpression';

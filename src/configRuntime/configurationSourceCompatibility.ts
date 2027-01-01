@@ -7,7 +7,7 @@ import {
 } from '../components/Rules/data/formalReleaseReader';
 import {useRuleDataStore} from '../store/ruleDataStore';
 import {resolveGeometryProfile} from '../configStudio/runtime';
-import {geometryTypeFromFeatureType} from '../core/geometry/multipartGeometry';
+import {geometryTypeFromFeatureType} from '#cairn/data';
 import {getRuntimeConfiguration,rawRuntimeDataset} from './runtimeDataView';
 import {readableClassification} from './classificationCompatibility';
 import {defaultApplicationSettings} from '../core/project/applicationDefaults';

@@ -1,5 +1,5 @@
-import {hitTolerance as nativeHitTolerance} from '../../../core/display/hit';
-import {screenVisible} from '../../../core/display/eligibility';
+import {hitTolerance as nativeHitTolerance} from '#cairn/display';
+import {screenVisible} from '#cairn/display';
 import {webMessage} from '../../../i18n/web';
 import {recordMetric} from '../../../feedback/performance';
 import {isCompiledConfigRuntime} from '@/configStudio/runtime';
@@ -134,7 +134,7 @@ import {
   getLabelLayoutViewportPaddingPx,
   type LabelLayoutWindowState,
 } from "@/components/Rules/rendering/label/labelLayoutWindow";
-import { flattenMultipartCoordinates } from "@/core/geometry/multipartGeometry";
+import {flattenMultipartCoordinates} from '#cairn/foundation';
 
 import { filterRecordsByRuleButtons } from "@/components/Rules/ButtonRule/buttonRuleFilter";
 import {ruleView,ruleId} from '../data/ruleView';

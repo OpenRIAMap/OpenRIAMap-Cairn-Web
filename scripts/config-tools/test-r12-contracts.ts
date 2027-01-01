@@ -12,7 +12,20 @@ const id=JSON.parse(fs.readFileSync('public/configuration/current.json','utf8'))
 const publishedBody=fs.readFileSync('public'+id.configUrl,'utf8'),published=JSON.parse(publishedBody) as ConfigPackageV3;
 assert.equal(published.contractRevision,id.contractRevision);
 assert(validateConfigPackage(published).valid,'the current publication must remain valid after the pointer advances');
-assert.deepEqual(await readConfigPackage(new File([publishedBody],'published.json')),published,'the current native publication imports without historical conversion');
+const nativeBody = () => readConfigPackage(new File([publishedBody], 'published.json'));
+if (published.studioAuthoring) {
+  // A B1 release keeps the editing library outside the read-only runtime body.
+  await assert.rejects(nativeBody, /完整 ZIP/);
+  const archive = fs.readFileSync('public' + id.configUrl.replace(/config\.json$/, 'package.zip'));
+  const {studioWorking, ...body} = await readConfigPackage(new File([archive], 'published.zip'));
+  assert.equal(studioWorking?.format, published.studioAuthoring.format);
+  assert.deepEqual(body, published, 'ZIP restores the exact current publication and the bound library');
+} else {
+  assert.deepEqual(await nativeBody(), published, 'unbound native publications import without conversion');
+}
+// Keep positive raw-JSON coverage even after the current pointer moves to B1.
+const prior = fs.readFileSync('public/configuration/releases/ac0dac7c11fed08005f6ccea1725f4d6cf8a521404d5e1d55c996d145f2c0133/config.json', 'utf8');
+assert.deepEqual(await readConfigPackage(new File([prior], 'r187.json')), JSON.parse(prior));
 // Historical migration coverage must not follow the mutable publication pointer.
 const old=JSON.parse(fs.readFileSync('src/configStudio/defaults/r11-r7.config.json','utf8')) as ConfigPackageV3;
 const c=migrateConfigToR12(old).config,n=c.nodes.find(n=>n.nodeId==='class-sbp')!,r=n.geometryProfiles.Point!.zoomPriority.rules[0];

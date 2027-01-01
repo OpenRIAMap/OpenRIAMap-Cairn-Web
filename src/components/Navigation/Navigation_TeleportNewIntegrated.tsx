@@ -9,10 +9,13 @@ import { getHubReturnPoint } from './teleportHubReturnPoints';
 import {teleportAvailabilitySignature} from '@/core/project/teleportAvailability';
 const TELEPORT_GRAPH_CACHE: Record<string, TeleportInternalGraphCache | undefined> = {};
 
-import type {Coordinate} from '../../core/navigation/parameters';
-import {readTeleportPoints,buildTeleportInternalGraph,solveTeleport,normCoord,
- type TeleportPoint,type TeleportInternalGraphCache,type TeleportResult} from '../../core/navigation/teleport';
-export type {TeleportNewSegment} from '../../core/navigation/teleport';
+import type {Coordinate} from '#cairn/navigation';
+import {
+  readTeleportPoints, buildTeleportInternalGraph, solveTeleport,
+  normalizeTeleportCoordinate as normCoord, type TeleportPoint,
+  type TeleportInternalGraphCache, type TeleportResult,
+} from '#cairn/navigation';
+export type {TeleportNewSegment} from '#cairn/navigation';
 export type NavTeleportNewIntegratedPlan=TeleportResult & {routeHighlight:RouteHighlightData};
 export type NavigationTeleportComputeOptions = {
   navigationContext?: NavigationContext;

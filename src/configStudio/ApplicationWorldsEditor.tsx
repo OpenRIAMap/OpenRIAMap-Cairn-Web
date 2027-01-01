@@ -1,14 +1,45 @@
+import {HelpControl} from './SettingHelp';
 import {webMessage} from '../i18n/web';
 import type { ApplicationSources, ApplicationWorld } from '../core/project/applicationTypes';
 import { isWorldGroups } from '../core/project/applicationResources';
 import { SettingField } from './SettingField';
+import { useRef } from 'react';
+import { useModern } from './ModernStudio';
 import { GripOrderControls } from './GripOrderControls';
 const input='w-full min-w-0 rounded border bg-white px-2 py-1';
 export function ApplicationWorldsEditor({worlds,sources,onChange,onSourcesChange,bindingsLocked=false}:{worlds:ApplicationWorld[];sources:ApplicationSources;onChange:(worlds:ApplicationWorld[])=>void;onSourcesChange:(sources:ApplicationSources,worlds?:ApplicationWorld[])=>void;bindingsLocked?:boolean}){
   const groups=isWorldGroups(sources)?sources:undefined;
   const update=(index:number,patch:Partial<ApplicationWorld>)=>onChange(worlds.map((world,i)=>i===index?{...world,...patch}:world));
-  return <div className="space-y-3">{worlds.map((world,index)=><article key={index} className="cm-field-card">
-    <header className="mb-3 flex flex-wrap items-center gap-2"><strong>{world.label.zh||world.label.en||world.id||'新世界'}</strong><GripOrderControls scope="application-worlds" index={index} count={worlds.length} label={webMessage('web.ApplicationWorldsEditor.33650a369521')} onMove={(from,to)=>{const next=[...worlds];next.splice(to,0,next.splice(from,1)[0]);onChange(next);}}/><button type="button" className="ml-auto text-rose-700" onClick={()=>{const next=worlds.filter((_,i)=>i!==index);onChange(next);if(groups&&groups.bindings[world.id]){const bindings={...groups.bindings};delete bindings[world.id];onSourcesChange({...groups,bindings},next);}}}>{webMessage('web.ApplicationWorldsEditor.bec133f35b5d')}</button></header>
+  const modern=useModern();
+  const dragged=useRef<number>();
+  const list=useRef<HTMLDivElement>(null);
+  const move=(from:number,to:number)=>{
+    if(from===to||from<0||to<0||from>=worlds.length||to>=worlds.length)return;
+    const next=[...worlds];
+    next.splice(to,0,next.splice(from,1)[0]);
+    onChange(next);
+    requestAnimationFrame(()=>{
+      const moved=list.current?.querySelectorAll<HTMLElement>('[data-world-row]')[to];
+      moved?.scrollIntoView({block:'nearest'});
+      moved?.querySelector<HTMLButtonElement>('[data-world-handle]')?.focus({preventScroll:true});
+    });
+  };
+  return <div ref={list} className="space-y-3">{worlds.map((world,index)=><article key={index} className="cm-field-card"
+    data-world-row={world.id} onDragOver={e=>{if(dragged.current!==undefined)e.preventDefault()}}
+    onDrop={e=>{if(dragged.current!==undefined){e.preventDefault();move(dragged.current,index);dragged.current=undefined}}}>
+    <header className="mb-3 flex flex-wrap items-center gap-2">
+      {modern&&<button type="button" data-world-handle draggable title="拖动排序，或用上下方向键移动" aria-label={'移动世界 '+world.id}
+        onDragStart={e=>{dragged.current=index;e.dataTransfer.setData('text/plain',world.id);e.dataTransfer.effectAllowed='move'}}
+        onDragEnd={()=>{dragged.current=undefined}} onKeyDown={e=>{
+          if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();move(index,index+(e.key==='ArrowUp'?-1:1))}
+        }}>⠿</button>}
+      <strong>{world.label.zh||world.label.en||world.id||'新世界'}</strong>
+      {modern&&world.default&&<small>默认世界</small>}
+      <GripOrderControls scope="application-worlds" index={index} count={worlds.length} label={webMessage('web.ApplicationWorldsEditor.33650a369521')} onMove={move}/>
+      {modern&&<HelpControl context="ApplicationWorldsEditor" compact><select aria-label={'移动到位置 '+world.id} value={index} onChange={e=>move(index,+e.target.value)}>
+        {worlds.map((w,i)=><option key={i} value={i}>{i+1}　{w.label.zh||w.id}</option>)}
+      </select></HelpControl>}
+      <button type="button" className="ml-auto text-rose-700" onClick={()=>{const next=worlds.filter((_,i)=>i!==index);onChange(next);if(groups&&groups.bindings[world.id]){const bindings={...groups.bindings};delete bindings[world.id];onSourcesChange({...groups,bindings},next);}}}>{webMessage('web.ApplicationWorldsEditor.bec133f35b5d')}</button></header>
     <div className="cm-flex-grid gap-3">
       <SettingField title={webMessage('web.ApplicationWorldsEditor.9dcf8352b24e')} help="应用内唯一的世界身份，用于世界切换、记录分区和分享链接。不要用另一个服务器的同名世界覆盖已有身份；远端路径另由远端世界键指定。"><input className={input} value={world.id} onChange={event=>{const id=event.target.value;update(index,{id});if(groups&&groups.bindings[world.id]){const bindings={...groups.bindings,[id]:groups.bindings[world.id]};delete bindings[world.id];onSourcesChange({...groups,bindings},worlds.map((row,i)=>i===index?{...row,id}:row));}}}/></SettingField>
       <SettingField title={webMessage('web.ApplicationWorldsEditor.0fedcd1eb8d5')} help="用于当前 V1 兼容 ID 组装的世界前缀，保持全应用唯一的大写字母；修改不会批量改写已存在的要素 ID。"><input className={input} value={world.prefix} onChange={event=>update(index,{prefix:event.target.value})}/></SettingField>

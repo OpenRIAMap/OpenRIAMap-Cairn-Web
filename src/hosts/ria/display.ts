@@ -1,8 +1,8 @@
 import {resolveConfigRuntimeRule,resolveConfigRuntimeCardOverride} from '../../components/Rules/configRuntime/configPackageAdapter';
 import type {FeatureRecord,RenderContext} from '../../components/Rules/rendering/renderPrimitives';
 import type {FeatureStore} from '../../components/Rules/data/featureStore';
-import type {ConfigPackageV3} from '../../core/foundation/types';
-import type {Feature,SymbolSpec,XY} from '../../core/display';
+import type {ConfigPackageV3} from '#cairn/foundation';
+import type {Feature, SymbolSpec, XY} from '#cairn/display';
 
 /** Optional development adapter. Resolve callbacks locally, never attach the store to a portable plan. */
 export function riaDisplayFeature(config:ConfigPackageV3,record:FeatureRecord,ctx:RenderContext,

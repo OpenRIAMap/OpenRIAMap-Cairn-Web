@@ -1,7 +1,7 @@
 import {validateConfigPackage} from '../../configStudio/runtime';
 import {EXTERNAL_COMPONENT_ROLES} from '../../configStudio/externalCapabilities';
-import {diagnostic} from '../../core/foundation/diagnostics';
-import type {ConfigPackageV3} from '../../core/foundation/types';
+import {diagnostic} from '#cairn/foundation';
+import type {ConfigPackageV3} from '#cairn/foundation';
 
 /** Untrusted local candidates never become formal worker/cache proofs. Only a known
  * dependency on a display template can be scoped out of an independent form.

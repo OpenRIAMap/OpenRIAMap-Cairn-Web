@@ -1,8 +1,8 @@
 import {webMessage} from '../../i18n/web';
 import type { ChangeEvent, ReactNode } from 'react';
 import AppButton from '@/components/ui/AppButton';
-import type { DataSourceDefinition, DataSourceSelectionPolicy } from '@/core/dataSourceSelection';
-import { isDataSourceSelectionAllowed } from '@/core/dataSourceSelection';
+import type {DataSourceDefinition, DataSourceSelectionPolicy} from '#cairn/dataSourceSelection';
+import {isDataSourceSelectionAllowed} from '#cairn/dataSourceSelection';
 
 export type DataSourceSelectionSupplementalContext = {
   draftSource: DataSourceDefinition | null;

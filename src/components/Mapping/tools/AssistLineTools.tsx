@@ -1,7 +1,8 @@
 import {webMessage} from '../../../i18n/web';
 import {mountAssistGrid,normalizeAssistGrid,snapAssistGrid,type AssistGridSettings} from './assistGrid';
 import {AssistFeatureSearch,type AssistFeatureOption} from './AssistFeatureSearch';
-import {readMultipartGeometry,type MultipartGeometry} from '@/core/geometry/multipartGeometry';
+import {readMultipartGeometry} from '#cairn/data';
+import type {MultipartGeometry} from '#cairn/foundation';
 import {
   forwardRef,
   useCallback,

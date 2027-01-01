@@ -11,7 +11,21 @@ test('real registry has complete immutable baseline coverage and distinct canoni
   // and c26/c27 railway, studio/publication and teleport-ID/STA suites,
   // plus the bounded shell, fixed station DOM and joint editor/auth/symbol/search regressions.
   // Distinct browser engines share one source path.
-  const historical=actual.coverage.filter(x=>x.path.endsWith('.py')&&!['journey-results-browser','browse-mode-browser'].includes(x.testId));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='studio-desk-browser').map(x=>x.path),['scripts/config-tools/browser/studio_desk_acceptance.py']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/browser/studio_desk_acceptance.py'}]).tests.includes('studio-desk-browser'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='studio-layout-transaction').map(x=>x.path),['scripts/config-tools/test-studio-transaction.ts']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/test-studio-transaction.ts'}]).tests.includes('studio-layout-transaction'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='workspace-exchange').map(x=>x.path),['scripts/config-tools/test-workspace-exchange.ts']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/test-workspace-exchange.ts'}]).tests.includes('workspace-exchange'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='workspace-exchange-browser').map(x=>x.path),['scripts/config-tools/browser/workspace_exchange_acceptance.py']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/browser/workspace_exchange_acceptance.py'}]).tests.includes('workspace-exchange-browser'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='core-operation-results').map(x=>x.path),['scripts/config-tools/test-core-operation-results.ts']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/test-core-operation-results.ts'}]).tests.includes('core-operation-results'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='core-assembly').map(x=>x.path),['scripts/config-tools/test-core-assembly.ts']);
+  assert(select(actual,[{status:'M',path:'scripts/config-tools/test-core-assembly.ts'}]).tests.includes('core-assembly'));
+  assert.deepEqual(actual.coverage.filter(x=>x.testId==='core-local-rehearsal').map(x=>x.path),['scripts/ci/candidate/local-rehearsal.mjs']);
+  assert(select(actual,[{status:'M',path:'scripts/ci/candidate/local-rehearsal.mjs'}]).tests.includes('core-local-rehearsal'));
+  const historical=actual.coverage.filter(x=>x.path.endsWith('.py')&&!['journey-results-browser','workspace-exchange-browser','studio-desk-browser','browse-mode-browser'].includes(x.testId));
   assert.equal(new Set(historical.map(x=>x.path)).size,44);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='browse-mode-browser').map(x=>x.path),
     ['scripts/config-tools/browser/browse_mode_acceptance.py']);
@@ -31,7 +45,7 @@ test('real registry has complete immutable baseline coverage and distinct canoni
     assert(select(actual,[{status:'M',path}]).tests.includes('journey-results-browser'),path);
   }
   assert.equal(actual.coverage.filter(x=>x.testId==='test-native-c28').length,1);
-  const original=actual.coverage.filter(x=>!['test-native-c28','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
+  const original=actual.coverage.filter(x=>!['test-native-c28','core-local-rehearsal','core-assembly','core-operation-results','workspace-exchange','studio-layout-transaction','test-core-configuration','test-core-data-view','test-core-workflow','test-core-display','test-core-navigation','test-studio-core','test-ria-validation','core-boundaries','core-isolated-consumer','core-fixed-candidate','ria-fixed-trial'].includes(x.testId));
   assert.equal(new Set(original.filter(x=>!x.path.endsWith('.py')).map(x=>x.path)).size,171);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='test-core-configuration').map(x=>x.path),
     ['scripts/config-tools/test-core-configuration.ts']);
@@ -51,7 +65,9 @@ test('real registry has complete immutable baseline coverage and distinct canoni
     ['scripts/ci/candidate/sync.test.mjs']);
   assert.deepEqual(actual.coverage.filter(x=>x.testId==='ria-fixed-trial').map(x=>x.path),
     ['scripts/ria/trial/trial.test.mjs']);
-  for(const path of ['scripts/ria/trial/adapter.mjs','scripts/ria/trial/release.lock.json','scripts/ci/candidate/sync.mjs','scripts/ci/candidate/verify.mjs','packages/core/display/index.ts','packages/studio-core/index.ts','.cairn/core-inputs.json',
+  assert.deepEqual(actual.tests.find(t=>t.id==='ria-fixed-trial').command,
+    ['node','scripts/ci/replay-ria.mjs','scripts/ria/trial/trial.test.mjs']);
+  for(const path of ['scripts/ci/replay-ria.mjs','scripts/ria/trial/adapter.mjs','scripts/ria/trial/release.lock.json','scripts/ci/candidate/sync.mjs','scripts/ci/candidate/verify.mjs','packages/core/display/index.ts','packages/studio-core/index.ts','.cairn/core-inputs.json',
     '.cairn/core-ownership.json','scripts/ci/core-consumer.test.mjs','scripts/ci/core-host.cjs','scripts/ria/validation.lock.json','scripts/ria/assemble-validation.mjs','src/hosts/ria/validation.ts','scripts/config-tools/test-ria-validation.ts','src/core/audit/contributionContract.mjs','src/studioCore/model.ts','src/hosts/ria/studioFiles.ts','scripts/config-tools/test-studio-core.ts','src/core/navigation/index.ts','src/hosts/ria/navigation.ts','scripts/config-tools/test-core-navigation.ts','src/core/display/solver.ts','src/hosts/ria/display.ts','scripts/config-tools/test-core-display.ts','src/core/workflow/runtime.ts','src/hosts/ria/workflowParts.ts','scripts/config-tools/fixtures/core-workflow.json','src/core/data/view.ts','src/core/configuration/runtime.ts','src/core/foundation/context.ts']){
     const plan=select(actual,[{status:'M',path}]);
     assert.equal(plan.tests.length,actual.tests.length);
@@ -113,4 +129,25 @@ test('integrated Web grant cannot authorize another owner, inventory or distribu
  for(const args of [[approval.replace('false','true'),repo,state,inputs],[approval,repo+'/fork',state,inputs],
    [approval,repo,state.replace('web-0003','web-0004'),inputs],[approval,repo,state,inputs+' ']])
    assert.throws(()=>authorize(...args),/unapproved/);
+});
+
+test('B250 has two independently pinned checks and rejects a changed input, missing input or transfer',async()=>{
+ const {verifyList}=await import('./reviewed-inputs.mjs');
+ const {createHash}=await import('node:crypto');
+ const text=p=>fs.readFileSync(p,'utf8').replaceAll('\r\n','\n');
+ const pins=JSON.parse(text('scripts/ci/reviewed-pins.json'));
+ const workflow=text('.github/workflows/config-v32.yml');
+ for(const [key,file] of [['tool','scripts/ci/reviewed-inputs.mjs'],['inputs','.cairn/local-review.json']]){
+   assert.equal(createHash('sha256').update(text(file)).digest('hex'),pins[key]);
+   assert(workflow.includes(pins[key]));
+ }
+ const review=JSON.parse(text('.cairn/local-review.json'));
+ const {inputs}=JSON.parse(text('.cairn/core-inputs.json'));
+ verifyList(review,inputs,text);
+ assert.throws(()=>verifyList({...review,transfer:true},inputs,text),/scope/);
+ assert.throws(()=>verifyList(review,inputs.slice(1),text),/inventory/);
+ assert.throws(()=>verifyList(review,inputs,f=>text(f)+' '),/mismatch/);
+ for(const path of ['scripts/ci/reviewed-inputs.mjs','.cairn/local-review.json','scripts/ria/frozen/assembly.json.gz']){
+   assert.equal(select(actual,[{status:'M',path}],{mode:'auto'}).selection,'full');
+ }
 });

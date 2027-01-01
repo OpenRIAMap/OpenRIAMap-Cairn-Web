@@ -1,3 +1,6 @@
+import { FieldDeck } from './FieldDeck';
+import { StudioDesk, ChooseCategory, useDraftHistory } from './StudioDesk';
+import { MapSamples, mountedExample } from './MapSamples';
 import {RuleVisuals,RuleChooser,StudioMode} from './ModernStudio';
 import {readInputBuffers,restoreInputBuffers} from './inputBufferStore';
 import {shelf,resumeShelf} from './regionShelf';
@@ -85,7 +88,7 @@ import {getWorkspaceState,recordWorkspaceValidation,setImportedEditAudit,setImpo
 import {validateWorkspace} from './workspaceValidation';
 import type {TemporaryDiagnostic} from './temporaryDiagnostic';
 import { classificationPathKey, fieldScope, fieldShortKey, resolveEffectiveFields, resolveSelectableFields, resolveGeometryProfile, resolveRenderExtensions, validateConfigPackage } from './runtime';
-import { PREVIEW_SCENARIOS, previewScenarioCompatible } from './ConfigRuntimePreview';
+import { ConfigRuntimePreview, PREVIEW_SCENARIOS, previewScenarioCompatible } from './ConfigRuntimePreview';
 import { RenderRuleExtensionsEditor } from './RenderRuleExtensionsEditor';
 import { createV32EngineDefaults, defaultRenderRule } from './v32Defaults';
 import { V3CardEditor } from './V3CardEditor';
@@ -456,13 +459,13 @@ function ParentGeometryPresets({config,node,onChange}:{config:ConfigPackageV3;no
   return <div className="mt-2 space-y-2"><p className="text-sm text-slate-500">{webMessage('web.ConfigStudio.0f3055294441')}</p>{presets.map(geometry=><LazyDetails key={geometry} data-fold-key={'geometry-prefab:'+node.nodeId+':'+geometry} data-setting-path={'nodes/'+node.nodeId+'/geometryProfiles/'+geometry} className="cm-subsection"><summary>{geometryLabel[geometry]}{webMessage('web.ConfigStudio.b0512310954a')}</summary><GeometryEditor config={config} path={node.path} geometry={geometry} profile={node.geometryProfiles[geometry]!} onChange={profile=>onChange(geometry,profile)}/></LazyDetails>)}</div>;
 }
 
-function FieldCard({ config, field, local, onUpdate, onDelete, onOverride, order, contractRevision=8 }: { order?:React.ReactNode;config:ConfigPackageV3; field: FieldDefinition; local: boolean; contractRevision?:number; onUpdate: (patch: Partial<FieldDefinition>) => void; onDelete: () => void; onOverride: () => void }) {
+function FieldCard({ inline=false, config, field, local, onUpdate, onDelete, onOverride, order, contractRevision=8 }: { inline?:boolean; order?:React.ReactNode;config:ConfigPackageV3; field: FieldDefinition; local: boolean; contractRevision?:number; onUpdate: (patch: Partial<FieldDefinition>) => void; onDelete: () => void; onOverride: () => void }) {
   const disabled = !local;
   const scope = fieldScope(field);
   const shortKey = fieldShortKey(field);
   const setShortKey = (next: string) => onUpdate({ key: scope === 'root' ? next : `${scope}.${next}`, scope });
-  return <LazyDetails data-fold-key={`field:${field.fieldId}`} aria-label={webMessage('web.ConfigStudio.9263081cb583',{value0:String(field.key)})} className="cm-item cm-field-definition"><summary className="flex cursor-pointer items-center gap-2 font-medium">{field.key}{order}</summary>
-    <div className="cm-field-identity grid min-w-0 gap-2">
+  const body = <>
+    <div className="cm-field-identity grid min-w-0 gap-2">{inline && <><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.7dde74d9ba7e')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.zh} onChange={(event) => onUpdate({ labels: { ...field.labels, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.f98f26071e1f')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.en} onChange={(event) => onUpdate({ labels: { ...field.labels, en: event.target.value } })} /></HelpLabel></>}
       <HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.2b018f9b1038')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={shortKey} onChange={(event) => setShortKey(event.target.value)} /></HelpLabel>
       <HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.df49776bfd52')}<select disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.type} onChange={(event) => onUpdate({ type: event.target.value as FieldDefinition['type'],...(event.target.value==='nested'?{input:'nested',cardinality:'single',valueSchema:field.valueSchema??{type:'object',properties:{}}}:{}) })}>{['string', 'number', 'boolean', 'enum', 'json', 'reference',...(config.contractRevision>=26?['nested']:[])].map((type) => <option key={type} value={type}>{type}</option>)}</select></HelpLabel>
       <HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.8971c481fdf3')}<select disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.cardinality} onChange={(event) => onUpdate({ cardinality: event.target.value as FieldDefinition['cardinality'] })}><option value="single">{webMessage('web.ConfigStudio.d4e0a844b3bd')}</option><option value="multiple">{webMessage('web.ConfigStudio.ff7186a6f52c')}</option></select></HelpLabel>
@@ -472,10 +475,15 @@ function FieldCard({ config, field, local, onUpdate, onDelete, onOverride, order
       <HelpLabel context="ConfigStudio" className="inline-flex items-center gap-1"><input disabled={disabled} type="checkbox" checked={Boolean(field.required)} onChange={(event) => onUpdate({ required: event.target.checked })} />{webMessage('web.ConfigStudio.11da9dc44285')}</HelpLabel>
       {local ? <button type="button" className="ml-auto text-xs text-rose-700" onClick={onDelete}>{webMessage('web.ConfigStudio.2f9daa828907')}</button> : <button type="button" disabled={field.inheritance==='sealed'} className="ml-auto text-xs text-blue-700 disabled:text-slate-400" onClick={onOverride}>{field.inheritance==='sealed'?webMessage('web.ConfigStudio.6f394b165850'):webMessage('web.ConfigStudio.4d8455181049')}</button>}
     </div>
-    <div className="mt-2 cm-flex-grid min-w-0 gap-2"><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.7dde74d9ba7e')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.zh} onChange={(event) => onUpdate({ labels: { ...field.labels, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.f98f26071e1f')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.en} onChange={(event) => onUpdate({ labels: { ...field.labels, en: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.1d2823bcc69a')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.zh} onChange={(event) => onUpdate({ description: { ...field.description, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.fdca76d35fa6')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.en} onChange={(event) => onUpdate({ description: { ...field.description, en: event.target.value } })} /></HelpLabel></div><TableOptionsEditor config={config} value={field} disabled={disabled} allowFieldBinding={false} onChange={owner=>onUpdate({options:owner.options,optionTable:owner.optionTable,optionsTableId:owner.optionsTableId,optionValueType:owner.optionValueType})} />{contractRevision>=21?<fieldset disabled={disabled}><HelpLabel context="ConfigStudio"><input type="checkbox" checked={field.format==='table'} onChange={e=>onUpdate(e.target.checked?{format:'table',input:'table',type:'json',cardinality:'single',table:field.table??{columns:[]}}:{format:'plain',input:'text',table:undefined})}/>{webMessage('web.ConfigStudio.3b1d2dde899f')}</HelpLabel>{field.format==='table'?<TableDefinitionEditor value={field.table} onChange={table=>onUpdate({table})}/>:null}</fieldset>:null}<FieldAdvancedSettings config={config} contractRevision={contractRevision} field={field} disabled={disabled} onChange={onUpdate} /></LazyDetails>;
+    <div className="mt-2 cm-flex-grid min-w-0 gap-2">{!inline && <><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.7dde74d9ba7e')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.zh} onChange={(event) => onUpdate({ labels: { ...field.labels, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.f98f26071e1f')}<input disabled={disabled} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.labels.en} onChange={(event) => onUpdate({ labels: { ...field.labels, en: event.target.value } })} /></HelpLabel></>}{inline ? <details className="sd-desc" data-fold-transient><summary>补充说明</summary><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.1d2823bcc69a')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.zh} onChange={(event) => onUpdate({ description: { ...field.description, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.fdca76d35fa6')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.en} onChange={(event) => onUpdate({ description: { ...field.description, en: event.target.value } })} /></HelpLabel></details> : <><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.1d2823bcc69a')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.zh} onChange={(event) => onUpdate({ description: { ...field.description, zh: event.target.value } })} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.fdca76d35fa6')}<textarea disabled={disabled} className="mt-1 min-h-16 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={field.description.en} onChange={(event) => onUpdate({ description: { ...field.description, en: event.target.value } })} /></HelpLabel></>}</div><TableOptionsEditor config={config} value={field} disabled={disabled} allowFieldBinding={false} onChange={owner=>onUpdate({options:owner.options,optionTable:owner.optionTable,optionsTableId:owner.optionsTableId,optionValueType:owner.optionValueType})} />{contractRevision>=21?<fieldset disabled={disabled}><HelpLabel context="ConfigStudio"><input type="checkbox" checked={field.format==='table'} onChange={e=>onUpdate(e.target.checked?{format:'table',input:'table',type:'json',cardinality:'single',table:field.table??{columns:[]}}:{format:'plain',input:'text',table:undefined})}/>{webMessage('web.ConfigStudio.3b1d2dde899f')}</HelpLabel>{field.format==='table'?<TableDefinitionEditor value={field.table} onChange={table=>onUpdate({table})}/>:null}</fieldset>:null}<FieldAdvancedSettings config={config} contractRevision={contractRevision} field={field} disabled={disabled} onChange={onUpdate} /></>;
+  if(inline)return <section className="sd-card">
+    <header><b>{field.labels.zh || field.key}</b><code>{local?'当前分类':'继承字段'}</code>{order}</header>
+    {body}
+  </section>;
+  return <LazyDetails data-fold-key={`field:${field.fieldId}`} aria-label={webMessage('web.ConfigStudio.9263081cb583',{value0:String(field.key)})} className="cm-item cm-field-definition"><summary className="flex cursor-pointer items-center gap-2 font-medium">{field.key}{order}</summary>{body}</LazyDetails>;
 }
 
-function FieldEditor({ config, node, onChange }: { config: ConfigPackageV3; node: CategoryNode; onChange: (node: CategoryNode) => void }) {
+function FieldEditor({ modern,identity,config, node, onChange }: { modern?:boolean;identity?:boolean; config: ConfigPackageV3; node: CategoryNode; onChange: (node: CategoryNode) => void }) {
   const effective = resolveEffectiveFields(config, node.path);
   const local = new Set(node.fields.map((field) => field.fieldId));
   const levels: Array<keyof ClassificationPath> = ['class', 'kind', 'skind', 'skind2'];
@@ -495,7 +503,20 @@ function FieldEditor({ config, node, onChange }: { config: ConfigPackageV3; node
     const key = scope === 'root' ? base : `${scope}.${base}`;
     const fieldId=uid('field');openAddedSetting('field:'+fieldId);
     onChange({ ...node, fields: [...node.fields, { fieldId, key, scope, type: 'string', cardinality: 'single', input: 'text', labels: { zh: '新字段', en: '' }, description: { zh: '', en: '' } }] });
+    return fieldId;
   };
+  const visibleFields=effective.filter(field=>{
+    const scope=fieldScope(field);
+    return scope==='root'||(field.key!==scope&&field.key!==`${scope}.`);
+  });
+  const renderCard=(field:FieldDefinition)=>{
+    const scope=fieldScope(field);
+    const fields=visibleFields.filter(item=>fieldScope(item)===scope);
+    const isLocal=local.has(field.fieldId);
+        return <FieldCard inline={modern} order={<FoldOrderControls scope={'fields:'+node.nodeId+':'+scope} container={scope} id={field.fieldId} label={field.key} index={fields.filter(item=>local.has(item.fieldId)).findIndex(item=>item.fieldId===field.fieldId)} count={fields.filter(item=>local.has(item.fieldId)).length} disabled={!isLocal} onMove={move=>{const next=[...node.fields],from=next.findIndex(item=>item.fieldId===move.from);if(from<0)return;const [item]=next.splice(from,1),to=next.findIndex(item=>item.fieldId===move.to);if(to<0)return;next.splice(to+(move.after?1:0),0,item);onChange({...node,fields:next});}} onStep={offset=>{const group=fields.filter(item=>local.has(item.fieldId)),at=group.findIndex(item=>item.fieldId===field.fieldId),target=group[at+offset];if(!target)return;const next=[...node.fields],a=next.findIndex(item=>item.fieldId===field.fieldId),b=next.findIndex(item=>item.fieldId===target.fieldId);[next[a],next[b]]=[next[b],next[a]];onChange({...node,fields:next});}}/>} config={config} contractRevision={config.contractRevision} key={field.fieldId} field={field} local={isLocal} onUpdate={(patch) => update(field.fieldId, patch)} onDelete={() => onChange({ ...node, fields: node.fields.filter((item) => item.fieldId !== field.fieldId) })} onOverride={() => onChange({ ...node, fields: [...node.fields, { ...clone(field), fieldId: uid('field-override'), overrideOf: field.key }] })} />;
+  };
+  if(modern&&!identity)return <FieldDeck key={node.nodeId} fields={visibleFields} local={local} render={renderCard} add={add}/>;
+
   const renderScope = (scope: 'root' | 'tags' | 'extensions', title: string, detail: string) => {
     const fields = effective.filter((field) => fieldScope(field) === scope && !(scope !== 'root' && (field.key === scope || field.key === `${scope}.`)));
     return <section key={scope} aria-label={webMessage('web.ConfigStudio.ee305db82468',{value0:String(scope)})} className="cm-panel cm-field-group">
@@ -503,19 +524,19 @@ function FieldEditor({ config, node, onChange }: { config: ConfigPackageV3; node
         <div><h4 className="font-medium">{title}</h4><p className="text-xs text-slate-500">{detail}</p></div>
         <button type="button" className="inline-flex items-center gap-1 rounded border bg-white px-2 py-1 text-sm" onClick={() => add(scope)}><Plus className="h-4 w-4" />{webMessage('web.ConfigStudio.09dc8cd2d64e')}</button>
       </div>
-      {fields.length ? <div className="mt-2 space-y-2">{fields.map((field) => {
-        const isLocal = local.has(field.fieldId);
-        return <FieldCard order={<FoldOrderControls scope={'fields:'+node.nodeId+':'+scope} container={scope} id={field.fieldId} label={field.key} index={fields.filter(item=>local.has(item.fieldId)).findIndex(item=>item.fieldId===field.fieldId)} count={fields.filter(item=>local.has(item.fieldId)).length} disabled={!isLocal} onMove={move=>{const next=[...node.fields],from=next.findIndex(item=>item.fieldId===move.from);if(from<0)return;const [item]=next.splice(from,1),to=next.findIndex(item=>item.fieldId===move.to);if(to<0)return;next.splice(to+(move.after?1:0),0,item);onChange({...node,fields:next});}} onStep={offset=>{const group=fields.filter(item=>local.has(item.fieldId)),at=group.findIndex(item=>item.fieldId===field.fieldId),target=group[at+offset];if(!target)return;const next=[...node.fields],a=next.findIndex(item=>item.fieldId===field.fieldId),b=next.findIndex(item=>item.fieldId===target.fieldId);[next[a],next[b]]=[next[b],next[a]];onChange({...node,fields:next});}}/>} config={config} contractRevision={config.contractRevision} key={field.fieldId} field={field} local={isLocal} onUpdate={(patch) => update(field.fieldId, patch)} onDelete={() => onChange({ ...node, fields: node.fields.filter((item) => item.fieldId !== field.fieldId) })} onOverride={() => onChange({ ...node, fields: [...node.fields, { ...clone(field), fieldId: uid('field-override'), overrideOf: field.key }] })} />;
-      })}</div> : <p className="mt-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.bbfca3c90104')}</p>}
+      {fields.length ? <div className="mt-2 space-y-2">{fields.map(renderCard)
+
+
+      }</div> : <p className="mt-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.bbfca3c90104')}</p>}
     </section>;
   };
   return <section className="cm-panel">
-    <div className="cm-panel-heading"><div><h3 className="font-semibold">{webMessage('web.ConfigStudio.d527465f1e93')}</h3><p className="text-xs text-slate-500">{webMessage('web.ConfigStudio.b1e2d6b68b12')}</p></div></div>
+    {!modern&&<div className="cm-panel-heading"><div><h3 className="font-semibold">{webMessage('web.ConfigStudio.d527465f1e93')}</h3><p className="text-xs text-slate-500">{webMessage('web.ConfigStudio.b1e2d6b68b12')}</p></div></div>}
     <section className="cm-subsection"><h4 className="font-medium">{webMessage('web.ConfigStudio.97d17c76512d')}</h4><p className="mt-1 text-xs text-slate-500">{webMessage('web.ConfigStudio.07acd39722f8')}</p><div className="mt-2 space-y-3">{levels.filter((level) => Boolean(node.path[level])).map((level) => {
       const label = node.classificationLabels?.[level] ?? { zh: String(node.path[level] ?? ''), en: '' };
       return <div key={level} className="cm-flex-grid min-w-0 gap-2 rounded border bg-white p-2"><HelpLabel context="ConfigStudio" className="text-xs">{webMessage('web.ConfigStudio.e6f04ffbaa42')}<input disabled className="mt-1 w-full rounded border bg-slate-100 px-2 py-1" value={String(node.path[level] ?? '')} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.7dde74d9ba7e')}<input disabled={level!==(['class','kind','skind','skind2'] as const)[pathDepth(node.path)-1]} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={label.zh} onChange={(event) => updateClassificationLabel(level, 'zh', event.target.value)} /></HelpLabel><HelpLabel context="ConfigStudio" className="min-w-0 text-xs">{webMessage('web.ConfigStudio.f98f26071e1f')}<input disabled={level!==(['class','kind','skind','skind2'] as const)[pathDepth(node.path)-1]} className="mt-1 w-full rounded border px-2 py-1 disabled:bg-slate-100" value={label.en} onChange={(event) => updateClassificationLabel(level, 'en', event.target.value)} /></HelpLabel></div>;
     })}</div></section>
-    <div className="space-y-3">{renderScope('root', '顶级字段', '直接写入要素根对象。')}{renderScope('tags', 'tags（可选字段组）', '写入 tags.xxx；字段组本身不可删除。')}{renderScope('extensions', 'extensions（可选字段组）', '写入 extensions.xxx；字段组本身不可删除。')}</div>
+    {!modern&&<div className="space-y-3">{renderScope('root', '顶级字段', '直接写入要素根对象。')}{renderScope('tags', 'tags（可选字段组）', '写入 tags.xxx；字段组本身不可删除。')}{renderScope('extensions', 'extensions（可选字段组）', '写入 extensions.xxx；字段组本身不可删除。')}</div>}
   </section>;
 }
 
@@ -623,7 +644,7 @@ function ContextBindingsEditor({ config, selected, onChange }: { config: ConfigP
 }
 
 function Report({ config, records, report, onConfirm,onLocate }: { config: ConfigPackageV3; records: MountedFeatureRecord[]; report: ReturnType<typeof validateConfigPackage> | null;onConfirm?:(paths:string[])=>void;onLocate?:(path:string)=>void }) {
-  if (!report) return <section className="shrink-0 border-t bg-white px-4 py-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.bd0b713741e8')}</section>;
+  if (!report) return <section className="sd-no-report shrink-0 border-t bg-white px-4 py-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.bd0b713741e8')}</section>;
   return <LazyDetails data-fold-transient className="shrink-0 border-t bg-white px-4 py-2" open={!report.valid}><summary className={`cursor-pointer font-medium ${report.valid?'text-emerald-700':'text-rose-700'}`}>{report.valid?webMessage('web.ConfigStudio.401af7e54a25'):webMessage('web.ConfigStudio.7332e9fee1c2',{value0:String(report.issues.filter(issue=>issue.severity==='error').length)})}{webMessage('web.ConfigStudio.95eea60c9ebd')}{records.length}</summary><DiagnosticGroups language={config.application?.preferences.language} report={report} audit={getWorkspaceState().editAudit} onConfirm={onConfirm} onLocate={onLocate}/></LazyDetails>;
 }
 
@@ -708,6 +729,11 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
   const hasRegionDraft = Boolean(featureHasDraft || lookupHasDraft || engineHasDraft || generalHasDraft || workflowHasDraft || workflowSession?.draft || workflowSession?.creation || workflowSession?.availability);
   const locateDiagnostic=(path:string)=>{
     const globalPath = path.replace(/^config\//, '');
+    if(modern&&globalPath.startsWith('application/')&&(!hasRegionDraft||activeTab==='general')){
+      setActiveTab('general');
+      requestAnimationFrame(()=>requestAnimationFrame(()=>window.dispatchEvent(new CustomEvent('cairn:application-section',{detail:globalPath.split('/')[1]}))));
+      setMessage(path);return;
+    }
     if (workingConfig.contractRevision >= 19 && /^(engine|lookupTables)(\/|$)/.test(globalPath)) {
       const [, field, id] = globalPath.split('/');
       const section = globalPath.startsWith('lookupTables') ? 'lookupTables'
@@ -720,6 +746,7 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
         setRegistrySelection(previous=>({...previous,[section]:id}));
       setActiveTab('features');
       requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        if(modern)side('global');
         const panel = document.querySelector<HTMLDetailsElement>('details[data-fold-key="feature-global-settings"]');
         if (!panel) return;
         panel.open = true;
@@ -782,6 +809,7 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
     if (!draftConfig) setDraftScope('category');
     const canonical={...resolved,nodes:resolved.nodes.map(node=>{if(current.nodes.includes(node)||resolved.contractRevision<14)return node;const profiles={...node.geometryProfiles};let changed=false;for(const [kind,profile]of Object.entries(profiles)){if(!profile)continue;const copy=clone(profile),changes:import('./contractMigration').MigrationChange[]=[];addC14ProfileDefaults(copy,kind as GeometryKind,changes);if(changes.length){profiles[kind as GeometryKind]=copy;changed=true;}}return changed?{...node,geometryProfiles:profiles}:node;})};
     const prepared=declareNewIconCapability(current,canonical);
+    if(modern)featureHistory.push(current,prepared);
     setDraftConfig(prepared);
     setEditing(true);
     setReport(null);setTreeReport(null);
@@ -804,7 +832,58 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
 
   const interfaceKey='cairnmap.studio.ui.'+config.projectId;
   const [modern,setModern]=useState(()=>{try{return localStorage.getItem(interfaceKey)!=='classic'}catch{return true}});
-  const [drawer,setDrawer]=useState(false),[step,setStep]=useState(2),[categoryQuery,filterCategory]=useState('');
+  const [drawer,setDrawer]=useState(false),[step,setStep]=useState(1);
+  const [simpleGround,grid]=useState(false);
+  const [picking, setPicking]=useState(false), [confirmNode, askNode]=useState<CategoryNode>();
+  const [samplePanel, samples]=useState(false), [sample, setSample]=useState<number>();
+  const pendingSample=useRef<number>();
+  const [mobile,menu]=useState(false),[collapsed,fold]=useState(false),[map,showMap]=useState(false);
+  const [task,side]=useState<'tree'|'global'>();
+  const [region,resizeRegion]=useState(()=>window.matchMedia('(max-width: 900px)').matches);
+  const beforeCategory=useRef<{base:ConfigPackageV3;value:ConfigPackageV3;id:string}>();
+  useEffect(()=>{
+    const match=window.matchMedia('(max-width: 900px)');
+    const resize=()=>{resizeRegion(match.matches);menu(false);showMap(false)};
+    match.addEventListener('change',resize);
+    return ()=>match.removeEventListener('change',resize);
+  },[]);
+  useEffect(()=>{showMap(false);side(undefined);menu(false)},[activeTab]);
+  useEffect(()=>{
+    if(!modern||(!drawer&&!mobile&&!task))return;
+    const hide=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'&&!document.querySelector('[role=dialog]')){
+        setDrawer(false);menu(false);side(undefined);
+      }
+    };
+    window.addEventListener('keydown',hide);return()=>window.removeEventListener('keydown',hide);
+  },[modern,drawer,mobile,task]);
+  const featureHistory=useDraftHistory<ConfigPackageV3>(workingConfig,selectedId,at=>{
+    setDraftConfig(at);setReport(null);setTreeReport(null);trackAppearance(undefined);view('稿');
+  });
+  const generalHistory=useDraftHistory<GeneralDrafts>(workingConfig,'general',at=>{
+    setGeneralDrafts(at);setReport(null);
+  });
+  const flowHistory=useDraftHistory<WorkflowEditingSession|null>(workingConfig,workflowSession?.selectedId??'',at=>{
+    setWorkflowSession(at);setDiagnosticKey(k=>k+1);setReport(null);
+  });
+  const generalChange=(next:GeneralDrafts)=>{
+    if(modern)generalHistory.push(generalDrafts,next);
+    setGeneralDrafts(next);setReport(null);
+  };
+  const flowChange=(s:WorkflowEditingSession|null)=>{
+    if(stableConfigText(s)===stableConfigText(workflowSession))return;
+    if(modern&&s?.selectedId===workflowSession?.selectedId&&s?.draft&&workflowSession?.draft){
+      if(s.draft===workflowSession.draft && s.tables===workflowSession.tables && s.places===workflowSession.places)
+        flowHistory.navigate(workflowSession,s);
+      else flowHistory.push(workflowSession,s);
+    }
+    setWorkflowSession(s);setReport(null);
+  };
+  const draftControls=activeTab==='features'?featureHistory.controls(config,editing):
+    activeTab==='general'?generalHistory.controls(generalDrafts,true):flowHistory.controls(workflowSession,!!workflowSession?.draft);
+  const canHistory=()=>!composing.current&&!Object.keys(readInputBuffers()).length&&!importBusy&&!packageBusy&&!afterSave;
+  const historyAction=(action?:()=>void)=>action&&(()=>{if(canHistory())action();else setMessage('请先确认未完成的输入或保存')});
+
   const [destination,offer]=useState<StudioTab>();
   const [afterSave,queueSwitch]=useState<{tab:StudioTab;origin:StudioTab;base:ConfigPackageV3}>();
   useEffect(()=>{
@@ -885,7 +964,11 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
     setWorkflowSession(s.workflowSession??null);setWorkflowHasDraft(Boolean(s.workflowSession?.draft));
     setTreeSession(s.tree);setEditing(s.editing);setGeneralDrafts(s.generalDrafts??{});
     setCategoryCreation(s.categoryCreation??null);setRegistryCreation(s.registryCreation??null);
-    setLookupDraft(s.lookupDraft??null);setEngineDraft(s.engineDraft??null);setStep(record.step);restoreInputBuffers(record.raw);
+    setLookupDraft(s.lookupDraft??null);setEngineDraft(s.engineDraft??null);setStep(record.step<0?1:record.step);
+    if(tab==='features'&&s.draft)featureHistory.resume(s.draft,s.selectedId);
+    if(tab==='workflows')flowHistory.resume(s.workflowSession??null,s.workflowSession?.selectedId??'');
+    if(tab==='general')generalHistory.resume(s.generalDrafts??{},'general');
+    restoreInputBuffers(record.raw);
     setDiagnosticKey(n=>n+1);setDrawer(false);setEditorExpanded(s.editorExpanded??false);
     requestAnimationFrame(()=>{scrollPanel()?.scrollTo(0,record.scroll);if(record.focus)document.getElementById(record.focus)?.focus()});
     await shelf(config,tab,{expected:record.token});mark(prev=>prev.filter(t=>t!==tab));
@@ -893,6 +976,8 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
   };
   const displayConfig=!modern||compare==='稿'?previewConfig:compare==='原'?original:previewSource??previewConfig;
   const displayNode=displayConfig.nodes.find(n=>n.nodeId===selectedId);
+  const example=useMemo(()=>modern && sample!==undefined ? mountedExample(records[sample],displayNode):undefined,
+    [modern,records,sample,displayNode]);
   const switchTab = (next: StudioTab) => {
     if(modern){if(next===activeTab){setDrawer(false);return}if(hasRegionDraft||Object.keys(readInputBuffers()).length){queueSwitch(undefined);setDrawer(false);offer(next);return}setDrawer(false)}
     if (!canSwitchStudioTab(activeTab, next, { feature: lookupHasDraft || engineHasDraft || featureHasDraft, workflow: workflowHasDraft || Boolean(workflowSession?.draft||workflowSession?.creation||workflowSession?.availability), general:generalHasDraft })) {
@@ -1084,13 +1169,103 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
     catch (error) { setMessage(String(error)); }
     finally { setPackageBusy(false); }
   };
-  return <StudioMode.Provider value={{modern,config,edit:visualEdit}}><RuntimePreviewProvider enabled={!editorExpanded&&activeTab==='features'} config={displayConfig} node={displayNode} scenario={activeScenario} onShow={() => setEditorExpanded(false)} resetKey={`${editing}:${activeTab}`}><main data-ui={modern?"modern":"classic"} data-drawer={drawer?"open":"closed"} onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}} data-buffer-scope={`${activeTab}:${selectedId}`} {...(packageBusy?{inert:''}:{})} aria-busy={packageBusy} className="config-editor cm-editor-design fixed inset-0 z-[3000] flex h-screen flex-col overflow-hidden bg-slate-100 text-slate-800">{modern&&<div className="cm-tools"><button type="button" aria-expanded={drawer} onClick={()=>setDrawer(v=>!v)}>☰　工作台</button><strong>{{features:'要素设计',general:'总体规则',workflows:'工作流'}[activeTab]}</strong>
-<span>r{config.revision} / c{config.contractRevision}</span>
+  const chooseNode=(node:CategoryNode,drop=false,chosenSample=confirmNode?pendingSample.current:undefined)=>{
+    if(lookupHasDraft||engineHasDraft||categoryHasDraft||!canHistory()){
+      setMessage('请先结束全局或新建编辑并确认未完成输入');setPicking(false);return;
+    }
+    if(node.nodeId!==selectedId&&editing&&!drop&&!confirmNode&&beforeCategory.current?.value!==config){
+      pendingSample.current=chosenSample;askNode(node);setPicking(false);return;
+    }
+    if(!editing||node.nodeId!==selectedId){
+      const initial=beforeCategory.current;
+      const value=drop && initial?.base===workingConfig && initial.id===selectedId?initial.value:config;
+      if(!value.nodes.some(n=>n.nodeId===node.nodeId)){setMessage('该分类在放弃更改后不存在');askNode(undefined);return}
+      beforeCategory.current={id:node.nodeId,base:workingConfig,value};
+      featureHistory.reset();setSelectedId(node.nodeId);setDraftConfig(value);setEditing(true);setDraftScope('category');
+      setTreeReport(null);setReport(null);setStep(1);view('稿');
+      if(previewScenarioCompatible(value,node,'mediumPolygon'))setScenario('mediumPolygon');
+    }
+    setSample(chosenSample);pendingSample.current=undefined;
+    setEditorExpanded(false);setPicking(false);askNode(undefined);showMap(false);setDrawer(false);side(undefined);
+    setMessage('当前编辑 · '+nodeLabel(node));
+  };
+  const keepAndOpen=()=>{
+    if(!confirmNode)return;
+    const next=validateStudioModule(config,records,packageCandidate?['nodes/'+selectedId]:undefined);
+    if(categoryDraftReport(next).issues.some(i=>i.severity==='error'&&(!treeSession||i.path.startsWith('nodes/'+selectedId)))){
+      setReport(next);setMessage('当前分类存在错误，已保留原稿，请先修正或暂存');askNode(undefined);return;
+    }
+    chooseNode(confirmNode);
+  };
+  const saveLocal=async()=>{
+    try{
+      if(composing.current||packageBusy||importBusy)throw Error('请先结束输入或导入');
+      const snapshot=editingSnapshot.current;
+      await saveStudioEditingSession(snapshot);await flushWorkspace();
+      if(getWorkspaceState().writeError)throw Error(getWorkspaceState().writeError);
+      setMessage('已暂存至本机工作区，尚未发布');
+    }catch(err){setMessage(String(err))}
+  };
+  const checkCurrent=()=>{
+    if(!canHistory()){setMessage('请先确认未完成输入或保存');return}
+    const own=document.querySelector<HTMLButtonElement>('main.config-editor [data-studio-check]:not(:disabled)');
+    if(activeTab!=='features'&&own){own.click();return}
+    if(packageCandidate&&!hasRegionDraft){void validatePackageCandidate();return}
+    if(activeTab!=='features'&&hasRegionDraft){setMessage('请在当前编辑区检查未完成的输入');return}
+    validate();
+  };
+  const openAside=(area:'tree'|'global')=>{
+    setDrawer(false);side(task===area?undefined:area);showMap(false);
+    if(area==='global')requestAnimationFrame(()=>{
+      const d=document.querySelector<HTMLDetailsElement>('[data-fold-key="feature-global-settings"]');
+      if(d)d.open=true;
+    });
+  };
+  return <StudioMode.Provider value={{modern,config,edit:visualEdit}}><RuntimePreviewProvider enabled={!example&&!editorExpanded&&activeTab==='features'} config={displayConfig} node={displayNode} scenario={activeScenario} onShow={() => setEditorExpanded(false)} resetKey={`${editing}:${activeTab}`}><main data-side={modern?task:undefined} data-folded={collapsed} data-mobile={mobile} data-map={map} data-grid={simpleGround}
+      data-step={step} data-placeholder={!selected||!editing} data-ui={modern?"modern":"classic"} data-drawer={drawer?"open":"closed"} onCompositionStart={()=>{composing.current=true}} onCompositionEnd={()=>{composing.current=false}} data-buffer-scope={`${activeTab}:${selectedId}`} {...(packageBusy?{inert:''}:{})} aria-busy={packageBusy} className="config-editor cm-editor-design fixed inset-0 z-[3000] flex h-screen flex-col overflow-hidden bg-slate-100 text-slate-800">
+    {modern&&<>
+      <StudioDesk tab={activeTab} config={config} node={selected} dirty={hasRegionDraft}
+        collapsed={collapsed} mobile={mobile} map={region?map:!editorExpanded} drawer={drawer} focus={editorExpanded} message={message}
+        fold={()=>region?menu(!mobile):fold(!collapsed)} hide={()=>menu(false)}
+        tools={()=>{side(undefined);setDrawer(!drawer)}} search={()=>{setPicking(true)}}
+        check={checkCurrent} stash={()=>void saveLocal()}
+        undo={historyAction(draftControls.undo)} redo={historyAction(draftControls.redo)}
+        open={switchTab} settings={()=>openAside('global')} library={()=>openAside('tree')}
+        sample={()=>samples(true)} shelves={shelved} restore={t=>void restoreTab(t)}
+        toggleMap={()=>{if(region){setEditorExpanded(false);showMap(!map)}else setEditorExpanded(!editorExpanded)}}>
+        {!!selected&&(editing||!!draftConfig&&!treeSession&&draftScope==='category')&&activeTab==='features'&&<>
+          <button type="button" aria-label="保存分类" title="检查后保存" disabled={!report?.valid} onClick={()=>void save()}><Save/><span>保存分类</span></button>
+          {editing&&!treeSession&&<button type="button" onClick={()=>void stageCategoryNode()}>完成当前编辑</button>}
+          <button type="button" onClick={()=>{if(window.confirm('放弃全部尚未保存的分类修改？'))void discard()}}>放弃分类修改</button>
+        </>}
         {appearanceHistory?.at===config&&editing&&<button type="button" onClick={stepAppearance}>{appearanceHistory.redo?'重做整批套件变更':'撤销整批套件变更'}</button>}
-{activeTab==='features'&&<><HelpControl context="ConfigStudio"><input data-live-filter="true" aria-label="检索分类" placeholder="名称或分类路径" value={categoryQuery} onChange={e=>filterCategory(e.target.value)}/></HelpControl><HelpControl context="ConfigStudio"><select aria-label="定位分类" value={selectedId} disabled={editing||categoryHasDraft} onChange={e=>{setSelectedId(e.target.value);setEditorExpanded(false);view('稿')}}><option value="">选择分类</option>
-{config.nodes.filter(n=>(!treeSession||n.path.class===treeSession.classCode)&&(n.nodeId===selectedId||JSON.stringify([n.nodeId,n.path,(n as any).name]).toLowerCase().includes(categoryQuery.toLowerCase()))).map(n=><option key={n.nodeId} value={n.nodeId}>{classificationPathKey(n.path)} · {n.nodeId}</option>)}</select></HelpControl>
-<button type="button" onClick={()=>setEditorExpanded(x=>!x)}>{editorExpanded?'展开地图':'专注编辑'}</button></>}
-<span role="status" title={message}>{message}</span></div>}
+      </StudioDesk>
+      {picking&&<ChooseCategory config={config} current={selected} locked={treeSession?.classCode}
+        close={()=>setPicking(false)} accept={n=>chooseNode(n)}/>}
+      {samplePanel&&<MapSamples records={records} config={config} locked={treeSession?.classCode} selected={sample}
+        onClose={()=>samples(false)} onPick={i=>{
+          const item=records[i];
+          const key=classificationPathKey({class:item.Class!,kind:item.Kind,skind:item.SKind??item.Skind,skind2:item.SKind2??item.Skind2});
+          const target=config.nodes.find(n=>classificationPathKey(n.path)===key);
+          if(target){samples(false);chooseNode(target,false,i)}
+        }}/>}
+      {confirmNode&&<ConfigDialog open title="当前分类有未保存修改" onClose={()=>askNode(undefined)}>
+        <p>切换到 {nodeLabel(confirmNode)}。保留会将修改留在同一份工作稿中。</p>
+        <div className="sd-flex">
+          <button type="button" onClick={()=>askNode(undefined)}>返回继续编辑</button>
+          <button type="button" disabled={!beforeCategory.current||beforeCategory.current.base!==workingConfig||beforeCategory.current.id!==selectedId}
+            title="仅限在本次会话中打开的分类" onClick={()=>chooseNode(confirmNode,true)}>放弃本次修改</button>
+          <button type="button" className="sd-primary" onClick={keepAndOpen}>保留并切换</button>
+        </div>
+      </ConfigDialog>}
+    </>}
+
+
+
+
+
+
+
 {destination&&<div className="cm-tools" role="dialog"><strong>尚有未保存编辑</strong><button type="button" onClick={()=>void stashTab(destination)}>暂存并切换</button>
 <button type="button" onClick={()=>{queueSwitch({tab:destination,origin:activeTab,base:workingConfig});offer(undefined);setDrawer(false);setMessage('请在本区确认保存，通过后自动切页')}}>保存本区后切换</button><button type="button" onClick={()=>offer(undefined)}>留在原处</button></div>}
     {afterSave&&<div className="cm-tools" role="status">请在当前区按原规则保存，所有编辑通过后自动切至{{general:'总体规则',features:'要素设计',workflows:'工作流'}[afterSave.tab]}。<button type="button" onClick={()=>queueSwitch(undefined)}>取消切换</button></div>}
@@ -1106,8 +1281,13 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
       <button type="button" className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-slate-300" disabled={hasRegionDraft||packageBusy||!packageReport?.valid} onClick={() => void savePackageCandidate()}><Save className="h-4 w-4" />{webMessage('web.ConfigStudio.37874cb30132')}</button>
       <button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" disabled={hasRegionDraft||packageBusy} onClick={() => void discardPackageCandidate()}>{webMessage('web.ConfigStudio.8b5818b87df9')}</button>
     </section> : null}
-    {activeTab==='general'?<div className="min-h-0 flex-1 overflow-hidden p-3"><GeneralRulesEditor config={workingConfig} isolated={packageDraft} drafts={generalDrafts} onDraftsChange={setGeneralDrafts} onSave={saveGeneral} onValidate={()=>{if(packageCandidate){if(hasRegionDraft){setMessage(webMessage('web.ConfigStudio.ce45eebdf2ca'));return;}validatePackageCandidate();return;}const result=validateConfigPackage(savedConfig,records);setReport(result);setMessage(result.valid?webMessage('web.ConfigStudio.4467ca24155b'):webMessage('web.ConfigStudio.9af703dea9c6'));}}/></div>:activeTab === 'workflows' ? <div className="min-h-0 flex-1 overflow-hidden p-3"><WorkflowWorkbench key={diagnosticKey} config={workingConfig} isolated={packageDraft} initialSession={workflowSession} onSessionChange={setWorkflowSession} records={records} onChange={saveWorkflowPackage} onDelete={deleteWorkflow} onDraftStateChange={setWorkflowHasDraft} /></div> : <div className="cm-workspace-grid">{displayNode && !editorExpanded ? <section className="cm-validator-pane flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white p-3"><div className="mb-2 flex shrink-0 flex-wrap items-start justify-between gap-2"><strong>{webMessage('web.ConfigStudio.d37575eb9a49')}</strong>{modern&&<div className="cm-steps">{(['原','稿','正式'] as const).map((v,i)=><button key={v} type="button" aria-pressed={v===compare} onClick={()=>{try{if(v==='正式'){const b=checkpoint().baselineConfig;if(!b)throw Error('当前工作区没有正式原件');chooseSource(b)}view(v)}catch(err){setMessage(String(err))}}}>{['原稿','当前试稿','正式基线'][i]}</button>)}<button type="button" disabled={hasRegionDraft||packageDraft} onClick={()=>void keepOriginal(true).catch(err=>setMessage(String(err)))}>更新原稿</button></div>}<PreviewNameSelector />{activeScenario ? <HelpLabel context="ConfigStudio" className="grid min-w-0 flex-1 basis-40 gap-1 text-xs">{webMessage('web.ConfigStudio.d2ad768ba081')}<select className="w-full max-w-full rounded border px-2 py-1" value={activeScenario} onChange={(event) => setScenario(event.target.value)}>{compatibleScenarios.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></HelpLabel> : null}</div>{selected && activeScenario ? <div className="cm-preview-frame min-w-0"><ConnectedConfigRuntimePreview key={compare} config={displayConfig} node={displayNode} scenario={activeScenario} onRuntimeError={(error) => setMessage(webMessage('web.ConfigStudio.695fe2f01087',{value0:String(error.message)}))} /></div> : <div className="flex h-full min-h-[300px] items-center justify-center rounded border border-dashed p-6 text-sm text-slate-500">{webMessage('web.ConfigStudio.255bd3e8a5df')}</div>}</section> : null}
-      <section className={`cm-authoring-pane min-h-0 overflow-y-auto rounded-xl border bg-white p-4 ${editorExpanded ? 'col-span-full' : ''}`}><div className="mb-3 rounded border bg-slate-50 p-2 text-xs text-slate-700">{message}</div>{workingConfig.contractRevision>=19?<LazyDetails className="cm-panel space-y-2" data-fold-key="feature-global-settings">
+    {activeTab==='general'?<div className="min-h-0 flex-1 overflow-hidden p-3"><GeneralRulesEditor config={workingConfig} isolated={packageDraft} drafts={generalDrafts} onDraftsChange={generalChange} onSave={saveGeneral} onValidate={()=>{if(packageCandidate){if(hasRegionDraft){setMessage(webMessage('web.ConfigStudio.ce45eebdf2ca'));return;}validatePackageCandidate();return;}const result=validateConfigPackage(savedConfig,records);setReport(result);setMessage(result.valid?webMessage('web.ConfigStudio.4467ca24155b'):webMessage('web.ConfigStudio.9af703dea9c6'));}}/></div>:activeTab === 'workflows' ? <div className="min-h-0 flex-1 overflow-hidden p-3"><WorkflowWorkbench key={diagnosticKey} config={workingConfig} isolated={packageDraft} initialSession={workflowSession} onSessionChange={flowChange} records={records} onChange={saveWorkflowPackage} onDelete={deleteWorkflow} onDraftStateChange={setWorkflowHasDraft} /></div> : <div className="cm-workspace-grid">{displayNode && !editorExpanded ? <section className="cm-validator-pane flex min-w-0 flex-col overflow-hidden rounded-xl border bg-white p-3"><div className="sd-preview-tools mb-2 flex shrink-0 flex-wrap items-start justify-between gap-2"><strong>{webMessage('web.ConfigStudio.d37575eb9a49')}</strong>{modern&&<div className="cm-steps">{(['原','稿','正式'] as const).map((v,i)=><button key={v} type="button" aria-pressed={v===compare} onClick={()=>{try{if(v==='正式'){const b=checkpoint().baselineConfig;if(!b)throw Error('当前工作区没有正式原件');chooseSource(b)}view(v)}catch(err){setMessage(String(err))}}}>{['原稿','当前试稿','正式基线'][i]}</button>)}<button type="button" disabled={hasRegionDraft||packageDraft} onClick={()=>void keepOriginal(true).catch(err=>setMessage(String(err)))}>更新原稿</button><button type="button" onClick={()=>samples(true)}>地图选样</button><button type="button" aria-pressed={simpleGround} onClick={()=>grid(!simpleGround)}>网格底图</button></div>}<div className="sd-options-hidden">{example?<div className="sd-flex sd-mounted"><span>选样 · {example.world} · {String(example.label)}</span>
+        <button type="button" onClick={()=>setSample(undefined)}>切回模拟样例</button></div>:<><PreviewNameSelector />{activeScenario ? <HelpLabel context="ConfigStudio" className="grid min-w-0 flex-1 basis-40 gap-1 text-xs">{webMessage('web.ConfigStudio.d2ad768ba081')}<select className="w-full max-w-full rounded border px-2 py-1" value={activeScenario} onChange={(event) => setScenario(event.target.value)}>{compatibleScenarios.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></HelpLabel> : null}</>}</div></div>{selected && activeScenario ? <div className="cm-preview-frame min-w-0">{
+        example&&displayNode?<ConfigRuntimePreview grid={simpleGround} key={compare} config={displayConfig} node={displayNode} scenario={activeScenario}
+          position={example} fixture={example.fixture} onRuntimeError={error=>setMessage(error.message)}/>:
+        <ConnectedConfigRuntimePreview grid={modern&&simpleGround} key={compare} config={displayConfig} node={displayNode} scenario={activeScenario} onRuntimeError={(error) => setMessage(webMessage('web.ConfigStudio.695fe2f01087',{value0:String(error.message)}))} />}</div> : <div className="flex h-full min-h-[300px] items-center justify-center rounded border border-dashed p-6 text-sm text-slate-500">{webMessage('web.ConfigStudio.255bd3e8a5df')}</div>}</section> : null}
+      <section className={`cm-authoring-pane min-h-0 overflow-y-auto rounded-xl border bg-white p-4 ${editorExpanded ? 'col-span-full' : ''}`}><div className="sd-page-status mb-3 rounded border bg-slate-50 p-2 text-xs text-slate-700">{message}</div>{modern&&task&&<button type="button" className="sd-back" onClick={()=>side(undefined)}>返回编辑区</button>}
+      <div className={modern?"sd-globals":"contents"}>{workingConfig.contractRevision>=19?<LazyDetails className="cm-panel space-y-2" data-fold-key="feature-global-settings">
         <summary className="cursor-pointer font-semibold">{webMessage('web.ConfigStudio.6590a176e3b9')}{lookupHasDraft||engineHasDraft?<span className="ml-2 text-xs font-normal text-amber-800">{webMessage('web.ConfigStudio.9cf8410a9f85')}</span>:null}</summary>
         <LookupTablesWorkspace config={workingConfig} isolated={packageDraft} draft={lookupDraft} onDraftChange={setLookupDraft} onSave={saveLookupTables} disabled={featureHasDraft||engineHasDraft} records={records} onLocate={locateDiagnostic}/>{([['renderTemplates',webMessage('web.ConfigStudio.250320f62837')],['densityGroups',webMessage('web.ConfigStudio.c68640697b34')],['common',webMessage('web.ConfigStudio.18a9d61deeb3')],['interactionBaselines',webMessage('web.ConfigStudio.afc7dae88a6f')]] as const).map(([section,title])=>(
           <EngineSettingsWorkspace key={section} section={section} title={title} config={workingConfig}
@@ -1131,12 +1311,22 @@ export function ConfigStudio({ onClose, mountedRecords, initialTab }: { onClose:
         {([['common',webMessage('web.ConfigStudio.18a9d61deeb3')],['interactionBaselines',webMessage('web.ConfigStudio.afc7dae88a6f')]] as const).map(([section,title])=><button type="button" key={section} className="rounded border px-2" disabled={engineDraft.recovered?.includes(section)} onClick={()=>{try{if(workingConfig.engine)setEngineDraft(splitLegacyEngineDraft(workingConfig.engine,engineDraft,section));}catch(error){setMessage(String(error));}}}>{webMessage('web.ConfigStudio.2f4d77182076')}{title}</button>)}
         <button type="button" className="rounded border px-2" onClick={()=>{if(window.confirm(webMessage('web.ConfigStudio.1cd66de52739')))setEngineDraft(null);}}>{webMessage('web.ConfigStudio.f2ab9fa76581')}</button>
       </div>
-    </div>:null}</LazyDetails>:<><LookupTablesWorkspace config={workingConfig} isolated={packageDraft} draft={lookupDraft} onDraftChange={setLookupDraft} onSave={saveLookupTables} disabled={featureHasDraft||engineHasDraft} records={records}/><EngineSettingsWorkspace config={workingConfig} draft={engineDraft} onDraftChange={setEngineDraft} onSave={saveEngine} disabled={featureHasDraft||lookupHasDraft} isolated={packageDraft} records={records}>{(engine,onChange)=><EngineEditor config={{...workingConfig,engine:engine??createV32EngineDefaults()}} engine={engine??createV32EngineDefaults()} onChange={onChange}/>}</EngineSettingsWorkspace></>}<fieldset disabled={lookupHasDraft||engineHasDraft}><div className={treeSession?'rounded-lg border-2 border-violet-300 p-3':''} aria-label={treeSession?webMessage('web.ConfigStudio.4fcd8baf7abe'):webMessage('web.ConfigStudio.2d47bd304fcf')}>{treeSession?<section aria-label={webMessage('web.ConfigStudio.a4ce6a668740')} className="cm-panel mt-4 space-y-2 border-2 border-violet-400 bg-violet-50"><h2 className="font-semibold">{webMessage('web.ConfigStudio.a3fa69d3899d')}{treeSession.classCode}</h2><p className="text-xs">{webMessage('web.ConfigStudio.925e6ee9a4d1')}</p><div className="flex flex-wrap gap-2"><button type="button" disabled={editing||categoryHasDraft} className="rounded border bg-white px-3 py-1" onClick={validateTree}>{webMessage('web.ConfigStudio.2aca84189bfb')}</button><button type="button" disabled={editing||categoryHasDraft||!treeReport?.valid} className="rounded bg-violet-600 px-3 py-1 text-white disabled:bg-slate-300" onClick={()=>void saveTree()}>{webMessage('web.ConfigStudio.a5116bcfc234')}</button><button type="button" className="rounded border bg-white px-3 py-1" onClick={discardTree}>{webMessage('web.ConfigStudio.db14cdad9663')}</button></div><LazyDetails><summary>{webMessage('web.ConfigStudio.23b8dba42f41')}</summary>{treeSession.changes.map((item,index)=><p key={index} className="text-xs">{item}</p>)}</LazyDetails></section>:null}
-        <section className="cm-panel"><h2 className="mb-3 font-semibold">{webMessage('web.ConfigStudio.713f0de7c77c')}</h2><CategoryPathPicker config={config} value={selected?.path??{class:''}} disabled={editing||categoryHasDraft} lockedClass={treeSession?.classCode} label={webMessage('web.ConfigStudio.182a0480aae8')} onChange={path=>{const node=config.nodes.find(item=>classificationPathKey(item.path)===classificationPathKey(path));setSelectedId(node?.nodeId??'');setEditorExpanded(!node);}}/><fieldset disabled={editing}><CategoryCreationPanel initialDraft={restoredSession?.categoryCreation} onSessionChange={setCategoryCreation} config={config} parent={selected} lockedClass={treeSession?.classCode} onDraftStateChange={setCategoryHasDraft} onCreate={(next,node)=>{setConfig(next);setDraftScope('category');setSelectedId(node.nodeId);setEditorExpanded(false);setCategoryHasDraft(false);setMessage(treeSession?webMessage('web.ConfigStudio.452b1d5c989e'):webMessage('web.ConfigStudio.a18412a3a6b6'));}}/></fieldset><CategoryFileControls config={treeSession?.staged??workingConfig} selectedId={selectedId} editing={editing||categoryHasDraft||Boolean(draftConfig)} onImport={file=>void importCategoryFile(file)}/><button type="button" disabled={!selected||hasRegionDraft||Boolean(treeSession)} className="mt-2 rounded border bg-white px-3 py-1.5 text-sm text-rose-700 disabled:text-slate-400" onClick={requestCategoryDeletion}>{webMessage('web.ConfigStudio.848b7c6bad20')}</button>{draftConfig&&!editing&&!treeSession?<section aria-label={webMessage('web.ConfigStudio.48a0b0325353')} className="cm-subsection mt-3 space-y-2"><p className="text-xs">{webMessage('web.ConfigStudio.e012d1ac49ed')}</p><div className="flex flex-wrap gap-2"><button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={validate}>{webMessage('web.ConfigStudio.0e469f630d87')}</button><button type="button" disabled={!report?.valid} className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-emerald-200" onClick={()=>void save()}>{webMessage('web.ConfigStudio.18a0252da8f2')}</button><button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={()=>void discard()}>{webMessage('web.ConfigStudio.6f1c2d349339')}</button></div></section>:null}</section>
-        {!selected ? <section className="mt-4 rounded border border-dashed p-4"><p>{webMessage('web.ConfigStudio.1182b6f0bd11')}</p><div className="mt-2 flex gap-2"><button type="button" disabled={!editing} onClick={validate}>{webMessage('web.ConfigStudio.a4847ecee259')}</button><button type="button" disabled={!editing||!report?.valid} onClick={save}>{webMessage('web.ConfigStudio.a3030bf8f16d')}</button><button type="button" disabled={!editing} onClick={discard}>{webMessage('web.ConfigStudio.70403791a994')}</button></div></section> : <div className="mt-4 space-y-4"><section className="rounded-lg border bg-slate-50 p-3"><div className="flex flex-wrap items-end gap-2"><button type="button" className="rounded border px-3 py-1.5 text-sm" onClick={readSelected}>{editing ? webMessage('web.ConfigStudio.8619edf48ad7') : webMessage('web.ConfigStudio.9eea7e137a79')}</button><button type="button" disabled={!editing} className="rounded border px-3 py-1.5 text-sm disabled:text-slate-300" onClick={validate}>{webMessage('web.ConfigStudio.c6e0be6585a6')}</button><button type="button" disabled={!editing || (treeSession?Boolean(report&&categoryDraftReport(report).issues.some(issue=>issue.severity==='error'&&issue.path.startsWith('nodes/'+selectedId)))||!report:!report?.valid)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-emerald-200" onClick={save}><Save className="h-4 w-4" />{webMessage('web.ConfigStudio.a3030bf8f16d')}</button>{!treeSession?<button type="button" disabled={!editing} className="rounded border bg-white px-3 py-1.5 text-sm disabled:text-slate-300" onClick={()=>void stageCategoryNode()}>{webMessage('web.ConfigStudio.1e2caefac4ed')}</button>:null}<button type="button" disabled={!editing} className="rounded border px-3 py-1.5 text-sm disabled:text-slate-300" onClick={discard}>{webMessage('web.ConfigStudio.70403791a994')}</button></div><div className="mt-3 cm-flex-grid gap-2"><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.4acdc9d1515f')}{selected.path.class}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.5ff823233971')}{selected.path.kind || '—'}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.702263ec0098')}{selected.path.skind || '—'}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.7f5955feab49')}{selected.path.skind2 || '—'}</span></div><div className="mt-3 flex flex-wrap items-center gap-4 rounded border bg-white p-2 text-sm"><strong>{webMessage('web.ConfigStudio.dfb27a5b0186')}</strong>{(config.contractRevision>=18?['fields','display','card','search'] as const:['fields','display','card'] as const).map((key) => <HelpLabel context="ConfigStudio" key={key}><input disabled={!editing||(config.contractRevision>=18&&key!=='fields'&&!selected.inheritDown?.fields)} type="checkbox" checked={selected.inheritDown?.[key] ?? (key!=='search')} onChange={(event) => {try{setConfig(changeNodeInheritance(config,selected.nodeId,key,event.target.checked));}catch(error){setMessage(String(error));}}} /> {key === 'fields' ? webMessage('web.ConfigStudio.49ecd0e342d6') : key === 'display' ? webMessage('web.ConfigStudio.e35e8f0b7bcb') : key==='search'?webMessage('web.ConfigStudio.b52b879cd1de'):webMessage('web.ConfigStudio.e00f1328a0e8')}</HelpLabel>)}</div></section>
-          {editing ? <>{modern&&<div className="cm-steps">{['分类标识','字段设计','显示交互与层级','搜索控制','信息卡控制'].map((title,i)=><button key={title} type="button" aria-pressed={step===i} onClick={()=>setStep(step===i?-1:i)}>{i+1}　{title}</button>)}</div>}
-{modern&&step===0&&<p>分类路径　{classificationPathKey(selected.path)}　·　{selected.nodeId}　请在上方分类树维护标识与包含关系。</p>}
-<div hidden={modern&&step!==1}><FieldEditor config={config} node={selected} onChange={(node) => setConfig((current) => updateNode(current, node.nodeId, () => node))} /></div><div hidden={modern&&step!==2}><section className="cm-panel"><h3 className="cm-panel-heading mb-2 font-semibold">{webMessage('web.ConfigStudio.f65833c6614e')}</h3><p className="mb-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.978a236e95db')}</p><HelpLabel context="ConfigStudio" className="block max-w-sm text-sm">{webMessage('web.ConfigStudio.cd470ff29096')}<select className="ml-2 rounded border px-2 py-1" value={geometry ?? ''} onChange={(event) => { const next = event.target.value as GeometryKind; updateSelected((node) => ({ ...node, geometryType: next || undefined, geometryProfiles: next ? { [next]: node.geometryProfiles[next] ?? editableGeometryProfile(next, config.contractRevision) } : {} })); }}><option value="">{webMessage('web.ConfigStudio.9093acee459f')}</option>{geometries.map((item) => <option key={item} value={item}>{geometryLabel[item]}</option>)}</select></HelpLabel>{geometry && profile ? <div className="mt-2"><GeometryEditor key={selected.nodeId+geometry} config={config} path={selected.path} geometry={geometry} profile={profile} onChange={(next) => updateSelected((node) => ({ ...node, geometryType: geometry, geometryProfiles: { ...node.geometryProfiles, [geometry]: next } }))} /></div> : <ParentGeometryPresets config={config} node={selected} onChange={(kind,next)=>updateSelected(node=>({...node,geometryProfiles:{...node.geometryProfiles,[kind]:next}}))}/>} {config.contractRevision>=18?<NodeFieldSettingsEditor section="structure" config={config} node={selected} onChange={node=>setConfig(current=>updateNode(current,node.nodeId,()=>node))}/>:null}</section></div><div hidden={modern&&step!==3}>{config.contractRevision>=10?<NodeFieldSettingsEditor section={config.contractRevision>=18?'search':undefined} config={config} node={selected} onChange={node=>setConfig(current=>updateNode(current,node.nodeId,()=>node))}/>:<fieldset disabled={Boolean(treeSession)}><ContextBindingsEditor config={config} selected={selected} onChange={setConfig} /></fieldset>}</div><div hidden={modern&&step!==4}><V3CardEditor config={config} node={selected} onChange={(node) => setConfig((current) => updateNode(current, node.nodeId, () => node))} /></div></> : <p className="rounded border border-dashed p-5 text-sm text-slate-500">{webMessage('web.ConfigStudio.710e6baffce3')}</p>}</div>}</div></fieldset></section></div>}
+    </div>:null}</LazyDetails>:<><LookupTablesWorkspace config={workingConfig} isolated={packageDraft} draft={lookupDraft} onDraftChange={setLookupDraft} onSave={saveLookupTables} disabled={featureHasDraft||engineHasDraft} records={records}/><EngineSettingsWorkspace config={workingConfig} draft={engineDraft} onDraftChange={setEngineDraft} onSave={saveEngine} disabled={featureHasDraft||lookupHasDraft} isolated={packageDraft} records={records}>{(engine,onChange)=><EngineEditor config={{...workingConfig,engine:engine??createV32EngineDefaults()}} engine={engine??createV32EngineDefaults()} onChange={onChange}/>}</EngineSettingsWorkspace></>}</div><fieldset className="sd-feature" disabled={lookupHasDraft||engineHasDraft}><div className={treeSession?'rounded-lg border-2 border-violet-300 p-3':''} aria-label={treeSession?webMessage('web.ConfigStudio.4fcd8baf7abe'):webMessage('web.ConfigStudio.2d47bd304fcf')}>{treeSession?<section aria-label={webMessage('web.ConfigStudio.a4ce6a668740')} className="cm-panel mt-4 space-y-2 border-2 border-violet-400 bg-violet-50"><h2 className="font-semibold">{webMessage('web.ConfigStudio.a3fa69d3899d')}{treeSession.classCode}</h2><p className="text-xs">{webMessage('web.ConfigStudio.925e6ee9a4d1')}</p><div className="flex flex-wrap gap-2"><button type="button" disabled={editing||categoryHasDraft} className="rounded border bg-white px-3 py-1" onClick={validateTree}>{webMessage('web.ConfigStudio.2aca84189bfb')}</button><button type="button" disabled={editing||categoryHasDraft||!treeReport?.valid} className="rounded bg-violet-600 px-3 py-1 text-white disabled:bg-slate-300" onClick={()=>void saveTree()}>{webMessage('web.ConfigStudio.a5116bcfc234')}</button><button type="button" className="rounded border bg-white px-3 py-1" onClick={discardTree}>{webMessage('web.ConfigStudio.db14cdad9663')}</button></div><LazyDetails><summary>{webMessage('web.ConfigStudio.23b8dba42f41')}</summary>{treeSession.changes.map((item,index)=><p key={index} className="text-xs">{item}</p>)}</LazyDetails></section>:null}
+        <section className="cm-panel sd-tree"><h2 className="mb-3 font-semibold">{webMessage('web.ConfigStudio.713f0de7c77c')}</h2>{!modern&&<CategoryPathPicker config={config} value={selected?.path??{class:''}} disabled={editing||categoryHasDraft} lockedClass={treeSession?.classCode} label={webMessage('web.ConfigStudio.182a0480aae8')} onChange={path=>{const node=config.nodes.find(item=>classificationPathKey(item.path)===classificationPathKey(path));setSelectedId(node?.nodeId??'');setEditorExpanded(!node);}}/>}<fieldset disabled={editing}><CategoryCreationPanel initialDraft={restoredSession?.categoryCreation} onSessionChange={setCategoryCreation} config={config} parent={selected} lockedClass={treeSession?.classCode} onDraftStateChange={setCategoryHasDraft} onCreate={(next,node)=>{setConfig(next);setDraftScope('category');setSelectedId(node.nodeId);setEditorExpanded(false);setCategoryHasDraft(false);setMessage(treeSession?webMessage('web.ConfigStudio.452b1d5c989e'):webMessage('web.ConfigStudio.a18412a3a6b6'));}}/></fieldset><CategoryFileControls config={treeSession?.staged??workingConfig} selectedId={selectedId} editing={editing||categoryHasDraft||Boolean(draftConfig)} onImport={file=>void importCategoryFile(file)}/><button type="button" disabled={!selected||hasRegionDraft||Boolean(treeSession)} className="mt-2 rounded border bg-white px-3 py-1.5 text-sm text-rose-700 disabled:text-slate-400" onClick={requestCategoryDeletion}>{webMessage('web.ConfigStudio.848b7c6bad20')}</button>{draftConfig&&!editing&&!treeSession?<section aria-label={webMessage('web.ConfigStudio.48a0b0325353')} className="cm-subsection mt-3 space-y-2"><p className="text-xs">{webMessage('web.ConfigStudio.e012d1ac49ed')}</p><div className="flex flex-wrap gap-2"><button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={validate}>{webMessage('web.ConfigStudio.0e469f630d87')}</button><button type="button" disabled={!report?.valid} className="rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-emerald-200" onClick={()=>void save()}>{webMessage('web.ConfigStudio.18a0252da8f2')}</button><button type="button" className="rounded border bg-white px-3 py-1.5 text-sm" onClick={()=>void discard()}>{webMessage('web.ConfigStudio.6f1c2d349339')}</button></div></section>:null}</section>
+        {modern&&!editing&&<section className="sd-empty">
+          <small>r{config.revision} / c{config.contractRevision}　·　{config.nodes.length} 个分类</small>
+          <h2>{selected?nodeLabel(selected):'选择要编辑的分类'}</h2>
+          <p>按名称或路径检索，也可以直接选择上级分类。试稿保存在本机工作区。</p>
+          <div className="sd-flex">
+            <button type="button" className="sd-primary" onClick={()=>{setPicking(true)}}>搜索或选择分类</button>
+            {selected&&<button type="button" onClick={()=>chooseNode(selected)}>编辑此分类</button>}
+            <button type="button" onClick={()=>samples(true)}>地图选样</button>
+          </div>
+        </section>}
+        {!selected ? <section className="sd-unselected mt-4 rounded border border-dashed p-4"><p>{webMessage('web.ConfigStudio.1182b6f0bd11')}</p><div className="mt-2 flex gap-2"><button type="button" disabled={!editing} onClick={validate}>{webMessage('web.ConfigStudio.a4847ecee259')}</button><button type="button" disabled={!editing||!report?.valid} onClick={save}>{webMessage('web.ConfigStudio.a3030bf8f16d')}</button><button type="button" disabled={!editing} onClick={discard}>{webMessage('web.ConfigStudio.70403791a994')}</button></div></section> : <div className="sd-node mt-4 space-y-4"><section hidden={modern&&(!editing||step!==0)} className="rounded-lg border bg-slate-50 p-3"><div className="flex flex-wrap items-end gap-2">{!modern&&<button type="button" className="rounded border px-3 py-1.5 text-sm" onClick={readSelected}>{editing ? webMessage('web.ConfigStudio.8619edf48ad7') : webMessage('web.ConfigStudio.9eea7e137a79')}</button>}<button type="button" disabled={!editing} className="rounded border px-3 py-1.5 text-sm disabled:text-slate-300" onClick={validate}>{webMessage('web.ConfigStudio.c6e0be6585a6')}</button><button type="button" disabled={!editing || (treeSession?Boolean(report&&categoryDraftReport(report).issues.some(issue=>issue.severity==='error'&&issue.path.startsWith('nodes/'+selectedId)))||!report:!report?.valid)} className="inline-flex items-center gap-1 rounded bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:bg-emerald-200" onClick={save}><Save className="h-4 w-4" />{webMessage('web.ConfigStudio.a3030bf8f16d')}</button>{!treeSession?<button type="button" disabled={!editing} className="rounded border bg-white px-3 py-1.5 text-sm disabled:text-slate-300" onClick={()=>void stageCategoryNode()}>{webMessage('web.ConfigStudio.1e2caefac4ed')}</button>:null}<button type="button" disabled={!editing} className="rounded border px-3 py-1.5 text-sm disabled:text-slate-300" onClick={discard}>{webMessage('web.ConfigStudio.70403791a994')}</button></div><div className="mt-3 cm-flex-grid gap-2"><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.4acdc9d1515f')}{selected.path.class}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.5ff823233971')}{selected.path.kind || '—'}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.702263ec0098')}{selected.path.skind || '—'}</span><span className="rounded border bg-white px-2 py-1 text-sm">{webMessage('web.ConfigStudio.7f5955feab49')}{selected.path.skind2 || '—'}</span></div><div className="mt-3 flex flex-wrap items-center gap-4 rounded border bg-white p-2 text-sm"><strong>{webMessage('web.ConfigStudio.dfb27a5b0186')}</strong>{(config.contractRevision>=18?['fields','display','card','search'] as const:['fields','display','card'] as const).map((key) => <HelpLabel context="ConfigStudio" key={key}><input disabled={!editing||(config.contractRevision>=18&&key!=='fields'&&!selected.inheritDown?.fields)} type="checkbox" checked={selected.inheritDown?.[key] ?? (key!=='search')} onChange={(event) => {try{setConfig(changeNodeInheritance(config,selected.nodeId,key,event.target.checked));}catch(error){setMessage(String(error));}}} /> {key === 'fields' ? webMessage('web.ConfigStudio.49ecd0e342d6') : key === 'display' ? webMessage('web.ConfigStudio.e35e8f0b7bcb') : key==='search'?webMessage('web.ConfigStudio.b52b879cd1de'):webMessage('web.ConfigStudio.e00f1328a0e8')}</HelpLabel>)}</div></section>
+          {editing ? <>{modern&&<div className="cm-steps sd-tabs">{['分类标识','字段设计','显示交互与层级','搜索控制','信息卡控制'].map((title,i)=><button key={title} type="button" aria-pressed={step===i} onClick={()=>setStep(i)}><small>{i+1}</small>{title}</button>)}</div>}
+{modern&&step===0&&<><p>分类路径　{classificationPathKey(selected.path)}　·　{selected.nodeId}　请在上方分类树维护标识与包含关系。</p><FieldEditor modern identity config={config} node={selected} onChange={node=>setConfig(current=>updateNode(current,node.nodeId,()=>node))}/></>}
+<div className="sd-fields" hidden={modern&&step!==1}><FieldEditor modern={modern} config={config} node={selected} onChange={(node) => setConfig((current) => updateNode(current, node.nodeId, () => node))} /></div><div hidden={modern&&step!==2}><section className="cm-panel"><h3 className="cm-panel-heading mb-2 font-semibold">{webMessage('web.ConfigStudio.f65833c6614e')}</h3><p className="mb-2 text-xs text-slate-500">{webMessage('web.ConfigStudio.978a236e95db')}</p><HelpLabel context="ConfigStudio" className="block max-w-sm text-sm">{webMessage('web.ConfigStudio.cd470ff29096')}<select className="ml-2 rounded border px-2 py-1" value={geometry ?? ''} onChange={(event) => { const next = event.target.value as GeometryKind; updateSelected((node) => ({ ...node, geometryType: next || undefined, geometryProfiles: next ? { [next]: node.geometryProfiles[next] ?? editableGeometryProfile(next, config.contractRevision) } : {} })); }}><option value="">{webMessage('web.ConfigStudio.9093acee459f')}</option>{geometries.map((item) => <option key={item} value={item}>{geometryLabel[item]}</option>)}</select></HelpLabel>{geometry && profile ? <div className="mt-2"><GeometryEditor key={selected.nodeId+geometry} config={config} path={selected.path} geometry={geometry} profile={profile} onChange={(next) => updateSelected((node) => ({ ...node, geometryType: geometry, geometryProfiles: { ...node.geometryProfiles, [geometry]: next } }))} /></div> : <ParentGeometryPresets config={config} node={selected} onChange={(kind,next)=>updateSelected(node=>({...node,geometryProfiles:{...node.geometryProfiles,[kind]:next}}))}/>} {config.contractRevision>=18?<NodeFieldSettingsEditor section="structure" config={config} node={selected} onChange={node=>setConfig(current=>updateNode(current,node.nodeId,()=>node))}/>:null}</section></div><div hidden={modern&&step!==3}>{config.contractRevision>=10?<NodeFieldSettingsEditor section={config.contractRevision>=18?'search':undefined} config={config} node={selected} onChange={node=>setConfig(current=>updateNode(current,node.nodeId,()=>node))}/>:<fieldset disabled={Boolean(treeSession)}><ContextBindingsEditor config={config} selected={selected} onChange={setConfig} /></fieldset>}</div><div hidden={modern&&step!==4}><V3CardEditor config={config} node={selected} onChange={(node) => setConfig((current) => updateNode(current, node.nodeId, () => node))} /></div></> : <p className="rounded border border-dashed p-5 text-sm text-slate-500">{webMessage('web.ConfigStudio.710e6baffce3')}</p>}</div>}</div></fieldset></section></div>}
     <CategoryDeletionDialog plan={deletionPlan} onClose={()=>setDeletionPlan(null)} onConfirm={confirmCategoryDeletion}/><ConfigDialog open={applicationImpact.length>0} title={webMessage('web.ConfigStudio.43019abd8f2e')} onClose={()=>finishImpact(false)}>{applicationImpact.map((message,index)=><p className="text-sm" key={index}>{message}</p>)}<button type="button" className="rounded border px-3 py-1" onClick={()=>finishImpact(false)}>{webMessage('web.ConfigStudio.fa316ddb6724')}</button><button type="button" className="ml-2 rounded bg-violet-600 px-3 py-1 text-white" aria-label={webMessage('web.ConfigStudio.485de228db72')} onClick={()=>finishImpact(true)}>{webMessage('web.ConfigStudio.60d584daa1b5')}</button></ConfigDialog><ConfigDialog open={Boolean(importConflict)} title={webMessage('web.ConfigStudio.844f0a37c640')} onClose={()=>setImportConflict(null)}>{importConflict?<><p className="text-sm">{webMessage('web.ConfigStudio.a81293b74b97')}</p>{importConflict.result.conflicts.map((item,index)=><p key={index} className="text-xs text-rose-700">{item}</p>)}<button type="button" className="rounded bg-violet-600 px-3 py-1 text-white" onClick={()=>{try{applyCategoryImport(prepareCategoryImport(config,importConflict.artifact,true));}catch(error){setMessage(String(error));}}}>{importConflict.result.conflicts.some(s=>s.includes('套件同 ID'))?'解决冲突并另存套件':webMessage('web.ConfigStudio.7bbe72338d4d')}</button>
 {importConflict.result.conflicts.some(s=>s.includes('套件同 ID'))&&<button type="button" onClick={()=>{try{applyCategoryImport(prepareCategoryImport(config,importConflict.artifact,true,'local'))}catch(error){setMessage(String(error))}}}>按本地套件重算并解决冲突</button>}<button type="button" className="ml-2 rounded border px-3 py-1" onClick={()=>setImportConflict(null)}>{webMessage('web.ConfigStudio.26bff7125c63')}</button></>:null}</ConfigDialog><MigrationNotices visibility={migrationVisibility} onVisibilityChange={setMigrationVisibility} value={workspace.migration} onReport={report=>setMigrationAttachment({...workspace.migration,report})} onLocate={path=>{if(hasRegionDraft){setMessage(webMessage('web.ConfigStudio.5c1ed352cb53'));return;}const id=/nodes\/([^/]+)/.exec(path)?.[1];if(id){setSelectedId(id);setDraftConfig(clone(workingConfig));setDraftScope('category');setEditing(true);setActiveTab('features');setEditorExpanded(true);requestAnimationFrame(()=>requestAnimationFrame(()=>revealStudioSetting(path)));}else setMessage(path);}}/><Report onLocate={locateDiagnostic} config={config} records={records} report={packageReport??report} onConfirm={hasRegionDraft?undefined:paths=>{const next=confirmPrefillCopies(config,resolveEffectiveFields,paths);if(packageCandidate)stageCandidate(next,"预填副本确认");else beginCandidate(next,"editing");}} /></main></RuntimePreviewProvider></StudioMode.Provider>;
 }

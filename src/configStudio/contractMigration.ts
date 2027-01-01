@@ -1,5 +1,5 @@
-import {journeyDefaults} from '../core/foundation/navigationTypes';
-import {planMigration} from '../core/configuration/migration';
+import {journeyPolicyDefaults as journeyDefaults} from '#cairn/navigation';
+import {planMigration} from '#cairn/configuration';
 import {migrateC25Text} from './c25Migration';
 import {CONTRACT_CAPABILITIES,isNativeConfigRevision} from './contract';
 import {defaultHalo} from './halo';

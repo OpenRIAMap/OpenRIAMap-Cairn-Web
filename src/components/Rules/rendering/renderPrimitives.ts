@@ -7,7 +7,7 @@ import type { LabelDeclutterConfig } from '@/components/Rules/rendering/labelLay
 import type { LabelPlacement, LabelStyleKey } from '@/components/Rules/rendering/labelStyles';
 import type { LabelClickPlan } from '@/components/Rules/rendering/labelClickInteraction';
 import type { FeatureDisplayRuleDraft } from '@/components/Rules/rendering/display/displayTypes';
-import type { MultipartGeometry } from '@/core/geometry/multipartGeometry';
+import type {MultipartGeometry} from '#cairn/foundation';
 
 // Re-export shared helpers for backward compatibility.
 export {

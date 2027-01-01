@@ -25,3 +25,17 @@ export function chooseDisplaySource(mode:View['mode'],permitted:boolean,expected
   available?:{signature:string;complete:boolean}){
   return mode==='browse'&&permitted&&!!expected&&available?.signature===expected&&available.complete?'plan':'native';
 }
+
+// Portable operations and host-facing types used by the existing specialist views.
+export {getDisplayPlanSortKey} from './displayPriority';
+export {DISPLAY_PROFILES} from './displayProfiles';
+export {
+  type LabelDensityReduceStep, DEFAULT_LABEL_DENSITY_REDUCE_ORDER,
+} from '../../../src/core/display/labelDensity';
+export {
+  labelScreenOffset, type LabelPlacement, iconBoundsAtAnchor, visiblePointIconBox,
+  type SymbolCollisionBounds, symbolRect, symbolLayoutBounds, unionScreenRects,
+  labelPlacementTransform, POINT_NEIGHBOR_MODEL, pointNeighborOrder,
+} from '../../../src/core/display/labelPlacement';
+export {LabelPlacementCache} from '../../../src/core/display/labelPlacementCache';
+export {formatMapLabelText, displayCharacters} from '../../../src/core/display/labelTextFormat';

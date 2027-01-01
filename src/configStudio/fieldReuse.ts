@@ -84,4 +84,4 @@ export function fieldImportErrors(config: ConfigPackageV3, workflow: WorkflowDef
   try { requiredConditions(field,workflow); } catch(error) { errors.push(error instanceof Error ? error.message : '必填依赖无法转换。'); }
   return errors;
 }
-export {storedOptionValue} from '../core/workflow/workflowValues';
+export {storedOptionValue} from '#cairn/workflow';

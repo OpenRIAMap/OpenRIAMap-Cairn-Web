@@ -3,7 +3,11 @@ import {offlineWorld} from '../../../offline/context';
 import { getApplicationDefinition, applicationWorld } from '@/core/project/applicationRuntime';
 import type {ApplicationSettings, ApplicationSourceSettings} from '@/core/project/applicationTypes';
 import { defaultSourceSettings, expandWorldTemplate, resourceGroupForWorld } from '@/core/project/applicationResources';
-import { createBrowserDataSourceSelectionStorage, createDataSourceSelectionController, parseDataSourceSelectionConfig, type DataSourceSelectionController, type DataSourceSelectionPolicy } from '@/core/dataSourceSelection';
+import {createBrowserDataSourceSelectionStorage} from '@/core/dataSourceSelection/browserStorage';
+import {
+  createDataSourceSelectionController, parseDataSourceSelectionConfig,
+  type DataSourceSelectionController, type DataSourceSelectionPolicy,
+} from '#cairn/dataSourceSelection';
 import { getOpenRIAMapFormalDataSourceRuntimeConfig } from '@/core/project/openriamapRiaEnvironment';
 import { buildRawCompatibleUrlFromParts, getCurrentSourceLinkMode } from './sourceLinkModes';
 import { FORMAL_OBJECT_ADAPTER_VERSION, type FormalObjectLayout } from './formalObjectAccess';

@@ -1,5 +1,9 @@
 # 快速开始与版本确认
 
+[导入与协作](local-import.md) · 完整模式或空闲快捷模式打开导入，接收与启动分别确认。第二份材料可替换或按对象核对后带回首稿。
+
+内嵌版先在顶栏暂存，跨页可用侧栏恢复。存在冲突时下载对照，不覆盖原工作稿。单区撤销历史只在会话内使用。 [内嵌工作台操作与恢复](embedded-studio.md)。
+
 [返回总目录](README.md)
 
 本维护手册 v1.5 对应 2026-12-16 文档核对。普通作者先读[两梯度使用手册](contributor-guide/README.md)，按[要素设计](contributor-guide/02-feature-design.md)或[工作流设计](contributor-guide/03-workflow-design.md)操作；查具体参数用[完整参考](contributor-guide/reference/README.md)。

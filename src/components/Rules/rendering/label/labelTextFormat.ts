@@ -1,1 +1,1 @@
-export * from '../../../../core/display/labelTextFormat';
+export {displayCharacters, formatMapLabelText} from '#cairn/display';

@@ -3,7 +3,7 @@ import type { V3WorkflowRunResult } from './workflowKernel';
 import { activeOutputIds } from './workflowDrawing';
 import { normalizeV3WorldId, validateV3WorkflowRecords } from './workflowKernel';
 import {omitOptionalFieldValues} from './optionalFieldValues';
-import { readMultipartGeometry, validateMultipartGeometry } from '../core/geometry/multipartGeometry';
+import {readMultipartGeometry, validateMultipartGeometry} from '#cairn/data';
 
 /** Prepare the complete batch before the map mutates any layer. */
 export function prepareNativeWorkflowCommit(config: ConfigPackageV3, workflow: WorkflowDefinition, outputs: V3WorkflowRunResult, world: string, slots = outputs.executionSlots) {

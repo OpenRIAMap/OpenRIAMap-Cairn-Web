@@ -1,5 +1,5 @@
-import {safeInteger} from '../../core/foundation/values';
-import type {WorldPoint} from '../../core/foundation/geometry';
+import {safeInteger} from '#cairn/foundation';
+import type {WorldPoint} from '#cairn/foundation';
 
 /** RIA capture adapter. Only integer cell input goes through this conversion. */
 export function blockCentre(x:number, z:number): WorldPoint {

@@ -1,1 +1,1 @@
-export * from '../navigation/navigationGeometry';
+export {readNavigationGeometry} from '#cairn/navigation';

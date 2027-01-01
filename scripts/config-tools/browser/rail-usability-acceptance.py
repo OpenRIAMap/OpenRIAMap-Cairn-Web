@@ -3,7 +3,7 @@ import json,time,pathlib
 from rail_usability_driver import Driver,APP,OUT,ENGINE
 b=Driver();checks=[]
 def click(text):
- target="[...document.querySelectorAll('button')].find(e=>(e.textContent.trim()==="+json.dumps(text)+"||e.title==="+json.dumps(text)+"||e.getAttribute('aria-label')==="+json.dumps(text)+")&&!e.disabled&&e.getBoundingClientRect().height)"
+ target="[...document.querySelectorAll('button,summary')].find(e=>(e.textContent.trim()==="+json.dumps(text)+"||e.title==="+json.dumps(text)+"||e.getAttribute('aria-label')==="+json.dumps(text)+")&&!e.disabled&&e.getBoundingClientRect().height)"
  b.wait('Boolean('+target+')',15);b.evaluate('('+target+').click()');time.sleep(.08)
 def input_value(selector,value):
  b.evaluate("(()=>{const e=document.querySelector("+json.dumps(selector)+");if(!e)throw Error('Missing input');const p=e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+json.dumps(value)+");e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));})()");time.sleep(.08)
@@ -90,12 +90,12 @@ try:
  checks.append('desktop/mobile real JSON panels: declared nested cache, export locked during cache mode/error, raw text restored exactly, full precision and source immutability')
  b.navigate(APP+'/scripts/config-tools/workflow-acceptance.html?edit=1&subject=1');b.wait('Boolean(window.workflowAcceptance?.measurement)')
  b.evaluate('(()=>{window.confirm=()=>true;window.alert=message=>{throw Error(message)};})()')
- click('测绘');click('开始测绘(完整)');click('导入数据')
+ click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素')
  root=pathlib.Path(__file__).resolve().parents[3]
  fixture=next(c['expectedRecord'] for c in json.loads((root/'scripts/config-tools/fixtures/v1-workflow-output-parity.json').read_text(encoding='utf-8'))['cases'] if c['schemaKey']=='bud_building')
  fixture['ID']='USABILITY_FOCUS';fixture['CoordG']=[[[[0,-64,0],[100,-64,0],[100,-64,100],[0,-64,100]],[[20,-64,20],[30,-64,20],[30,-64,30]]],[[[900,-64,900],[1000,-64,900],[1000,-64,1000],[900,-64,1000]]]]
  b.evaluate("(()=>{const e=document.querySelector('textarea[placeholder^=\"批量 JSON\"]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,"+json.dumps(json.dumps([fixture]))+");e.dispatchEvent(new Event('input',{bubbles:true}));})()")
- click('导入');b.wait('workflowAcceptance.measurement.getCommittedFeatures().length===1')
+ click('预览文本');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');b.evaluate('document.querySelector(".cm-import footer button").click()');b.wait('!document.querySelector(".cm-import")');b.wait('workflowAcceptance.measurement.getCommittedFeatures().length===1')
  baseline=b.evaluate('workflowAcceptance.measurement.getCommittedFeatures()[0]')
  zoom=b.evaluate('workflowAcceptance.map.getZoom()')
  b.evaluate("(()=>{workflowAcceptance.map.setView([0,0],"+str(zoom)+",{animate:false});return true;})()")

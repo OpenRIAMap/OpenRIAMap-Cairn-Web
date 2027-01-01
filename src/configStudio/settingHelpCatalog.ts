@@ -477,6 +477,16 @@ const contexts:Record<string,string>={
 };
 export function resolveSettingHelp(title:string,context:string):HelpResolution {
   const normalized=title.replace(/\s+/g,' ').trim(),key=`${context}/${normalized}`;
+  if(key==='StudioDesk/检索分类')return {key,text:webMessage({zh:'按路径、名称或标识筛选。选中一项后会回到对应分类层级。',en:'Search by path, name or ID. Choose a match to return to its level.'}),kind:'exact'};
+  if(key==='FieldDeck/字段列表行数')return {key,text:webMessage({zh:'只调整当前组的可见行数。收起或展开都保留已填字段。',en:'Change the number of visible field rows without altering values.'}),kind:'exact'};
+  if(key==='FieldDeck/筛选当前组字段')return {key,text:webMessage({zh:'按名称或路径查找字段。清空筛选即可查看当前组全部字段。',en:'Find fields by name or path. Clear to show the whole group.'}),kind:'exact'};
+  if(key==='MapSamples/选样世界')return {key,text:webMessage({zh:'切换世界会清空当前选样并还原视野，试填结果不会发布。',en:'Changing worlds clears the sample and resets the view. Trial data stays local.'}),kind:'exact'};
+  if(key==='MapSamples/筛选地图要素')return {key,text:webMessage({zh:'在当前世界中按名称、编号或分类缩小选样范围。',en:'Filter sample features by name, ID or category in this world.'}),kind:'exact'};
+  if(key==='WorkflowDesk/试填页面')return {key,text:webMessage({zh:'仅为检查当前页选择起点。从头试填仍按整个工作流运行。',en:'Choose the page to inspect. Start over to try the entire workflow.'}),kind:'exact'};
+  if(key==='WorkflowLayoutEditor/筛选控件定义')return {key,text:webMessage({zh:'按名称、槽位或标识查找控件。筛选不会更改当前页面的顺序。',en:'Find controls by name, slot or ID without reordering the page.'}),kind:'exact'};
+  if(key.startsWith('WorkflowLayoutEditor/移动 '))return {key,text:webMessage({zh:'将控件或分组移到目标末尾。分组不能再放入另一个分组。',en:'Move the item to the end of the destination. Groups cannot be nested.'}),kind:'exact'};
+  if(key.startsWith('ApplicationWorldsEditor/移动到位置 '))return {key,text:webMessage({zh:'把当前世界移到指定序号。排序不会切换默认世界。',en:'Move the world to a position without changing the default world.'}),kind:'exact'};
+  if(key.startsWith('WorkflowWorldAssignment/'))return {key,text:webMessage({zh:'勾选后将本工作流加入该世界的入口列表。取消勾选只移除该入口。',en:'Show this workflow in the world. Clear to remove this entry only.'}),kind:'exact'};
   if(key==='ConfigStudio/检索分类')return {key,text:webMessage('web.studio.help.filter'),kind:'exact'};
   if(key==='ConfigStudio/定位分类')return {key,text:webMessage('web.studio.help.select'),kind:'exact'};
   if(key==='CategoryFileControls/仅导出效果副本')return {key,text:webMessage('web.studio.help.copy'),kind:'exact'};

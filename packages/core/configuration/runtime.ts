@@ -3,8 +3,8 @@ import {createProjectLifetime,CONTEXT_API_VERSION,type ProjectInput,type Context
 import type {ConfigPackageV3} from '../../../src/core/foundation/types';
 import type {ContextBinding} from '../foundation/binding';
 import {diagnostic,type Result,type Diagnostic} from '../../../src/core/foundation/diagnostics';
-import {record,copy,decodeConfiguration,digest,freeze,readJson,identifier,type Base} from './material';
-import {registry,operations,operationParts,type Registration,type Selection,type ModuleKey} from './modules';
+import {record,copy,decodeConfiguration,digest,freeze,readJson,identifier,keys,owns,type Base} from './material';
+import {registry,operations,operationParts,type Registration,type Selection,type ModuleKey,type ReturnKind} from './modules';
 import {dependencies} from './dependencies';
 import {inspectCandidate,type Scope,type Candidate,type Checks,type Evidence,type Report} from './inspection';
 import {compose,type Decisions,type Patch,type PatchPolicy} from './patches';
@@ -27,6 +27,63 @@ const controls=['configuration.prepare','configuration.activate','validation.ins
 const localKeys=['context','settings','configuration','validation'] as const;
 const apiRange={minInclusive:CONTEXT_API_VERSION,maxExclusive:'2.0.0'};
 
+// Exchange is a data boundary, not a generic serializer for live instances.
+// Reject getters, sparse arrays and lossy conversions without invoking toJSON.
+function portable(value:unknown,seen=new Set<object>()):boolean{
+  if(value===null||typeof value==='boolean'||typeof value==='string')return true;
+  if(typeof value==='number')return Number.isFinite(value)&&!Object.is(value,-0);
+  if(typeof value!=='object'||seen.has(value))return false;
+  const array=Array.isArray(value);
+  if(!array&&Object.getPrototypeOf(value)!==Object.prototype&&Object.getPrototypeOf(value)!==null)return false;
+  if(Object.getOwnPropertyDescriptor(value,'format')?.value==='context.binding/1')return false;
+  const names=Object.keys(value);
+  if(array&&(names.length!==value.length||names.some((name,i)=>name!==String(i))))return false;
+  if(Reflect.ownKeys(value).length!==names.length+(array?1:0))return false;
+  seen.add(value);
+  for(const name of names){
+    const field=Object.getOwnPropertyDescriptor(value,name);
+    if(!field||!('value' in field)||!portable(field.value,seen))return false;
+  }
+  seen.delete(value);return true;
+}
+function validDiagnostic(d:unknown){
+  return record(d)&&keys(d,['code','severity','path','recoverability'],
+    ['source','objectId','expected','actual','dependencyChain','messageKey','params','upstream'])&&
+    identifier(d.code)&&typeof d.path==='string'&&/^(?:\/(?:[^~/]|~[01])*)*$/.test(d.path)&&
+    identifier(d.severity)&&['error','warning','info'].includes(d.severity)&&
+    identifier(d.recoverability)&&['supply','rebind','retryRead','review','none','observe'].includes(d.recoverability)&&
+    ['source','objectId','messageKey'].every(k=>!owns(d,k)||identifier(d[k]))&&
+    ['params','upstream'].every(k=>!owns(d,k)||record(d[k]))&&
+    (!owns(d,'dependencyChain')||Array.isArray(d.dependencyChain)&&d.dependencyChain.every(identifier));
+}
+function operationResult(r:unknown,name:string,refs:string[]):r is Result<unknown>{
+  if(!record(r)||!keys(r,['format','requestId','status','scope','diagnostics','allowedOperations'],
+    ['value','missing','operationRef'])||r.format!=='operation.result/1'||!identifier(r.requestId)||
+    !record(r.scope)||!keys(r.scope,['module','operation','contextRef'],['worldId','viewRef'])||
+    !identifier(r.scope.contextRef)||!refs.includes(r.scope.contextRef)||
+    !Array.isArray(r.diagnostics)||!r.diagnostics.every(validDiagnostic)||
+    !Array.isArray(r.allowedOperations)||!r.allowedOperations.every(identifier)||
+    new Set(r.allowedOperations).size!==r.allowedOperations.length)return false;
+  const [module,op]=operationParts(name),scope=r.scope;
+  if(scope.module!==module||scope.operation!==op||['worldId','viewRef'].some(k=>owns(scope,k)&&!identifier(scope[k])))return false;
+  const ok=r.status==='ok'||r.status==='limited';
+  if(!identifier(r.status)||!['ok','limited','pending','missing','unavailable','cancelled'].includes(r.status)||
+    (r.status!=='ok'&&!r.diagnostics.length)||(!ok&&r.allowedOperations.length)||
+    ok!==owns(r,'value')||r.value===null||owns(r,'operationRef')!==(r.status==='pending')||
+    (r.status==='pending'&&!identifier(r.operationRef)))return false;
+  return owns(r,'missing')?r.status!=='ok'&&Array.isArray(r.missing)&&!!r.missing.length&&r.missing.every(identifier):r.status!=='missing';
+}
+function future(v:unknown):v is PromiseLike<unknown>{
+  return (record(v)||typeof v==='function')&&typeof Reflect.get(v,'then')==='function';
+}
+function local(value:unknown){
+  if(future(value)){
+    void Promise.resolve(value).catch(()=>undefined);
+    throw Error('ASYNC_HANDLER_INVALID');
+  }
+  return value;
+}
+
 /** Each runtime owns its candidates and proof tokens. A serialized report cannot authorize activation. */
 export function createConfigurationRuntime(input:ProjectInput,host:Host){
   const project=freeze(copy(input));
@@ -39,17 +96,29 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
   const reports=new WeakMap<Report,Candidate>();
   const listeners=new Set<Listener>();
   const token=()=>context.instanceId+'/'+context.generation+'/'+ ++serial;
-  function result<T>(name:string,fn:()=>T,signal?:Signal):Result<T>{
-    const [module,operation]=operationParts(name);
-    const receipt={format:'operation.result/1' as const,requestId:token(),
-      scope:{module,operation,contextRef:active?.binding.contextRef??context.instanceId},
+  const request=()=>({requestId:token(),contextRef:active?.binding.contextRef??context.instanceId});
+  function result<T>(name:string,fn:()=>T,signal?:Signal,identity=request()):Result<T>{
+    let module:ModuleKey='context',operation='invoke',known=false;
+    try{[module,operation]=operationParts(name);known=true;}catch{/* Unsupported names are recorded as dispatch failures. */}
+    const receipt={format:'operation.result/1' as const,requestId:identity.requestId,
+      scope:{module,operation,contextRef:identity.contextRef},
       diagnostics:[] as Diagnostic[],allowedOperations:[] as string[]};
-    if(signal?.aborted)return {...receipt,status:'cancelled'};
+    const cancel=()=>({...receipt,status:'cancelled' as const,diagnostics:[diagnostic('CANCELLED','','none')]});
+    if(signal?.aborted)return cancel();
+    const stamp=epoch,before=context;
+    const check=!!signal||name==='validation.inspect'||name==='configuration.prepare';
     try{
       if(closed)throw Error('CONTEXT_DISPOSED');
+      if(!known)throw Error('OPERATION_UNKNOWN');
       const value=fn();
+      if(check&&name!=='configuration.activate'){
+        if(signal?.aborted)return cancel();
+        if(closed)throw Error('CONTEXT_DISPOSED');
+        if(epoch!==stamp||context!==before)throw Error('STALE_GENERATION');
+      }
       return {...receipt,status:'ok',value};
     }catch(error){
+      if(signal?.aborted)return cancel();
       const code=error instanceof Error&&/^[A-Z][A-Z_0-9]+$/.test(error.message)?error.message:'MATERIAL_INVALID';
       return {...receipt,status:'unavailable',diagnostics:[diagnostic(code,'','review')]};
     }
@@ -58,14 +127,19 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
     const manifest={format:'module/1' as const,key,implementationId:'core.'+key,implementationVersion:CONTEXT_API_VERSION,
       apiRange,requires:key==='context'?[]:[{key:(key==='validation'?'configuration':'context') as ModuleKey,
         apiRange,operations:[key==='validation'?'prepare':'describeCapabilities']}],optional:[],supportedOperations:[...operations[key]]};
-    return {manifest,handlers:Object.fromEntries(operations[key].map(op=>[op,(args:unknown)=>builtin(key,op,args)]))};
+    const returns:Record<string,ReturnKind>={};
+    for(const op of operations[key])returns[op]=key==='configuration'&&op==='prepare'?'asyncResult':'result';
+    return {manifest,returns,handlers:Object.fromEntries(operations[key].map(op=>[op,(args:unknown)=>builtin(key,op,args)]))};
   });
   const resolve=registry([...builtins,...host.registrations??[]]);
   // Replacement hooks are confined to their declared operation. Even an explicitly
   // selected host cannot turn a copied Candidate/Report into an activation token.
   function replacement(plan:Plan,key:ModuleKey,op:string){
     const entry=plan.selected.get(key);
-    return entry&&entry.manifest.implementationId!=='core.'+key ? entry.handlers[op] : undefined;
+    if(!entry||entry.manifest.implementationId==='core.'+key||!entry.handlers[op])return;
+    // Validation and transformation hooks are synchronous. They do not own the receipt.
+    if(entry.returns?.[op]&&entry.returns[op]!=='value')throw Error('IMPLEMENTATION_INVALID');
+    return (input:unknown)=>local(entry.handlers[op](input));
   }
   function builtin(key:ModuleKey,op:string,args:unknown):unknown{
     const instance=key==='context'?context:api;
@@ -93,8 +167,8 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
     plans.set(candidate,{epoch,plan});
     return candidate;
   }
-  function preview(fn:()=>Candidate,signal?:Signal):Result<Candidate>{
-    const r=result('configuration.prepare',fn,signal);
+  function preview(fn:()=>Candidate,signal?:Signal,identity=request()):Result<Candidate>{
+    const r=result('configuration.prepare',fn,signal,identity);
     if(r.status==='ok'){
       r.diagnostics=[...r.value.problems];
       if(r.value.conflicts.length)r.diagnostics.push(diagnostic('PATCH_CONFLICT','/patches','review'));
@@ -105,9 +179,9 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
   }
   async function prepare(raw:Base,packages:(Patch|string)[]=[],choice:Selection={operations:[...project.selection]},
     decisions:Decisions={},signal?:Signal):Promise<Result<Candidate>>{
-    const before=context,stamp=epoch;
+    const before=context,stamp=epoch,identity=request();
     try{
-      if(signal?.aborted||closed)return preview(()=>{throw Error('CONTEXT_DISPOSED');},signal);
+      if(signal?.aborted||closed)return preview(()=>{throw Error('CONTEXT_DISPOSED');},signal,identity);
       const base=freeze(copy(raw)),selection=freeze(copy(choice)),choices=freeze(copy(decisions));
       const patches=freeze(packages.map(p=>typeof p==='string'?readJson(p) as Patch:copy(p)));
       const plan=planFor(selection);
@@ -121,15 +195,15 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       const combined=compose(original,base.configSha256,patches,choices,host,versions);
       if(customize){
         const custom=customize({base,patches,selection,decisions:choices,effective:freeze(combined.effective)});
-        if(!custom||typeof custom!=='object')throw Error('IMPLEMENTATION_INVALID');
+        if(!record(custom)||!portable(custom))throw Error('IMPLEMENTATION_INVALID');
         combined.effective=decodeConfiguration(JSON.stringify(custom),base);
       }
       const hash=combined.effective===original?base.configSha256:await host.sha256(JSON.stringify(combined.effective));
       return preview(()=>{
         if(before!==context||epoch!==stamp)throw Error('STALE_GENERATION');
         return make(base,patches,selection,{...choices,basis:combined.basis??{}},original,plan,combined,hash);
-      },signal);
-    }catch(error){return preview(()=>{throw error;},signal);}
+      },signal,identity);
+    }catch(error){return preview(()=>{throw error;},signal,identity);}
   }
   /** Existing Web worker path. A verified ref cannot be patched or used as a partial receipt. */
   function prepareVerified(raw:Base,signal?:Signal){
@@ -155,7 +229,7 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       const extension=plan.diagnostics.length?undefined:replacement(plan,'validation','inspect');
       const checks=extension?{...host,check:(config:ConfigPackageV3,selected:Scope)=>{
         const extra=extension({candidate,scope:freeze(selected),evidence:freeze(copy(evidence))});
-        if(!Array.isArray(extra)||extra.some(d=>!identifier(d.code)||!['error','warning','info'].includes(d.severity)))
+        if(!Array.isArray(extra)||!portable(extra)||!extra.every(validDiagnostic))
           throw Error('IMPLEMENTATION_INVALID');
         return [...host.check?.(config,selected)??[],...copy(extra) as Diagnostic[]];
       }}:host;
@@ -165,7 +239,11 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
     },signal);
     if(r.status==='ok'){
       r.diagnostics=[...new Set([...r.value.shared,...r.value.capabilities.flatMap(c=>c.reasons)])];
-      if(!r.value.canActivate||r.value.outside.length)r.status='limited';
+      if(!r.value.canActivate||r.value.outside.length){
+        r.status='limited';
+        if(!r.diagnostics.length)r.diagnostics=[...r.value.outside];
+        if(!r.diagnostics.length)r.diagnostics=[diagnostic('SCOPE_INCOMPLETE','','review')];
+      }
       r.allowedOperations=r.value.canActivate?['explain','activate']:['explain'];
     }
     return r;
@@ -202,6 +280,10 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
         ...(base.manifestSha256?{manifestSha256:base.manifestSha256}:{}),implementationSetRef:JSON.stringify(implementations),
         implementations,scope:report.scope.operations,reportRef:report.reportRef});
       live(candidate);
+      // Last cancellable point. Once committed the binding wins, including over
+      // cancellation in a disposal hook or a settings listener.
+      if(closed)throw Error('CONTEXT_DISPOSED');
+      if(signal?.aborted)throw Error('CANCELLED');
       const advanced=lifetime({...project,selection:binding.scope},{clock:host.clock,worlds:app?.worlds,supportedOperations:binding.scope});
       if(advanced.status!=='ok')throw Error('CONTEXT_INVALID');
       context=bindWorkflowScope(advanced.value,report.scope,candidate.effective);
@@ -238,11 +320,62 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
       return readSettings(plans.get(active.candidate)!.plan,active.candidate.effective.application!,preferences,signals);
     });
   }
-  function handler(operation:string){
-    if(!active||closed||!active.binding.scope.includes(operation))throw Error('NOT_SELECTED');
-    const [key,op]=operationParts(operation);
-    if(key==='configuration'||key==='validation'||key==='settings')return (args:unknown)=>builtin(key,op,args);
-    return plans.get(active.candidate)!.plan.selected.get(key)!.handlers[op];
+  function dispatch(operation:string,input:unknown,allowAsync:false):Result<unknown>;
+  function dispatch(operation:string,input:unknown,allowAsync:true):Result<unknown>|Promise<Result<unknown>>;
+  function dispatch(operation:string,input:unknown,allowAsync:boolean):Result<unknown>|Promise<Result<unknown>>{
+    const bound=active,stamp=epoch,prior=context;
+    const dispatchResult=result(operation,()=>{
+      const [key,op]=operationParts(operation);
+      if(!bound||!bound.binding.scope.includes(operation))throw Error('NOT_SELECTED');
+      if(bound.context.disposed)throw Error('CONTEXT_DISPOSED');
+      if(operation==='context.createContext'||operation==='context.dispose')throw Error('LOCAL_LIFECYCLE_REQUIRED');
+      const plan=plans.get(bound.candidate);
+      if(!plan||epoch!==plan.epoch)throw Error('STALE_GENERATION');
+      const entry=plan.plan.selected.get(key);
+      if(!entry)throw Error('NOT_SELECTED');
+      const control=key==='configuration'||key==='validation'||key==='settings';
+      const kind:ReturnKind=control?(operation==='configuration.prepare'?'asyncResult':'result'):entry.returns?.[op]??'value';
+      const waits=kind==='asyncResult'||kind==='asyncValue';
+      if(!allowAsync&&waits)throw Error('ASYNC_REQUIRED');
+      if(operation.startsWith('workflow.')){
+        const arg=record(input)&&record(input.task)?input.task:input;
+        const flow=record(arg)?arg.flowRef:arg;
+        const worlds=active!.report.scope.worldIds;
+        const world=record(arg)&&arg.worldId!==undefined?arg.worldId:worlds.length===1?worlds[0]:undefined;
+        if(!identifier(flow)||!identifier(world)||!inScope(context,operation,world,flow,
+          record(arg)&&arg.intent==='edit'?'edit':'create'))throw Error('WORKFLOW_DISABLED');
+      }
+      const output=control?builtin(key,op,input):entry.handlers[op](input);
+      if(future(output)!==waits){
+        local(output);throw Error('IMPLEMENTATION_INVALID');
+      }
+      return {kind,waits,output};
+    });
+    if(dispatchResult.status!=='ok')return dispatchResult;
+    const {kind,waits,output}=dispatchResult.value;
+    const {format,scope,requestId}=dispatchResult;
+    const fail=(code:string):Result<unknown>=>({format,requestId,scope,status:'unavailable',
+      allowedOperations:[],diagnostics:[diagnostic(code,'','review')]});
+    const stale=()=>closed||bound?.context.disposed&&bound===active?'CONTEXT_DISPOSED':
+      active!==bound||stamp!==epoch||prior!==context?'STALE_GENERATION':undefined;
+    function settle(value:unknown):Result<unknown>{
+      try{
+        // The activation operation itself changes generation. Never send its binding as a capability.
+        const changed=stale();
+        if(changed&&operation!=='configuration.activate')return fail(changed);
+        if(operation==='configuration.activate'&&record(value)&&value.status==='ok'&&record(value.value)){
+          const {contextRef,generation}=value.value;
+          value={...value,value:{contextRef,generation}};
+        }
+        if(value==null||!portable(value))return fail('IMPLEMENTATION_INVALID');
+        if(kind==='result'||kind==='asyncResult'){
+          if(!operationResult(value,operation,[scope.contextRef,prior.instanceId]))return fail('IMPLEMENTATION_INVALID');
+          return value;
+        }
+        return {format,requestId,scope,status:'ok',value,diagnostics:[],allowedOperations:[]};
+      }catch{return fail('IMPLEMENTATION_INVALID');}
+    }
+    return waits?Promise.resolve(output).then(settle,()=>fail(stale()??'IMPLEMENTATION_REJECTED')):settle(output);
   }
   // A file contains intent and matching evidence only, never activation authority.
   function exportLocalPlan(){
@@ -265,21 +398,12 @@ export function createConfigurationRuntime(input:ProjectInput,host:Host){
     diff:(before:Settings|undefined,after:Settings)=>result('settings.diff',()=>diffSettings(active&&plans.get(active.candidate)!.plan,before,after)),
     get current(){return active;},get generation(){return context.generation;},
     invalidate(){epoch++;},
-    invoke(operation:string,input:unknown){
-      const activeBinding=active?.binding;
-      return result(operation,()=>{
-        const execute=handler(operation);
-        if(!activeBinding||activeBinding!==active?.binding)throw Error('BINDING_INVALID');
-        if(operation.startsWith('workflow.')){
-          const arg=record(input)&&record(input.task)?input.task:input;
-          const flow=record(arg)?arg.flowRef:arg;
-          const worlds=active!.report.scope.worldIds;
-          const world=record(arg)&&arg.worldId!==undefined?arg.worldId:worlds.length===1?worlds[0]:undefined;
-          if(!identifier(flow)||!identifier(world)||!inScope(context,operation,world,flow,
-            record(arg)&&arg.intent==='edit'?'edit':'create'))throw Error('WORKFLOW_DISABLED');
-        }
-        return execute(input);
-      });
+    /** Sync dispatch. Declared async handlers are not started here. */
+    invoke(operation:string,input:unknown):Result<unknown>{
+      return dispatch(operation,input,false);
+    },
+    async invokeAsync(operation:string,input:unknown):Promise<Result<unknown>>{
+      return dispatch(operation,input,true);
     },
     subscribe(listener:Listener){if(closed)throw Error('CONTEXT_DISPOSED');listeners.add(listener);return ()=>listeners.delete(listener);},
     dispose(){if(!closed){closed=true;listeners.clear();active=undefined;context.dispose();}},

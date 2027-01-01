@@ -1,4 +1,4 @@
-import {diagnostic, type OperationScope, type Result} from '../../core/foundation/diagnostics';
+import {diagnostic, type OperationScope, type Result} from '#cairn/foundation';
 
 type Request = {
   requestId: string;

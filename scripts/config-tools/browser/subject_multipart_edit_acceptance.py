@@ -2,17 +2,22 @@
 import json,time
 from pathlib import Path
 from browser_check import Browser,OUT
-b=Browser();root=Path(__file__).resolve().parents[3];checks=[]
+import atexit
+from browser_check import APP_URL, TemporaryTarget
+tab=TemporaryTarget()
+atexit.register(tab.close)
+b=Browser()
+root=Path(__file__).resolve().parents[3];checks=[]
 def click(label):
- b.evaluate("(()=>{const e=[...document.querySelectorAll('button')].find(e=>(e.textContent.trim()==="+json.dumps(label)+"||e.title==="+json.dumps(label)+")&&e.getBoundingClientRect().height);if(!e||e.disabled)throw Error('Unavailable '+"+json.dumps(label)+");e.click();})()");time.sleep(.15)
+ b.evaluate("(()=>{const e=[...document.querySelectorAll('button,summary')].find(e=>(e.textContent.trim()==="+json.dumps(label)+"||e.title==="+json.dumps(label)+")&&e.getBoundingClientRect().height);if(!e||e.disabled)throw Error('Unavailable '+"+json.dumps(label)+");e.click();})()");time.sleep(.15)
 def value(selector,data):
  b.evaluate("(()=>{const e=document.querySelector("+json.dumps(selector)+");if(!e)throw Error('Missing input');const p=e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:e.tagName==='SELECT'?HTMLSelectElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(p,'value').set.call(e,"+json.dumps(str(data))+");e.dispatchEvent(new Event(e.tagName==='SELECT'?'change':'input',{bubbles:true}));})()")
 fixture=next(c['expectedRecord'] for c in json.loads((root/'scripts/config-tools/fixtures/v1-workflow-output-parity.json').read_text(encoding='utf-8'))['cases'] if c['schemaKey']=='bud_building')
 fixture['ID']='R10_MULTI_BUD';fixture['opaque']={'kept':0,'flag':False}
 fixture['CoordG']=[[[[0,-64,0],[100,-64,0],[100,-64,100],[0,-64,100]],[[20,-64,20],[30,-64,20],[30,-64,30]]],[[[300,-64,0],[400,-64,0],[400,-64,100],[300,-64,100]]]]
-b.call('Page.navigate',{'url':'http://127.0.0.1:5188/scripts/config-tools/workflow-acceptance.html?edit=1&subject=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
+b.call('Page.navigate',{'url':APP_URL+'/scripts/config-tools/workflow-acceptance.html?edit=1&subject=1'});b.wait('!!window.workflowAcceptance?.measurement',40)
 b.evaluate('window.confirm=()=>true;window.alerts=[];window.alert=m=>window.alerts.push(m)')
-click('测绘');click('开始测绘(完整)');click('导入数据');value('textarea[placeholder^="批量 JSON"]',json.dumps([fixture]));click('导入');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
+click('测绘');click('开始测绘(完整)');click('导入数据');click('粘贴 JSON 或多条要素');value('textarea[placeholder^="批量 JSON"]',json.dumps([fixture]));click('预览文本');b.wait('!!document.querySelector(".cm-import footer .cm-apply:not(:disabled)")');click('接收预览');click('确认应用');b.wait('!!document.querySelector(".cm-import-drop")');click('关闭');b.wait('window.workflowAcceptance.measurement.getCommittedFeatures().length===1')
 baseline=b.evaluate('window.workflowAcceptance.measurement.getCommittedFeatures()[0]');click('展开工具栏');click('编辑');b.wait("!!document.querySelector('section[aria-label=\"V3 工作流式编辑\"]')")
 assert b.evaluate("document.querySelector('select[aria-label=\"部件编号\"]').options.length")==2
 value('select[aria-label="部件编号"]','0')

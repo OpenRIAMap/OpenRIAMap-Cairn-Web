@@ -1,2 +1,2 @@
 // Historical entry point retained for existing editors and integrations.
-export * from '../core/workflow/workflowValues';
+export {coerceWorkflowValues, storedOptionValue} from '#cairn/workflow';

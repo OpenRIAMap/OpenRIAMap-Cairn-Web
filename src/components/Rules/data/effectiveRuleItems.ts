@@ -1,6 +1,6 @@
 import { loadRuleDataSnapshotForWorld, normalizeRuleSourceWorldId } from './ruleDataSources';
 import { ruleView } from './ruleView';
-import type { Purpose, ViewIdentity } from '@/core/data/contract';
+import type {Purpose, ViewIdentity} from '#cairn/data';
 import { bumpTemporaryRuleDeleteIdsRevision, bumpTemporaryRuleOverrideIdsRevision,
   bumpTemporaryRuleSourcesRevision } from './temporaryRuleSession';
 

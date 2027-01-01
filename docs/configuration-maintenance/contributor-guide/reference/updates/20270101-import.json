@@ -1,0 +1,87 @@
+{
+  "schema": "documentation-control-update.v1",
+  "date": "2027-01-01",
+  "baseline": "8317fc743420ab99755c66f4231f231f77bdbd6f",
+  "status": "local candidate",
+  "legacyInventory": "../control-coverage.json",
+  "reference": "../../local-import.md",
+  "sourceFiles": [
+    {
+      "path": "src/components/Mapping/core/MeasuringModule.tsx",
+      "sha256": "f9e8caebca0e5de2ebb9929961195f6e4c087ca1484c036bff616092c4feb092"
+    },
+    {
+      "path": "src/components/Mapping/Workflow/NativeWorkflowHost.tsx",
+      "sha256": "8fdd0e16607459cba4ed6814b69a2c429e7bc1e95ea7e0dfcf7ab54cc2252f3c"
+    },
+    {
+      "path": "src/configStudio/V3WorkflowRunner.tsx",
+      "sha256": "d21079675ca0e63dbc00af8be672ea8687ea556e1250c5be20b7f34f1db3c7f7"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/candidate.ts",
+      "sha256": "40e6beda632acb418ffda8cdcbd73db0b6e9f6395f453e81d5d7ed20132e2a31"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/changes.ts",
+      "sha256": "31bd604d8310249d3536e206924d6dc5b7c220d040df4f94091732fdea13ceb9"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/derivation.ts",
+      "sha256": "92cbde37a07daafb7343b41766ad4f968bf29a038b05d4849b17b3bd0f549ae9"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/DraftControls.tsx",
+      "sha256": "e6a25add3e21caac601ca9fc4a6379c3f7e4b07ce76d525c733afa9df231d6b4"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/evidence.ts",
+      "sha256": "94672c7c9ff60f40357e4058bd2419bb9ba2722b0797f6ba84b7095b9ffb92c6"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/exchange.css",
+      "sha256": "d149d47f17d2fcc4e9e8db075b9f021f0c0e10db613ea14d1cf96232dfb05e09"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/Exchange.tsx",
+      "sha256": "157984959f4a52843760e579f6e57c8f099ecb7abb50ae6ba135abf14b3510f4"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/journal.ts",
+      "sha256": "440988dbb7054efcc83f6f0ea2ae9a7031fb63b1097014f914daff960e486403"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/localSession.ts",
+      "sha256": "90812fa3e008846cdbd008fedb6f3ef1e468c8fe8ff81cf9c8a6c52e02e917f4"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/read.ts",
+      "sha256": "319e26b9bd3b1606a8fea85e8f924f6b9cf2ff712a681263ec086bb4cbd20bef"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/recovery.ts",
+      "sha256": "7418af0459f0d2ede644ccf26854d826c2a371e1113904b5c25b2b7c69fef0cb"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/relay.ts",
+      "sha256": "6b11eb16b2c72aaed6e50695f4f96735061db2daa741fdd7309f88ffdb1784cb"
+    },
+    {
+      "path": "src/components/Mapping/core/collaboration/ReviewChoices.tsx",
+      "sha256": "f412bcf6c4becab0b57a00b4bd0029bd42dc30a9ba2ad698a7508ece1d1a5673"
+    }
+  ],
+  "coverage": [
+    "完整模式或空闲快捷模式打开导入，接收与启动分别确认。第二份材料可替换或按对象核对后带回首稿。",
+    "只接收当前配置允许的任务、分项或普通数据。原件、照片、字段取舍和撤销点保存在本机，换环境前另存。"
+  ],
+  "automation": [
+    "scripts/config-tools/test-workspace-exchange.ts",
+    "scripts/config-tools/browser/workspace_exchange_acceptance.py"
+  ],
+  "manualPending": [
+    "visual approval",
+    "physical device",
+    "online production"
+  ]
+}

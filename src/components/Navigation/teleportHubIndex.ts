@@ -1,1 +1,1 @@
-export * from '../../core/navigation/teleportHubIndex';
+export {buildTeleportHubIndex} from '#cairn/navigation';

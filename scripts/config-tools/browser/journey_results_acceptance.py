@@ -178,6 +178,58 @@ try:
     b.wait(clear)
     b.wait("document.querySelector('.cm-mobile-sheet').getBoundingClientRect().top < 230")
     checks.append('short viewport results scroll into view; padding clears the sheet, search and coordinate readout')
+    # Only the Save button may migrate a pre-profile record. Use a second
+    # synthetic mode so the test can see both independent non-walk profiles.
+    b.evaluate("journeyTest.mobile=false;journeyTest.activate(27)")
+    b.wait("!document.body.innerText.includes('综合')")
+    b.evaluate('''window.prefKey=JSON.stringify(['cairn.journey',location.origin,'openriamap-ria','zth','guest']);
+        window.oldPrefs=JSON.stringify({road:'HORSE',mixed:false,continuous:true,flyShortcut:true});
+        localStorage.setItem(prefKey,oldPrefs);journeyTest.extraRoad()''')
+    b.click('综合')
+    road="document.querySelector('select[aria-label=道路方式]')"
+    b.wait(road+"?.value==='HORSE'")
+    b.evaluate("document.querySelector('details summary').click()")
+
+    def choose_road(value):
+        b.evaluate("(()=>{const select="+road+";select.value="+json.dumps(value)+";select.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        b.wait(road+".value==="+json.dumps(value))
+
+    def flag(title):
+        return b.evaluate("[...document.querySelectorAll('label')].find(e=>e.textContent.trim()==="+json.dumps(title)+").querySelector('input').checked")
+
+    continuous, mixed = '允许持续使用该方式', '允许同时使用其他交通方式'
+    assert flag(continuous) and not flag(mixed)
+    choose_road('LOCAL')
+    assert not flag(continuous) and flag(mixed)
+    toggle_option(continuous)
+    choose_road('HORSE')
+    assert flag(continuous) and not flag(mixed)
+    choose_road('LOCAL')
+    assert flag(continuous) and flag(mixed)
+    toggle_option('本次可用鞘翅')
+    assert flag('允许飞行抄近')
+    toggle_option('本次允许全程直飞')
+    assert b.evaluate("localStorage.getItem(prefKey)===oldPrefs")
+    b.click('保存为默认')
+    saved=b.evaluate('JSON.parse(localStorage.getItem(prefKey))')
+    assert saved['profiles']['HORSE']=={'mixed':False,'continuous':True} and saved['profiles']['LOCAL']=={'mixed':True,'continuous':True}
+    assert saved['flyShortcut'] and not {'fly','flyDirect','manual','returnMode','direct','startLevel','endLevel','mixed','continuous'}.intersection(saved)
+    for change, restore in [("changeIdentity('A')","changeIdentity()"),("changeWorld('eden')","changeWorld('zth')")]:
+        b.evaluate("journeyTest."+change)
+        b.wait(road+"?.value==='WALK'")
+        b.evaluate("journeyTest."+restore)
+        b.wait(road+"?.value==='LOCAL'")
+        assert flag(mixed) and flag(continuous) and not flag('本次可用鞘翅')
+    b.evaluate("localStorage.setItem(prefKey,JSON.stringify({road:'missing',returnId:'missing'}));journeyTest.changeIdentity('B')")
+    b.wait(road+"?.value==='WALK'")
+    b.evaluate('journeyTest.changeIdentity()')
+    b.wait(road+"?.value==='missing'")
+    assert b.evaluate(road+".selectedOptions[0].disabled")
+    choose_road('WALK')
+    b.wait("document.body.innerText.includes('返回点不可用，请重新选择')")
+    b.click('恢复项目默认')
+    assert b.evaluate('localStorage.getItem(prefKey)===null')
+    checks.append('legacy migration only on save, road profiles, temporary choices, lost identifiers, world and account isolation')
     assert not b.errors, b.errors
     (OUT / 'journey-results.json').write_text(json.dumps(checks, ensure_ascii=False, indent=2), 'utf-8')
     print(json.dumps(checks, ensure_ascii=False))

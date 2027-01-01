@@ -242,6 +242,7 @@ export type ReviewReleaseGateState =
   | 'infrastructure-failed';
 
 export type ReviewReleaseGateSnapshot = {
+  precheckReportSha256?:string;
   occupation?: { releaseId: string | null; phase: string; dataAlreadyCurrent: boolean; reason: string };
   attemptId: string | null;
   gateVersion: number;
@@ -463,7 +464,26 @@ export interface ReviewStatusBoardAdapter {
  * The application-owned release seam. The core only asks for a guarded
  * precheck or confirmation; the host application owns the implementation.
  */
+export type PublicationCommand =
+  | ({operation:'publish-precheck'} & ReviewReleaseControlRequest)
+  | ({operation:'publish-confirm'} & ReviewReleaseConfirmationRequest);
+
+export type PublicationLookup = {
+  state:'report'|'progress'|'queueing'|'checking'|'continue'|'failed'|'stale'|'unknown'|'conflict';
+  requestId?:string;
+  operation?:PublicationCommand['operation'];
+  result?:ReviewReleaseControlReport;
+  gate?:ReviewReleaseGateSnapshot;
+  release?:{releaseId:string;state:string};
+  error?:string;
+  stage?:string;
+  providerStatus?:number;
+  providerRequestId?:string;
+};
+
 export type ReviewReleaseControlReport = {
+  requestId?:string;
+  correlationId?:string;
   decision?: string;
   gate?: ReviewReleaseGateSnapshot;
   report?: {
@@ -523,6 +543,7 @@ export type ReviewRecoveryOriginHint = {submissionId:string;releaseId:string};
 export type ReviewFailedRecoveryReport = { protocolVersion?:string;capabilities?:{originReleaseHints?:boolean};originReleaseHints?:ReviewRecoveryOriginHint[];decision:string; candidates:ReviewFailedRecoveryCandidate[]; blockers:Array<{submissionId:string;reason:string}> };
 export type ReviewFailedRecoveryResult = { accepted:boolean; results:Array<{submissionId:string;state:string;reason?:string;alreadyRecovered?:boolean}> };
 export interface ReviewReleaseControlPort {
+  lookupPublication?(original:PublicationCommand,deliveryId:string|undefined,signal:AbortSignal):Promise<PublicationLookup>;
   precheckFailedRecovery?(ids: string[], actor: ReviewAuthorizationContext, originReleaseHints?:ReviewRecoveryOriginHint[]): Promise<ReviewFailedRecoveryReport>;
   confirmFailedRecovery?(requestId:string,candidates:ReviewFailedRecoveryCandidate[],actor:ReviewAuthorizationContext):Promise<ReviewFailedRecoveryResult>;
   getReleaseGate(actor: ReviewAuthorizationContext): Promise<ReviewReleaseGateSnapshot>;

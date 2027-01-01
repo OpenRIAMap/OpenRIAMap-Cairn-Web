@@ -1,1 +1,1 @@
-export * from '../../../../core/display/displayPriority';
+export {getDisplayPlanSortKey} from '#cairn/display';

@@ -1,2 +1,5 @@
 // Historical entry point retained for existing editors and integrations.
-export * from '../core/workflow/workflowDrawing';
+export {
+  enabledDrawing, activeOutputIds, serializeDrawingCapture, captureDrawingSnapshot,
+  type WorkflowDrawingCapture, type WorkflowDrawingTarget, drawingKey,
+} from '#cairn/workflow';
