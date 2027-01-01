@@ -370,7 +370,9 @@ export function Exchange(props:Props){
       <p>当前　{counts(p.basis.space)}</p>
       <p>应用后　{outcome.description}</p>
       {outcome.mode==='compare'&&p.opened.notes.filter(n=>n.startsWith('旧版删除意图')).map(n=><p key={n}>{n}</p>)}
-      {outcome.mode==='compare'&&changes.map(c=><details key={c.id}><summary>{c.group} · {c.field} · {choice(c,choices)?.side}</summary>
+      {outcome.mode==='compare'&&changes.map(c=><details key={c.id}><summary>
+        {c.group} · {c.field} · {c.excludeOnly?'排除 B，保留 A':choice(c,choices)?.side}
+        {c.impact&&<small> · 整项差异 · {c.impact}</small>}</summary>
         <pre>{JSON.stringify(picked(c,choices),null,2)}</pre></details>)}
     </section>}
     {p&&!p.only&&!step&&hasA&&!p.part&&<section data-second-package className="cm-import-block">
@@ -403,7 +405,7 @@ export function Exchange(props:Props){
         onClick={()=>press(p.part?'compare':'confirm')}>{p.part?'回填原分项':'接收预览'}</button>}
       {p&&merging&&<button type="button" className="cm-apply" disabled={inactive||!!remaining}
         onClick={()=>void summarize(p,'compare')}>{remaining?'待确认 '+remaining+' 项':'核对合并结果'}</button>}
-      {p&&step==='summary'&&outcome&&<button type="button" className="cm-apply" disabled={inactive||!!editing}
+      {p&&step==='summary'&&outcome&&<button type="button" className="cm-apply" disabled={inactive||!!editing||outcome.mode==='compare'&&!!remaining}
         onClick={()=>void apply(p,outcome.mode)}>确认应用</button>}
       {!p&&!recover&&head?.undo&&<button type="button" disabled={inactive} onClick={()=>void restore(true)}><RotateCcw size={15}/>撤销上次接收</button>}
       {!!error&&<button type="button" disabled={busy} onClick={()=>void initialize()}>重新读取</button>}

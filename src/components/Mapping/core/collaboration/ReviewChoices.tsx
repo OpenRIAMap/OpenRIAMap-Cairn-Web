@@ -6,7 +6,7 @@ import type {RelayPictureBindingItem} from '../relayPackageDraft';
 import {record} from '#cairn/configuration';
 import {errorText} from './evidence';
 
-function Shape({row}:{row:Change}){
+function Shape({row}:{row:Pick<Change,'a'|'b'>}){
   type Point=[number,number];
   function collect(item:Cell){
     const paths:Point[][]=[];
@@ -34,7 +34,7 @@ function Shape({row}:{row:Change}){
   return <figure className="cm-overlay-shape"><svg viewBox="0 0 272 108" role="img" aria-label="原稿与新稿平面轮廓叠加">
     {paths.map((part,i)=><g key={i} stroke={i?'#9b82ec':'#21a990'} fill="none" strokeWidth="2" strokeDasharray={i?'4 2':undefined}>
       {part.map((points,k)=>points.length===1?<circle key={k} cx={coords(points[0])[0]} cy={coords(points[0])[1]} r={i?3:5}/>:
-        <path key={k} d={'M'+points.map(p=>coords(p).join(',')).join(' L')+(row.kind==='geometry'&&closed(i?row.b:row.a)?' Z':'')}/>)}
+        <path key={k} d={'M'+points.map(p=>coords(p).join(',')).join(' L')+(closed(i?row.b:row.a)?' Z':'')}/>)}
     </g>)}
   </svg><figcaption>俯视 · A 实线 / B 虚线 · 高程见原值</figcaption></figure>;
 }
@@ -51,7 +51,17 @@ function Value({item}:{item:Cell|undefined}){
     const v=item.value;
     if(typeof v==='string'&&v)return <span>{v}</span>;
     const expandable=(label:string)=><details><summary>{label} · 展开原值</summary><pre>{JSON.stringify(v,null,2)}</pre></details>;
-    if(record(v)&&v.action&&v.ID)return expandable([v.action,v.ID,v.Name].filter(Boolean).join(' · '));
+    if(record(v)&&v.action&&v.ID){
+      const label=[v.action,v.ID,v.Name].filter(Boolean).join(' · ');
+      if(Array.isArray(v.photos)){
+        const row=v.record;
+        const path=record(row)?[row.Class,row.Kind,row.SKind??row.Skind,row.SKind2??row.Skind2,row.Type].filter(Boolean).join(' / '):'';
+        return <>{label} · {v.photos.length} 张照片
+          {path&&<p>{path}</p>}
+          <details><summary>查看整项</summary><pre>{JSON.stringify(v,null,2)}</pre></details></>;
+      }
+      return expandable(label);
+    }
     if(record(v)&&Array.isArray(v.CoordG)){
       const parts=v.CoordG;
       const holes=parts.reduce((n,p)=>n+(Array.isArray(p)?Math.max(0,p.length-1):0),0);
@@ -113,8 +123,10 @@ export function ReviewChoices({comparison,changes,selections,set,shared}:{compar
       <div className="cm-import-line"><b>{name(current.field)}</b><small className={active?'':'cm-undecided'}>{status(current,selections)} · {index+1} / {changes.length}</small></div>
       <small>{current.group}</small>
       <p>{current.excludeOnly??current.note}</p>
+      {current.impact&&<p>整项差异 · {current.impact}</p>}
       <div className="cm-compare-base">{current.base?<><small>共同底稿</small><Value item={current.base}/></>:<small>没有共同底稿，按双方原值比较</small>}</div>
       {current.kind==='geometry'&&<Shape row={current}/>}
+      {current.outlines&&<Shape row={current.outlines}/>}
       <div className="cm-sides">{(['A','B'] as const).map(side=>{
         const target=side==='A'?pair?.before:pair?.after;
         return <section key={side} className="cm-decision" data-selected={active?.side===side}>
@@ -122,9 +134,9 @@ export function ReviewChoices({comparison,changes,selections,set,shared}:{compar
             {side==='A'?current.excludeOnly?'排除 B，保留 A':'保留 A':'采用 B'}{active?.side===side&&<Check size={16}/>}
           </button>
           <Value item={side==='A'?current.a:current.b}/>
-          {target&&['classification','picture','object'].includes(current.kind)&&<>
+          {target&&(current.excludeOnly||['classification','picture','object'].includes(current.kind))&&<>
             {target.pics.map(p=><Photo item={p} key={p.uid}/>)}
-            {current.kind!=='picture'&&<details><summary>查看整项</summary><pre>{JSON.stringify(target.layer?.record??target.deletion,null,2)}</pre></details>}
+            {current.kind!=='picture'&&current.impact===undefined&&<details><summary>查看整项</summary><pre>{JSON.stringify(target.layer?.record??target.deletion,null,2)}</pre></details>}
           </>}
         </section>;
       })}</div>

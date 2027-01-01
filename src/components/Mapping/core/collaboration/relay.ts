@@ -106,12 +106,31 @@ const summary=(t?:Target)=>t?present(t.layer?{ID:t.id,OID:t.oid,Name:t.layer.rec
 function sameItem(a:Target,b:Target){
   return equal(a.layer?.record,b.layer?.record)&&equal(a.deletion,b.deletion);
 }
+type Images=Awaited<ReturnType<typeof pictures>>;
+// Keep complete values in the preview. Rechecking just the visible labels could
+// apply an earlier decision to different coordinates or a different photo.
+function whole(t:Target|undefined,photos:Images){
+  return t?present({ID:t.id,OID:t.oid,originalSha256:t.hash,Name:t.layer?.record.Name,action:t.layer?'写入':'删除',
+    record:structuredClone(t.layer?.record),deletion:structuredClone(t.deletion),photos}):absent;
+}
+function differences(a:Target|undefined,b:Target,aImages:Images,bImages:Images){
+  const x=a?.layer?.record??{},y=b.layer?.record??{};
+  const fields=[...new Set([...Object.keys(x),...Object.keys(y)])]
+    .filter(k=>!geometry.includes(k)&&!equal(cell(x,k),cell(y,k)));
+  const gx=segment(x,geometry),gy=segment(y,geometry);
+  const outlines=equal(gx,gy)?undefined:structuredClone({a:present(gx),b:present(gy)});
+  if(outlines)fields.push('空间轮廓');
+  if(!equal(aImages,bImages))fields.push('绑定照片');
+  if(!equal(a?.deletion,b.deletion))fields.push('删除标记');
+  return {impact:fields.join('、')||'原件依据',outlines};
+}
 async function comparePair(a:Target|undefined,b:Target):Promise<Pair>{
   const group=(a?.id??b.id)+(b.oid?' · '+b.oid:'');
   const changes:Change[]=[];
   const pair:Pair={before:a,after:b,changes,mode:'object'};
-  const skip=(reason:string):Pair=>({...pair,mode:'skip',changes:[change(group,'身份待核','identity',summary(a),summary(b),undefined,{excludeOnly:reason})]});
   const aImages=await pictures(a?.pics??[]),bImages=await pictures(b.pics);
+  const skip=(reason:string):Pair=>({...pair,mode:'skip',changes:[change(group,'身份待核','identity',
+    whole(a,aImages),whole(b,bImages),undefined,{excludeOnly:reason,...differences(a,b,aImages,bImages)})]});
   if(a&&sameItem(a,b)&&equal(aImages,bImages)&&a.hash===b.hash)return {...pair,mode:'identical'};
   if(a?.deletion&&a.base&&!a.oid&&!a.layer&&!b.oid&&b.layer&&!b.deletion&&a.classCode!==b.classCode&&a.world===b.world){
     const prior={...a.base};delete prior.Class;delete prior.Kind;delete prior.SKind;delete prior.SKind2;
@@ -139,9 +158,15 @@ async function comparePair(a:Target|undefined,b:Target):Promise<Pair>{
   }
   const x=a.layer.record,y=b.layer.record,base=a.base&&b.base&&a.hash===b.hash?a.base:undefined;
   if(!equal(segment(x,classification),segment(y,classification))){
-    const details=(row:Row)=>({ID:row.ID,...segment(row,classification),Name:row.Name});
-    changes.push(change(group,'分类与关联字段','classification',present(details(x)),present(details(y)),base?present(details(base)):undefined,
-      {note:'分类变化会改变可用字段，请同时审阅整项、几何和图片。'}));
+    // An object choice replaces the entire target. Only preselect a verified
+    // one-sided change. There is no common photo baseline in the relay format.
+    const safe=base&&!aImages.length&&!bImages.length&&!a.deletion&&!b.deletion&&
+      x.Type===y.Type&&x.Class===y.Class&&
+      Object.keys(base).every(k=>classification.includes(k)||owns(x,k)&&owns(y,k));
+    const proposal=safe&&equal(x,base)?'B':safe&&equal(y,base)?'A':undefined;
+    changes.push(change(group,'分类与关联字段','classification',whole(a,aImages),whole(b,bImages),
+      base?present(structuredClone(base)):undefined,{proposal,...differences(a,b,aImages,bImages),
+        note:'分类变化可能影响可用字段。整项择一，另一方的差异不会保留。'}));
     return pair;
   }
   pair.mode='fields';

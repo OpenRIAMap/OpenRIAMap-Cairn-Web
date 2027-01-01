@@ -4,7 +4,7 @@
 
 - [操作回执兼容说明与非 RIA 宿主样例](../docs/configuration-maintenance/operation-results.md) · 本地候选
 
-- [导入协作、分派回填与本机恢复](../docs/configuration-maintenance/local-import.md) · 本地候选
+- [导入协作、改类整项选择、身份待核与本机恢复](../docs/configuration-maintenance/local-import.md) · 本地候选
 
 - [三页工作台、选样与试填](../docs/configuration-maintenance/embedded-studio.md) · 本地候选
 

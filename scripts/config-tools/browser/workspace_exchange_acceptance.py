@@ -163,6 +163,32 @@ def run():
     seen=lambda: e(read+'.map(r=>r.ID)')
     see('选择文件')
     assert seen()==[row['ID']]
+    # A second independent feature can have the same label and ID without a common original.
+    same_label=json.loads(json.dumps(row))
+    same_label['CoordG'][0][0][0][0]=2
+    send([same_label,second],'collision.json')
+    click('合并到 A')
+    see('身份待核')
+    see('待确认 1 项')
+    wait('document.querySelector(".cm-import footer .cm-apply").disabled')
+    assert e('document.querySelectorAll(".cm-decision button")[1].disabled')
+    click('仅未决')
+    assert e('document.querySelectorAll(".cm-review-items button").length')==1
+    click('排除 B，保留 A')
+    see('核对合并结果')
+    click('撤回选择')
+    see('待确认 1 项')
+    b.screenshot('exchange-identity.png')
+    click('排除 B，保留 A')
+    click('核对合并结果')
+    see('排除 B，保留 A')
+    ready()
+    see('选择文件')
+    assert e(read)==[row,second]
+    click('撤销上次接收')
+    see('已撤销')
+    assert e(read)==[row]
+    check('I08 independent same-ID edits require explicit exclusion without losing unrelated additions')
     send([second],'B.json',True)
     see('合并到 A')
     b.screenshot('exchange-second.png')
@@ -249,13 +275,15 @@ def run():
     start('floating',1366,'完整',True)
     base={**row,'OID':'Z1111','Private':'keep'}
     e("workflowAcceptance.setRecords("+json.dumps([base])+")")
-    def zipped(side):
+    def zipped(side,change_class=False):
         see('选择文件')
         assert e("""(async()=>{
           const {buildRelayPackageZip}=await import('/src/components/Mapping/core/relayPackageSerializer.ts');
           const {createEmptyRelayPackageDraft}=await import('/src/components/Mapping/core/relayPackageDraft.ts');
           const base=%s;
-          const row=structuredClone(base),a=%s;
+          let row=structuredClone(base);
+          const a=%s;
+          const changeClass=%s;
           row.Name=a?'白桦礼堂':'白桦展厅';row.ModifityTime='20261231';
           if(a)row.Private='only-A';else row.ModifityBy='only-B';
           row.CoordG[1][0][1][0]=a?29:41;
@@ -270,6 +298,11 @@ def run():
             formalRecords:[base],draft,layers:[{mode:'polygon',visible:true,color:'#234',coords:[],id:1,
             originalIdentityRecord:base,jsonInfo:{subType:'BUD',featureInfo:row}}]})}catch(e){denied=e.message}
           if(!denied.includes('已关闭新增上传图片'))throw Error('r188 policy '+denied);
+          if(changeClass){
+            row=structuredClone(base);
+            if(a)row.CoordG[1][0][1][0]=29;
+            else {row.SKind='CUL';row.ID='ZBUDNOMCUL_ALPHA'}
+          }
           // Model image-containing inputs produced elsewhere with the standard package writer.
           const config=workflowAcceptance.config;
           const {featureIdentityText,OID_PROTOCOL}=await import('/src/core/project/featureIdentity.ts');
@@ -281,14 +314,14 @@ def run():
           const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(featureIdentityText(base)))),v=>v.toString(16).padStart(2,'0')).join('');
           const {blob:zip}=await buildReviewPackageArtifact(createRiaReviewPackageProfile(config),{
             packageName:relayPackageFilename('Fixture','zth'),operator:'Fixture',note:'庭院',identityProtocol:OID_PROTOCOL,
-            originals:{[base.OID]:hash},features:[{...scope,record:row}],pictures:[{...scope,filename:'view.png',content:file,order:1}],
+            originals:{[base.OID]:hash},features:[{...scope,record:row}],pictures:changeClass?[]:[{...scope,filename:'view.png',content:file,order:1}],
             externalPictures:[],deletes:[],extraFiles:buildReviewPackageToolRefreshFiles()
           },config);
           const dt=new DataTransfer();
           dt.items.add(new File([zip],a?'A.zip':'B.zip',{type:'application/zip'}));
           const i=document.querySelector('.cm-import input[type=file]'); i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));
           return true;
-        })()"""%(json.dumps(base),json.dumps(side=='A')))
+        })()"""%(json.dumps(base),json.dumps(side=='A'),json.dumps(change_class)))
         see('中继包')
     zipped('A')
     click('接收预览')
@@ -322,6 +355,33 @@ def run():
     see('已撤销')
     assert e(read+'[0].Name')=='白桦礼堂'
     check('I08/I09 A+B two one-sided changes, shared value, three decisions, photos, holes, undo')
+
+    start('floating',1366,'完整',True)
+    e("workflowAcceptance.setRecords("+json.dumps([base])+")")
+    zipped('A',True)
+    click('接收预览')
+    ready()
+    zipped('B',True)
+    click('合并到 A')
+    see('待确认 1 项')
+    see('空间轮廓')
+    see('BUD / NOM / CUL')
+    see('俯视')
+    assert e('document.querySelector(".cm-import footer .cm-apply").disabled')
+    assert e('document.querySelector(".cm-decision[data-selected=true]")===null')
+    b.screenshot('exchange-class.png')
+    click('采用 B')
+    click('核对合并结果')
+    see('整项差异')
+    click('返回选择')
+    click('撤回选择')
+    see('待确认 1 项')
+    click('保留 A')
+    click('核对合并结果')
+    ready()
+    see('选择文件')
+    assert e(read+'[0].SKind')=='NOM' and e(read+'[0].CoordG[1][0][1][0]')==29
+    check('I09 reclassification versus contour: no default, inspect, withdraw and explicitly retain A')
 
     for layout in ('cards','floating','compact'):
         for size in (390,1366):

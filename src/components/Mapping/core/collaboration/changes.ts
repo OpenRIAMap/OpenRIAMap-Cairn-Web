@@ -11,6 +11,9 @@ export interface Change {
   a:Cell;b:Cell;base?:Cell;proposal?:Side;
   /** Missing proof can only result in exclusion. Never silently select a side. */
   excludeOnly?:string;
+  /** Whole-object choices can discard differences outside the classification. */
+  impact?:string;
+  outlines?:{a:Cell;b:Cell};
   manual?:boolean;
   note?:string;
 }
@@ -23,9 +26,13 @@ export const display=(c:Cell|undefined)=>!c?'无共同底稿':!c.present?'未提
   c.value===null?'null（空值）':c.value===''?'""（空字符串）':JSON.stringify(c.value);
 export function change(group:string,field:string,kind:Change['kind'],a:Cell,b:Cell,base?:Cell,extra:Partial<Change>={}):Change{
   const proposal=equal(a,b)||base&&equal(base,b)?'A':base&&equal(base,a)?'B':undefined;
-  return {id:JSON.stringify([group,kind,field]),group,field,kind,a,b,base,proposal,...extra};
+  const item:Change={id:JSON.stringify([group,kind,field]),group,field,kind,a,b,base,proposal,...extra};
+  if(item.excludeOnly)delete item.proposal;
+  return item;
 }
 export function choice(item:Change,selections:Selections):Selection|undefined{
+  // Identity exclusions always need the user's own decision, including at apply time.
+  if(item.excludeOnly)return selections[item.id]?.side==='A'?selections[item.id]:undefined;
   return selections[item.id]??(item.proposal?{side:item.proposal}:undefined);
 }
 export function picked(item:Change,selections:Selections):Cell{

@@ -7704,13 +7704,13 @@
       ],
       "shard": "code-workflow-capture",
       "baseline": false,
-      "fixture": "CairnForm schema v1, local session custody, reversible typed diffs and archive limits",
+      "fixture": "CairnForm v1, local custody, typed diffs, whole-object decisions, identity exclusions, ZIP round trips and archive limits",
       "expectedSeconds": 18,
       "timeoutSeconds": 180,
       "artifacts": [
         ".ci-results/"
       ],
-      "timingEvidence": "2027-01-01 Node 24 Windows 正反样本 1.4 s",
+      "timingEvidence": "2027-01-01 Node 24 Windows 正反样本含改类与身份待核 2.29 s",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -7750,14 +7750,14 @@
       ],
       "shard": "browser-capture-edit",
       "baseline": false,
-      "fixture": "Independent map import, local undo, recovery and native continuation",
+      "fixture": "Independent map import, explicit identity and classification decisions, withdrawal, undo, recovery and native continuation",
       "expectedSeconds": 96,
       "timeoutSeconds": 300,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "2027-01-01 Windows 隔离 Chrome 12 组合、ZIP、协作、重开和异常恢复 74.5 s",
+      "timingEvidence": "2027-01-01 Windows 隔离 Chrome 12 组合、ZIP、协作、改类与身份未决、重开和恢复 79.61 s",
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "Exercises independent windows, modes and storage conflicts in a single private CDP session."

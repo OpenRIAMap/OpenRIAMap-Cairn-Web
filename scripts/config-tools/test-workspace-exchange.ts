@@ -243,6 +243,84 @@ await validateBoard(data,reopened.board);
 assert.deepEqual(reopened.board.layers[0].record,final.layers[0].record);
 assert.equal(reopened.board.meta.oidOriginals?.Z1111,await sha256(featureIdentityText(base)));
 assert.equal(reopened.board.meta.deleteMarks[0].OID,other.OID);
+
+// Whole-object decisions must cover the bytes that will survive another export.
+async function relayRoundTrip(input:Board){
+  const {payload}=await openFile(data,await emit(input));
+  assert(payload.kind==='中继包');
+  await validateBoard(data,payload.board);
+  return payload.board;
+}
+async function requireDecision(a:Board,b:Board,kind:'classification'|'identity'){
+  const plan=await compareBoards(data,a,b);
+  const unresolved=plan.changes.filter(c=>!choice(c,{}));
+  assert.deepEqual(unresolved.map(c=>c.kind),[kind]);
+  assert.equal(unresolved[0].proposal,undefined);
+  await assert.rejects(()=>resolveBoard(data,a,b,plan,{}),/尚未处理/);
+  return plan;
+}
+const shifted=board(base,base);
+(shifted.layers[0].record.CoordG as number[][][][])[0][0][0][1]=18;
+const reclassified=board({...base,SKind:'CUL',ID:'ZBUDNOMCUL_NEXT'},base);
+const shapeA=await relayRoundTrip(shifted),classB=await relayRoundTrip(reclassified);
+for(const [a,b] of [[shapeA,classB],[classB,shapeA]]){
+  const plan=await requireDecision(a,b,'classification');
+  for(const side of ['A','B'] as const){
+    const saved=await relayRoundTrip(await resolveBoard(data,a,b,plan,options(plan,side)));
+    assert.deepEqual(saved.layers[0].record,(side==='A'?a:b).layers[0].record);
+  }
+  const later=copy(b);
+  (later.layers[0].record.CoordG as number[][][][])[0][0][0][1]++;
+  await assert.rejects(()=>resolveBoard(data,a,later,plan,options(plan,'B')),/改变/);
+}
+const unchanged=board(base,base);
+for(const [a,b,side] of [[unchanged,migration,'B'],[migration,unchanged,'A']] as const){
+  const plan=await compareBoards(data,a,b);
+  assert.equal(choice(plan.changes[0],{})?.side,side);
+  assert.deepEqual((await resolveBoard(data,a,b,plan,{})).layers[0].record,migration.layers[0].record);
+}
+await requireDecision(board(base),migration,'classification');
+const missingField=copy(migration);
+delete missingField.layers[0].record.Name;
+await requireDecision(unchanged,missingField,'classification');
+await requireDecision(unchanged,board({...base,Type:'Point'},base),'classification');
+await requireDecision(board({...base,Private:'only-A'},base),migration,'classification');
+await requireDecision(board({...base,Private:false},base),board({...base,Private:0,SKind:'CUL'},base),'classification');
+const withPhoto=board(base,base);
+withPhoto.meta.picturesById[row.ID]=[photo('A')];
+for(const incoming of [[],[photo('A')],[photo('B')],[{...photo('A'),deleted:true}]]){
+  const alt=copy(migration);
+  alt.meta.picturesById[row.ID]=incoming;
+  const plan=await requireDecision(withPhoto,alt,'classification');
+  const keptPhoto=await relayRoundTrip(await resolveBoard(data,withPhoto,alt,plan,options(plan,'A')));
+  assert.equal(await sha256(keptPhoto.meta.picturesById[row.ID][0].file!),await sha256(photo('A').file));
+  const later=copy(alt);
+  later.meta.picturesById[row.ID]=[photo('changed')];
+  await assert.rejects(()=>resolveBoard(data,withPhoto,later,plan,options(plan,'B')),/改变/);
+}
+const pictured=copy(classB),newId=reclassified.layers[0].record.ID as string;
+pictured.meta.picturesById[newId]=[photo('B')];
+const imagePlan=await requireDecision(withPhoto,pictured,'classification');
+const adopted=await relayRoundTrip(await resolveBoard(data,withPhoto,pictured,imagePlan,options(imagePlan,'B')));
+assert.equal(adopted.meta.picturesById[row.ID],undefined);
+assert.equal(await sha256(adopted.meta.picturesById[newId][0].file!),await sha256(photo('B').file));
+const brandNew={...row,ID:'ZBUDNOMNOM_NEW'};
+const newA=await relayRoundTrip(board(brandNew)),newB=board(brandNew);
+(newB.layers[0].record.CoordG as number[][][][])[0][0][0][1]=29;
+const collision=await relayRoundTrip(newB);
+await requireDecision(newA,board({...brandNew,Private:'new field'}),'identity');
+assert.equal((await compareBoards(data,newA,copy(newA))).unchanged,1);
+collision.layers.push({record:{...row,ID:'ZBUDNOMNOM_EXTRA'}});
+const collisionPlan=await requireDecision(newA,collision,'identity');
+const held=collisionPlan.changes.find(c=>c.excludeOnly)!;
+assert(held);
+assert.equal(choice({...held,proposal:'A'},{}),undefined);
+await assert.rejects(()=>resolveBoard(data,newA,collision,collisionPlan,options(collisionPlan,'B')));
+const accepted=await relayRoundTrip(await resolveBoard(data,newA,collision,collisionPlan,options(collisionPlan,'A')));
+assert.equal(accepted.layers.length,2);
+assert.deepEqual(accepted.layers.find(l=>l.record.ID===brandNew.ID)?.record,newA.layers[0].record);
+assert(accepted.layers.some(l=>l.record.ID==='ZBUDNOMNOM_EXTRA'));
+console.log('Whole-object classification and identity decisions, typed edits, images, stale previews and ZIP round trips passed');
 assert.equal(await sha256(reopened.board.meta.picturesById[row.ID][0].file!),await sha256(final.meta.picturesById[row.ID][0].file!));
 const againZip=await emit(reopened.board);
 assert.equal((await openFile(data,againZip)).payload.kind,'中继包');
