@@ -29,7 +29,11 @@ def world_draw(points):
 def array(coords):
  click('数组');selector='textarea[placeholder^="请输入严格 JSON 数组"]';b.wait('Boolean(document.querySelector('+json.dumps(selector)+'))');value(selector,json.dumps(coords));click('校验');click('完成');b.wait('!document.querySelector('+json.dumps(selector)+')')
 def navigate():
-
+ # This page lives only inside the disposable context above. A separate
+ # scenario must not recover the preceding scenario's import journal.
+ b.call('Page.navigate',{'url':'about:blank'})
+ b.wait('location.href==="about:blank"')
+ b.call('Storage.clearDataForOrigin',{'origin':APP_URL,'storageTypes':'indexeddb'})
  b.call('Page.navigate',{'url':APP_URL+'/scripts/config-tools/workflow-acceptance.html?classification=1&edit=1'})
  b.wait('Boolean(window.workflowAcceptance?.measurement)',60)
  b.evaluate('window.confirm=()=>true;window.alerts=[];window.alert=message=>window.alerts.push(message)')
