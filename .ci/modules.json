@@ -18,6 +18,18 @@
   ],
   "impacts": [
     {
+      "pattern": "^scripts/config-tools/test-core-assembly[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
+      "pattern": "^scripts/config-tools/test-core-operation-results[.]ts$",
+      "modules": [
+        "*"
+      ]
+    },
+    {
       "pattern": "^scripts/config-tools/browser/workspace_exchange_acceptance[.]py$",
       "modules": [
         "*"
@@ -7730,6 +7742,87 @@
       "workingDirectory": ".",
       "fullRequired": true,
       "longScenarioReason": "Exercises independent windows, modes and storage conflicts in a single private CDP session."
+    },
+    {
+      "id": "core-operation-results",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-core-operation-results.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-core-operation-results.ts",
+      "owner": "Web studio",
+      "covers": [
+        "scripts/config-tools/test-core-operation-results.ts",
+        "packages/core/configuration/runtime.ts",
+        "packages/core/configuration/modules.ts",
+        "packages/core/configuration/index.ts",
+        "src/core/foundation/diagnostics.ts",
+        "src/core/foundation/context.ts"
+      ],
+      "modules": [
+        "studio",
+        "data",
+        "contract-release",
+        "capture",
+        "render"
+      ],
+      "shard": "code-studio-migrations",
+      "baseline": false,
+      "fixture": "extension transport, async cancellation and local binding lifecycle",
+      "expectedSeconds": 22,
+      "timeoutSeconds": 180,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 / Windows 原配置、取消、异步与释放 5.9 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Local settings, cancellation, stale completions and exchange validation"
+    },
+    {
+      "id": "core-assembly",
+      "command": [
+        "tsx",
+        "--tsconfig",
+        "tsconfig.app.json",
+        "scripts/config-tools/test-core-assembly.ts"
+      ],
+      "sourcePath": "scripts/config-tools/test-core-assembly.ts",
+      "owner": "Web contract-release",
+      "covers": [
+        "scripts/config-tools/test-core-assembly.ts",
+        "scripts/samples/moon/assemble.mjs",
+        "scripts/samples/moon/record-set.json",
+        "packages/core/configuration/runtime.ts",
+        "packages/core/configuration/modules.ts",
+        "packages/core/configuration/index.ts",
+        "packages/core/data/index.ts",
+        "packages/core/navigation/index.ts",
+        "packages/core/foundation/index.ts",
+        "packages/core/display/index.ts",
+        "packages/core/workflow/index.ts"
+      ],
+      "modules": [
+        "contract-release",
+        "studio",
+        "data",
+        "capture",
+        "render"
+      ],
+      "shard": "code-contract-release",
+      "baseline": false,
+      "fixture": "Small offline host, real calls, authorization and resource releases",
+      "expectedSeconds": 12,
+      "timeoutSeconds": 160,
+      "artifacts": [
+        ".ci-results/"
+      ],
+      "timingEvidence": "2027-01-01 Node 24 / Windows 非 RIA 独立装配和 36 项正反对照 0.6 s",
+      "workingDirectory": ".",
+      "fullRequired": true,
+      "longScenarioReason": "Pair 36 real calls with literal missing-dependency selections"
     }
   ],
   "aliases": {
@@ -9488,6 +9581,16 @@
     {
       "path": "scripts/config-tools/browser/workspace_exchange_acceptance.py",
       "testId": "workspace-exchange-browser",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-core-operation-results.ts",
+      "testId": "core-operation-results",
+      "legacyInvocations": 0
+    },
+    {
+      "path": "scripts/config-tools/test-core-assembly.ts",
+      "testId": "core-assembly",
       "legacyInvocations": 0
     }
   ],

@@ -27,7 +27,14 @@ export type Manifest = {
   format:'module/1';key:ModuleKey;implementationId:string;implementationVersion:string;
   apiRange:ApiRange;requires:Edge[];optional:Edge[];supportedOperations:string[];
 };
-export type Registration = {manifest:Manifest; handlers:Record<string,(input:unknown)=>unknown>};
+/** Local dispatch metadata, independent of the published module/1 manifest.
+ * Omitted operations retain synchronous plain-value semantics. */
+export type ReturnKind = 'value'|'result'|'asyncValue'|'asyncResult';
+export type Registration = {
+  manifest:Manifest;
+  handlers:Record<string,(input:unknown)=>unknown>;
+  returns?:Readonly<Record<string,ReturnKind>>;
+};
 export type Selection = {
   operations:string[];
   implementations?:Partial<Record<ModuleKey,string>>;
@@ -74,7 +81,11 @@ export function registry(entries:readonly Registration[]) {
       throw Error('IMPLEMENTATION_INVALID');
     const list=byKey.get(m.key)??[];
     if(list.some(x=>x.manifest.implementationId===m.implementationId))throw Error('IMPLEMENTATION_DUPLICATE');
-    list.push({manifest:m,handlers:{...entry.handlers}});
+    const returns=entry.returns===undefined?{}:entry.returns;
+    if(!record(returns)||!Object.entries(returns).every(([op,kind])=>
+      m.supportedOperations.includes(op)&&['value','result','asyncValue','asyncResult'].includes(kind)))
+      throw Error('IMPLEMENTATION_INVALID');
+    list.push({manifest:m,handlers:{...entry.handlers},returns:freeze({...returns})});
     byKey.set(m.key,list);
   }
   return (selection:Selection) => {

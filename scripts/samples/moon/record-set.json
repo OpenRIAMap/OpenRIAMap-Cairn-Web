@@ -1,0 +1,571 @@
+{
+  "records": [
+    {
+      "ID": "line-main",
+      "Class": "RLE",
+      "World": "moon",
+      "Type": "Lines",
+      "Name": "主线路",
+      "bureau": "TEST",
+      "line": "1",
+      "color": "#ff0000",
+      "direction": 0,
+      "CoordL": [
+        [
+          [
+            0,
+            64,
+            0
+          ],
+          [
+            100,
+            64,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "ID": "line-extra",
+      "Class": "XRL",
+      "World": "moon",
+      "Type": "Lines",
+      "Name": "共享附加线路",
+      "bureau": "TEST",
+      "line": "2",
+      "color": "#0000ff",
+      "direction": 0,
+      "CoordL": [
+        [
+          [
+            0,
+            64,
+            0
+          ],
+          [
+            100,
+            64,
+            0
+          ]
+        ]
+      ]
+    },
+    {
+      "ID": "platform-a",
+      "Class": "PLF",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "A站台",
+      "CoordP": [
+        [
+          0,
+          64,
+          0
+        ]
+      ],
+      "Situation": true,
+      "Connect": true,
+      "lines": [
+        {
+          "ID": "line-main",
+          "getin": true,
+          "getout": true,
+          "Avaliable": true
+        },
+        {
+          "ID": "line-extra",
+          "getin": true,
+          "getout": true,
+          "Avaliable": true
+        }
+      ]
+    },
+    {
+      "ID": "platform-b",
+      "Class": "PLF",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "B站台",
+      "CoordP": [
+        [
+          100,
+          64,
+          0
+        ]
+      ],
+      "Situation": true,
+      "Connect": true,
+      "lines": [
+        {
+          "ID": "line-main",
+          "getin": true,
+          "getout": true,
+          "Avaliable": true
+        },
+        {
+          "ID": "line-extra",
+          "getin": true,
+          "getout": true,
+          "Avaliable": true
+        }
+      ]
+    },
+    {
+      "ID": "station-a",
+      "Class": "STA",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "A站场",
+      "CoordP": [
+        [
+          0,
+          64,
+          0
+        ]
+      ],
+      "STBuilding": "building-a",
+      "platforms": [
+        {
+          "ID": "platform-a"
+        }
+      ]
+    },
+    {
+      "ID": "station-b",
+      "Class": "STA",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "B站场",
+      "CoordP": [
+        [
+          100,
+          64,
+          0
+        ]
+      ],
+      "STBuilding": "building-b",
+      "platforms": [
+        {
+          "ID": "platform-b"
+        }
+      ]
+    },
+    {
+      "ID": "building-a",
+      "Class": "SBP",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "A车站",
+      "CoordP": [
+        [
+          0,
+          64,
+          0
+        ]
+      ],
+      "stations": [
+        {
+          "ID": "station-a"
+        }
+      ]
+    },
+    {
+      "ID": "building-b",
+      "Class": "SBP",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "B车站",
+      "CoordP": [
+        [
+          100,
+          64,
+          0
+        ]
+      ],
+      "stations": [
+        {
+          "ID": "station-b"
+        }
+      ]
+    },
+    {
+      "ID": "road-main",
+      "Class": "ROD",
+      "Kind": "NOM",
+      "World": "moon",
+      "Type": "Lines",
+      "Name": "测试道路",
+      "Level": 0,
+      "Oneway": false,
+      "Enter": true,
+      "Exit": true,
+      "CoordL": [
+        [
+          [
+            0,
+            64,
+            0
+          ],
+          [
+            100,
+            64,
+            0
+          ]
+        ]
+      ],
+      "Mode": [
+        {
+          "code": "WALK"
+        }
+      ]
+    },
+    {
+      "ID": "warp-main",
+      "Class": "WRP",
+      "Kind": "NOM",
+      "SKind": "NOM",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "测试Warp",
+      "WRPointI2D": "warp-key",
+      "CoordP": [
+        [
+          1000,
+          64,
+          0
+        ]
+      ]
+    },
+    {
+      "ID": "teleport-main",
+      "Class": "TPP",
+      "Kind": "NOM",
+      "SKind": "NOM",
+      "World": "moon",
+      "Type": "Points",
+      "Name": "测试传送点",
+      "CoordP": [
+        [
+          0,
+          64,
+          0
+        ]
+      ],
+      "TGTWarp": "warp-main"
+    }
+  ],
+  "settings": {
+    "combined": {
+      "auxiliaryWalkMax": 512,
+      "estimates": {
+        "end": {
+          "flight": {
+            "default": 2048,
+            "max": 2048
+          },
+          "walk": {
+            "default": 512,
+            "max": 512
+          }
+        },
+        "facility": {
+          "flight": {
+            "default": 1024,
+            "max": 1024
+          },
+          "walk": {
+            "default": 256,
+            "max": 256
+          }
+        },
+        "gap": {
+          "flight": {
+            "default": 4800,
+            "max": 4800
+          },
+          "walk": {
+            "default": 1200,
+            "max": 1200
+          }
+        },
+        "total": {
+          "flight": {
+            "default": 7200,
+            "max": 7200
+          },
+          "walk": {
+            "default": 1800,
+            "max": 1800
+          }
+        }
+      },
+      "mainChanges": {
+        "default": 2,
+        "max": 4
+      },
+      "sameNetworkBreaks": 2,
+      "schemaVersion": 1,
+      "shortWalkPreference": 50
+    },
+    "common": {
+      "elytraSpeed": 40,
+      "walkSpeed": 4.317
+    },
+    "rail": {
+      "enabled": true,
+      "name": {
+        "en": "",
+        "zh": "铁路（新）"
+      },
+      "parameters": {
+        "normalPlatformTransferCost": 5,
+        "railRideSpeed": 16,
+        "transferCostFactor": 1,
+        "transferWalkSpeed": 3
+      },
+      "selectors": {
+        "lines": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "RLE"
+              }
+            }
+          ]
+        },
+        "platforms": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "PLF"
+              }
+            }
+          ]
+        },
+        "stationAreas": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "STA"
+              }
+            }
+          ]
+        },
+        "stations": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "SBP"
+              }
+            },
+            {
+              "condition": "include",
+              "id": "scope-1",
+              "path": {
+                "class": "SBP"
+              }
+            }
+          ]
+        },
+        "turnouts": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "c26-TOJ",
+              "path": {
+                "class": "TOJ"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "road": {
+      "enabled": true,
+      "name": {
+        "en": "",
+        "zh": "道路"
+      },
+      "selectors": {
+        "roads": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "ROD"
+              }
+            }
+          ]
+        }
+      },
+      "travelModesTableId": "road-travel-modes"
+    },
+    "schemaVersion": "cairnmap.navigation.v1",
+    "teleport": {
+      "enabled": true,
+      "hubTableId": "teleport-hubs",
+      "name": {
+        "en": "",
+        "zh": "传送（新）"
+      },
+      "selectors": {
+        "teleportPoints": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "TPP"
+              }
+            }
+          ]
+        },
+        "warpPoints": {
+          "rows": [
+            {
+              "condition": "include",
+              "id": "scope-0",
+              "path": {
+                "class": "WRP"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "shared": {
+    "displayLines": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "c26-DPL",
+          "path": {
+            "class": "DPL"
+          }
+        }
+      ]
+    },
+    "lines": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "scope-0",
+          "path": {
+            "class": "RLE"
+          }
+        }
+      ]
+    },
+    "platformFootprints": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "c26-PFB",
+          "path": {
+            "class": "PFB"
+          }
+        }
+      ]
+    },
+    "platforms": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "scope-0",
+          "path": {
+            "class": "PLF"
+          }
+        }
+      ]
+    },
+    "stationAreas": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "scope-0",
+          "path": {
+            "class": "STA"
+          }
+        }
+      ]
+    },
+    "stations": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "scope-0",
+          "path": {
+            "class": "SBP"
+          }
+        },
+        {
+          "condition": "include",
+          "id": "scope-1",
+          "path": {
+            "class": "SBP"
+          }
+        }
+      ]
+    },
+    "turnouts": {
+      "rows": [
+        {
+          "condition": "include",
+          "id": "c26-TOJ",
+          "path": {
+            "class": "TOJ"
+          }
+        }
+      ]
+    }
+  },
+  "tables": [
+    {
+      "functionKind": "teleportHub",
+      "id": "teleport-hubs",
+      "label": {
+        "en": "",
+        "zh": "所属枢纽区"
+      },
+      "rows": [],
+      "valueType": "string"
+    },
+    {
+      "functionKind": "speed",
+      "id": "road-travel-modes",
+      "label": {
+        "en": "",
+        "zh": "出行方式"
+      },
+      "rows": [
+        {
+          "functionValue": 4.3,
+          "label": {
+            "en": "",
+            "zh": "步行"
+          },
+          "value": "WALK"
+        },
+        {
+          "functionValue": 10,
+          "label": {
+            "en": "",
+            "zh": "马"
+          },
+          "value": "HORSE"
+        }
+      ],
+      "valueType": "string"
+    }
+  ]
+}
