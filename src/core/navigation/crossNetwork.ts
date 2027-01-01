@@ -200,7 +200,7 @@ export type JourneyPort=TransferPoint & {network:JourneyNetwork|'origin'|'target
 export type JourneyLeg={
  from:string;to:string;seconds:number;cost?:number;distance:number;label:string;coords:Coordinate[];
  network?:JourneyNetwork;code?:string;transfers?:number;operation?:string;direction?:number;
- estimate?:Estimate;flight?:boolean;reset?:boolean;auxiliary?:boolean;line?:string;
+ estimate?:Estimate;flight?:boolean;reset?:boolean;auxiliary?:boolean;alight?:boolean;line?:string;
 };
 export type JourneyOptions={
  road:string;continuous:boolean;mixed:boolean;rail:boolean;publicTeleport:boolean;allowTeleport:boolean;
@@ -213,14 +213,17 @@ export function journeyDefaults(limits:CombinedSettings):JourneyOptions{
   returnMode:'off',returnId:'',fly:false,flightOnlyGaps:false,walk:'connect',direct:false,
   manual:false,fewTransfers:false,limits:JSON.parse(JSON.stringify(limits))};
 }
-export function journeyPreferences(o:JourneyOptions){
+export type RoadChoices=Record<string,Pick<JourneyOptions,'continuous'|'mixed'>>;
+export function journeyPreferences(o:JourneyOptions,profiles:RoadChoices={}){
  // Never persist possession, forced returns, manual operations or a larger search.
- const {road,continuous,mixed,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,returnId}=o;
- return {road,continuous,mixed,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,returnId,
+ const {road,continuous,mixed,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,flyShortcut,returnId}=o;
+ return {road,rail,publicTeleport,allowTeleport,walk,fewTransfers,disable,flightOnlyGaps,flyShortcut,returnId,
+  profiles:{...profiles,[road]:{continuous,mixed}},
   estimates:o.limits.estimates};
 }
 type PathState={at:string;time:number;cost:number;changes:number;transfers:number;breaks:number;walk:number;flight:number;
  returned:boolean;used:boolean;spent:boolean;main?:JourneyNetwork;previous?:PathState;leg?:JourneyLeg;pending?:Estimate;
+ signature:number;order:number;lastRide?:string;leftTrain:boolean;transferCounted:boolean;
  lastLine?:string;roadWalk:number;roadEntry?:JourneyNetwork;viaGap:boolean};
 export type JourneyPlan=Pick<PathState,'time'|'cost'|'changes'|'transfers'|'breaks'|'walk'|'flight'|'returned'>&{legs:JourneyLeg[]};
 export type JourneyGraph={edges:Map<string,JourneyLeg[]>;ports:JourneyPort[];returns:{id:string;name:string;point:Coordinate}[];
@@ -232,6 +235,15 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
  signal?.throwIfAborted();
  const o=options,l=o.limits,walkSpeed=speed.walkSpeed,flySpeed=speed.elytraSpeed;
  const within=(v:number,max:number)=>{if(!Number.isSafeInteger(v)||v<0||v>max)throw Error('联程选择超出项目范围');return v};
+ // The equipment rule also applies to access links and the initial reset, not just main legs.
+ const exclusive=!o.mixed&&o.road!=='WALK';
+ const allowed=(action:'reset'|'finish'|'step',step?:JourneyLeg,state?:PathState)=>{
+  if(!exclusive)return true;
+  if(action==='reset')return false;
+  if(action==='finish')return !!state?.used&&!state.returned&&!state.flight;
+  return !step?.flight&&!step?.reset&&(!step?.network||step.network==='road');
+ };
+ if(o.returnMode==='first'&&!allowed('reset'))throw Error('必须先返回与禁止混用冲突，请修改出行条件');
  const changes=within(l.mainChanges.default,policy.mainChanges.max);
  const budget=(group:keyof CombinedSettings['estimates'],mode:'walk'|'flight')=>
   within(l.estimates[group][mode].default,policy.estimates[group][mode].max);
@@ -279,7 +291,7 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
    const real=!!(p.hub&&p.hub===to.hub)||d<.01;
    if(!real&&(o.walk==='recorded'||o.disable?.[group]))continue;
    const canWalk=(!direct||o.direct)&&(!shortcut||o.walk==='shortcut')&&walkSpeed>0&&(real||(d<=budget(group,'walk')&&d<=walkTotal));
-   const canFly=(!direct||o.flyDirect)&&(!shortcut||o.flyShortcut)&&!real&&o.fly&&flySpeed>0&&p.air!==false&&to.air!==false&&(!o.flightOnlyGaps||group==='gap')&&
+   const canFly=!exclusive&&(!direct||o.flyDirect)&&(!shortcut||o.flyShortcut)&&!real&&o.fly&&flySpeed>0&&p.air!==false&&to.air!==false&&(!o.flightOnlyGaps||group==='gap')&&
     d<=budget(group,'flight')&&d<=flyTotal&&(!canWalk||d>policy.shortWalkPreference);
    for(const flight of [false,true]){
     if(flight?!canFly:!canWalk)continue;
@@ -290,16 +302,61 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
   }
   return links;
  };
- const answers:JourneyPlan[]=[],seenPlans=new Set<string>();
- const before=(a:PathState,b:PathState)=>(o.fewTransfers?a.changes+a.transfers-b.changes-b.transfers:0)||
+ // All ranking components are monotone. A partial route gives a lower bound
+ // for every completion, including in passenger-first mode. Stable order only
+ // breaks equal scores and never substitutes for a passenger transfer.
+ const cards=3;
+ const best:PathState[]=[];
+ const rank=(a:PathState,b:PathState)=>(o.fewTransfers?a.transfers-b.transfers:0)||
   a.time-b.time||a.cost-b.cost||Number(a.returned)-Number(b.returned)||a.breaks-b.breaks;
+ const before=(a:PathState,b:PathState)=>rank(a,b)||a.order-b.order;
  const heap:PathState[]=[],labels=new Map<string,PathState[]>();
- const dominates=(a:PathState,b:PathState)=>a.cost<=b.cost&&a.time<=b.time&&a.transfers<=b.transfers&&a.walk<=b.walk&&a.flight<=b.flight;
- const labelKey=(v:PathState)=>JSON.stringify([v.at,v.main,v.changes,v.breaks,v.returned,v.used,v.spent,v.lastLine,v.pending,v.viaGap,v.roadEntry,v.roadWalk]);
+ // Intern the visible itinerary, not the polyline. Extending a long path is
+ // constant size. Segment splits on the same service keep the same token.
+ const ids=new Map<string,number>();
+ let order=0;
+ function identify(v:PathState){
+  const e=v.leg;
+  if(!e)return;
+  const ride=e.network&&JSON.stringify([e.network,e.code,e.line||e.label,e.direction]);
+  const token=e.reset?['return',e.to]:e.operation?['action',e.operation,e.from,e.to,ride,e.direction]:
+   e.estimate?['estimate',e.estimate,!!e.flight,Math.round(e.distance/50),
+    ...e.coords.map(p=>[Math.round(p.x/64),Math.round(p.z/64)])]:
+   ride&&ride!==v.lastRide?['service',ride]:undefined;
+  if(e.reset||e.estimate||e.transfers||e.auxiliary)v.lastRide=undefined;
+  if(ride)v.lastRide=ride;
+  if(token){
+   const key=JSON.stringify([v.signature,token]);
+   if(!ids.has(key))ids.set(key,ids.size+1);
+   v.signature=ids.get(key)!;
+  }
+ }
+ const dominates=(a:PathState,b:PathState)=>rank(a,b)<=0&&a.cost<=b.cost&&a.time<=b.time&&
+  a.transfers<=b.transfers&&a.walk<=b.walk&&a.flight<=b.flight;
+ const labelKey=(v:PathState)=>JSON.stringify([v.at,v.main,v.changes,v.breaks,v.returned,v.used,v.spent,v.lastLine,
+  v.pending,v.viaGap,v.roadEntry,v.roadWalk,v.leftTrain,v.transferCounted,v.lastRide]);
+ const visited=new Set<string>();
  function push(v:PathState){
+  if(best.length===cards&&rank(v,best[cards-1])>0)return;
+  // Reject a circuit, including a free alight/reboard cycle, before it can
+  // masquerade as an alternative. A node reached with pending access
+  // and the same node reached after a real ride have different exit rights.
+  if(visited.has(v.at)){
+   for(let p=v.previous;p;p=p.previous)if(p.at===v.at&&p.pending===v.pending&&p.main===v.main&&p.used===v.used)return;
+  }
+  visited.add(v.at);
+  identify(v);
   const key=labelKey(v),rows=labels.get(key)??[];
-  if(rows.some(r=>dominates(r,v)))return;
-  labels.set(key,[...rows.filter(r=>!dominates(v,r)),v]);
+  // The same suffix can still yield different itineraries. Keep up to
+  // three *distinct* dominating prefixes and all incomparable budgets.
+  const alternatives=new Set<number>();
+  for(const r of rows)if(dominates(r,v)){
+   if(r.signature===v.signature)return;
+   alternatives.add(r.signature);
+   if(alternatives.size>=cards)return;
+  }
+  labels.set(key,[...rows.filter(r=>r.signature!==v.signature||!dominates(v,r)),v]);
+  v.order=order++;
   let i=heap.length;heap.push(v);
   while(i>0){const j=(i-1)>>1;if(before(heap[j],v)<=0)break;heap[i]=heap[j];i=j}
   heap[i]=v;
@@ -317,9 +374,9 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
   }
   return first;
  }
- const init:PathState={at:start.id,time:0,cost:0,changes:0,transfers:0,breaks:0,walk:0,flight:0,returned:false,used:false,spent:false,roadWalk:0,viaGap:false};
+ const init:PathState={at:start.id,time:0,cost:0,changes:0,transfers:0,breaks:0,walk:0,flight:0,returned:false,used:false,spent:false,roadWalk:0,viaGap:false,order:0,signature:0,leftTrain:false,transferCounted:false};
  if(o.returnMode!=='first')push(init);
- if(o.returnMode!=='off'){
+ if(o.returnMode!=='off'&&allowed('reset')){
   if(!o.allowTeleport)throw Error('已禁止传送，请关闭个人返回');
   const choices=graph.returns.filter(r=>!o.returnId||o.returnId===r.id);
   if(!choices.length)throw Error('返回点不可用，请重新选择');
@@ -330,31 +387,36 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
   }
  }
  let scanned=0,expanded=0;
- while(heap.length){
+ search:while(heap.length){
+  if(best.length===cards&&rank(heap[0],best[cards-1])>0)break;
+  if(scanned>=60000){partial=true;break}
   if(++scanned%128===0){signal?.throwIfAborted();await signal?.yieldTask?.();signal?.throwIfAborted()}
-  if(scanned>60000||expanded>750000){partial=true;break}
   const s=pop();
   if(!labels.get(labelKey(s))?.includes(s))continue;
   if(s.at===end.id){
    if((!s.main&&!o.direct&&!(o.fly&&o.flyDirect))||(s.pending&&s.pending!=='end'))continue;
-   if(!o.mixed&&o.road!=='WALK'&&!s.used)continue;
-   const legs:JourneyLeg[]=[];
-   for(let v:PathState|undefined=s;v?.leg;v=v.previous)legs.unshift(v.leg);
-   const signature=JSON.stringify([s.returned,...legs.filter(x=>x.network).map(x=>[x.network,x.line||x.code||x.label,x.direction].join('/')).filter((x,i,a)=>x!==a[i-1])]);
-   if(seenPlans.has(signature))continue;
-   seenPlans.add(signature);
-   const {time,cost,transfers,breaks,walk,flight,returned}=s;
-   answers.push({time,cost,changes:s.changes,transfers,breaks,walk,flight,returned,legs});
-   if(answers.length===3)break;
+   if(!allowed('finish',undefined,s))continue;
+   const index=best.findIndex(x=>x.signature===s.signature);
+   if(index<0)best.push(s);
+   else if(before(s,best[index])<0)best[index]=s;
+   best.sort(before);
+   if(best.length>cards)best.pop();
    continue;
   }
   const port=positions.get(s.at);
   const next=graph.edges.get(s.at)??[];
   const links=port&&!s.pending?connections(port):[];
-  for(const edge of [...next,...links]){
-   expanded++;
-   if(edge.seconds<0||!Number.isFinite(edge.seconds)||!Number.isFinite(edge.distance))continue;
+  for(const list of [next,links])for(const edge of list){
+   if(expanded>=750000){partial=true;break search}
+   if(++expanded%4096===0){signal?.throwIfAborted();await signal?.yieldTask?.();signal?.throwIfAborted()}
+   if(!allowed('step',edge))continue;
+   if(edge.seconds<0||!Number.isFinite(edge.seconds)||edge.distance<0||!Number.isFinite(edge.distance)||
+    !Number.isFinite(edge.cost??0)||(edge.cost??0)<0||!Number.isSafeInteger(edge.transfers??0)||(edge.transfers??0)<0)continue;
    const v:PathState={...s,at:edge.to,previous:s,leg:edge,time:s.time+edge.seconds,cost:s.cost+(edge.cost??edge.seconds),transfers:s.transfers+(edge.transfers??0)};
+   if(s.main==='rail'){
+    if(edge.transfers)v.transferCounted=true;
+    if(edge.estimate||edge.auxiliary||edge.alight||edge.network==='road')v.leftTrain=true;
+   }
    if(edge.estimate){
     if(s.pending||(!s.main&&port?.network!=='origin'))continue;
     if(edge.flight)v.flight+=edge.distance;else v.walk+=edge.distance;
@@ -365,7 +427,6 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
    const mode=edge.network;
    if(mode){
     if((mode==='rail'&&!o.rail)||(mode==='teleport'&&(!o.publicTeleport||!o.allowTeleport)))continue;
-    if(!o.mixed&&o.road!=='WALK'&&mode!=='road')continue;
     if(mode==='road'&&edge.code!=='WALK'){
      if(edge.code!==o.road||(!o.continuous&&s.spent))continue;
      v.used=true;
@@ -378,7 +439,8 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
     if(mode===s.main&&s.viaGap&&mode!=='teleport')v.breaks++;
     if(mode!==s.main&&s.main)v.changes++;
     v.roadEntry=undefined;v.roadWalk=0;v.viaGap=false;
-    if(mode==='rail'&&s.main==='rail'&&s.viaGap)v.transfers++;
+    if(mode==='rail'&&s.main==='rail'&&s.leftTrain&&!v.transferCounted)v.transfers++;
+    v.leftTrain=false;v.transferCounted=false;
     v.main=mode;v.lastLine=edge.line??(mode===s.main?s.lastLine:undefined);
     if(v.changes>changes||v.breaks>policy.sameNetworkBreaks)continue;
    }else if(!edge.estimate&&edge.distance>.01&&edge.auxiliary)v.pending=undefined;
@@ -386,5 +448,12 @@ export async function solveJourney(graph:JourneyGraph,options:JourneyOptions,pol
    push(v);
   }
  }
+ signal?.throwIfAborted();
+ const answers:JourneyPlan[]=best.map(s=>{
+  const legs:JourneyLeg[]=[];
+  for(let v:PathState|undefined=s;v?.leg;v=v.previous)legs.push(v.leg);
+  const {time,cost,changes,transfers,breaks,walk,flight,returned}=s;
+  return {time,cost,changes,transfers,breaks,walk,flight,returned,legs:legs.reverse()};
+ });
  return {plans:answers,scanned,expanded,status:partial?'truncated':answers.length?'ok':o.walk==='recorded'||!o.fly?'restricted':'unreachable'} as const;
 }

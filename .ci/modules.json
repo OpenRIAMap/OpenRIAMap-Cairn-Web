@@ -7448,7 +7448,9 @@
         "scripts/ria/c28.lock.json",
         "vendor/configuration-r11/",
         "scripts/config-tools/production-entry.ts",
-        "src/components/Review/BrowseProgress.tsx"
+        "src/components/Review/BrowseProgress.tsx",
+        "N1–N4 original 22 journey probes, 31 roads, budgets, stable alternatives, preference migration",
+        "scripts/config-tools/fixtures/b250-road-journeys.json"
       ],
       "modules": [
         "studio",
@@ -7459,13 +7461,13 @@
       "shard": "code-studio-migrations",
       "baseline": false,
       "fixture": "Local r187 and synthetic c28 archive, B1, workflow intake and combined routing. No network or credentials. Execute the integrated validator and verify rule identity on intact and broken packages.",
-      "expectedSeconds": 36,
+      "expectedSeconds": 40,
       "timeoutSeconds": 240,
       "artifacts": [
         ".ci-results/",
         "browser verification outputs"
       ],
-      "timingEvidence": "S13-II Windows isolated archive and contract cases. Re-measure on CI.",
+      "timingEvidence": "Web 250 v1.1 offline Node 24.22.2 on Windows, 37.7 s including 31 specialist and prepared journeys and 22 independent vectors. Re-measure on CI.",
       "workingDirectory": ".",
       "fullRequired": true
     },
@@ -7486,7 +7488,9 @@
         "src/components/Mobile/MobileBottomSheet.tsx",
         "scripts/browser/fixtures/journey-results.html",
         "scripts/browser/fixtures/journey-results.tsx",
-        "Ready and empty results, same endpoint, route selection, segment styles, invalidation and c27 controls"
+        "Ready and empty results, same endpoint, route selection, segment styles, invalidation and c27 controls",
+        "src/core/navigation/crossNetwork.ts",
+        "per-road saved choices, stale identities, return points and stale results"
       ],
       "modules": [
         "render",
